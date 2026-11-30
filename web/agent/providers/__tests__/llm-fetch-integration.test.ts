@@ -27,6 +27,7 @@ function connectBridge(body: string, contentType = 'application/json') {
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
   delete (window as unknown as { __agentWeb?: unknown }).__agentWeb
   localStorage.clear()
 })
