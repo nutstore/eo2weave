@@ -36,6 +36,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
   delete (window as unknown as { __agentWeb?: unknown }).__agentWeb
   unregisterDynamicProvider('custom-transport-test')
+  unregisterDynamicProvider('custom-root-base-test')
   unregisterDynamicProvider('codex-oauth')
 })
 
@@ -159,6 +160,24 @@ describe('SDK fetch routing', () => {
     })
     await (await fetch('https://custom.example/api/responses', { method: 'POST', body: '{}' })).text()
     expect(bridge.mcpNetworkFetch).toHaveBeenCalledTimes(1)
+    expect(direct).not.toHaveBeenCalled()
+  })
+
+  it('routes a ROOT-path SDK provider base to the relay for generation endpoints', async () => {
+    // A self-hosted OpenAI-compatible provider exposes generation endpoints
+    // directly at the origin root (`/chat/completions`). The gateway's /v1
+    // namespace restriction must NOT apply to generic provider base
+    // matching — otherwise the request falls through to browser fetch and
+    // fails in bridge-only/CORS-restricted environments.
+    const { bridge, direct } = install()
+    registerDynamicProvider('custom-root-base-test', { baseURL: 'https://selfhosted.example', modelName: 'test' }, {
+      category: 'custom', displayName: 'Root Base', models: [],
+    })
+    await (await fetch('https://selfhosted.example/chat/completions', { method: 'POST', body: '{}' })).text()
+    expect(bridge.mcpNetworkFetch).toHaveBeenCalledTimes(1)
+    expect(bridge.mcpNetworkFetch).toHaveBeenCalledWith(expect.objectContaining({
+      url: 'https://selfhosted.example/chat/completions',
+    }))
     expect(direct).not.toHaveBeenCalled()
   })
 
