@@ -35,19 +35,16 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
 }
 
-/**
- * Best-effort stringify that never throws: non-serializable values collapse
- * to a stable placeholder so fingerprints stay deterministic across calls.
- */
-function safeStringify(value: unknown): string {
+/** Structural copy via JSON round-trip; returns `undefined` when unserializable. */
+function structuredJsonCopy(value: unknown): Record<string, unknown> | undefined {
   try {
-    const out = JSON.stringify(value)
-    return out ?? String(value)
+    const parsed: unknown = JSON.parse(JSON.stringify(value))
+    return isObject(parsed) ? parsed : undefined
   } catch {
-    // Non-serializable (cyclic via window/source ref, throwing getter…).
-    // Distinguish "present but unserializable" from "absent" — both map to
-    // the same marker because the fingerprint only needs stability.
-    return '<non-serializable>'
+    // Cyclic structure, BigInt, throwing toJSON getter… the field is
+    // unserializable and must not abort tool-list normalization — drop it
+    // and keep the rest of the metadata relayable.
+    return undefined
   }
 }
 
@@ -82,9 +79,10 @@ export function serializeToolMeta(tool: unknown): SerializableToolMeta {
     if (value === undefined) continue
     if (isObject(value)) {
       // Plain-object fields (schema, annotations) survive a JSON round-trip
-      // as structured copies; non-serializable objects become the marker.
-      const parsed: unknown = JSON.parse(safeStringify(value))
-      if (isObject(parsed)) (out as Record<string, unknown>)[field] = parsed
+      // as structured copies; unserializable objects are dropped so one bad
+      // field can never abort the whole tool-list mapping.
+      const parsed = structuredJsonCopy(value)
+      if (parsed) (out as Record<string, unknown>)[field] = parsed
     } else {
       (out as Record<string, unknown>)[field] = value
     }
@@ -98,5 +96,12 @@ export function serializeToolMeta(tool: unknown): SerializableToolMeta {
  * without stringifying it directly).
  */
 export function toolMetaFingerprint(meta: SerializableToolMeta): string {
-  return safeStringify(meta)
+  try {
+    const out = JSON.stringify(meta)
+    return out ?? String(meta)
+  } catch {
+    // Normalized metadata is serializable by construction; the catch is a
+    // paranoid guard for exotic getters and never the expected path.
+    return '<non-serializable>'
+  }
 }

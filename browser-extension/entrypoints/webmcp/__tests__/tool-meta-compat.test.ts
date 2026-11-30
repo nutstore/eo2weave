@@ -8,19 +8,24 @@ import { serializeToolMeta, toolMetaFingerprint } from '../tool-meta-compat'
  * reference, non-enumerable members, getter-only schema.
  */
 function makeChrome160Tool(overrides: Record<string, unknown> = {}): unknown {
+  // inputSchema is a getter-only non-enumerable member on the Tool
+  // interface — it cannot come in through the spread, so it is handled
+  // separately below.
+  const { inputSchema, ...rest } = overrides
   const tool: Record<string, unknown> = {
     name: 'checkout',
     description: 'Place an order',
-    ...overrides,
+    ...rest,
+  }
+  const schema = inputSchema ?? {
+    type: 'object',
+    properties: { item: { type: 'string' } },
+    required: ['item'],
   }
   Object.defineProperty(tool, 'inputSchema', {
     enumerable: false,
     get() {
-      return {
-        type: 'object',
-        properties: { item: { type: 'string' } },
-        required: ['item'],
-      }
+      return schema
     },
   })
   Object.defineProperty(tool, 'execute', {
@@ -63,14 +68,35 @@ describe('serializeToolMeta — Chrome 160 Tool interface compatibility', () => 
     expect(a).toBe(b)
   })
 
-  it('fingerprint changes when the schema changes', () => {
+  it('fingerprint changes when the schema changes (schema-only diff)', () => {
     const a = toolMetaFingerprint(serializeToolMeta(makeChrome160Tool()))
     const b = toolMetaFingerprint(
       serializeToolMeta(
-        makeChrome160Tool({ description: 'Place an order (v2)' }),
+        makeChrome160Tool({
+          // keep description identical — ONLY the schema changes — so the
+          // assertion fails if inputSchema stops contributing to the hash
+          inputSchema: {
+            type: 'object',
+            properties: { item: { type: 'number' } },
+            required: ['item'],
+          },
+        }),
       ),
     )
     expect(a).not.toBe(b)
+  })
+
+  it('drops an unserializable field instead of aborting the whole mapping', () => {
+    // cyclic schema value — JSON.stringify throws on it
+    const cyclic: Record<string, unknown> = { type: 'object' }
+    cyclic.self = cyclic
+    const meta = serializeToolMeta(makeChrome160Tool({ inputSchema: cyclic }))
+    // name/description survive; the unserializable field is dropped
+    expect(meta.name).toBe('checkout')
+    expect(meta.description).toBe('Place an order')
+    expect('inputSchema' in meta).toBe(false)
+    // and the result is still serializable
+    expect(() => JSON.stringify(meta)).not.toThrow()
   })
 
   it('keeps legacy serialized-string schemas (v4 polyfill projection) as-is', () => {
@@ -116,5 +142,29 @@ describe('serializeToolMeta — Chrome 160 Tool interface compatibility', () => 
     const meta = serializeToolMeta(tool)
     expect(meta.name).toBe('broken')
     expect(meta.inputSchema).toBeUndefined()
+  })
+})
+
+describe('normalizeAgentTools — Chrome 160 throwing getters (issue #386)', () => {
+  it('survives a tool whose metadata getter throws and keeps the remaining tools', async () => {
+    const { normalizeAgentTools } = await import('../agent-core')
+    const good: Record<string, unknown> = {
+      name: 'good-tool',
+      description: 'works',
+      inputSchema: { type: 'object', properties: {} },
+    }
+    const broken: Record<string, unknown> = { name: 'broken-tool' }
+    Object.defineProperty(broken, 'inputSchema', {
+      enumerable: false,
+      get() {
+        throw new Error('getter boom')
+      },
+    })
+    const tools = normalizeAgentTools([good, broken])
+    // the broken tool degrades to an empty schema, it does not vanish —
+    // and it never rejects the whole getTools() call
+    expect(tools.map((t) => t.name)).toEqual(['good-tool', 'broken-tool'])
+    expect(tools[0].inputSchema).toEqual({ type: 'object', properties: {} })
+    expect(tools[1].inputSchema).toEqual({ type: 'object', properties: {} })
   })
 })
