@@ -376,6 +376,17 @@ describe('gateway direct-fetch hardening (issue #394)', () => {
     expect(getGatewayBaseURL()).toBe('https://ai.jianguoyun.com')
   })
 
+  it.each([
+    ['https://gw-alt.example/', 'https://gw-alt.example'],
+    ['https://gw-alt.example///', 'https://gw-alt.example'],
+    ['https://gw-alt.example/base/', 'https://gw-alt.example/base'],
+  ])('normalizes trailing slashes off a valid base URL env %j', (configured, normalized) => {
+    // A trailing slash would make gateway callers build '//v1/...' URLs
+    // (root base) that fall outside the base match and get relayed.
+    vi.stubEnv('NEXT_PUBLIC_JIANGUOYUN_AI_BASE_URL', configured)
+    expect(getGatewayBaseURL()).toBe(normalized)
+  })
+
   it('still honors a valid absolute base URL env', () => {
     vi.stubEnv('NEXT_PUBLIC_JIANGUOYUN_AI_BASE_URL', 'https://gw-alt.example')
     expect(getGatewayBaseURL()).toBe('https://gw-alt.example')

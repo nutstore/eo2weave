@@ -23,7 +23,14 @@ export function getGatewayBaseURL(): string {
   if (configured) {
     try {
       const parsed = new URL(configured)
-      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') return configured
+      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+        // Callers append paths directly (`baseURL + '/v1/...'`), so a
+        // trailing slash would build '//v1/...' URLs (root base) or
+        // 'base//v1/...' (path base) and knock gateway calls out of the
+        // base match — routing them through the relay (Sourcery HIGH:
+        // "Trailing-slash bases relay gateway calls"). Normalize them away.
+        return parsed.origin + parsed.pathname.replace(/\/+$/, '')
+      }
     } catch {
       // Relative or malformed values fail closed to the default below.
     }
