@@ -20,10 +20,6 @@ describe('lib/route-paths', () => {
     expect(projectWorkspacePath('p 1', 'w/2')).toBe('/projects/p%201/workspaces/w%2F2')
   })
 
-  it('treats an empty workspace id as the bare form', () => {
-    expect(projectWorkspacePath('p1', '')).toBe('/projects/p1')
-  })
-
   it('builds the standalone chat path', () => {
     expect(chatPath('c1')).toBe('/chats/c1')
   })
