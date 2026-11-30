@@ -15,8 +15,15 @@ export function createAdapterInjector(
       const tools = parseDescriptors(snapshot).filter(tool => matchesToolUrl(tool.urlRegex, getUrl()))
       // Chrome 160: tools may arrive as non-serializable Tool interface
       // instances — fingerprint the normalized metadata, never the raw
-      // object (issue #386).
-      const wanted = new Map(tools.map(tool => [tool.name, JSON.stringify(serializeToolMeta(tool))]))
+      // object (issue #386). Routing fields (routeId/urlRegex) MUST be part
+      // of the fingerprint: the execute closure captures the whole
+      // descriptor, so an adapter that changes its route or URL rule while
+      // keeping identical public metadata has to re-register — otherwise
+      // the retained proxy keeps invoking the stale route.
+      const wanted = new Map(tools.map(tool => [
+        tool.name,
+        JSON.stringify([tool.routeId, tool.urlRegex, serializeToolMeta(tool)]),
+      ]))
       for (const [name, registration] of active) {
         if (wanted.get(name) === registration.fingerprint) continue
         registration.controller.abort()
