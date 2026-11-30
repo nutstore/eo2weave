@@ -1,6 +1,7 @@
 import { parseDescriptors, type AdapterDescriptor } from '@creatorweave/shared/webmcp-adapter-protocol'
 import { matchesToolUrl } from '@creatorweave/shared/webmcp-url'
 import { registerPageTools } from './register-tools'
+import { serializeToolMeta } from './tool-meta-compat'
 
 /** Page registrations are proxies. Workflow source never enters the MAIN world. */
 export function createAdapterInjector(
@@ -12,7 +13,10 @@ export function createAdapterInjector(
   return (snapshot: unknown): Promise<void> => {
     const sync = async () => {
       const tools = parseDescriptors(snapshot).filter(tool => matchesToolUrl(tool.urlRegex, getUrl()))
-      const wanted = new Map(tools.map(tool => [tool.name, JSON.stringify(tool)]))
+      // Chrome 160: tools may arrive as non-serializable Tool interface
+      // instances — fingerprint the normalized metadata, never the raw
+      // object (issue #386).
+      const wanted = new Map(tools.map(tool => [tool.name, JSON.stringify(serializeToolMeta(tool))]))
       for (const [name, registration] of active) {
         if (wanted.get(name) === registration.fingerprint) continue
         registration.controller.abort()

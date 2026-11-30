@@ -27,6 +27,7 @@ import {
   parseRelayCommand,
 } from './webmcp/relay-protocol'
 import { resolveAgentApi, type ResolvedAgentApi } from './webmcp/agent-core'
+import { serializeToolMeta } from './webmcp/tool-meta-compat'
 
 export default defineContentScript({
   matches: ['<all_urls>'],
@@ -94,7 +95,8 @@ export default defineContentScript({
         api = resolved
         subscribeChanges()
         try {
-          emit('ready', await api.getTools())
+          // Chrome 160 normalization — see the snapshot path below (#386).
+          emit('ready', (await api.getTools()).map((t) => serializeToolMeta(t)))
         } catch {
           emit('ready', [])
         }
@@ -103,6 +105,11 @@ export default defineContentScript({
 
       try {
         const tools = await api.getTools()
+        // Chrome 160: getTools() returns non-serializable Tool instances —
+        // normalize to plain metadata BEFORE any postMessage (structuredClone
+        // rejects window-bearing objects) and before spreading, which drops
+        // non-enumerable members (issue #386).
+        const plain = tools.map((t) => serializeToolMeta(t))
         // The polyfill's getTools() projection drops `annotations`; the app
         // publishes the authoritative map on a page global (register.ts).
         // Merge it back so readOnlyHint/untrustedContentHint survive discovery.
@@ -110,10 +117,10 @@ export default defineContentScript({
           | Record<string, Record<string, boolean>>
           | undefined
         const merged = annotations
-          ? tools.map((t) =>
+          ? plain.map((t) =>
               annotations[t.name] ? { ...t, annotations: { ...annotations[t.name] } } : t,
             )
-          : tools
+          : plain
         if (toolsFingerprint(merged) !== lastFingerprint) {
           emit('snapshot', merged)
         }
@@ -133,7 +140,7 @@ export default defineContentScript({
       api
         .getTools()
         .then((tools) => {
-          if (!disposed) emit('ready', tools)
+          if (!disposed) emit('ready', tools.map((t) => serializeToolMeta(t)))
         })
         .catch(() => {
           if (!disposed) emit('ready', [])
