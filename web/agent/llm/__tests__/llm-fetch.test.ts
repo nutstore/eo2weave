@@ -172,4 +172,29 @@ describe('SDK fetch routing', () => {
     expect(direct).toHaveBeenCalledTimes(1)
     expect(bridge.mcpNetworkFetch).not.toHaveBeenCalled()
   })
+
+  it.each([
+    // Trailing-dot FQDNs parse to a distinct origin and must still classify
+    // as gateway (issue #393) — otherwise they silently fall back to the relay.
+    'https://ai.jianguoyun.com./v1/models',
+    'https://ai.jianguoyun.com./v1/auth/device/code',
+  ])('routes trailing-dot gateway URLs direct, never through the relay: %s', async (url) => {
+    const { bridge } = replyBridge()
+    const direct = vi.fn(async () => new Response('direct'))
+    await createLlmFetch(direct, () => bridge)(url)
+    expect(direct).toHaveBeenCalledTimes(1)
+    expect(bridge.mcpNetworkFetch).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    // Stripping the trailing dot must not widen the match to spoof hosts.
+    'https://ai.jianguoyun.com.evil.example/v1/models',
+    'https://ai.jianguoyun.com:8443/v1/models',
+  ])('still routes suffix and port spoofs through the bridge: %s', async (url) => {
+    const { bridge } = replyBridge()
+    const direct = vi.fn()
+    await createLlmFetch(direct, () => bridge)(url)
+    expect(bridge.mcpNetworkFetch).toHaveBeenCalledTimes(1)
+    expect(direct).not.toHaveBeenCalled()
+  })
 })
