@@ -1,7 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createLlmFetch, installLlmBridgeFetch } from '../llm-fetch'
+import { getGatewayBaseURL } from '@/agent/providers/gateway-base-url'
 import { registerDynamicProvider, unregisterDynamicProvider } from '@/agent/providers/types'
 import type { MCPNetworkBridge } from '@/mcp/extension-fetch'
+
+/** Build a request URL against the configured gateway base so tests stay env-agnostic. */
+function gatewayUrl(host: (hostname: string) => string, path = '/v1/models'): string {
+  const base = new URL(getGatewayBaseURL())
+  const port = base.port ? `:${base.port}` : ''
+  return `${base.protocol}//${host(base.hostname)}${port}${path}`
+}
 
 function replyBridge(text = '你好', status = 200) {
   const bytes = new TextEncoder().encode(text)
@@ -176,9 +184,10 @@ describe('SDK fetch routing', () => {
   it.each([
     // Trailing-dot FQDNs parse to a distinct origin and must still classify
     // as gateway (issue #393) — otherwise they silently fall back to the relay.
-    'https://ai.jianguoyun.com./v1/models',
-    'https://ai.jianguoyun.com./v1/auth/device/code',
-  ])('routes trailing-dot gateway URLs direct, never through the relay: %s', async (url) => {
+    () => gatewayUrl((hostname) => `${hostname}.`),
+    () => gatewayUrl((hostname) => `${hostname}.`, '/v1/auth/device/code'),
+  ])('routes trailing-dot gateway URLs direct, never through the relay: $%', async (urlFn) => {
+    const url = urlFn()
     const { bridge } = replyBridge()
     const direct = vi.fn(async () => new Response('direct'))
     await createLlmFetch(direct, () => bridge)(url)
@@ -188,9 +197,14 @@ describe('SDK fetch routing', () => {
 
   it.each([
     // Stripping the trailing dot must not widen the match to spoof hosts.
-    'https://ai.jianguoyun.com.evil.example/v1/models',
-    'https://ai.jianguoyun.com:8443/v1/models',
-  ])('still routes suffix and port spoofs through the bridge: %s', async (url) => {
+    () => gatewayUrl((hostname) => `${hostname}.evil.example`),
+    () => {
+      const base = new URL(getGatewayBaseURL())
+      base.port = '8443'
+      return base.toString().replace(/\/+$/, '') + '/v1/models'
+    },
+  ])('still routes suffix and port spoofs through the bridge: $%', async (urlFn) => {
+    const url = urlFn()
     const { bridge } = replyBridge()
     const direct = vi.fn()
     await createLlmFetch(direct, () => bridge)(url)
