@@ -48,7 +48,13 @@ function isWithinBase(url: URL, baseUrl: string): boolean {
   try {
     const base = new URL(baseUrl)
     const path = base.pathname.replace(/\/+$/, '')
-    return url.origin === base.origin && (url.pathname === path || url.pathname.startsWith(`${path}/`))
+    // A trailing-dot FQDN (https://ai.jianguoyun.com./...) parses to a
+    // different origin yet resolves to the same host (issue #393).
+    const sameHost =
+      url.protocol === base.protocol &&
+      url.port === base.port &&
+      url.hostname.replace(/\.$/, '') === base.hostname.replace(/\.$/, '')
+    return sameHost && (url.pathname === path || url.pathname.startsWith(`${path}/`))
   } catch {
     return false
   }

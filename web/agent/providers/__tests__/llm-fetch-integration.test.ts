@@ -121,4 +121,38 @@ describe('provider HTTP requests through the extension', () => {
     )
     expect(calledUrls).toContain(`${gwBase}/v1/auth/device/code`)
   })
+
+  it('classifies trailing-dot FQDN gateway URLs as gateway, but not suffix spoofs (issue #393)', async () => {
+    const browserFetch = vi.fn<typeof fetch>().mockResolvedValue(new Response('{}', { status: 200 }))
+    vi.stubGlobal('fetch', browserFetch)
+    const mcpNetworkFetch = vi.fn(() => ({
+      cancel: vi.fn(),
+      async *[Symbol.asyncIterator]() {
+        yield { type: 'response_start', status: 200, headers: { 'content-type': 'application/json' } }
+        yield { type: 'bytes', data: btoa('{}') }
+      },
+    }))
+    ;(window as unknown as { __agentWeb: unknown }).__agentWeb = {
+      ready: true,
+      mcpNetworkCapabilities: { version: 2 },
+      mcpNetworkFetch,
+    }
+
+    const gwBase = getGatewayBaseURL()
+    const gwHost = new URL(gwBase).hostname.replace(/\.$/, '')
+    const { createLlmFetch } = await import('@/agent/llm/llm-fetch')
+    const llmFetch = createLlmFetch(browserFetch)
+
+    // Trailing-dot FQDN parses to a distinct origin; it must still be
+    // excluded from the relay and fetched directly.
+    await llmFetch(`https://${gwHost}./v1/models`)
+    expect(mcpNetworkFetch).not.toHaveBeenCalled()
+    expect(browserFetch.mock.calls[0][0]).toBe(`https://${gwHost}./v1/models`)
+
+    // A spoofing suffix is a genuinely different host: it goes through the relay.
+    await llmFetch(`https://${gwHost}.evil.com/v1/models`)
+    expect(mcpNetworkFetch).toHaveBeenCalledWith(expect.objectContaining({
+      url: `https://${gwHost}.evil.com/v1/models`,
+    }))
+  })
 })
