@@ -8,7 +8,8 @@ import type { MCPNetworkBridge } from '@/mcp/extension-fetch'
 function gatewayUrl(host: (hostname: string) => string, path = '/v1/models'): string {
   const base = new URL(getGatewayBaseURL())
   const port = base.port ? `:${base.port}` : ''
-  return `${base.protocol}//${host(base.hostname)}${port}${path}`
+  const prefix = base.pathname.replace(/\/+$/, '')
+  return `${base.protocol}//${host(base.hostname)}${port}${prefix}${path}`
 }
 
 function replyBridge(text = '你好', status = 200) {
@@ -196,11 +197,24 @@ describe('SDK fetch routing', () => {
   })
 
   it.each([
+    // Multi-dot hostnames are malformed; only ONE trailing dot is stripped,
+    // so they must NOT normalize back onto the gateway.
+    () => gatewayUrl((hostname) => `${hostname}..`),
+  ])('treats multi-dot hostnames as non-gateway: $%', async (urlFn) => {
+    const url = urlFn()
+    const { bridge } = replyBridge()
+    const direct = vi.fn()
+    await createLlmFetch(direct, () => bridge)(url)
+    expect(bridge.mcpNetworkFetch).toHaveBeenCalledTimes(1)
+    expect(direct).not.toHaveBeenCalled()
+  })
+
+  it.each([
     // Stripping the trailing dot must not widen the match to spoof hosts.
     () => gatewayUrl((hostname) => `${hostname}.evil.example`),
     () => {
       const base = new URL(getGatewayBaseURL())
-      base.port = '8443'
+      base.port = base.port === '8443' ? '8444' : '8443'
       return base.toString().replace(/\/+$/, '') + '/v1/models'
     },
   ])('still routes suffix and port spoofs through the bridge: $%', async (urlFn) => {
