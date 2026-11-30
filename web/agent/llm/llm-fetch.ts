@@ -47,8 +47,18 @@ const resolvedBaseUrls = new Set<string>()
 function isWithinBase(url: URL, baseUrl: string): boolean {
   try {
     const base = new URL(baseUrl)
+    // Trailing-dot FQDNs parse to a distinct origin (`https://host.`), which
+    // would let a dotted gateway URL fall back to the relay (issue #393).
+    // Strip exactly ONE trailing dot, and reject multi-dot hostnames outright
+    // (malformed either side — otherwise `host..` could normalize onto a
+    // dotted `host.` base).
+    if (/\.\.$/.test(url.hostname) || /\.\.$/.test(base.hostname)) return false
+    const sameHost =
+      url.protocol === base.protocol &&
+      url.port === base.port &&
+      url.hostname.replace(/\.$/, '') === base.hostname.replace(/\.$/, '')
     const path = base.pathname.replace(/\/+$/, '')
-    return url.origin === base.origin && (url.pathname === path || url.pathname.startsWith(`${path}/`))
+    return sameHost && (url.pathname === path || url.pathname.startsWith(`${path}/`))
   } catch {
     return false
   }

@@ -4,6 +4,7 @@ import { fetchDeepSeekBalance } from '../deepseek-provider'
 import { createDeviceSession, fetchGatewayModels, fetchRateLimits, pollDeviceToken } from '../llm-gateway-auth'
 import { getGatewayBaseURL } from '../gateway-base-url'
 import { getOpenRouterPricing, refreshOpenRouterModelsNow } from '../openrouter-pricing'
+import { llmFetch } from '@/agent/llm/llm-fetch'
 import { CW_OPENAI_FETCH_API, ensurePiAICustomProvidersRegistered } from '@/agent/llm/pi-ai-custom-openai-fetch'
 
 function connectBridge(body: string, contentType = 'application/json') {
@@ -120,5 +121,28 @@ describe('provider HTTP requests through the extension', () => {
       input instanceof Request ? input.url : String(input),
     )
     expect(calledUrls).toContain(`${gwBase}/v1/auth/device/code`)
+  })
+
+  it.each([
+    // Trailing-dot FQDNs parse to a distinct origin; the gateway exclusion
+    // must still classify them as gateway (issue #393).
+    (base: string) => `${base}/v1/models`,
+    (base: string) => `${base}/v1/auth/device/code`,
+  ])('routes trailing-dot gateway URLs direct: $%', async (urlFn) => {
+    // Append the dot to the hostname itself (not the URL tail), preserving
+    // any path prefix and non-default port of the configured base.
+    const base = new URL(getGatewayBaseURL())
+    base.hostname = `${base.hostname}.`
+    const url = urlFn(base.toString().replace(/\/+$/, ''))
+    expect(new URL(url).hostname.endsWith('.')).toBe(true)
+
+    connectBridge(JSON.stringify({ data: [] }))
+    // The direct transport resolves through globalThis.fetch at call time;
+    // give it a resolving mock so the assertion observes the routing itself.
+    const directFetch = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => new Response('direct'))
+    vi.stubGlobal('fetch', directFetch)
+    await llmFetch(url)
+    expect(directFetch).toHaveBeenCalledTimes(1)
+    expect(directFetch.mock.calls[0][0]).toBe(url)
   })
 })

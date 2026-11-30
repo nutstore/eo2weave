@@ -1,7 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createLlmFetch, installLlmBridgeFetch } from '../llm-fetch'
+import { getGatewayBaseURL } from '@/agent/providers/gateway-base-url'
 import { registerDynamicProvider, unregisterDynamicProvider } from '@/agent/providers/types'
 import type { MCPNetworkBridge } from '@/mcp/extension-fetch'
+
+/** Build a request URL against the configured gateway base so tests stay env-agnostic. */
+function gatewayUrl(host: (hostname: string) => string, path = '/v1/models'): string {
+  const base = new URL(getGatewayBaseURL())
+  const port = base.port ? `:${base.port}` : ''
+  const prefix = base.pathname.replace(/\/+$/, '')
+  return `${base.protocol}//${host(base.hostname)}${port}${prefix}${path}`
+}
 
 function replyBridge(text = '你好', status = 200) {
   const bytes = new TextEncoder().encode(text)
@@ -171,5 +180,49 @@ describe('SDK fetch routing', () => {
     await fetch('https://chatgpt.com/backend-api/codex/responses', { method: 'POST', body: '{}' })
     expect(direct).toHaveBeenCalledTimes(1)
     expect(bridge.mcpNetworkFetch).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    // Trailing-dot FQDNs parse to a distinct origin and must still classify
+    // as gateway (issue #393) — otherwise they silently fall back to the relay.
+    () => gatewayUrl((hostname) => `${hostname}.`),
+    () => gatewayUrl((hostname) => `${hostname}.`, '/v1/auth/device/code'),
+  ])('routes trailing-dot gateway URLs direct, never through the relay: $%', async (urlFn) => {
+    const url = urlFn()
+    const { bridge } = replyBridge()
+    const direct = vi.fn(async () => new Response('direct'))
+    await createLlmFetch(direct, () => bridge)(url)
+    expect(direct).toHaveBeenCalledTimes(1)
+    expect(bridge.mcpNetworkFetch).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    // Multi-dot hostnames are malformed; only ONE trailing dot is stripped,
+    // so they must NOT normalize back onto the gateway.
+    () => gatewayUrl((hostname) => `${hostname}..`),
+  ])('treats multi-dot hostnames as non-gateway: $%', async (urlFn) => {
+    const url = urlFn()
+    const { bridge } = replyBridge()
+    const direct = vi.fn()
+    await createLlmFetch(direct, () => bridge)(url)
+    expect(bridge.mcpNetworkFetch).toHaveBeenCalledTimes(1)
+    expect(direct).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    // Stripping the trailing dot must not widen the match to spoof hosts.
+    () => gatewayUrl((hostname) => `${hostname}.evil.example`),
+    () => {
+      const base = new URL(getGatewayBaseURL())
+      base.port = base.port === '8443' ? '8444' : '8443'
+      return base.toString().replace(/\/+$/, '') + '/v1/models'
+    },
+  ])('still routes suffix and port spoofs through the bridge: $%', async (urlFn) => {
+    const url = urlFn()
+    const { bridge } = replyBridge()
+    const direct = vi.fn()
+    await createLlmFetch(direct, () => bridge)(url)
+    expect(bridge.mcpNetworkFetch).toHaveBeenCalledTimes(1)
+    expect(direct).not.toHaveBeenCalled()
   })
 })
