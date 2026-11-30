@@ -106,7 +106,7 @@ describe('provider HTTP requests through the extension', () => {
     const { browserFetch, mcpNetworkFetch } = connectBridge(JSON.stringify({ data: [{ id: 'gateway-model' }] }))
 
     const gwBase = getGatewayBaseURL()
-    const { performDeviceCodeFlow } = await import('../llm-gateway-auth')
+    const { performDeviceCodeFlow } = await import('@/agent/providers/llm-gateway-auth')
     const controller = new AbortController()
     // Attach the rejection handler synchronously: the direct fetch mock
     // rejects, and an unhandled rejection would fail the run.
@@ -170,7 +170,7 @@ describe('gateway direct-fetch hardening (issue #394)', () => {
     )
 
     const gwBase = getGatewayBaseURL()
-    const { createDeviceSession } = await import('../llm-gateway-auth')
+    const { createDeviceSession } = await import('@/agent/providers/llm-gateway-auth')
     await createDeviceSession(gwBase, 'test-client')
 
     const [input, init] = browserFetch.mock.calls[0] as [RequestInfo | URL, RequestInit | undefined]
@@ -239,7 +239,7 @@ describe('gateway direct-fetch hardening (issue #394)', () => {
     connectDirectFetch(browserFetch)
 
     const gwBase = getGatewayBaseURL()
-    const { createDeviceSession } = await import('../llm-gateway-auth')
+    const { createDeviceSession } = await import('@/agent/providers/llm-gateway-auth')
     const controller = new AbortController()
     const pending = createDeviceSession(gwBase, 'test-client', controller.signal)
     pending.catch(() => {})
@@ -265,7 +265,7 @@ describe('gateway direct-fetch hardening (issue #394)', () => {
 
     try {
       const gwBase = getGatewayBaseURL()
-      const { createDeviceSession } = await import('../llm-gateway-auth')
+      const { createDeviceSession } = await import('@/agent/providers/llm-gateway-auth')
       const pending = createDeviceSession(gwBase, 'test-client')
       pending.catch(() => {})
       // The dispatch carries a bounded response-header signal (5 min, same
