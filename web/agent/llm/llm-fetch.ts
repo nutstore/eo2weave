@@ -1,7 +1,23 @@
 import { createExtensionFetch, getMCPNetworkBridge, type MCPNetworkBridge } from '@/mcp/extension-fetch'
 import { getProviderConfig, getProvidersByCategory } from '@/agent/providers/types'
+import { getGatewayBaseURL } from '@/agent/providers/gateway-base-url'
 
 const RESPONSE_HEADERS_TIMEOUT_MS = 5 * 60 * 1000
+
+/**
+ * Gateway (Nutstore AI) traffic must never transit the extension relay —
+ * including the device-code login/authorization flow. Base URL comes from
+ * the shared dependency-free helper; importing llm-gateway-provider here
+ * would close the auth → llm-fetch → provider import cycle (issue #391).
+ */
+function isGatewayUrl(input: RequestInfo | URL): boolean {
+  const raw = input instanceof Request ? input.url : String(input)
+  try {
+    return isWithinBase(new URL(raw), getGatewayBaseURL())
+  } catch {
+    return false
+  }
+}
 
 export function createLlmFetch(
   directFetch: typeof fetch,
@@ -9,7 +25,12 @@ export function createLlmFetch(
 ): typeof fetch {
   return (input, init) => {
     const bridge = getBridge()
-    if (bridge?.ready && bridge.mcpNetworkCapabilities?.version === 2 && typeof bridge.mcpNetworkFetch === 'function') {
+    if (
+      bridge?.ready &&
+      bridge.mcpNetworkCapabilities?.version === 2 &&
+      typeof bridge.mcpNetworkFetch === 'function' &&
+      !isGatewayUrl(input)
+    ) {
       // Select the transport once. Never retry a dispatched request through
       // the browser: the upstream may already have accepted a paid generation.
       return createExtensionFetch(RESPONSE_HEADERS_TIMEOUT_MS, () => bridge)(input, init)
