@@ -33,37 +33,58 @@ export interface ResolvedAgentApi {
 }
 
 function normalizeSchema(inputSchema: unknown): Record<string, unknown> {
-  if (typeof inputSchema === 'string') {
-    try {
+  try {
+    if (typeof inputSchema === 'string') {
       const parsed = JSON.parse(inputSchema)
       if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
         return parsed as Record<string, unknown>
       }
-    } catch {
-      return { type: 'object', properties: {} }
     }
-  }
-  if (inputSchema && typeof inputSchema === 'object' && !Array.isArray(inputSchema)) {
-    return inputSchema as Record<string, unknown>
+    if (inputSchema && typeof inputSchema === 'object' && !Array.isArray(inputSchema)) {
+      return inputSchema as Record<string, unknown>
+    }
+  } catch {
+    // A Chrome-160 Tool interface member can be a THROWING getter: reading
+    // `tool.inputSchema` must never reject getTools() — degrade to the empty
+    // object schema so the rest of the toolset is still discoverable.
   }
   return { type: 'object', properties: {} }
+}
+
+function safeGet(tool: any, field: string): unknown {
+  try {
+    return tool?.[field]
+  } catch {
+    // Throwing getter on the native Tool interface — treat as absent.
+    return undefined
+  }
+}
+
+function safeGetString(tool: any, field: string): string | undefined {
+  const value = safeGet(tool, field)
+  return typeof value === 'string' ? value : undefined
+}
+
+function safeGetAnnotations(tool: any):
+  | { readOnlyHint?: boolean; untrustedContentHint?: boolean }
+  | undefined {
+  const annotations = safeGet(tool, 'annotations')
+  if (!annotations || typeof annotations !== 'object') return undefined
+  return {
+    readOnlyHint: !!safeGet(annotations, 'readOnlyHint'),
+    untrustedContentHint: !!safeGet(annotations, 'untrustedContentHint'),
+  }
 }
 
 export function normalizeAgentTools(tools: unknown): WebMCPAgentToolMeta[] {
   if (!Array.isArray(tools)) return []
   return tools
-    .filter((tool) => typeof (tool as any)?.name === 'string' && (tool as any).name.trim().length > 0)
-    .map((tool: any) => ({
-      name: String(tool.name),
-      description: typeof tool.description === 'string' ? tool.description : '',
-      inputSchema: normalizeSchema(tool.inputSchema),
-      annotations:
-        tool.annotations && typeof tool.annotations === 'object'
-          ? {
-              readOnlyHint: !!tool.annotations.readOnlyHint,
-              untrustedContentHint: !!tool.annotations.untrustedContentHint,
-            }
-          : undefined,
+    .filter((tool) => (safeGetString(tool, 'name') ?? '').trim().length > 0)
+    .map((tool) => ({
+      name: safeGetString(tool, 'name') as string,
+      description: safeGetString(tool, 'description') ?? '',
+      inputSchema: normalizeSchema(safeGet(tool, 'inputSchema')),
+      annotations: safeGetAnnotations(tool),
     }))
 }
 
