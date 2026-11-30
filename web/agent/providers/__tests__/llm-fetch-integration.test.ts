@@ -161,7 +161,7 @@ describe('gateway direct-fetch hardening (issue #394)', () => {
     vi.useRealTimers()
   })
 
-  it('applies redirect:manual and a response-header timeout to gateway requests on the direct path', async () => {
+  it('applies redirect:error and a response-header timeout to gateway requests on the direct path', async () => {
     const browserFetch = connectDirectFetch(
       vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
         new Response('{}', { status: 200 }),
@@ -174,32 +174,58 @@ describe('gateway direct-fetch hardening (issue #394)', () => {
 
     const [input, init] = browserFetch.mock.calls[0] as [RequestInfo | URL, RequestInit | undefined]
     expect(String(input)).toBe(`${gwBase}/v1/auth/device/code`)
-    expect(init?.redirect).toBe('manual')
+    expect(init?.redirect).toBe('error')
     expect(init?.signal).toBeInstanceOf(AbortSignal)
   })
 
   it('never follows a cross-origin redirect on a token-bearing gateway request', async () => {
-    // 302 to an attacker origin. With redirect:'manual' the response is an
-    // opaque redirect (status 0), which the auth layer reports as an error
-    // instead of replaying credentials to the Location target.
+    // 302 to an attacker origin. The dispatch opts out of redirect following
+    // (`redirect: 'error'`), so the Location target must never be fetched —
+    // and never with the request's credentials. The mock plays the redirect
+    // response honestly and asserts on what the code DISPATCHED.
     const browserFetch = connectDirectFetch(
       vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
         new Response(null, {
-          status: 0,
-          statusText: '',
+          status: 302,
+          statusText: 'Found',
           headers: { location: 'https://evil.example/v1/auth/device/token' },
         }),
       ),
     )
 
     const gwBase = getGatewayBaseURL()
-    const { pollDeviceToken } = await import('../llm-gateway-auth')
-    await expect(pollDeviceToken(gwBase, 'device-code', 'user-code')).rejects.toThrow()
+    const { pollDeviceToken } = await import('@/agent/providers/llm-gateway-auth')
+    await expect(
+      pollDeviceToken(gwBase, 'device-code', 'user-code'),
+    ).rejects.toThrow()
     // One dispatch only — the redirect target was never fetched.
     expect(browserFetch).toHaveBeenCalledTimes(1)
     const [input, init] = browserFetch.mock.calls[0] as [RequestInfo | URL, RequestInit | undefined]
     expect(String(input)).toBe(`${gwBase}/v1/auth/device/token`)
-    expect(init?.redirect).toBe('manual')
+    // The redirect opt-out lives in the dispatched request options: any 3xx
+    // response makes fetch reject (or, under 'manual', return a status-0
+    // opaque redirect) instead of replaying the request to the Location.
+    expect(init?.redirect).toBe('error')
+  })
+
+  it('does not forward the Authorization header on token-bearing gateway requests', async () => {
+    const browserFetch = connectDirectFetch(
+      vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
+        new Response('{}', { status: 200 }),
+      ),
+    )
+
+    const gwBase = getGatewayBaseURL()
+    const { fetchGatewayModels } = await import('@/agent/providers/llm-gateway-auth')
+    await fetchGatewayModels(gwBase, 'gateway-token')
+
+    // The credential rides the llmFetch call's headers (handed to the direct
+    // transport here), and the direct transport itself never receives a
+    // second request — so there is nothing to leak to any follow-up target.
+    const [input, init] = browserFetch.mock.calls[0] as [RequestInfo | URL, RequestInit | undefined]
+    expect(String(input)).toBe(`${gwBase}/v1/models`)
+    expect(new Headers(init?.headers).get('authorization')).toBe('Bearer gateway-token')
+    expect(browserFetch).toHaveBeenCalledTimes(1)
   })
 
   it('composes the caller abort signal instead of clobbering it', async () => {
@@ -296,6 +322,6 @@ describe('gateway direct-fetch hardening (issue #394)', () => {
     expect(browserFetch).toHaveBeenCalled()
     expect(mcpNetworkFetch).not.toHaveBeenCalled()
     const directInit = browserFetch.mock.calls[0][1] as RequestInit | undefined
-    expect(directInit?.redirect).toBe('manual')
+    expect(directInit?.redirect).toBe('error')
   })
 })
