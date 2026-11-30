@@ -248,12 +248,9 @@ describe('gateway direct-fetch hardening (issue #394)', () => {
   })
 
   it('does not hang forever when the direct gateway call stalls before response headers', async () => {
-    // Node's native AbortSignal.timeout cannot be driven by fake timers, so
-    // stand in a controllable signal while verifying the real call contract.
-    const timeoutController = new AbortController()
-    const timeoutSpy = vi
-      .spyOn(AbortSignal, 'timeout')
-      .mockImplementation(() => timeoutController.signal)
+    // The header-wait timer is a plain setTimeout (cleared once headers
+    // arrive), so fake timers can drive the expiry deterministically.
+    vi.useFakeTimers()
     const browserFetch = connectDirectFetch(
       vi.fn(
         (_input: RequestInfo | URL, init?: RequestInit) =>
@@ -263,27 +260,123 @@ describe('gateway direct-fetch hardening (issue #394)', () => {
       ),
     )
 
-    try {
-      const gwBase = getGatewayBaseURL()
-      const { createDeviceSession } = await import('@/agent/providers/llm-gateway-auth')
-      const pending = createDeviceSession(gwBase, 'test-client')
-      pending.catch(() => {})
-      // The dispatch carries a bounded response-header signal (5 min, same
-      // budget as the relay path) composed with the caller's (absent) signal.
-      expect(timeoutSpy).toHaveBeenCalledWith(5 * 60 * 1000)
-      const init = browserFetch.mock.calls[0][1] as RequestInit | undefined
-      expect(init?.signal).toBeInstanceOf(AbortSignal)
-      // Expiry of that signal rejects the stalled request…
-      timeoutController.abort(new DOMException('MCP response headers timed out', 'TimeoutError'))
-      await expect(pending).rejects.toThrow()
-    } finally {
-      timeoutSpy.mockRestore()
-    }
+    const gwBase = getGatewayBaseURL()
+    const { createDeviceSession } = await import('@/agent/providers/llm-gateway-auth')
+    const pending = createDeviceSession(gwBase, 'test-client')
+    pending.catch(() => {})
+    // The dispatch carries a bounded response-header signal (5 min, same
+    // budget as the relay path) composed with the caller's (absent) signal.
+    expect(browserFetch).toHaveBeenCalledTimes(1)
+    const init = browserFetch.mock.calls[0][1] as RequestInit | undefined
+    expect(init?.signal).toBeInstanceOf(AbortSignal)
+    // Expiry of that header-wait budget rejects the stalled request…
+    await vi.advanceTimersByTimeAsync(5 * 60 * 1000)
+    await expect(pending).rejects.toMatchObject({ name: 'TimeoutError' })
+  })
+
+  it('keeps the response body alive past the header budget once headers arrived', async () => {
+    // Regression for the AbortSignal.timeout truncation: the header-wait
+    // timer must be CLEARED when the response arrives, so a body/stream that
+    // keeps producing beyond the 5-minute budget is never aborted.
+    vi.useFakeTimers()
+    let resolveBody: ((response: Response) => void) | undefined
+    const bodyAbort = vi.fn()
+    let streamController!: ReadableStreamDefaultController<Uint8Array>
+    const encoder = new TextEncoder()
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        // The stream deliberately starts OPEN — a long generation keeps
+        // producing. It is completed only after the header budget has been
+        // exceeded; cancel() below proves the composed signal never fires.
+        streamController = controller
+      },
+      cancel() {
+        bodyAbort()
+      },
+    })
+    const browserFetch = connectDirectFetch(
+      vi.fn(
+        (_input: RequestInfo | URL, init?: RequestInit) =>
+          new Promise<Response>((resolve) => {
+            resolveBody = (response) => {
+              // Headers have arrived — whatever abort wiring the transport
+              // composed must not carry an expiring timer into the body.
+              resolve(response)
+            }
+            // A caller-style abort on the composed signal still rejects.
+            init?.signal?.addEventListener('abort', () => {
+              resolveBody = undefined
+            }, { once: true })
+          }),
+      ),
+    )
+
+    const gwBase = getGatewayBaseURL()
+    const { fetchGatewayModels } = await import('@/agent/providers/llm-gateway-auth')
+    const pending = fetchGatewayModels(gwBase, 'gateway-token')
+    expect(browserFetch).toHaveBeenCalledTimes(1)
+    // Headers arrive BEFORE the header budget…
+    await vi.advanceTimersByTimeAsync(4 * 60 * 1000)
+    resolveBody!(new Response(stream, { status: 200, headers: { 'content-type': 'application/json' } }))
+    // …and the clock then blows well past the budget while the body is
+    // still open: no truncation abort may fire, and the body must remain
+    // readable to a normal, successful completion.
+    await vi.advanceTimersByTimeAsync(6 * 60 * 1000)
+    streamController.enqueue(encoder.encode(JSON.stringify({ data: [{ id: 'long-gen-model' }] })))
+    streamController.close()
+    const result = await pending
+    expect(result.status).toBe('ready')
+    expect(result.models).toEqual([{ id: 'long-gen-model', name: 'long-gen-model' }])
+    expect(bodyAbort).not.toHaveBeenCalled()
+  })
+
+  it('converts a timed-out poll into a retriable network error', async () => {
+    // AbortSignal.timeout-style rejection: a TimeoutError DOMException. In a
+    // real browser it also carries a legacy numeric `code` (TimeoutError =
+    // 23), which satisfies pollDeviceToken's `'code' in e` "our own coded
+    // error" check and would be rethrown WITHOUT `retriable` — ending the
+    // device login instead of retrying the poll. happy-dom omits that
+    // legacy property, so restore it here to mirror the browser accurately.
+    const timeoutError = new DOMException('The operation was timed out', 'TimeoutError')
+    Object.defineProperty(timeoutError, 'code', { value: 23 })
+    const browserFetch = connectDirectFetch(
+      vi.fn(
+        (_input: RequestInfo | URL, init?: RequestInit) =>
+          new Promise<Response>((_, reject) => {
+            queueMicrotask(() => reject(timeoutError))
+            void init
+          }),
+      ),
+    )
+    void browserFetch
+
+    const gwBase = getGatewayBaseURL()
+    const { pollDeviceToken } = await import('@/agent/providers/llm-gateway-auth')
+    const err = await pollDeviceToken(gwBase, 'device-code', 'user-code').catch((e) => e)
+    expect(err).toMatchObject({ code: 'network_error', retriable: true })
   })
 
   it('treats blank/whitespace base URL env as unset instead of relaying gateway traffic', async () => {
     vi.stubEnv('NEXT_PUBLIC_JIANGUOYUN_AI_BASE_URL', '   ')
     expect(getGatewayBaseURL()).toBe('https://ai.jianguoyun.com')
+    vi.stubEnv('NEXT_PUBLIC_JIANGUOYUN_AI_BASE_URL', 'https://gw-alt.example')
+    expect(getGatewayBaseURL()).toBe('https://gw-alt.example')
+  })
+
+  it.each([
+    '/api',
+    'not a url',
+    'ftp://gw.example',
+    '//gw.example/relay',
+  ])('falls back to the default gateway base for invalid base URL env %j', (configured) => {
+    // A relative/malformed base would make isGatewayUrl unable to classify
+    // gateway requests and route token-bearing gateway traffic through the
+    // extension relay to an app-relative URL. Fail closed to the default.
+    vi.stubEnv('NEXT_PUBLIC_JIANGUOYUN_AI_BASE_URL', configured)
+    expect(getGatewayBaseURL()).toBe('https://ai.jianguoyun.com')
+  })
+
+  it('still honors a valid absolute base URL env', () => {
     vi.stubEnv('NEXT_PUBLIC_JIANGUOYUN_AI_BASE_URL', 'https://gw-alt.example')
     expect(getGatewayBaseURL()).toBe('https://gw-alt.example')
   })
@@ -316,6 +409,16 @@ describe('gateway direct-fetch hardening (issue #394)', () => {
     await llmFetch('https://ai.jianguoyun.com/some/other/service')
     expect(mcpNetworkFetch).toHaveBeenCalled()
     expect(browserFetch).not.toHaveBeenCalled()
+
+    // …nor sibling paths that merely share the /v1 prefix (segment boundary):
+    // /v10 and /v1-custom are outside the gateway namespace.
+    for (const sibling of ['https://ai.jianguoyun.com/v10/listing', 'https://ai.jianguoyun.com/v1-custom/thing']) {
+      mcpNetworkFetch.mockClear()
+      browserFetch.mockClear()
+      await llmFetch(sibling)
+      expect(mcpNetworkFetch).toHaveBeenCalled()
+      expect(browserFetch).not.toHaveBeenCalled()
+    }
 
     // …while gateway API calls on the same origin stay on the direct path.
     mcpNetworkFetch.mockClear()
