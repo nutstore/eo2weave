@@ -67,9 +67,15 @@ export default defineContentScript({
     }
 
     // ── Snapshot fingerprinting (suppress no-op churn) ──
-    function toolsFingerprint(tools: Array<{ name: string; inputSchema?: unknown }>): string {
+    // Annotations participate: the polyfill's getTools() projection omits
+    // them, and the only source is the page-global annotation map merged
+    // below — a hints-only change must still trigger a snapshot.
+    function toolsFingerprint(tools: Array<{ name: string; inputSchema?: unknown; annotations?: unknown }>): string {
       const parts = tools
-        .map((tool) => `${tool.name}:${JSON.stringify(tool.inputSchema || null)}`)
+        .map(
+          (tool) =>
+            `${tool.name}:${JSON.stringify(tool.inputSchema || null)}:${JSON.stringify(tool.annotations || null)}`,
+        )
         .sort()
         .join('|')
       let hash = 2166136261
@@ -85,6 +91,24 @@ export default defineContentScript({
       lastFingerprint = toolsFingerprint(tools)
     }
 
+    // ── Annotation merge (polyfill projections drop hints) ──
+    // The polyfill's getTools() projection drops `annotations`; the app
+    // publishes the authoritative map on a page global (register.ts).
+    // Merge it back so readOnlyHint/untrustedContentHint survive discovery.
+    function mergeAnnotations<T extends { name: string; annotations?: unknown }>(
+      tools: T[],
+    ): T[] {
+      const annotations = (globalThis as any).__eo2weaveToolAnnotations as
+        | Record<string, Record<string, boolean>>
+        | undefined
+      if (!annotations) return tools
+      return tools.map((t) =>
+        annotations[t.name]
+          ? ({ ...t, annotations: { ...annotations[t.name] } } as T)
+          : t,
+      )
+    }
+
     const poll = async () => {
       if (disposed) return
 
@@ -96,7 +120,7 @@ export default defineContentScript({
         subscribeChanges()
         try {
           // Chrome 160 normalization — see the snapshot path below (#386).
-          emit('ready', (await api.getTools()).map((t) => serializeToolMeta(t)))
+          emit('ready', mergeAnnotations((await api.getTools()).map((t) => serializeToolMeta(t))))
         } catch {
           emit('ready', [])
         }
@@ -109,18 +133,7 @@ export default defineContentScript({
         // normalize to plain metadata BEFORE any postMessage (structuredClone
         // rejects window-bearing objects) and before spreading, which drops
         // non-enumerable members (issue #386).
-        const plain = tools.map((t) => serializeToolMeta(t))
-        // The polyfill's getTools() projection drops `annotations`; the app
-        // publishes the authoritative map on a page global (register.ts).
-        // Merge it back so readOnlyHint/untrustedContentHint survive discovery.
-        const annotations = (globalThis as any).__eo2weaveToolAnnotations as
-          | Record<string, Record<string, boolean>>
-          | undefined
-        const merged = annotations
-          ? plain.map((t) =>
-              annotations[t.name] ? { ...t, annotations: { ...annotations[t.name] } } : t,
-            )
-          : plain
+        const merged = mergeAnnotations(tools.map((t) => serializeToolMeta(t)))
         if (toolsFingerprint(merged) !== lastFingerprint) {
           emit('snapshot', merged)
         }
@@ -140,7 +153,8 @@ export default defineContentScript({
       api
         .getTools()
         .then((tools) => {
-          if (!disposed) emit('ready', tools.map((t) => serializeToolMeta(t)))
+          if (!disposed)
+            emit('ready', mergeAnnotations(tools.map((t) => serializeToolMeta(t))))
         })
         .catch(() => {
           if (!disposed) emit('ready', [])
@@ -194,9 +208,11 @@ export default defineContentScript({
           if (resolved) {
             api = resolved
             subscribeChanges()
+            // Chrome 160: normalize before the relay — raw Tool interface
+            // instances cannot cross postMessage (issue #386).
             void resolved
               .getTools()
-              .then((tools) => emit('ready', tools))
+              .then((tools) => emit('ready', mergeAnnotations(tools.map((t) => serializeToolMeta(t)))))
               .catch(() => {})
           } else {
             respond({
