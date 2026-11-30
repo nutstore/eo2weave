@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { getApiProvider } from '@earendil-works/pi-ai'
 import { fetchDeepSeekBalance } from '../deepseek-provider'
 import { createDeviceSession, fetchGatewayModels, fetchRateLimits, pollDeviceToken } from '../llm-gateway-auth'
+import { getGatewayBaseURL } from '../gateway-base-url'
 import { getOpenRouterPricing, refreshOpenRouterModelsNow } from '../openrouter-pricing'
 import { CW_OPENAI_FETCH_API, ensurePiAICustomProvidersRegistered } from '@/agent/llm/pi-ai-custom-openai-fetch'
 
@@ -97,5 +98,27 @@ describe('provider HTTP requests through the extension', () => {
     }))
     expect(new Headers(mcpNetworkFetch.mock.calls[0][0].headers as HeadersInit).get('authorization')).toBe('Bearer chat-key')
     expect(browserFetch).not.toHaveBeenCalled()
+  })
+
+  it('never routes Nutstore gateway traffic through the extension (issue #391)', async () => {
+    const { browserFetch, mcpNetworkFetch } = connectBridge(JSON.stringify({ data: [{ id: 'gateway-model' }] }))
+
+    const gwBase = getGatewayBaseURL()
+    const { performDeviceCodeFlow } = await import('../llm-gateway-auth')
+    const controller = new AbortController()
+    // Attach the rejection handler synchronously: the direct fetch mock
+    // rejects, and an unhandled rejection would fail the run.
+    const flow = performDeviceCodeFlow(gwBase, 'test-client', undefined, controller.signal)
+    flow.catch(() => {})
+    // Let the first request dispatch; the flow stays pending (no user auth).
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    controller.abort()
+    await flow.catch(() => {})
+
+    expect(mcpNetworkFetch).not.toHaveBeenCalled()
+    const calledUrls = browserFetch.mock.calls.map(([input]) =>
+      input instanceof Request ? input.url : String(input),
+    )
+    expect(calledUrls).toContain(`${gwBase}/v1/auth/device/code`)
   })
 })

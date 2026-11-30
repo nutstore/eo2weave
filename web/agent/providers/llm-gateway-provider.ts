@@ -41,9 +41,8 @@ export const LLM_GATEWAY_PROVIDER_TYPE: LLMProviderType = 'llm-gateway'
 
 // ── Configuration ──
 
-function getGatewayBaseURL(): string {
-  return process.env.NEXT_PUBLIC_JIANGUOYUN_AI_BASE_URL || 'https://ai.jianguoyun.com'
-}
+export { getGatewayBaseURL } from './gateway-base-url'
+import { getGatewayBaseURL } from './gateway-base-url'
 
 function getGatewayClientId(): string {
   // CN-only service: never expose the gateway on international builds, even
