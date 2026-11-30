@@ -16,7 +16,17 @@ const GATEWAY_API_NAMESPACE = '/v1'
 function isGatewayUrl(input: RequestInfo | URL): boolean {
   const raw = input instanceof Request ? input.url : String(input)
   try {
-    return isWithinBase(new URL(raw), getGatewayBaseURL())
+    const url = new URL(raw)
+    const base = new URL(getGatewayBaseURL())
+    if (!isSameOriginBase(url, base)) return false
+    const path = base.pathname.replace(/\/+$/, '')
+    // A root-path base (origin only, empty normalized path) must not capture
+    // every same-origin URL — only the gateway's API namespace counts as
+    // gateway traffic, so other providers on the same origin keep the relay
+    // (issue #394, finding 3). The namespace is matched at a segment
+    // boundary: `/v1` and `/v1/…` count, `/v10` and `/v1-custom` do not.
+    if (!path) return isWithinGatewayApiNamespace(url.pathname)
+    return url.pathname === path || url.pathname.startsWith(`${path}/`)
   } catch {
     return false
   }
@@ -90,28 +100,51 @@ export const llmFetch = createLlmFetch((input, init) => globalThis.fetch(input, 
 const installedWrappers = new WeakSet<typeof fetch>()
 const resolvedBaseUrls = new Set<string>()
 
+/**
+ * Same-origin + trailing-dot-FQDN hardening shared by the gateway and SDK
+ * base matching (issue #393): trailing-dot hostnames parse to a distinct
+ * origin (`https://host.`), which would let a dotted URL fall back to the
+ * relay. Strip exactly ONE trailing dot, and reject multi-dot hostnames
+ * outright (malformed either side — otherwise `host..` could normalize onto
+ * a dotted `host.` base).
+ */
+function isSameOriginBase(url: URL, baseUrl: URL): boolean {
+  if (/\.\.$/.test(url.hostname) || /\.\.$/.test(baseUrl.hostname)) return false
+  return (
+    url.protocol === baseUrl.protocol &&
+    url.port === baseUrl.port &&
+    url.hostname.replace(/\.$/, '') === baseUrl.hostname.replace(/\.$/, '')
+  )
+}
+
+/**
+ * Gateway-only: the `/v1` API namespace matched at a PATH-SEGMENT BOUNDARY —
+ * `/v1` and `/v1/…` count, sibling paths such as `/v10` or `/v1-custom` do
+ * not (Sourcery: "Unrelated services bypass relay"). Applied ONLY when
+ * classifying gateway traffic for the direct transport; generic SDK provider
+ * base matching (isWithinBase) deliberately does not restrict the path.
+ */
+function isWithinGatewayApiNamespace(pathname: string): boolean {
+  return pathname === GATEWAY_API_NAMESPACE || pathname.startsWith(`${GATEWAY_API_NAMESPACE}/`)
+}
+
 function isWithinBase(url: URL, baseUrl: string): boolean {
   try {
     const base = new URL(baseUrl)
-    // Trailing-dot FQDNs parse to a distinct origin (`https://host.`), which
-    // would let a dotted gateway URL fall back to the relay (issue #393).
-    // Strip exactly ONE trailing dot, and reject multi-dot hostnames outright
-    // (malformed either side — otherwise `host..` could normalize onto a
-    // dotted `host.` base).
-    if (/\.\.$/.test(url.hostname) || /\.\.$/.test(base.hostname)) return false
-    const sameHost =
-      url.protocol === base.protocol &&
-      url.port === base.port &&
-      url.hostname.replace(/\.$/, '') === base.hostname.replace(/\.$/, '')
+    if (!isSameOriginBase(url, base)) return false
     const path = base.pathname.replace(/\/+$/, '')
-    // A root-path base (origin only, empty normalized path) must not capture
-    // every same-origin URL — only the gateway's API namespace counts as
-    // gateway traffic, so other providers on the same origin keep the relay
-    // (issue #394, finding 3).
-    if (!path) {
-      return sameHost && url.pathname.startsWith(GATEWAY_API_NAMESPACE)
-    }
-    return sameHost && (url.pathname === path || url.pathname.startsWith(`${path}/`))
+    // A root-path base (origin only, empty normalized path) matches ANY path
+    // on the origin: SDK providers such as a self-hosted OpenAI-compatible
+    // server expose generation endpoints (`/chat/completions`, …) directly at
+    // the root, and restricting them to the gateway's `/v1` namespace would
+    // push those requests to plain browser fetch — bypassing the relay in
+    // bridge-only/CORS-restricted environments (Sourcery HIGH: "SDK requests
+    // bypass relay"). Capturing unrelated same-origin traffic is acceptable
+    // here because this matcher gates only SDK GENERATION endpoints (POST
+    // chat/completions|responses|messages, Gemini generateContent), never
+    // arbitrary website requests.
+    if (!path) return true
+    return url.pathname === path || url.pathname.startsWith(`${path}/`)
   } catch {
     return false
   }
