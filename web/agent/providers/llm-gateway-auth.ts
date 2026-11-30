@@ -1194,6 +1194,22 @@ export async function pollDeviceToken(
     err.retriable = body.retriable ?? false
     throw err
   } catch (e) {
+    // A gateway fetch that times out waiting for response headers rejects
+    // with an AbortError/TimeoutError DOMException (AbortSignal-style
+    // timeout). The device code is still valid, so this is a TRANSIENT
+    // network failure — not a terminal device-flow error. Classify it as a
+    // retriable network error instead of falling into the `'code' in e`
+    // re-throw below (a DOMException's legacy `code` property would
+    // otherwise masquerade as one of our own coded errors and end the login)
+    // (Sourcery: "Timed-out login cannot retry").
+    if (e instanceof DOMException && (e.name === 'TimeoutError' || e.name === 'AbortError')) {
+      const err = new Error(
+        `Network error: gateway poll timed out (${e.name})`
+      ) as Error & { code: string; retriable: boolean }
+      err.code = 'network_error'
+      err.retriable = true
+      throw err
+    }
     // Re-throw our own errors
     if (e && typeof e === 'object' && 'code' in e) throw e
     // Network errors
