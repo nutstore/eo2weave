@@ -8,12 +8,25 @@
  *
  * A whitespace value counts as unset (the env var is often injected via
  * shell/build pipelines that leave trailing blanks). A misconfigured value
- * must FAIL CLOSED: llm-fetch classifies requests by URL match, so an
- * unparseable base would send gateway auth + API traffic through the
- * extension relay (issue #394, finding 2). Returning the default origin
- * keeps those requests on the direct path.
+ * must FAIL CLOSED: llm-fetch classifies requests by URL match, so a
+ * relative or otherwise unparseable base (e.g. `/api`) would make
+ * isGatewayUrl unable to classify gateway requests and route token-bearing
+ * gateway traffic through the extension relay to an app-relative URL
+ * (issue #394, findings 2 + 7). Only an absolute http(s) URL is accepted;
+ * anything else falls back to the default origin, which keeps gateway
+ * requests on the direct path.
  */
+const DEFAULT_GATEWAY_BASE_URL = 'https://ai.jianguoyun.com'
+
 export function getGatewayBaseURL(): string {
   const configured = process.env.NEXT_PUBLIC_JIANGUOYUN_AI_BASE_URL?.trim()
-  return configured || 'https://ai.jianguoyun.com'
+  if (configured) {
+    try {
+      const parsed = new URL(configured)
+      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') return configured
+    } catch {
+      // Relative or malformed values fail closed to the default below.
+    }
+  }
+  return DEFAULT_GATEWAY_BASE_URL
 }
