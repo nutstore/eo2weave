@@ -49,21 +49,39 @@ export function createLlmFetch(
  * follows redirects. The relay already refuses redirects (a 3xx would
  * escape the endpoint policy); following one here would replay the
  * request — including any Authorization header — to the redirect target.
- * `redirect: 'manual'` returns an `opaqueredirect` (status 0) response,
- * which gatewayFetch reports as a plain non-2xx HTTP error, matching how
- * the relay surfaces a refused redirect.
+ * `redirect: 'error'` rejects with a `TypeError` when the (browser-handled)
+ * response is a redirect, and 'manual' would return an `opaqueredirect`
+ * (status 0) response — either way gatewayFetch reports a plain failure,
+ * matching how the relay surfaces a refused redirect.
  */
 function gatewayDirectFetch(directFetch: typeof fetch): typeof fetch {
-  return (input, init) => {
+  return async (input, init) => {
     // Compose, never clobber: a caller's AbortSignal (from init, or carried
     // by a Request object when init is absent) must still cancel the request.
     const callerSignal =
       init?.signal ?? (input instanceof Request ? input.signal : undefined)
-    const signal = AbortSignal.any([
-      AbortSignal.timeout(RESPONSE_HEADERS_TIMEOUT_MS),
-      ...(callerSignal ? [callerSignal] : []),
-    ])
-    return directFetch(input, { ...init, redirect: 'manual', signal })
+    // The timeout bounds only the WAIT FOR RESPONSE HEADERS: once headers
+    // arrive the timer is cleared, so a body/stream that keeps producing
+    // past the 5-minute budget is never truncated (Sourcery: "Long
+    // generations are truncated"). `AbortSignal.timeout` cannot be cleared,
+    // which is why this is a controller + timer instead. The abort reason is
+    // a `TimeoutError` DOMException, matching what `AbortSignal.timeout`
+    // produced — pollDeviceToken classifies it as a retriable network error.
+    const headerWait = new AbortController()
+    const timer = setTimeout(
+      () => headerWait.abort(new DOMException('Gateway response headers timed out', 'TimeoutError')),
+      RESPONSE_HEADERS_TIMEOUT_MS,
+    )
+    try {
+      const signal = callerSignal
+        ? AbortSignal.any([callerSignal, headerWait.signal])
+        : headerWait.signal
+      // If the caller aborts mid-body, the composed signal stays aborted and
+      // the stream is still cancelled — only the header timer is disarmed.
+      return await directFetch(input, { ...init, redirect: 'error', signal })
+    } finally {
+      clearTimeout(timer)
+    }
   }
 }
 
