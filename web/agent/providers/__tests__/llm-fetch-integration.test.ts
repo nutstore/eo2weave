@@ -129,9 +129,11 @@ describe('provider HTTP requests through the extension', () => {
     (base: string) => `${base}/v1/models`,
     (base: string) => `${base}/v1/auth/device/code`,
   ])('routes trailing-dot gateway URLs direct: $%', async (urlFn) => {
-    const gwBase = getGatewayBaseURL()
-    const dotted = `${gwBase.replace(/\/+$/, '')}.` // append a dot to the hostname's last label
-    const url = urlFn(dotted)
+    // Append the dot to the hostname itself (not the URL tail), preserving
+    // any path prefix and non-default port of the configured base.
+    const base = new URL(getGatewayBaseURL())
+    base.hostname = `${base.hostname}.`
+    const url = urlFn(base.toString().replace(/\/+$/, ''))
     expect(new URL(url).hostname.endsWith('.')).toBe(true)
 
     connectBridge(JSON.stringify({ data: [] }))
