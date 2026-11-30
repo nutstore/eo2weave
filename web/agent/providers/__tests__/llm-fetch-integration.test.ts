@@ -146,3 +146,156 @@ describe('provider HTTP requests through the extension', () => {
     expect(directFetch.mock.calls[0][0]).toBe(url)
   })
 })
+
+describe('gateway direct-fetch hardening (issue #394)', () => {
+  function connectDirectFetch(browserFetch: ReturnType<typeof vi.fn>) {
+    vi.stubGlobal('fetch', browserFetch)
+    // No usable bridge: everything takes the direct path.
+    ;(window as unknown as { __agentWeb: unknown }).__agentWeb = {
+      ready: false,
+    }
+    return browserFetch
+  }
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('applies redirect:manual and a response-header timeout to gateway requests on the direct path', async () => {
+    const browserFetch = connectDirectFetch(
+      vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
+        new Response('{}', { status: 200 }),
+      ),
+    )
+
+    const gwBase = getGatewayBaseURL()
+    const { createDeviceSession } = await import('../llm-gateway-auth')
+    await createDeviceSession(gwBase, 'test-client')
+
+    const [input, init] = browserFetch.mock.calls[0] as [RequestInfo | URL, RequestInit | undefined]
+    expect(String(input)).toBe(`${gwBase}/v1/auth/device/code`)
+    expect(init?.redirect).toBe('manual')
+    expect(init?.signal).toBeInstanceOf(AbortSignal)
+  })
+
+  it('never follows a cross-origin redirect on a token-bearing gateway request', async () => {
+    // 302 to an attacker origin. With redirect:'manual' the response is an
+    // opaque redirect (status 0), which the auth layer reports as an error
+    // instead of replaying credentials to the Location target.
+    const browserFetch = connectDirectFetch(
+      vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
+        new Response(null, {
+          status: 0,
+          statusText: '',
+          headers: { location: 'https://evil.example/v1/auth/device/token' },
+        }),
+      ),
+    )
+
+    const gwBase = getGatewayBaseURL()
+    const { pollDeviceToken } = await import('../llm-gateway-auth')
+    await expect(pollDeviceToken(gwBase, 'device-code', 'user-code')).rejects.toThrow()
+    // One dispatch only — the redirect target was never fetched.
+    expect(browserFetch).toHaveBeenCalledTimes(1)
+    const [input, init] = browserFetch.mock.calls[0] as [RequestInfo | URL, RequestInit | undefined]
+    expect(String(input)).toBe(`${gwBase}/v1/auth/device/token`)
+    expect(init?.redirect).toBe('manual')
+  })
+
+  it('composes the caller abort signal instead of clobbering it', async () => {
+    const browserFetch = vi.fn(
+      (_input: RequestInfo | URL, init?: RequestInit) =>
+        new Promise<Response>((_, reject) => {
+          init?.signal?.addEventListener('abort', () => reject(init.signal?.reason), { once: true })
+        }),
+    )
+    connectDirectFetch(browserFetch)
+
+    const gwBase = getGatewayBaseURL()
+    const { createDeviceSession } = await import('../llm-gateway-auth')
+    const controller = new AbortController()
+    const pending = createDeviceSession(gwBase, 'test-client', controller.signal)
+    pending.catch(() => {})
+    controller.abort()
+    await expect(pending).rejects.toThrow()
+  })
+
+  it('does not hang forever when the direct gateway call stalls before response headers', async () => {
+    // Node's native AbortSignal.timeout cannot be driven by fake timers, so
+    // stand in a controllable signal while verifying the real call contract.
+    const timeoutController = new AbortController()
+    const timeoutSpy = vi
+      .spyOn(AbortSignal, 'timeout')
+      .mockImplementation(() => timeoutController.signal)
+    const browserFetch = connectDirectFetch(
+      vi.fn(
+        (_input: RequestInfo | URL, init?: RequestInit) =>
+          new Promise<Response>((_, reject) => {
+            init?.signal?.addEventListener('abort', () => reject(init.signal?.reason), { once: true })
+          }),
+      ),
+    )
+
+    try {
+      const gwBase = getGatewayBaseURL()
+      const { createDeviceSession } = await import('../llm-gateway-auth')
+      const pending = createDeviceSession(gwBase, 'test-client')
+      pending.catch(() => {})
+      // The dispatch carries a bounded response-header signal (5 min, same
+      // budget as the relay path) composed with the caller's (absent) signal.
+      expect(timeoutSpy).toHaveBeenCalledWith(5 * 60 * 1000)
+      const init = browserFetch.mock.calls[0][1] as RequestInit | undefined
+      expect(init?.signal).toBeInstanceOf(AbortSignal)
+      // Expiry of that signal rejects the stalled request…
+      timeoutController.abort(new DOMException('MCP response headers timed out', 'TimeoutError'))
+      await expect(pending).rejects.toThrow()
+    } finally {
+      timeoutSpy.mockRestore()
+    }
+  })
+
+  it('treats blank/whitespace base URL env as unset instead of relaying gateway traffic', async () => {
+    vi.stubEnv('NEXT_PUBLIC_JIANGUOYUN_AI_BASE_URL', '   ')
+    expect(getGatewayBaseURL()).toBe('https://ai.jianguoyun.com')
+    vi.stubEnv('NEXT_PUBLIC_JIANGUOYUN_AI_BASE_URL', 'https://gw-alt.example')
+    expect(getGatewayBaseURL()).toBe('https://gw-alt.example')
+  })
+
+  it('does not classify non-gateway same-origin traffic as gateway when the base URL has no path', async () => {
+    vi.stubEnv('NEXT_PUBLIC_JIANGUOYUN_AI_BASE_URL', 'https://ai.jianguoyun.com')
+    const browserFetch = connectDirectFetch(
+      vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
+        new Response('{}', { status: 200 }),
+      ),
+    )
+    const mcpNetworkFetch = vi.fn((_request: Record<string, unknown>) => ({
+      cancel: vi.fn(),
+      async *[Symbol.asyncIterator]() {
+        yield { type: 'response_start', status: 200, headers: { 'content-type': 'application/json' } }
+        yield { type: 'bytes', data: btoa('{}') }
+      },
+    }))
+    vi.stubGlobal('fetch', browserFetch)
+    ;(window as unknown as { __agentWeb: unknown }).__agentWeb = {
+      ready: true,
+      mcpNetworkCapabilities: { version: 2 },
+      mcpNetworkFetch,
+    }
+
+    const { createLlmFetch } = await import('@/agent/llm/llm-fetch')
+    const llmFetch = createLlmFetch(async (input, init) => globalThis.fetch(input, init))
+
+    // Root-path base must not capture unrelated same-origin paths…
+    await llmFetch('https://ai.jianguoyun.com/some/other/service')
+    expect(mcpNetworkFetch).toHaveBeenCalled()
+    expect(browserFetch).not.toHaveBeenCalled()
+
+    // …while gateway API calls on the same origin stay on the direct path.
+    mcpNetworkFetch.mockClear()
+    await llmFetch('https://ai.jianguoyun.com/v1/models')
+    expect(browserFetch).toHaveBeenCalled()
+    expect(mcpNetworkFetch).not.toHaveBeenCalled()
+    const directInit = browserFetch.mock.calls[0][1] as RequestInit | undefined
+    expect(directInit?.redirect).toBe('manual')
+  })
+})

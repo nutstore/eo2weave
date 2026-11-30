@@ -4,6 +4,9 @@ import { getGatewayBaseURL } from '@/agent/providers/gateway-base-url'
 
 const RESPONSE_HEADERS_TIMEOUT_MS = 5 * 60 * 1000
 
+/** Every gateway API call lives under `/v1/...` (auth, models, quotas). */
+const GATEWAY_API_NAMESPACE = '/v1'
+
 /**
  * Gateway (Nutstore AI) traffic must never transit the extension relay —
  * including the device-code login/authorization flow. Base URL comes from
@@ -35,7 +38,32 @@ export function createLlmFetch(
       // the browser: the upstream may already have accepted a paid generation.
       return createExtensionFetch(RESPONSE_HEADERS_TIMEOUT_MS, () => bridge)(input, init)
     }
+    if (isGatewayUrl(input)) return gatewayDirectFetch(directFetch)(input, init)
     return directFetch(input, init)
+  }
+}
+
+/**
+ * Direct-transport twin of `createExtensionFetch` for gateway traffic
+ * (issue #394, finding 1): bounds the wait for response headers and never
+ * follows redirects. The relay already refuses redirects (a 3xx would
+ * escape the endpoint policy); following one here would replay the
+ * request — including any Authorization header — to the redirect target.
+ * `redirect: 'manual'` returns an `opaqueredirect` (status 0) response,
+ * which gatewayFetch reports as a plain non-2xx HTTP error, matching how
+ * the relay surfaces a refused redirect.
+ */
+function gatewayDirectFetch(directFetch: typeof fetch): typeof fetch {
+  return (input, init) => {
+    // Compose, never clobber: a caller's AbortSignal (from init, or carried
+    // by a Request object when init is absent) must still cancel the request.
+    const callerSignal =
+      init?.signal ?? (input instanceof Request ? input.signal : undefined)
+    const signal = AbortSignal.any([
+      AbortSignal.timeout(RESPONSE_HEADERS_TIMEOUT_MS),
+      ...(callerSignal ? [callerSignal] : []),
+    ])
+    return directFetch(input, { ...init, redirect: 'manual', signal })
   }
 }
 
@@ -58,6 +86,13 @@ function isWithinBase(url: URL, baseUrl: string): boolean {
       url.port === base.port &&
       url.hostname.replace(/\.$/, '') === base.hostname.replace(/\.$/, '')
     const path = base.pathname.replace(/\/+$/, '')
+    // A root-path base (origin only, empty normalized path) must not capture
+    // every same-origin URL — only the gateway's API namespace counts as
+    // gateway traffic, so other providers on the same origin keep the relay
+    // (issue #394, finding 3).
+    if (!path) {
+      return sameHost && url.pathname.startsWith(GATEWAY_API_NAMESPACE)
+    }
     return sameHost && (url.pathname === path || url.pathname.startsWith(`${path}/`))
   } catch {
     return false
