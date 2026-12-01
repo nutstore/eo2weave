@@ -25,6 +25,7 @@ import { useAssetStore } from '@/store/asset.store'
 import { useProjectStore } from '@/store/project.store'
 import { removeAssetsFromOPFS, writePendingAssetsToOPFS } from '@/services/asset.service'
 import { performOcr, isOcrCompatibleImage, fileToBase64 } from '@/services/ocr.service'
+import { isVisionImageMime } from '@/types/asset'
 import { supportsImageInput } from '@/agent/llm/pi-ai-model-resolver'
 import { isPotentiallyDynamicProviderType, getProviderConfig } from '@/agent/providers/types'
 import { getGatewayCredentialStatus } from '@/agent/providers/llm-gateway-auth'
@@ -622,7 +623,10 @@ export function useConversationLogic() {
             // Detached image records no longer receive background store updates.
             // Resolve missing image payloads before the message is committed.
             await Promise.all(pendingSnapshot.map(async (asset) => {
-              if (hasVision && asset.mimeType.startsWith('image/') && !asset.ocrBase64) {
+              // SVG payloads crash the request at the provider (vision APIs
+              // reject image/svg+xml data URIs) — leave the asset as a
+              // workspace file the agent can read via read instead.
+              if (hasVision && isVisionImageMime(asset.mimeType) && !asset.ocrBase64) {
                 asset.ocrBase64 = await fileToBase64(asset.file)
               }
             }))

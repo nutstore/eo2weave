@@ -1,5 +1,12 @@
 import type { CompressionBaselineState } from './context-compression'
 import { isHumanUserMessage, type Message } from '../message-types'
+import { isVisionImageMime } from '@/types/asset'
+
+/** Count image parts that actually consume replay capacity on the wire. */
+function countReplayImages(message: Message): number {
+  return message.contentParts?.filter(part => part.type === 'image' && isVisionImageMime(part.mimeType)).length
+    || message.assets?.filter(asset => asset.ocrBase64 && isVisionImageMime(asset.mimeType)).length || 0
+}
 
 /** Reconstruct provider history without changing the canonical transcript. */
 export function projectCompressionHistory(messages: Message[], baseline?: CompressionBaselineState | null): Message[] {
@@ -55,8 +62,7 @@ export function serializeCompressionHistory(messages: Message[]): string {
 export function estimateCompressionTokens(messages: Message[]): number {
   const encoder = new TextEncoder()
   return Math.ceil(encoder.encode(serializeCompressionHistory(messages)).length / 3) + messages.reduce((count, message) => {
-    const inputImages = message.contentParts?.filter(part => part.type === 'image').length
-      || message.assets?.filter(asset => asset.mimeType.startsWith('image/') && asset.ocrBase64).length || 0
+    const inputImages = countReplayImages(message)
     // Thinking blocks consume replay capacity but are not factual summary evidence.
     const reasoningTokens = message.role === 'assistant' && message.reasoning
       && !['context_summary', 'run_changes', 'empty', 'error', 'aborted'].includes(message.kind ?? '')

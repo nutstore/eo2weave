@@ -289,6 +289,37 @@ describe('message-mappers', () => {
     expect(mapped[1]).toMatchObject({ toolCallId: 'call-delayed', content: [{ text: 'README contents' }] })
   })
 
+  it('sends uploaded raster images as vision parts but keeps SVG as a text-readable file', () => {
+    const wire = internalToPiMessages(
+      [
+        {
+          id: 'u-mixed-images',
+          role: 'user',
+          content: 'Compare these two logos',
+          assets: [
+            { id: 'asset-png', name: 'logo.png', size: 200, mimeType: 'image/png', direction: 'upload', createdAt: 1, ocrBase64: 'cG5n' },
+            { id: 'asset-svg', name: 'logo.svg', size: 120, mimeType: 'image/svg+xml', direction: 'upload', createdAt: 1, ocrBase64: 'PHN2Zy8+' },
+          ],
+          timestamp: 1,
+        },
+      ],
+      { api: 'openai', provider: 'openai', id: 'vision-model', input: ['text', 'image'] } as never,
+      '',
+    )
+
+    // PNG keeps the multimodal vision part; SVG must never become an image
+    // part (providers reject image/svg+xml data URIs and fail the request).
+    const parts = (wire[0] as { content: Array<{ type: string; data?: string; mimeType?: string; text?: string }> }).content
+    expect(parts.filter((part) => part.type === 'image')).toEqual([
+      { type: 'image', data: 'cG5n', mimeType: 'image/png' },
+    ])
+    // SVG is still announced as an attached file with a read hint.
+    const text = parts.find((part) => part.type === 'text')?.text ?? ''
+    expect(text).toContain('Uploaded: logo.svg (image/svg+xml')
+    expect(text).toContain('Use read vfs://assets/<filename> to read file contents.')
+    expect(JSON.stringify(wire)).not.toContain('PHN2Zy8+')
+  })
+
   it('maps a persisted read_image handoff as a user multimodal message', () => {
     const mapped = internalToPiMessages(
       [

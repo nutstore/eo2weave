@@ -91,3 +91,18 @@ export function inferMimeType(filename: string): string {
   const ext = filename.includes('.') ? filename.split('.').pop()!.toLowerCase() : ''
   return MIME_MAP[ext] || 'application/octet-stream'
 }
+
+/**
+ * Whether an image MIME type can be sent to the LLM as a vision image part.
+ * SVG is deliberately excluded: OpenAI-compatible vision APIs reject
+ * `image_url` parts whose data URI is `image/svg+xml`, which would fail the
+ * whole request. SVG stays a workspace file the agent can read as text.
+ */
+export function isVisionImageMime(mimeType: string): boolean {
+  return (
+    mimeType.startsWith('image/') &&
+    mimeType !== 'image/svg+xml' &&
+    // Extension-less SVG blobs (browser type inference) carry no +xml suffix.
+    !mimeType.startsWith('image/svg')
+  )
+}
