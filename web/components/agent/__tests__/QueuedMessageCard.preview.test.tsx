@@ -23,6 +23,7 @@ vi.mock('../asset-utils', () => ({
 
 vi.mock('@/services/asset.service', () => ({
   writePendingAssetsToOPFS: vi.fn(async () => []),
+  removeAssetsFromOPFS: vi.fn(async () => undefined),
 }))
 
 vi.mock('@/store/workspace.store', () => ({
