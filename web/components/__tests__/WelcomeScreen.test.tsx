@@ -43,8 +43,8 @@ const { captureTabMock, addFilesMock, addNativeHostRootMock, toastWarningMock, t
   workspacePreferencesState: {
     agentMode: 'act' as 'plan' | 'act',
     setAgentMode: vi.fn(),
-    autoApplyOnRunComplete: false,
-    setAutoApplyOnRunComplete: vi.fn(),
+    diskWritePolicy: 'confirm' as 'confirm' | 'direct',
+    setDiskWritePolicy: vi.fn(),
   },
   // Agents store: WelcomeScreen never initializes ProjectManager on a bare
   // URL, so the toolbar's AgentDropdown receives [] / null and degrades to
@@ -76,8 +76,8 @@ vi.mock('@/store/workspace-preferences.store', () => ({
   useWorkspacePreferencesStore: (selector: (state: {
     agentMode: 'plan' | 'act'
     setAgentMode: (m: 'plan' | 'act') => void
-    autoApplyOnRunComplete: boolean
-    setAutoApplyOnRunComplete: (v: boolean) => void
+    diskWritePolicy: 'confirm' | 'direct'
+    setDiskWritePolicy: (p: 'confirm' | 'direct') => void
   }) => unknown) => selector(workspacePreferencesState),
 }))
 
@@ -325,8 +325,8 @@ vi.mock('../agent/ModelThinkingControls', () => ({
 vi.mock('../agent/AgentModeSelect', () => ({
   AgentModeSelect: () => <div data-testid="toolbar-agent-mode" />,
 }))
-vi.mock('../agent/RunEndPolicySelect', () => ({
-  RunEndPolicySelect: () => <div data-testid="toolbar-run-end-policy" />,
+vi.mock('../agent/DiskWritePolicySelect', () => ({
+  DiskWritePolicySelect: () => <div data-testid="toolbar-disk-write-policy" />,
 }))
 
 vi.mock('../agent/PageScreenshotCropDialog', () => ({
@@ -373,9 +373,9 @@ describe('WelcomeScreen', () => {
     inputDraftState.drafts.clear()
     // Reset workspace-preferences + agents mocks to their default baseline.
     workspacePreferencesState.agentMode = 'act'
-    workspacePreferencesState.autoApplyOnRunComplete = false
+    workspacePreferencesState.diskWritePolicy = 'confirm'
     workspacePreferencesState.setAgentMode.mockClear()
-    workspacePreferencesState.setAutoApplyOnRunComplete.mockClear()
+    workspacePreferencesState.setDiskWritePolicy.mockClear()
     agentsState.agents = []
     agentsState.activeAgentId = null
     agentsState.setActiveAgent.mockClear()
@@ -757,7 +757,7 @@ describe('WelcomeScreen', () => {
 
     expect(screen.getByTestId('toolbar-agent-dropdown')).toBeInTheDocument()
     expect(screen.getByTestId('toolbar-agent-mode')).toBeInTheDocument()
-    expect(screen.getByTestId('toolbar-run-end-policy')).toBeInTheDocument()
+    expect(screen.getByTestId('toolbar-disk-write-policy')).toBeInTheDocument()
     expect(screen.getByTestId('inline-thinking-controls')).toBeInTheDocument()
   })
 
@@ -772,7 +772,7 @@ describe('WelcomeScreen', () => {
     expect(screen.getByTestId('agent-rich-input')).toBeInTheDocument()
     expect(screen.getByTestId('toolbar-agent-dropdown')).toBeInTheDocument()
     expect(screen.getByTestId('toolbar-agent-mode')).toBeInTheDocument()
-    expect(screen.getByTestId('toolbar-run-end-policy')).toBeInTheDocument()
+    expect(screen.getByTestId('toolbar-disk-write-policy')).toBeInTheDocument()
     expect(screen.getByTestId('inline-thinking-controls')).toBeInTheDocument()
   })
 

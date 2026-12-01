@@ -8,6 +8,12 @@ vi.mock('@/i18n', () => ({
   useT: () => (key: string) => key,
 }))
 
+vi.mock('../RunChangesCard', () => ({
+  RunChangesCard: ({ snapshotId, syncedPaths }: { snapshotId: string; syncedPaths?: string[] }) => (
+    <div data-testid="run-changes-card" data-snapshot={snapshotId} data-paths={syncedPaths?.join(',')} />
+  ),
+}))
+
 vi.mock('@/store/workspace.store', () => ({
   useWorkspaceStore: {
     subscribe: vi.fn(),
@@ -255,5 +261,47 @@ describe('ToolCallDisplay', () => {
       failed: [{ path: 'b', reason: 'locked' }],
     }))
     expect(queryStatusIcon(container).failed).toBe(true)
+  })
+})
+
+describe('sync-to-disk commit card', () => {
+  const syncCall = (args: Record<string, unknown> = {}): ToolCall => ({
+    id: 'sync-1',
+    type: 'function',
+    function: { name: 'sync-to-disk', arguments: JSON.stringify(args) },
+  })
+
+  it('shows what the commit wrote, right under the call that wrote it', () => {
+    const result = JSON.stringify({
+      ok: true,
+      tool: 'sync-to-disk',
+      version: 2,
+      data: { synced: ['a.ts'], synced_count: 1, snapshot_id: 'snap_9' },
+    })
+    render(<ToolCallDisplay toolCall={syncCall({ summary: 'fix redirect' })} result={result} />)
+    expect(screen.getByTestId('run-changes-card')).toHaveAttribute('data-snapshot', 'snap_9')
+    expect(screen.getByTestId('run-changes-card')).toHaveAttribute('data-paths', 'a.ts')
+  })
+
+  it('lets the turn render the commit card once outside its process disclosure', () => {
+    const result = JSON.stringify({
+      ok: true,
+      data: { synced: ['a.ts'], synced_count: 1, snapshot_id: 'snap_9' },
+    })
+    render(<ToolCallDisplay toolCall={syncCall()} result={result} hideCommitCard />)
+    expect(screen.queryByTestId('run-changes-card')).toBeNull()
+  })
+
+  it('renders no card when the call wrote nothing', () => {
+    // No-op / conflict-only envelopes carry no snapshot id, and a card claiming
+    // "this run changed N files" would be a lie.
+    const result = JSON.stringify({
+      ok: true,
+      tool: 'sync-to-disk',
+      version: 2,
+      data: { synced: [], message: 'No pending changes to sync.' },
+    })
+    render(<ToolCallDisplay toolCall={syncCall()} result={result} />)
+    expect(screen.queryByTestId('run-changes-card')).toBeNull()
   })
 })

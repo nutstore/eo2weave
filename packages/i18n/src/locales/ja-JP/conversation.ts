@@ -232,6 +232,43 @@ truncated: "応答が長さ上限に達したため切り詰められました�
       showDetails: "詳細を表示",
       dismiss: "閉じる",
     },
+    // 今回のプロセス（終了したターンの折りたたみログ）
+    turnProcess: {
+      title: "プロセス",
+    },
+    // 未適用の変更（中央軸の入口：その場で適用/破棄、ドロワーなし）
+    pendingChanges: {
+      title: "未適用の変更 {count} 件",
+      total: "合計 {size}",
+      review: "差分を表示",
+      reviewActive: "差分を閉じる",
+      paneTitle: "変更プレビュー",
+      paneClose: "閉じる",
+      paneEmpty: "この変更は既に存在しません",
+      apply: "すべて適用",
+      applyConfirm: "{count} 件をディスクに書き込みますか？",
+      applyOne: "このファイルを適用",
+      applyConfirmOne: "このファイルを書き込みますか？",
+      applySelected: "{count} 件を適用",
+      selected: "{count} 件を選択中",
+      selectFile: "{name} を選択",
+      clearSelection: "選択解除",
+      requestReview: "レビュー依頼",
+      requestReviewSent: "レビュー依頼を送信しました",
+      requestReviewFailed: "レビュー依頼の送信に失敗しました",
+      sendComments: "{count} 件のコメントを AI に送信",
+      commentsSent: "{count} 件のコメントを AI に送信しました",
+      commentsFailed: "コメントの送信に失敗しました",
+      discard: "破棄",
+      discardConfirm: "すべて破棄しますか？",
+      discardConfirmOne: "このファイルの変更を破棄しますか？",
+      discardOne: "この変更を破棄",
+      applied: "{count} 件を適用しました",
+      applyFailed: "{failed} 件の書き込みに失敗しました",
+      conflicts: "{count} 件がディスクと競合しています。競合ファイルは変更プレビューでマークされています",
+      discarded: "{count} 件の変更を破棄しました",
+      discardPartial: "{failed} 件を破棄できませんでした",
+    },
     // 反復回数制限
     iterationLimit: {
       reached: "最大反復回数に達しました（{count} 回）",
@@ -480,7 +517,7 @@ export const questionCard = {
 
 // Run changes card (auto-applied run summary)
 export const runChanges = {
-    title: "この実行で適用された変更",
+    title: "ディスクに書き込んだ変更",
     applied: "適用済み",
     loading: "変更を読み込み中…",
     noFiles: "ファイルの変更は記録されていません",

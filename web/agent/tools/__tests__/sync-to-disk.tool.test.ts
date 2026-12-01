@@ -12,8 +12,11 @@ import { useYoloModeStore } from '@/store/yolo-mode.store'
  *   1. delete-type changes ARE applied on this authorized channel, and the
  *      flush that contains them uses the deletion-specific memory key
  *   2. forceOverwrite is never passed through (conflicts → skipped, reported)
- *   3. every call passes the policy engine (prompt level)
+ *   3. under the "confirm" write policy every call passes the policy engine
  *   4. a regular-write "always allow" grant never covers deletions
+ *   5. under the "direct" write policy additive flushes run WITHOUT a modal,
+ *      while deletion-bearing flushes still do — and YOLO cannot change that
+ *      (nothing pre-authorizes deleting local files)
  */
 
 vi.mock('@/opfs', () => ({
@@ -23,13 +26,12 @@ vi.mock('@/opfs', () => ({
 }))
 
 /**
- * Run-completion policy stub. Default OFF (auto-apply) so the shortcuts this
- * file pins (yolo / "always allow") stay reachable; the manual-apply block
- * flips it ON to prove the flush must then stay interactive.
+ * Disk write policy stub. Default 'direct' (the agent may commit additive
+ * changes without a modal). Tests that pin the modal path flip it to 'confirm'.
  */
-const manualApplyState = vi.hoisted(() => ({ manual: false }))
+const writePolicyState = vi.hoisted(() => ({ confirm: false }))
 vi.mock('@/store/workspace-preferences.store', () => ({
-  isManualApplyPolicy: () => manualApplyState.manual,
+  isConfirmWritePolicy: () => writePolicyState.confirm,
 }))
 
 const syncToDiskMock = vi.fn()
@@ -48,6 +50,17 @@ const mockRuntime = {
   markSnapshotAsSynced: ReturnType<typeof vi.fn>
 }
 
+function setSuccessfulSyncResult(result: { success: number; failed: number; conflicts: Array<{ path: string }> }) {
+  syncToDiskMock.mockImplementation(async (_dir, paths: string[]) => {
+    const conflicts = new Set(result.conflicts.map(conflict => conflict.path))
+    const saved = paths.filter(path => !conflicts.has(path))
+    expect(saved).toHaveLength(result.success)
+    const remaining = mockRuntime.getPendingChanges().filter((change: { path: string }) => !saved.includes(change.path))
+    mockRuntime.getPendingChanges.mockReturnValue(remaining)
+    return { ...result, skipped: 0 }
+  })
+}
+
 const context = {
   workspaceId: 'conv-1',
   abortSignal: undefined,
@@ -56,7 +69,7 @@ const context = {
 describe('sync-to-disk tool', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    manualApplyState.manual = false
+    writePolicyState.confirm = false // "direct write" by default
     useToolAuthStore.getState().clear()
     useSessionAllowStore.getState().clearAll()
     useYoloModeStore.getState().clearAll()
@@ -70,11 +83,78 @@ describe('sync-to-disk tool', () => {
     useYoloModeStore.getState().clearAll()
   })
 
-  it('queues an authorization modal BEFORE touching the disk (prompt level)', async () => {
+  it.each(['modify', 'delete'])('does not report a failed %s as saved', async type => {
+    mockRuntime.getPendingChanges.mockReturnValue([{ path: 'a.ts', type }])
+    syncToDiskMock.mockResolvedValue({ success: 0, failed: 1, skipped: 0, conflicts: [] })
+    const pending = syncToDiskExecutor({}, context)
+    if (type === 'delete') {
+      await new Promise(resolve => setTimeout(resolve, 0))
+      useToolAuthStore.getState().approve()
+    }
+    const result = JSON.parse(await pending as string)
+    expect(result.data.synced).toEqual([])
+    expect(result.data.applied_deletions).toEqual([])
+    expect(result.data.unsynced).toEqual(['a.ts'])
+    expect(result.data.failed_count).toBe(1)
+    expect(result.data.complete).toBe(false)
+    expect(markSyncedMock).not.toHaveBeenCalled()
+  })
+
+  it('reports only actual partial successes and retains the incomplete snapshot', async () => {
+    let pending = [{ path: 'clean.ts', type: 'modify' }, { path: 'broken.ts', type: 'modify' }]
+    mockRuntime.getPendingChanges.mockImplementation(() => pending)
+    syncToDiskMock.mockImplementation(async () => {
+      pending = pending.filter(change => change.path !== 'clean.ts')
+      return { success: 1, failed: 1, skipped: 0, conflicts: [] }
+    })
+    const result = JSON.parse(await syncToDiskExecutor({}, context) as string)
+    expect(result.data.synced).toEqual(['clean.ts'])
+    expect(result.data.unsynced).toEqual(['broken.ts'])
+    expect(result.data.complete).toBe(false)
+    expect(markSyncedMock).not.toHaveBeenCalled()
+  })
+
+  it('reports missing-root skipped writes as unsynced', async () => {
+    mockRuntime.getPendingChanges.mockReturnValue([{ path: 'a.ts', type: 'modify' }])
+    syncToDiskMock.mockResolvedValue({ success: 0, failed: 0, skipped: 1, conflicts: [] })
+    const result = JSON.parse(await syncToDiskExecutor({}, context) as string)
+    expect(result.data.synced).toEqual([])
+    expect(result.data.unsynced).toEqual(['a.ts'])
+    expect(result.data.unsynced_count).toBe(1)
+    expect(result.data.complete).toBe(false)
+    expect(markSyncedMock).not.toHaveBeenCalled()
+  })
+
+  it('does not count unselected pending paths as an incomplete subset save', async () => {
+    let pending = [{ path: 'selected.ts', type: 'modify' }, { path: 'other.ts', type: 'modify' }]
+    mockRuntime.getPendingChanges.mockImplementation(() => pending)
+    syncToDiskMock.mockImplementation(async () => {
+      pending = pending.filter(change => change.path !== 'selected.ts')
+      return { success: 1, failed: 0, skipped: 1, conflicts: [] }
+    })
+    const result = JSON.parse(await syncToDiskExecutor({ paths: ['selected.ts'] }, context) as string)
+    expect(result.data.synced).toEqual(['selected.ts'])
+    expect(result.data.unsynced_count).toBe(0)
+    expect(result.data.complete).toBe(true)
+    expect(markSyncedMock).toHaveBeenCalledWith('snap_1')
+  })
+
+  it('does not invent successful identities when the pending queue disagrees with the success count', async () => {
+    mockRuntime.getPendingChanges.mockReturnValue([{ path: 'a.ts', type: 'modify' }])
+    syncToDiskMock.mockResolvedValue({ success: 1, failed: 0, skipped: 0, conflicts: [] })
+    const result = JSON.parse(await syncToDiskExecutor({}, context) as string)
+    expect(result.data.synced).toEqual([])
+    expect(result.data.unsynced).toEqual(['a.ts'])
+    expect(result.data.complete).toBe(false)
+    expect(markSyncedMock).not.toHaveBeenCalled()
+  })
+
+  it('queues an authorization modal BEFORE touching the disk (confirm policy)', async () => {
+    writePolicyState.confirm = true
     mockRuntime.getPendingChanges.mockReturnValue([
       { path: 'a.ts', type: 'modify' },
     ])
-    syncToDiskMock.mockResolvedValue({ success: 1, failed: 0, conflicts: [] })
+    setSuccessfulSyncResult({ success: 1, failed: 0, conflicts: [] })
 
     const pending = syncToDiskExecutor({ paths: ['a.ts'] }, context)
     // Flush all pending microtasks (dynamic import + manager.getWorkspace)
@@ -82,7 +162,9 @@ describe('sync-to-disk tool', () => {
     // then assert the modal is queued before any disk write.
     // first), then assert the modal is queued before any disk write.
     expect(useToolAuthStore.getState().pending?.toolName).toBe('sync-to-disk')
-    expect(useToolAuthStore.getState().pending?.memoryKey).toBe('sync-to-disk')
+    // Confirm policy deliberately offers NO standing grant: the whole point is
+    // that the user looks at each write, so there is no "always allow" to give.
+    expect(useToolAuthStore.getState().pending?.memoryKey).toBeNull()
     expect(syncToDiskMock).not.toHaveBeenCalled()
 
     useToolAuthStore.getState().approve()
@@ -91,22 +173,29 @@ describe('sync-to-disk tool', () => {
     expect(result.data?.synced).toEqual(['a.ts'])
   })
 
-  it('"always allow" persists the grant and the next call short-circuits', async () => {
+  it('confirm policy asks again on the next call — approval never becomes standing consent', async () => {
+    writePolicyState.confirm = true
     mockRuntime.getPendingChanges.mockReturnValue([
       { path: 'a.ts', type: 'modify' },
     ])
-    syncToDiskMock.mockResolvedValue({ success: 1, failed: 0, conflicts: [] })
+    setSuccessfulSyncResult({ success: 1, failed: 0, conflicts: [] })
 
     const first = syncToDiskExecutor({ paths: ['a.ts'] }, context)
     await new Promise((r) => setTimeout(r, 0))
     useToolAuthStore.getState().approve(true)
     await first
-    expect(useSessionAllowStore.getState().has('conv-1', 'sync-to-disk')).toBe(true)
+    // Even a "remember" approval cannot stick: no grant is recorded at all.
+    expect(useSessionAllowStore.getState().has('conv-1', 'sync-to-disk')).toBe(false)
 
-    // Second call: no modal queued (memory short-circuit), disk written.
-    const second = (await syncToDiskExecutor({ paths: ['a.ts'] }, context)) as string
-    expect(useToolAuthStore.getState().queue).toHaveLength(0)
-    const parsed = JSON.parse(second) as { data?: { synced_count: number } }
+    mockRuntime.getPendingChanges.mockReturnValue([{ path: 'a.ts', type: 'modify' }])
+    // Second call: modal again, disk still untouched until the user answers.
+    syncToDiskMock.mockClear()
+    const second = syncToDiskExecutor({ paths: ['a.ts'] }, context)
+    await new Promise((r) => setTimeout(r, 0))
+    expect(useToolAuthStore.getState().pending?.toolName).toBe('sync-to-disk')
+    expect(syncToDiskMock).not.toHaveBeenCalled()
+    useToolAuthStore.getState().approve()
+    const parsed = JSON.parse((await second) as string) as { data?: { synced_count: number } }
     expect(parsed.data?.synced_count).toBe(1)
   })
 
@@ -115,12 +204,14 @@ describe('sync-to-disk tool', () => {
       { path: 'keep.ts', type: 'modify' },
       { path: 'gone.ts', type: 'delete' },
     ])
-    syncToDiskMock.mockResolvedValue({ success: 2, failed: 0, conflicts: [] })
+    setSuccessfulSyncResult({ success: 2, failed: 0, conflicts: [] })
 
     const pending = syncToDiskExecutor({}, context)
     await new Promise((r) => setTimeout(r, 0))
-    // Deletion-bearing flush uses the deletion-specific memory key.
-    expect(useToolAuthStore.getState().pending?.memoryKey).toBe('sync-to-disk:delete')
+    // Deletion-bearing flush is explicit-approval-only, so no standing grant is
+    // offered (the modal lists the doomed paths and must be answered each time).
+    expect(useToolAuthStore.getState().pending?.toolName).toBe('sync-to-disk')
+    expect(useToolAuthStore.getState().pending?.memoryKey).toBeNull()
     useToolAuthStore.getState().approve()
     const parsed = JSON.parse((await pending) as string) as {
       data?: {
@@ -141,37 +232,30 @@ describe('sync-to-disk tool', () => {
     expect(metaHint).toContain('gone.ts')
   })
 
-  it('a write-only "always allow" grant does NOT cover a deletion-bearing flush', async () => {
-    // First flush: writes only → remembered under the plain key.
-    mockRuntime.getPendingChanges.mockReturnValue([
-      { path: 'a.ts', type: 'modify' },
-    ])
-    syncToDiskMock.mockResolvedValue({ success: 1, failed: 0, conflicts: [] })
-    const first = syncToDiskExecutor({ paths: ['a.ts'] }, context)
-    await new Promise((r) => setTimeout(r, 0))
-    useToolAuthStore.getState().approve(true)
-    await first
-    expect(useSessionAllowStore.getState().has('conv-1', 'sync-to-disk')).toBe(true)
-
-    // Second flush: now includes a deletion → NEW modal (different memory
-    // key); the write grant must not silently cover file removals.
+  it('a deletion-bearing flush always uses the deletion description', async () => {
     mockRuntime.getPendingChanges.mockReturnValue([
       { path: 'a.ts', type: 'modify' },
       { path: 'gone.ts', type: 'delete' },
     ])
-    const second = syncToDiskExecutor({}, context)
+    setSuccessfulSyncResult({ success: 2, failed: 0, conflicts: [] })
+
+    // Direct policy: writes alone would not prompt, but the deletion does.
+    const pending = syncToDiskExecutor({}, context)
     await new Promise((r) => setTimeout(r, 0))
-    expect(useToolAuthStore.getState().pending?.memoryKey).toBe('sync-to-disk:delete')
-    useToolAuthStore.getState().approve(true)
-    await second
-    expect(useSessionAllowStore.getState().has('conv-1', 'sync-to-disk:delete')).toBe(true)
+    expect(useToolAuthStore.getState().pending?.description).toEqual({
+      key: 'describeSyncToDiskDelete',
+      params: { count: 1, paths: 'gone.ts' },
+    })
+    useToolAuthStore.getState().approve()
+    await pending
+    expect(syncToDiskMock).toHaveBeenCalled()
   })
 
   it('a deletion-only flush authorizes with the deletion description', async () => {
     mockRuntime.getPendingChanges.mockReturnValue([
       { path: 'gone.ts', type: 'delete' },
     ])
-    syncToDiskMock.mockResolvedValue({ success: 1, failed: 0, conflicts: [] })
+    setSuccessfulSyncResult({ success: 1, failed: 0, conflicts: [] })
 
     const pending = syncToDiskExecutor({}, context)
     await new Promise((r) => setTimeout(r, 0))
@@ -193,7 +277,7 @@ describe('sync-to-disk tool', () => {
       { path: 'clean.ts', type: 'create' },
       { path: 'hot.ts', type: 'modify' },
     ])
-    syncToDiskMock.mockResolvedValue({
+    setSuccessfulSyncResult({
       success: 1,
       failed: 0,
       conflicts: [{ path: 'hot.ts' }],
@@ -224,12 +308,71 @@ describe('sync-to-disk tool', () => {
     expect(createSnapshotMock).not.toHaveBeenCalled()
   })
 
+  it('direct-write policy commits additive changes with no modal at all', async () => {
+    mockRuntime.getPendingChanges.mockReturnValue([
+      { path: 'a.ts', type: 'modify' },
+      { path: 'b.ts', type: 'create' },
+    ])
+    setSuccessfulSyncResult({ success: 2, failed: 0, conflicts: [] })
+
+    const parsed = JSON.parse(
+      (await syncToDiskExecutor({ paths: ['a.ts', 'b.ts'] }, context)) as string,
+    ) as { data?: { synced: string[]; snapshot_id?: string } }
+
+    expect(useToolAuthStore.getState().queue).toHaveLength(0)
+    expect(parsed.data?.synced).toEqual(['a.ts', 'b.ts'])
+    // Snapshot first: the undo path must exist even when nobody was asked.
+    expect(createSnapshotMock).toHaveBeenCalled()
+    expect(markSyncedMock).toHaveBeenCalledWith('snap_1')
+  })
+
+  it('direct-write policy STILL asks before deleting on disk', async () => {
+    mockRuntime.getPendingChanges.mockReturnValue([
+      { path: 'a.ts', type: 'modify' },
+      { path: 'gone.ts', type: 'delete' },
+    ])
+    setSuccessfulSyncResult({ success: 2, failed: 0, conflicts: [] })
+
+    const pending = syncToDiskExecutor({}, context)
+    await new Promise((r) => setTimeout(r, 0))
+    // Deletion-bearing flush = explicit approval only: no standing grant either
+    // (each deletion needs its own informed consent).
+    expect(useToolAuthStore.getState().pending?.toolName).toBe('sync-to-disk')
+    expect(useToolAuthStore.getState().pending?.memoryKey).toBeNull()
+    expect(syncToDiskMock).not.toHaveBeenCalled()
+    useToolAuthStore.getState().approve()
+    await pending
+    expect(syncToDiskMock).toHaveBeenCalled()
+  })
+
+  it('yolo cannot auto-approve a deletion-bearing flush under direct-write policy', async () => {
+    useYoloModeStore.getState().setYolo('conv-1', true)
+    mockRuntime.getPendingChanges.mockReturnValue([
+      { path: 'a.ts', type: 'modify' },
+      { path: 'gone.ts', type: 'delete' },
+    ])
+    setSuccessfulSyncResult({ success: 2, failed: 0, conflicts: [] })
+
+    const pending = syncToDiskExecutor({}, context)
+    await new Promise((r) => setTimeout(r, 0))
+    // The modal is queued DESPITE yolo: removing files from the real disk is
+    // the one thing no policy pre-authorizes, so the settings copy ("deleting
+    // files from your computer still always asks you") stays true.
+    expect(useToolAuthStore.getState().queue).toHaveLength(1)
+    expect(useToolAuthStore.getState().pending?.toolName).toBe('sync-to-disk')
+    expect(syncToDiskMock).not.toHaveBeenCalled()
+
+    useToolAuthStore.getState().approve()
+    await pending
+    expect(syncToDiskMock).toHaveBeenCalled()
+  })
+
   it('yolo mode auto-allows the disk flush when the workspace auto-applies', async () => {
     useYoloModeStore.getState().setYolo('conv-1', true)
     mockRuntime.getPendingChanges.mockReturnValue([
       { path: 'a.ts', type: 'modify' },
     ])
-    syncToDiskMock.mockResolvedValue({ success: 1, failed: 0, conflicts: [] })
+    setSuccessfulSyncResult({ success: 1, failed: 0, conflicts: [] })
 
     // Resolves WITHOUT a modal decision — yolo short-circuits the prompt.
     const parsed = JSON.parse(
@@ -239,13 +382,13 @@ describe('sync-to-disk tool', () => {
     expect(useToolAuthStore.getState().queue).toHaveLength(0)
   })
 
-  describe('manual apply policy ("手动应用变更")', () => {
+  describe('confirm write policy ("每次确认")', () => {
     beforeEach(() => {
-      manualApplyState.manual = true
+      writePolicyState.confirm = true
       mockRuntime.getPendingChanges.mockReturnValue([
         { path: 'a.ts', type: 'modify' },
       ])
-      syncToDiskMock.mockResolvedValue({ success: 1, failed: 0, conflicts: [] })
+      setSuccessfulSyncResult({ success: 1, failed: 0, conflicts: [] })
     })
 
     it('yolo does NOT flush silently — the modal is still required', async () => {
@@ -289,7 +432,7 @@ describe('sync-to-disk tool', () => {
       mockRuntime.getPendingChanges.mockReturnValue([
         { path: 'a.ts', type: 'modify' },
       ])
-      syncToDiskMock.mockResolvedValue({ success: 1, failed: 0, conflicts: [] })
+      setSuccessfulSyncResult({ success: 1, failed: 0, conflicts: [] })
     })
 
     it('appends a provided summary to the mechanical title prefix', async () => {
@@ -328,6 +471,7 @@ describe('sync-to-disk tool', () => {
       )
 
       createSnapshotMock.mockClear()
+      mockRuntime.getPendingChanges.mockReturnValue([{ path: 'a.ts', type: 'modify' }])
       await syncToDiskExecutor(
         { paths: ['a.ts'], summary: 'x'.repeat(500) },
         context,

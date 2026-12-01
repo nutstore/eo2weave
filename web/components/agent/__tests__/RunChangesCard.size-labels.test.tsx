@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import React from 'react'
 import { RunChangesCard } from '../RunChangesCard'
 import { formatBytes } from '@/lib/utils'
@@ -70,6 +70,18 @@ function rowLabel(container: HTMLElement, path: string): string {
   return (spans[spans.length - 1]?.textContent ?? '').trim()
 }
 
+/**
+ * The card is collapsed by default (quiet by default — see RunChangesCard), so
+ * every row-level assertion has to open it first. Clicking is idempotent: the
+ * delete case auto-expands, so only click while it is still closed.
+ */
+function renderOpen(snapshotId = 'snap-1') {
+  const view = render(<RunChangesCard snapshotId={snapshotId} />)
+  const header = view.getByRole('button', { name: /runChanges\.title/ })
+  if (header.getAttribute('aria-expanded') === 'false') fireEvent.click(header)
+  return view
+}
+
 describe('RunChangesCard size labels (rendered component, issue #124)', () => {
   beforeEach(() => {
     mockFiles = []
@@ -79,7 +91,7 @@ describe('RunChangesCard size labels (rendered component, issue #124)', () => {
 
   it('modify with an empty BEFORE file: "0 B → 300 B" (the #124 regression)', async () => {
     mockFiles = [meta({ path: 'a.txt', beforeContentSize: 0, afterContentSize: 300 })]
-    const { container } = render(<RunChangesCard snapshotId="snap-1" />)
+    const { container } = renderOpen()
     // The file list lazy-loads in an effect; wait for the row to appear.
     await vi.waitFor(() => expect(screen.getByTitle('a.txt')).toBeTruthy())
     expect(rowLabel(container, 'a.txt')).toBe('0 B → 300 B')
@@ -87,14 +99,14 @@ describe('RunChangesCard size labels (rendered component, issue #124)', () => {
 
   it('modify with an empty AFTER file: "500 B → 0 B"', async () => {
     mockFiles = [meta({ path: 'b.txt', beforeContentSize: 500, afterContentSize: 0 })]
-    const { container } = render(<RunChangesCard snapshotId="snap-1" />)
+    const { container } = renderOpen()
     await vi.waitFor(() => expect(screen.getByTitle('b.txt')).toBeTruthy())
     expect(rowLabel(container, 'b.txt')).toBe('500 B → 0 B')
   })
 
   it('both sides empty: "0 B → 0 B"', async () => {
     mockFiles = [meta({ path: 'c.txt', beforeContentSize: 0, afterContentSize: 0 })]
-    const { container } = render(<RunChangesCard snapshotId="snap-1" />)
+    const { container } = renderOpen()
     await vi.waitFor(() => expect(screen.getByTitle('c.txt')).toBeTruthy())
     expect(rowLabel(container, 'c.txt')).toBe('0 B → 0 B')
   })
@@ -103,7 +115,7 @@ describe('RunChangesCard size labels (rendered component, issue #124)', () => {
     mockFiles = [
       meta({ path: 'd.txt', opType: 'create', beforeContentKind: 'none', afterContentSize: 300 }),
     ]
-    const { container } = render(<RunChangesCard snapshotId="snap-1" />)
+    const { container } = renderOpen()
     await vi.waitFor(() => expect(screen.getByTitle('d.txt')).toBeTruthy())
     expect(rowLabel(container, 'd.txt')).toBe('300 B')
   })
@@ -112,7 +124,7 @@ describe('RunChangesCard size labels (rendered component, issue #124)', () => {
     mockFiles = [
       meta({ path: 'e.txt', opType: 'delete', beforeContentSize: 300, afterContentKind: 'none', afterContentSize: 0 }),
     ]
-    const { container } = render(<RunChangesCard snapshotId="snap-1" />)
+    const { container } = renderOpen()
     await vi.waitFor(() => expect(screen.getByTitle('e.txt')).toBeTruthy())
     expect(rowLabel(container, 'e.txt')).toBe('300 B')
   })

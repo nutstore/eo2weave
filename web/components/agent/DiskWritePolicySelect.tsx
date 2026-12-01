@@ -1,27 +1,27 @@
 /**
- * RunEndPolicySelect - choose how eligible file changes are handled when a run ends.
+ * DiskWritePolicySelect - choose how pending file changes reach the real disk.
  *
- * This is intentionally controlled: persistence and run lifecycle integration live
- * above the component, so callers own the selected policy and change handler.
+ * This is intentionally controlled: persistence lives in the workspace
+ * preferences store, so callers own the selected policy and change handler.
  */
 
 import { createPortal } from 'react-dom'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { useT } from '@/i18n'
 
-export type RunEndPolicy = 'manual' | 'auto'
+export type DiskWritePolicy = 'confirm' | 'direct'
 
-export interface RunEndPolicySelectProps {
-  /** Policy evaluated when the current agent run completes normally. */
-  runEndPolicy: RunEndPolicy
-  /** Called after the user chooses a different end-of-run policy. */
-  onRunEndPolicyChange: (policy: RunEndPolicy) => void
+export interface DiskWritePolicySelectProps {
+  /** The workspace's current disk-write policy. */
+  diskWritePolicy: DiskWritePolicy
+  /** Called after the user chooses a different policy. */
+  onDiskWritePolicyChange: (policy: DiskWritePolicy) => void
   /** Prevent policy changes while the surrounding experience is unavailable. */
   disabled?: boolean
   className?: string
 }
 
-const POLICIES: RunEndPolicy[] = ['manual', 'auto']
+const POLICIES: DiskWritePolicy[] = ['confirm', 'direct']
 
 function ChevronIcon({ className }: { className?: string }) {
   return (
@@ -39,29 +39,29 @@ function CheckIcon({ className }: { className?: string }) {
   )
 }
 
-export function RunEndPolicySelect({
-  runEndPolicy,
-  onRunEndPolicyChange,
+export function DiskWritePolicySelect({
+  diskWritePolicy,
+  onDiskWritePolicyChange,
   disabled = false,
   className = '',
-}: RunEndPolicySelectProps) {
+}: DiskWritePolicySelectProps) {
   const t = useT()
   const [open, setOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
-  const optionRefs = useRef<Partial<Record<RunEndPolicy, HTMLButtonElement | null>>>({})
-  const pendingFocusPolicyRef = useRef<RunEndPolicy>(runEndPolicy)
+  const optionRefs = useRef<Partial<Record<DiskWritePolicy, HTMLButtonElement | null>>>({})
+  const pendingFocusPolicyRef = useRef<DiskWritePolicy>(diskWritePolicy)
   const menuId = useId()
   const menuRef = useRef<HTMLDivElement>(null)
   const [menuPosition, setMenuPosition] = useState<{ top: number; left: number } | null>(null)
   const isOpen = open && !disabled
 
-  const labelFor = (policy: RunEndPolicy) =>
-    policy === 'manual' ? t('agent.runEndPolicy.manual') : t('agent.runEndPolicy.auto')
-  const descriptionFor = (policy: RunEndPolicy) =>
-    policy === 'manual'
-      ? t('agent.runEndPolicy.manualDescription')
-      : t('agent.runEndPolicy.autoDescription')
+  const labelFor = (policy: DiskWritePolicy) =>
+    policy === 'confirm' ? t('agent.diskWritePolicy.confirm') : t('agent.diskWritePolicy.direct')
+  const descriptionFor = (policy: DiskWritePolicy) =>
+    policy === 'confirm'
+      ? t('agent.diskWritePolicy.confirmDescription')
+      : t('agent.diskWritePolicy.directDescription')
 
   useEffect(() => {
     if (disabled) {
@@ -114,7 +114,7 @@ export function RunEndPolicySelect({
     }
   }, [isOpen])
 
-  const openMenu = (initialFocusPolicy: RunEndPolicy = runEndPolicy) => {
+  const openMenu = (initialFocusPolicy: DiskWritePolicy = diskWritePolicy) => {
     if (disabled) return
     pendingFocusPolicyRef.current = initialFocusPolicy
     setOpen(true)
@@ -125,12 +125,12 @@ export function RunEndPolicySelect({
     triggerRef.current?.focus()
   }
 
-  const handleSelect = (policy: RunEndPolicy) => {
-    onRunEndPolicyChange(policy)
+  const handleSelect = (policy: DiskWritePolicy) => {
+    onDiskWritePolicyChange(policy)
     closeAndRestoreFocus()
   }
 
-  const handleOptionKeyDown = (event: KeyboardEvent<HTMLButtonElement>, policy: RunEndPolicy) => {
+  const handleOptionKeyDown = (event: KeyboardEvent<HTMLButtonElement>, policy: DiskWritePolicy) => {
     if (event.key === 'Escape') {
       event.preventDefault()
       closeAndRestoreFocus()
@@ -157,11 +157,11 @@ export function RunEndPolicySelect({
     }
   }
 
-  const currentLabel = labelFor(runEndPolicy)
+  const currentLabel = labelFor(diskWritePolicy)
 
-  /** Auto gets a teal tint (actively applying changes); manual stays gray. */
+  /** "Direct" gets a teal tint (the agent commits on its own); "confirm" stays gray. */
   const triggerClass =
-    runEndPolicy === 'auto'
+    diskWritePolicy === 'direct'
       ? 'bg-primary-100/60 text-primary-700 dark:bg-primary-100/15 dark:text-primary-300'
       : 'bg-neutral-100 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400'
 
@@ -174,7 +174,7 @@ export function RunEndPolicySelect({
         aria-haspopup="menu"
         aria-controls={isOpen ? menuId : undefined}
         aria-expanded={isOpen}
-        aria-label={t('agent.runEndPolicy.currentAriaLabel', { policy: currentLabel })}
+        aria-label={t('agent.diskWritePolicy.currentAriaLabel', { policy: currentLabel })}
         onClick={() => {
           if (isOpen) {
             setOpen(false)
@@ -198,7 +198,7 @@ export function RunEndPolicySelect({
             : 'hover:brightness-95 dark:hover:brightness-110'
         } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-neutral-900`}
       >
-        <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${runEndPolicy === 'auto' ? 'bg-primary-500' : 'bg-neutral-400'}`} />
+        <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${diskWritePolicy === 'direct' ? 'bg-primary-500' : 'bg-neutral-400'}`} />
         <span>{currentLabel}</span>
         <ChevronIcon className={`h-3 w-3 text-neutral-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
       </button>
@@ -208,12 +208,24 @@ export function RunEndPolicySelect({
           ref={menuRef}
           id={menuId}
           role="menu"
-          aria-label={t('agent.runEndPolicy.menuLabel')}
+          aria-label={t('agent.diskWritePolicy.menuLabel')}
           className="fixed z-50 w-72 max-w-[calc(100vw-1rem)] overflow-hidden rounded-lg border border-neutral-200 bg-white py-1 shadow-lg dark:border-neutral-700 dark:bg-neutral-900"
           style={menuPosition ? { top: menuPosition.top, left: menuPosition.left } : { visibility: 'hidden', top: 0, left: 0 }}
         >
+          {/* Visible section label. The two options only make sense once the
+              user knows this control governs writes to the REAL DISK (not the
+              OPFS pending layer), and that it is a separate switch from YOLO. */}
+          <div role="presentation" className="px-3 pb-1.5 pt-1">
+            <div className="text-[11px] font-semibold text-neutral-600 dark:text-neutral-300">
+              {t('agent.diskWritePolicy.menuLabel')}
+            </div>
+            <div className="mt-0.5 text-[11px] leading-snug text-neutral-400 dark:text-neutral-500">
+              {t('agent.diskWritePolicy.menuHint')}
+            </div>
+          </div>
+          <div role="separator" className="mb-1 h-px bg-neutral-100 dark:bg-neutral-800" />
           {POLICIES.map((policy) => {
-            const selected = policy === runEndPolicy
+            const selected = policy === diskWritePolicy
             return (
               <button
                 key={policy}
@@ -225,7 +237,7 @@ export function RunEndPolicySelect({
                 onKeyDown={(event) => handleOptionKeyDown(event, policy)}
                 className="flex w-full items-start gap-2.5 px-3 py-2 text-left text-neutral-700 transition-colors hover:bg-neutral-50 dark:text-neutral-200 dark:hover:bg-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500"
               >
-                <span className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${policy === 'auto' ? 'bg-primary-500' : 'bg-neutral-400'}`} aria-hidden="true" />
+                <span className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${policy === 'direct' ? 'bg-primary-500' : 'bg-neutral-400'}`} aria-hidden="true" />
                 <span className="min-w-0 flex-1">
                   <span className="block text-xs font-medium">{labelFor(policy)}</span>
                   <span className="mt-0.5 block break-words text-[11px] leading-snug text-neutral-500 dark:text-neutral-400">

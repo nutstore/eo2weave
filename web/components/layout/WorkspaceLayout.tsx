@@ -37,6 +37,7 @@ import { AgentProfileDrawer } from '@/components/agent/AgentProfileDrawer'
 import { FilePreview } from '@/components/file-viewer/FilePreview'
 import { WelcomeScreen } from '@/components/WelcomeScreen'
 import { SyncPreviewPanel } from '@/components/sync'
+import { DiffPreviewPane } from '@/components/sync/DiffPreviewPane'
 import { SharedSyncDialogs } from '@/components/sync/SharedSyncDialogs'
 import { Drawer } from '@/components/ui/drawer'
 import { SkillsManager } from '@/components/skills/SkillsManager'
@@ -172,6 +173,10 @@ export function WorkspaceLayout({
   // action name and caused a `TypeError: showPreview is not a function`.
   const isPreviewOpen = useConversationContextStore((state) => state.showPreview)
   const hidePreviewPanel = useConversationContextStore((state) => state.hidePreviewPanel)
+  // Right-hand diff pane (desktop split) — squeezes the conversation instead of
+  // covering it. Narrow viewports fall back to the drawer rendered below.
+  const diffPreviewPath = useConversationContextStore((state) => state.diffPreviewPath)
+  const hideDiffPreview = useConversationContextStore((state) => state.hideDiffPreview)
   const [pendingMessage, setPendingMessage] = useState<string | null>(null)
   const [selectedFilePath, setSelectedFilePath] = useState<string | null>(null)
   const [selectedFileHandle, setSelectedFileHandle] = useState<FileSystemFileHandle | null>(null)
@@ -299,8 +304,8 @@ export function WorkspaceLayout({
         if (state.agentModeByWorkspace[conv.id] === undefined) {
           state.agentModeByWorkspace[conv.id] = state.agentMode
         }
-        if (state.autoApplyOnRunCompleteByWorkspace[conv.id] === undefined) {
-          state.autoApplyOnRunCompleteByWorkspace[conv.id] = state.autoApplyOnRunComplete
+        if (state.diskWritePolicyByWorkspace[conv.id] === undefined) {
+          state.diskWritePolicyByWorkspace[conv.id] = state.diskWritePolicy
         }
       })
       // Migrate the WelcomeScreen YOLO pick (welcome sentinel) onto the new
@@ -1108,6 +1113,43 @@ export function WorkspaceLayout({
             </Drawer>
           )}
 
+          {/* Pending-change diff — split (side-by-side) on desktop, drawer on
+              narrow viewports. Takes the split slot only when the file preview
+              / agent profile are not already using it. */}
+          {diffPreviewPath && !isMobile && !(filePreviewMode === 'split' && selectedFilePath) ? (
+            <>
+              {/* Draggable resize handle */}
+              <div
+                onMouseDown={startPreviewResize}
+                className="group relative w-1 shrink-0 cursor-col-resize bg-transparent transition-colors"
+                title=""
+              >
+                <div className="absolute inset-y-0 -left-1.5 -right-1.5 z-10" />
+                <div
+                  className={`absolute inset-y-0 left-0 w-px transition-colors ${
+                    dragPreviewWidth !== null ? 'bg-blue-500' : 'bg-neutral-200 group-hover:bg-blue-400 dark:bg-neutral-700'
+                  }`}
+                />
+              </div>
+              <aside
+                className="h-full shrink-0 overflow-hidden border-l border-border"
+                style={{
+                  // The diff pane shares the split ratio with the file preview, but
+                  // caps lower: reviewing a change needs the transcript next to it.
+                  width: `${Math.min(dragPreviewWidth ?? panelSizes.previewRatio, 55)}%`,
+                  minWidth: 320,
+                  maxWidth: '80%',
+                }}
+              >
+                <DiffPreviewPane />
+              </aside>
+            </>
+          ) : null}
+
+          <Drawer open={!!diffPreviewPath && isMobile} onClose={hideDiffPreview} width="100vw">
+            <DiffPreviewPane />
+          </Drawer>
+
           {/* Agent profile as Drawer (overlay) — used when split mode is off
               or on mobile. Mutually exclusive with the split branch above. */}
           <Drawer
@@ -1129,8 +1171,8 @@ export function WorkspaceLayout({
           </Drawer>
 
           {/* Shared sync dialogs (approval + conflict) — rendered ONCE here.
-              Both PendingSyncPanel (sidebar) and SyncPreviewPanel (drawer)
-              trigger the flow via the shared sync-dialog store. */}
+              The docked diff pane, the strip and SyncPreviewPanel (drawer
+              fallback) all trigger the flow via the shared sync-dialog store. */}
           <SharedSyncDialogs />
         </div>
       </div>

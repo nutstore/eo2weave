@@ -135,6 +135,7 @@ export const PENDING_RESET_PATCH: Partial<WorkspaceState> = {
   pendingChanges: null,
   showPreview: false,
   previewSelectedPath: null,
+  diffPreviewPath: null,
   filePreviewRequestSeq: 0,
   filePreviewRequestPath: null,
   switchingWorkspaceId: null,
@@ -312,6 +313,13 @@ interface WorkspaceState {
   previewSelectedPath: string | null
 
   /**
+   * Path of the pending change whose diff is docked in the RIGHT split pane.
+   * Desktop only — narrow viewports (mobile / extension side panel) fall back to
+   * a drawer, see WorkspaceLayout. `null` = pane closed.
+   */
+  diffPreviewPath: string | null
+
+  /**
    * Counter that bumps whenever a sidebar / list row wants to hand the file
    * off to the workspace-level FilePreview drawer (e.g. "open in preview" from
    * PendingSyncPanel). WorkspaceLayout subscribes via useEffect and reacts by
@@ -414,6 +422,11 @@ interface WorkspaceState {
 
   /** Hide the sync preview panel (without clearing changes) */
   hidePreviewPanel: () => void
+
+  /** Open the right-hand diff pane for one pending change (desktop split) */
+  showDiffPreview: (path: string) => void
+  /** Close the right-hand diff pane */
+  hideDiffPreview: () => void
   /** Clear preselected file path for review panel */
   clearPreviewSelectedPath: () => void
 
@@ -491,6 +504,7 @@ export const useWorkspaceStore = create<WorkspaceState>()(
         pendingChanges: null,
         showPreview: false,
         previewSelectedPath: null,
+        diffPreviewPath: null,
         hasDirectoryHandle: false,
         snapshotVersion: 0,
         triggerSnapshotRefresh: () =>
@@ -1355,6 +1369,14 @@ export const useWorkspaceStore = create<WorkspaceState>()(
 
         hidePreviewPanel: () => {
           set({ showPreview: false, previewSelectedPath: null })
+        },
+
+        showDiffPreview: (path: string) => {
+          set({ diffPreviewPath: path })
+        },
+
+        hideDiffPreview: () => {
+          set({ diffPreviewPath: null })
         },
 
         clearPreviewSelectedPath: () => {

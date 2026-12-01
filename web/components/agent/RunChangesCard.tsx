@@ -10,6 +10,11 @@
  * Handles large change sets: files beyond a threshold are collapsed behind a
  * "show all" toggle, multiple diffs can be expanded at once, and expanding
  * all streams loads through a small concurrency pool (no single request storm).
+ *
+ * Quiet by default: the card renders as a single result line, so the message
+ * stream stays the only place the eye has to travel. It auto-expands only when
+ * the run needs a human look — a file was deleted, or the list failed to load —
+ * because a collapsed summary must never hide something irreversible.
  */
 
 import React, { useCallback, useMemo, useState } from 'react'
@@ -66,11 +71,21 @@ function getOpIcon(opType: string) {
 
 interface RunChangesCardProps {
   snapshotId: string
+  /** Limit saved-file claims while retaining the full snapshot for undo. */
+  syncedPaths?: string[]
+  /** Start with the file list visible. The direct-write sync-to-disk call uses
+   * this: its card lives inside the collapsible process container, and once the
+   * run ends that container closes — a card that starts collapsed would bury
+   * the only record of which files hit the disk two clicks deep. */
+  defaultExpanded?: boolean
 }
 
-export const RunChangesCard: React.FC<RunChangesCardProps> = ({ snapshotId }) => {
+export const RunChangesCard: React.FC<RunChangesCardProps> = ({ snapshotId, syncedPaths, defaultExpanded = false }) => {
   const t = useT()
-  const [files, setFiles] = useState<SnapshotFileMetaRecord[] | null>(null)
+  const [snapshotFiles, setFiles] = useState<SnapshotFileMetaRecord[] | null>(null)
+  const files = useMemo(() => syncedPaths
+    ? snapshotFiles?.filter(file => syncedPaths.includes(file.path)) ?? null
+    : snapshotFiles, [snapshotFiles, syncedPaths])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // Multiple files can be expanded at once. Contents are cached per path so
@@ -79,8 +94,11 @@ export const RunChangesCard: React.FC<RunChangesCardProps> = ({ snapshotId }) =>
   const [contents, setContents] = useState<Record<string, SnapshotFileRecord>>({})
   const [loadingPaths, setLoadingPaths] = useState<Set<string>>(new Set())
   const [showAll, setShowAll] = useState(false)
-  // Whole card collapsed (just the header row).
-  const [collapsed, setCollapsed] = useState(false)
+  // Whole card collapsed (just the header row) by default: the result
+  // line already carries the counts, so the file list is a drill-down.
+  // `defaultExpanded` overrides this for calls whose card would otherwise be
+  // buried (see the prop doc).
+  const [collapsed, setCollapsed] = useState(!defaultExpanded)
 
   // Lazy-load the file list on first mount.
   React.useEffect(() => {
@@ -106,6 +124,23 @@ export const RunChangesCard: React.FC<RunChangesCardProps> = ({ snapshotId }) =>
       cancelled = true
     }
   }, [snapshotId])
+
+  // Auto-expand when this run needs a human look: a deletion (irreversible if
+  // missed) or a failed list load. Guarded by a ref so a user who collapses the
+  // card again is not overridden by the same data.
+  const autoExpandedRef = React.useRef(false)
+  React.useEffect(() => {
+    if (autoExpandedRef.current || loading) return
+    if (defaultExpanded) {
+      autoExpandedRef.current = true
+      return
+    }
+    const hasDeletion = !!files?.some((f) => f.opType === 'delete')
+    if (hasDeletion || error) {
+      autoExpandedRef.current = true
+      setCollapsed(false)
+    }
+  }, [files, loading, error, defaultExpanded])
 
   const loadFile = useCallback(async (path: string) => {
     const repo = getFSOverlayRepository()

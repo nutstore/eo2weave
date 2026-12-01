@@ -305,7 +305,7 @@ export const FileDiffViewer: React.FC<FileDiffViewerProps> = ({ fileChange, conv
   const [docxBlob, setDocxBlob] = useState<Blob | null>(null)
   // Generic format handler state (for .nol and future formats registered in format-registry)
   const [formatBlob, setFormatBlob] = useState<Blob | null>(null)
-  const [formatViewMode, setFormatViewMode] = useState<string>('preview')
+  const [formatViewMode, setFormatViewMode] = useState<string>('text')
   const docxContainerRef = useRef<HTMLDivElement>(null)
   const [snapshotImageUrls, setSnapshotImageUrls] = useState<{ before: string | null; after: string | null }>({
     before: null,
@@ -331,11 +331,30 @@ export const FileDiffViewer: React.FC<FileDiffViewerProps> = ({ fileChange, conv
   )
   const currentFileComments = activePath ? commentsByPath[activePath] ?? [] : []
 
+  // Whether this file's format offers a text (diff/source) view. Computed in
+  // render so it also flips to true when the lazily-registered format handler
+  // shows up after the first mount.
+  const formatPrefersText = activePath
+    ? !!getFormatUIHandler(activePath)?.viewModes.some((m) => m.id === 'text')
+    : false
+
   // Reset format view mode to default when file changes
   useEffect(() => {
     const ui = fileChange?.path ? getFormatUIHandler(fileChange.path) : null
     setFormatViewMode(ui?.viewModes.find(m => m.default)?.id ?? 'preview')
   }, [fileChange?.path])
+
+  // …then every text-capable format opens in its TEXT view.
+  //
+  // This component is a change viewer, so the line-level diff is the thing being
+  // reviewed; a rendered preview (markdown, csv table, …) stays one click away
+  // instead of hiding the diff behind a click. Order matters: the effect above
+  // pins the format's declared default, so this one must run after it. Both sit
+  // above the early returns — hooks must be unconditional.
+  useEffect(() => {
+    if (formatPrefersText) setFormatViewMode('text')
+  }, [formatPrefersText, activePath])
+
 
   useEffect(() => {
     if (!fileChange) {
@@ -867,8 +886,11 @@ export const FileDiffViewer: React.FC<FileDiffViewerProps> = ({ fileChange, conv
                 modified={modifiedText}
                 path={fileChange.path}
                 isSplitView={isSplitView}
-                onToggleSplitView={() => setIsSplitView((v) => !v)}
-                onSwitchToMonaco={() => setUseFullEditor(true)}
+                // Single control point: the editor/split toggles live in this
+                // viewer's own header. LazyDiffViewer renders duplicates of both
+                // when given these callbacks, which read as two nested copies of
+                // the same action (its copy was also one-way: it could enter the
+                // full editor but never leave it).
                 comments={currentFileComments.map((item) => ({
                   side: item.side,
                   startLine: item.startLine,

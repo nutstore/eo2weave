@@ -28,9 +28,12 @@ import { useExtensionStore } from '@/store/extension.store'
 import { isMobileDeviceForExtension } from '@/lib/extension-distribution'
 import { getPendingQuestion, removePendingQuestion } from '@/store/pending-question.store'
 import { useT } from '@/i18n'
+import { useWorkspacePreferencesStore } from '@/store/workspace-preferences.store'
 import { getRenderer } from './tool-renderers/registry'
 import type { ToolRenderCtx } from './tool-renderers/types'
 import { SubagentHistoryRow, SubagentStatusBadge } from './subagent-card-parts'
+import { RunChangesCard } from './RunChangesCard'
+import { getSyncCommitResult } from './sync-commit-result'
 
 // Side-effect imports: each file calls registerRenderer() on load
 import './tool-renderers/RunCodeRenderer'
@@ -69,6 +72,8 @@ interface SubagentEvent {
 interface ToolCallDisplayProps {
   toolCall: ToolCall
   result?: string
+  /** The turn renders this commit card outside its collapsed process log. */
+  hideCommitCard?: boolean
   isExecuting?: boolean
   /** Streaming tool arguments (tool_stream mode) — overrides toolCall.function.arguments for display */
   streamingArgs?: string
@@ -177,6 +182,16 @@ export const ToolCallDisplay = memo(function ToolCallDisplay(props: ToolCallDisp
   const { toolCall, result, subagentEvents, conversationId } = props
   const ctx = buildCtx(props)
   const toolName = toolCall.function.name
+
+  // sync-to-disk is the ONLY thing that writes pending changes to the real disk,
+  // so "what did this commit touch" belongs right here, under the call that did
+  // it — not appended to the end of the run by the store (that older card is
+  // legacy, see createRunChangesMessage).
+  const commitResult = props.hideCommitCard ? null : getSyncCommitResult(toolName, result)
+  // A direct disk write should immediately show the files it changed.
+  const directWriteCommit =
+    toolName === 'sync-to-disk' &&
+    useWorkspacePreferencesStore((s) => s.diskWritePolicy) === 'direct'
   const [expanded, setExpanded] = useState(
     toolName === 'page_screenshot' ||
     toolName === 'read_image'
@@ -267,6 +282,7 @@ export const ToolCallDisplay = memo(function ToolCallDisplay(props: ToolCallDisp
   const renderer = getRenderer(toolName)
   if (renderer) {
     return (
+      <>
       <div className="my-1.5 rounded-lg border border-neutral-200 bg-neutral-50 text-sm
         dark:border-neutral-800 dark:bg-neutral-900/50 overflow-hidden
         hover:border-neutral-300 dark:hover:border-neutral-700 transition-colors">
@@ -302,11 +318,18 @@ export const ToolCallDisplay = memo(function ToolCallDisplay(props: ToolCallDisp
           </div>
         )}
       </div>
+      {commitResult && (
+        <div className="my-1.5">
+          <RunChangesCard snapshotId={commitResult.snapshotId} syncedPaths={commitResult.syncedPaths} defaultExpanded={directWriteCommit} />
+        </div>
+      )}
+      </>
     )
   }
 
   // ── 5. Fallback: generic JSON card (original behavior) ──
   return (
+    <>
     <div className="my-1 min-w-0 overflow-hidden rounded border border-neutral-200 bg-neutral-50 text-sm dark:border-neutral-700 dark:bg-neutral-800">
       <button
         type="button"
@@ -357,6 +380,12 @@ export const ToolCallDisplay = memo(function ToolCallDisplay(props: ToolCallDisp
         </div>
       )}
     </div>
+      {commitResult && (
+        <div className="my-1.5">
+          <RunChangesCard snapshotId={commitResult.snapshotId} syncedPaths={commitResult.syncedPaths} defaultExpanded={directWriteCommit} />
+        </div>
+      )}
+    </>
   )
 })
 

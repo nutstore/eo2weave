@@ -54,6 +54,19 @@ export interface DisplayPreferences {
 }
 
 /**
+ * How pending OPFS changes reach the real disk.
+ *
+ * - `confirm` — the user approves every flush (and always approves deletions).
+ * - `direct`  — the agent may commit changes on its own; deletions still ask.
+ *
+ * Named after what it decides. It used to be `autoApplyOnRunComplete`, back when
+ * a run-end hook applied changes automatically; that hook is gone (sync-to-disk
+ * is the only commit point), so the name described a mechanism that no longer
+ * exists.
+ */
+export type DiskWritePolicy = 'confirm' | 'direct'
+
+/**
  * Complete workspace preferences
  */
 export interface WorkspacePreferences {
@@ -67,10 +80,10 @@ export interface WorkspacePreferences {
   agentModeByWorkspace: Record<string, 'plan' | 'act'>
   /** Agent identity selected for each conversation, independent of the open tab. */
   agentIdByWorkspace: Record<string, string>
-  /** Whether a normally completed run should apply its eligible changes to disk. */
-  autoApplyOnRunComplete: boolean
-  /** Persisted auto-apply policy keyed by workspace ID. */
-  autoApplyOnRunCompleteByWorkspace: Record<string, boolean>
+  /** Disk-write policy of the open workspace (mirror of the map below). */
+  diskWritePolicy: DiskWritePolicy
+  /** Persisted disk-write policy keyed by workspace ID. Missing = 'confirm'. */
+  diskWritePolicyByWorkspace: Record<string, DiskWritePolicy>
   /** Pinned workspace IDs — pinned items show at top of sidebar */
   pinnedWorkspaceIds: string[]
   /** File preview display mode: 'split' = side-by-side with conversation (default), 'overlay' = full-width drawer on top */
@@ -106,8 +119,8 @@ const DEFAULT_PREFERENCES: WorkspacePreferences = {
   agentMode: 'act',
   agentModeByWorkspace: {},
   agentIdByWorkspace: {},
-  autoApplyOnRunComplete: false,
-  autoApplyOnRunCompleteByWorkspace: {},
+  diskWritePolicy: 'confirm',
+  diskWritePolicyByWorkspace: {},
   pinnedWorkspaceIds: [],
   filePreviewMode: 'split',
   imageGenChipDismissed: false,
@@ -153,9 +166,11 @@ interface WorkspacePreferencesState extends WorkspacePreferences {
   setAgentModeForWorkspace: (mode: 'plan' | 'act', workspaceId: string) => void
   syncAgentModeForWorkspace: (workspaceId: string | null) => void
 
-  // Run completion application policy
-  setAutoApplyOnRunComplete: (enabled: boolean) => void
-  syncAutoApplyOnRunCompleteForWorkspace: (workspaceId: string | null) => void
+  // Disk-write policy (who decides when pending changes reach the real disk)
+  setDiskWritePolicy: (policy: DiskWritePolicy) => void
+  /** Write ONE workspace's policy, regardless of which conversation is open. */
+  setDiskWritePolicyForWorkspace: (policy: DiskWritePolicy, workspaceId: string) => void
+  syncDiskWritePolicyForWorkspace: (workspaceId: string | null) => void
 
   // Pinned workspaces actions
   setPinnedWorkspaceIds: (ids: string[]) => void
@@ -300,21 +315,32 @@ export const useWorkspacePreferencesStore = create<WorkspacePreferencesState>()(
             : DEFAULT_PREFERENCES.agentMode
         }),
 
-      // Run completion application policy
-      setAutoApplyOnRunComplete: (enabled) =>
+      // Disk-write policy
+      setDiskWritePolicy: (policy) =>
         set((state) => {
+          state.diskWritePolicy = policy
           const workspaceId = useWorkspaceStore.getState().activeWorkspaceId
-          state.autoApplyOnRunComplete = enabled
           if (workspaceId) {
-            state.autoApplyOnRunCompleteByWorkspace[workspaceId] = enabled
+            state.diskWritePolicyByWorkspace[workspaceId] = policy
           }
         }),
 
-      syncAutoApplyOnRunCompleteForWorkspace: (workspaceId) =>
+      setDiskWritePolicyForWorkspace: (policy, workspaceId) =>
         set((state) => {
-          state.autoApplyOnRunComplete = workspaceId
-            ? state.autoApplyOnRunCompleteByWorkspace[workspaceId] ?? DEFAULT_PREFERENCES.autoApplyOnRunComplete
-            : DEFAULT_PREFERENCES.autoApplyOnRunComplete
+          state.diskWritePolicyByWorkspace[workspaceId] = policy
+          // The open-tab mirror only follows the workspace it mirrors
+          // (same rule as agentMode): a background conversation changing its own
+          // policy must never relabel the UI of the conversation in front of you.
+          if (useWorkspaceStore.getState().activeWorkspaceId === workspaceId) {
+            state.diskWritePolicy = policy
+          }
+        }),
+
+      syncDiskWritePolicyForWorkspace: (workspaceId) =>
+        set((state) => {
+          state.diskWritePolicy = workspaceId
+            ? state.diskWritePolicyByWorkspace[workspaceId] ?? DEFAULT_PREFERENCES.diskWritePolicy
+            : DEFAULT_PREFERENCES.diskWritePolicy
         }),
 
       // Pinned workspaces actions
@@ -349,7 +375,9 @@ export const useWorkspacePreferencesStore = create<WorkspacePreferencesState>()(
     })),
     {
       name: 'bfosa-workspace-preferences',
-      version: 7, // Bump version for completion auto-apply policy; v7: round panel sizes to integers
+      // v8: renamed the run-end auto-apply flag to a disk-write policy. The old
+      // boolean meant "apply without asking" → maps to 'direct' / 'confirm'.
+      version: 8,
       partialize: (state) => ({
         panelSizes: state.panelSizes,
         // A pending one-shot open request must not outlive the page: persisting it
@@ -361,8 +389,8 @@ export const useWorkspacePreferencesStore = create<WorkspacePreferencesState>()(
         agentMode: state.agentMode,
         agentModeByWorkspace: state.agentModeByWorkspace,
         agentIdByWorkspace: state.agentIdByWorkspace,
-        autoApplyOnRunComplete: state.autoApplyOnRunComplete,
-        autoApplyOnRunCompleteByWorkspace: state.autoApplyOnRunCompleteByWorkspace,
+        diskWritePolicy: state.diskWritePolicy,
+        diskWritePolicyByWorkspace: state.diskWritePolicyByWorkspace,
         pinnedWorkspaceIds: state.pinnedWorkspaceIds,
         filePreviewMode: state.filePreviewMode,
         imageGenChipDismissed: state.imageGenChipDismissed,
@@ -382,6 +410,27 @@ export const useWorkspacePreferencesStore = create<WorkspacePreferencesState>()(
           ...(state.panelState || DEFAULT_PREFERENCES.panelState),
           settingsOpenRequest: false,
         }
+        // v8 migration: the pre-rename boolean (true = "apply without asking")
+        // becomes the equivalent policy instead of being dropped — a user who had
+        // picked "直接保存" must not silently land back on "保存前问我".
+        const legacy = state as Partial<WorkspacePreferences> & {
+          autoApplyOnRunComplete?: boolean
+          autoApplyOnRunCompleteByWorkspace?: Record<string, boolean>
+        }
+        const toPolicy = (enabled: boolean | undefined): DiskWritePolicy | undefined =>
+          enabled === undefined ? undefined : enabled ? 'direct' : 'confirm'
+        const legacyGlobalPolicy = toPolicy(legacy.autoApplyOnRunComplete)
+        const migratedByWorkspace: Record<string, DiskWritePolicy> = {
+          ...(state.diskWritePolicyByWorkspace || {}),
+        }
+        for (const [workspaceId, enabled] of Object.entries(
+          legacy.autoApplyOnRunCompleteByWorkspace || {}
+        )) {
+          if (migratedByWorkspace[workspaceId] === undefined) {
+            const policy = toPolicy(enabled)
+            if (policy) migratedByWorkspace[workspaceId] = policy
+          }
+        }
         return {
           ...DEFAULT_PREFERENCES,
           ...state,
@@ -389,8 +438,9 @@ export const useWorkspacePreferencesStore = create<WorkspacePreferencesState>()(
           panelState,
           agentModeByWorkspace: state.agentModeByWorkspace || {},
           agentIdByWorkspace: state.agentIdByWorkspace || {},
-          autoApplyOnRunCompleteByWorkspace: state.autoApplyOnRunCompleteByWorkspace || {},
-          autoApplyOnRunComplete: state.autoApplyOnRunComplete ?? DEFAULT_PREFERENCES.autoApplyOnRunComplete,
+          diskWritePolicyByWorkspace: migratedByWorkspace,
+          diskWritePolicy:
+            state.diskWritePolicy ?? legacyGlobalPolicy ?? DEFAULT_PREFERENCES.diskWritePolicy,
           pinnedWorkspaceIds: (state as Record<string, unknown>).pinnedWorkspaceIds as string[] || [],
           filePreviewMode: state.filePreviewMode || 'split',
         }
@@ -470,21 +520,23 @@ export function setAgentModeForWorkspace(
 }
 
 /**
- * Is the run-completion policy "manual apply" for this workspace?
- *
- * Ground truth mirrors the run-end reader in store/conversation-agent-run.ts
- * (`autoApplyOnRunCompleteByWorkspace[id] ?? false`): a workspace without an
- * explicit entry does NOT auto-apply, so it counts as manual. Disk-writing
- * tools use this to decide whether they must stay interactive — see
- * policy-engine's `requiresExplicitApprovalUnderManualApply`.
+ * The disk-write policy of one workspace. A workspace with no explicit entry is
+ * 'confirm' — the strict reading, because "nobody chose" must never mean
+ * "write to the user's disk without asking".
  */
-export function isManualApplyPolicy(workspaceId?: string | null): boolean {
+export function getDiskWritePolicy(workspaceId?: string | null): DiskWritePolicy {
+  if (!workspaceId) return DEFAULT_PREFERENCES.diskWritePolicy
   const state = useWorkspacePreferencesStore.getState()
-  // No id means no policy entry to read, and the run-end reader treats exactly
-  // that as manual (`…ByWorkspace[id] ?? false`). Falling back to the global
-  // flag here would answer "auto" for a conversation run-end considers manual.
-  if (!workspaceId) return true
-  return !(state.autoApplyOnRunCompleteByWorkspace[workspaceId] ?? false)
+  return state.diskWritePolicyByWorkspace[workspaceId] ?? DEFAULT_PREFERENCES.diskWritePolicy
+}
+
+/**
+ * Does this workspace require the user's approval before pending changes reach
+ * the real disk? Disk-writing tools use this to decide whether they must stay
+ * interactive — see policy-engine's `requiresExplicitApproval`.
+ */
+export function isConfirmWritePolicy(workspaceId?: string | null): boolean {
+  return getDiskWritePolicy(workspaceId) === 'confirm'
 }
 
 // Keep current UI mode in sync with active workspace changes.
@@ -501,13 +553,13 @@ function ensureWorkspaceModeSync() {
     if (state.activeWorkspaceId === prevState.activeWorkspaceId) return
     const preferences = useWorkspacePreferencesStore.getState()
     preferences.syncAgentModeForWorkspace(state.activeWorkspaceId)
-    preferences.syncAutoApplyOnRunCompleteForWorkspace(state.activeWorkspaceId)
+    preferences.syncDiskWritePolicyForWorkspace(state.activeWorkspaceId)
   })
 
   const preferences = useWorkspacePreferencesStore.getState()
   const activeWorkspaceId = useWorkspaceStore.getState().activeWorkspaceId
   preferences.syncAgentModeForWorkspace(activeWorkspaceId)
-  preferences.syncAutoApplyOnRunCompleteForWorkspace(activeWorkspaceId)
+  preferences.syncDiskWritePolicyForWorkspace(activeWorkspaceId)
 }
 
 // Defer sync setup to the next microtask so the module graph finishes

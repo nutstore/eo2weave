@@ -1,7 +1,6 @@
 import { useState, useCallback, useMemo, memo } from 'react'
 import {
   FolderTree,
-  Clock,
   History,
   ChevronRight,
   ChevronDown,
@@ -18,12 +17,14 @@ import { getRuntimeCapability } from '@/storage/runtime-capability'
 import { FileTreePanel } from '@/components/file-viewer/FileTreePanel'
 import { GitBranchBadge } from '@/components/file-viewer/GitBranchBadge'
 import { useGitBranch } from '@/hooks/useGitBranch'
-import { PendingSyncPanel } from '@/components/sync/PendingSyncPanel'
 import { SnapshotList } from '@/components/sync/SnapshotList'
 import { useT } from '@/i18n'
 import { NativeHostExecutor } from '@/opfs/native-disk/executor-native-host'
 
-export type ResourceTab = 'files' | 'plugins' | 'pending' | 'snapshots'
+// 'pending' is intentionally absent: pending changes are reviewed in the
+// conversation axis (the strip above the composer + the docked diff pane), not
+// in a sidebar tab that duplicates the same fact on the far left.
+export type ResourceTab = 'files' | 'plugins' | 'snapshots'
 
 /** Shared read-only executor used by Native Host-backed file trees. */
 const nativeHostTreeExecutor = new NativeHostExecutor()
@@ -197,8 +198,6 @@ export const ResourceTabPanel = memo(function ResourceTabPanel({
   onInspect,
   onFileDelete,
   onRevealComplete,
-  currentPendingCount,
-  refreshPending,
   activeProjectId,
   t,
 }: {
@@ -212,8 +211,6 @@ export const ResourceTabPanel = memo(function ResourceTabPanel({
   onInspect?: ((fullPath: string, handle: FileSystemFileHandle | null) => void) | undefined
   onFileDelete?: (rootName: string, path: string, node: { kind: 'file' | 'directory'; handle: FileSystemFileHandle | FileSystemDirectoryHandle | null }, pos: { x: number; y: number }) => void
   onRevealComplete?: (() => void) | undefined
-  currentPendingCount: number
-  refreshPending: () => Promise<void>
   activeProjectId: string | null
   t: (key: string, params?: Record<string, string | number>) => string
 }) {
@@ -289,26 +286,6 @@ export const ResourceTabPanel = memo(function ResourceTabPanel({
         >
           <FolderTree className="h-3 w-3" />
           {t('sidebar.files')}
-        </BrandButton>
-        <BrandButton
-          variant="ghost"
-          className={`h-7 gap-1 px-2 py-1 text-xs ${
-            resourceTab === 'pending'
-              ? 'bg-primary-50 text-primary-700 dark:bg-primary-100/30 dark:text-primary-700'
-              : ''
-          }`}
-          onClick={async () => {
-            onTabChange('pending')
-            await refreshPending()
-          }}
-        >
-          <Clock className="h-3 w-3" />
-          {t('sidebar.changes')}
-          {currentPendingCount > 0 && (
-            <span className="min-w-[1.1rem] rounded-full bg-warning/20 px-1.5 py-0.5 text-xs font-semibold leading-none text-warning">
-              {currentPendingCount}
-            </span>
-          )}
         </BrandButton>
         <BrandButton
           variant="ghost"
@@ -407,12 +384,6 @@ export const ResourceTabPanel = memo(function ResourceTabPanel({
             </div>
           </div>
         ) */}
-
-        {resourceTab === 'pending' && (
-          <div className="h-full overflow-hidden">
-            <PendingSyncPanel />
-          </div>
-        )}
 
         {resourceTab === 'snapshots' && (
           <div className="h-full overflow-hidden">

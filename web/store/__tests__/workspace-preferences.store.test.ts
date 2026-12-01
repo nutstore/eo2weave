@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   getAgentModeForWorkspace,
   getCurrentWorkspaceAgentMode,
-  isManualApplyPolicy,
+  getDiskWritePolicy,
+  isConfirmWritePolicy,
   setAgentModeForWorkspace,
   useWorkspacePreferencesStore,
 } from '../workspace-preferences.store'
@@ -15,8 +16,8 @@ describe('workspace-preferences.store agent mode isolation', () => {
     useWorkspacePreferencesStore.setState({
       agentMode: 'act',
       agentModeByWorkspace: {},
-      autoApplyOnRunComplete: false,
-      autoApplyOnRunCompleteByWorkspace: {},
+      diskWritePolicy: 'confirm',
+      diskWritePolicyByWorkspace: {},
     })
   })
 
@@ -90,42 +91,83 @@ describe('workspace-preferences.store agent mode isolation', () => {
     expect(useWorkspacePreferencesStore.getState().agentMode).toBe('plan')
   })
 
-  it('isolates completion auto-apply by workspace', () => {
+  it('isolates the disk-write policy by workspace', () => {
     useWorkspaceStore.setState({ activeWorkspaceId: 'ws-a' })
-    useWorkspacePreferencesStore.getState().setAutoApplyOnRunComplete(true)
+    useWorkspacePreferencesStore.getState().setDiskWritePolicy('direct')
 
-    expect(useWorkspacePreferencesStore.getState().autoApplyOnRunComplete).toBe(true)
-    expect(useWorkspacePreferencesStore.getState().autoApplyOnRunCompleteByWorkspace['ws-a']).toBe(true)
+    expect(useWorkspacePreferencesStore.getState().diskWritePolicy).toBe('direct')
+    expect(useWorkspacePreferencesStore.getState().diskWritePolicyByWorkspace['ws-a']).toBe('direct')
 
+    // A workspace that never chose anything reads as 'confirm' — it must not
+    // inherit ws-a's choice.
     useWorkspaceStore.setState({ activeWorkspaceId: 'ws-b' })
-    expect(useWorkspacePreferencesStore.getState().autoApplyOnRunComplete).toBe(false)
+    expect(useWorkspacePreferencesStore.getState().diskWritePolicy).toBe('confirm')
+    expect(getDiskWritePolicy('ws-b')).toBe('confirm')
 
-    useWorkspacePreferencesStore.getState().setAutoApplyOnRunComplete(true)
+    useWorkspacePreferencesStore.getState().setDiskWritePolicy('direct')
     useWorkspaceStore.setState({ activeWorkspaceId: 'ws-a' })
 
-    expect(useWorkspacePreferencesStore.getState().autoApplyOnRunComplete).toBe(true)
-    expect(useWorkspacePreferencesStore.getState().autoApplyOnRunCompleteByWorkspace).toEqual({
-      'ws-a': true,
-      'ws-b': true,
+    expect(useWorkspacePreferencesStore.getState().diskWritePolicy).toBe('direct')
+    expect(useWorkspacePreferencesStore.getState().diskWritePolicyByWorkspace).toEqual({
+      'ws-a': 'direct',
+      'ws-b': 'direct',
     })
   })
 
-  it('isManualApplyPolicy mirrors the run-end auto-apply read (missing entry = manual)', () => {
-    // No per-workspace entry → the run-end flow does NOT auto-apply, so the
-    // disk-write gate must treat it as manual too.
-    expect(isManualApplyPolicy('ws-a')).toBe(true)
+  it('writes another workspace without relabelling the open one', () => {
+    useWorkspaceStore.setState({ activeWorkspaceId: 'ws-a' })
+    useWorkspacePreferencesStore.getState().setDiskWritePolicy('confirm')
+
+    useWorkspacePreferencesStore.getState().setDiskWritePolicyForWorkspace('direct', 'ws-b')
+
+    // ws-b is not the open workspace: the mirror (what the composer shows) keeps
+    // showing ws-a's answer.
+    expect(useWorkspacePreferencesStore.getState().diskWritePolicy).toBe('confirm')
+    expect(getDiskWritePolicy('ws-b')).toBe('direct')
+    expect(getDiskWritePolicy('ws-a')).toBe('confirm')
+  })
+
+  it('treats a missing policy entry as confirm (strict reading)', () => {
+    expect(isConfirmWritePolicy('ws-a')).toBe(true)
+    expect(getDiskWritePolicy('ws-a')).toBe('confirm')
 
     useWorkspacePreferencesStore.setState({
-      autoApplyOnRunCompleteByWorkspace: { 'ws-a': true },
+      diskWritePolicyByWorkspace: { 'ws-a': 'direct' },
     })
-    expect(isManualApplyPolicy('ws-a')).toBe(false)
-    expect(isManualApplyPolicy('ws-b')).toBe(true)
+    expect(isConfirmWritePolicy('ws-a')).toBe(false)
+    expect(isConfirmWritePolicy('ws-b')).toBe(true)
 
-    // No workspace id = no policy entry to read: strict (manual), matching the
-    // run-end reader, regardless of the legacy global switch.
-    useWorkspacePreferencesStore.setState({ autoApplyOnRunComplete: true })
-    expect(isManualApplyPolicy(null)).toBe(true)
-    expect(isManualApplyPolicy(undefined)).toBe(true)
+    // No workspace id = no policy entry to read: strict, regardless of the
+    // global mirror — "nobody chose" must never mean "write without asking".
+    useWorkspacePreferencesStore.setState({ diskWritePolicy: 'direct' })
+    expect(isConfirmWritePolicy(null)).toBe(true)
+    expect(isConfirmWritePolicy(undefined)).toBe(true)
+    expect(getDiskWritePolicy(null)).toBe('confirm')
+  })
+
+  it('migrates the pre-rename boolean into a policy instead of dropping the choice', async () => {
+    // v7 stored "autoApplyOnRunComplete" (true = the agent writes without
+    // asking). A user who picked "直接写入" before the rename must not silently
+    // land back on "每次确认".
+    localStorage.setItem(
+      'bfosa-workspace-preferences',
+      JSON.stringify({
+        state: {
+          agentMode: 'act',
+          agentModeByWorkspace: {},
+          autoApplyOnRunComplete: true,
+          autoApplyOnRunCompleteByWorkspace: { 'ws-a': true, 'ws-b': false },
+        },
+        version: 7,
+      }),
+    )
+
+    await useWorkspacePreferencesStore.persist.rehydrate()
+
+    const state = useWorkspacePreferencesStore.getState()
+    expect(state.diskWritePolicy).toBe('direct')
+    expect(state.diskWritePolicyByWorkspace['ws-a']).toBe('direct')
+    expect(state.diskWritePolicyByWorkspace['ws-b']).toBe('confirm')
   })
 })
 

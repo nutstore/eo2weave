@@ -143,7 +143,6 @@ export const Sidebar = memo(function Sidebar({
   )
   const activeWorkspaceId = useConversationContextStore((state) => state.activeWorkspaceId)
   const workspaceIds = workspaceStats.map((w) => w.id)
-  const currentPendingCount = useConversationContextStore((state) => state.currentPendingCount)
   const scopedWorkspaceIdSet = useMemo(() => new Set(workspaceIds), [workspaceIds])
   // The shared sidebar always renders PROJECT conversation rows (its links
   // are projectWorkspacePath-based). Standalone (kind='direct') chats live in
@@ -270,12 +269,6 @@ export const Sidebar = memo(function Sidebar({
       setCollapsed(false)
     }
   }, [isMobile, collapsed])
-
-  // Refresh pending changes when switching to pending tab
-  const refreshPending = useCallback(async () => {
-    const { refreshPendingChanges } = useConversationContextStore.getState()
-    await refreshPendingChanges()
-  }, [])
 
   const handleFileSelect = useCallback(
     (path: string, handle: FileSystemFileHandle | null) => {
@@ -560,8 +553,6 @@ export const Sidebar = memo(function Sidebar({
               onInspect={onInspect}
               onFileDelete={fileActions.handleFileDelete}
               onRevealComplete={onRevealComplete}
-              currentPendingCount={currentPendingCount}
-              refreshPending={refreshPending}
               activeProjectId={activeProjectId}
               t={t}
             />

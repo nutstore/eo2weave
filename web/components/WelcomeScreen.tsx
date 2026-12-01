@@ -47,7 +47,7 @@ import { ModelThinkingControls } from './agent/ModelThinkingControls'
 import { ActiveTabIndicator } from './agent/ActiveTabIndicator'
 import { AgentDropdown } from './agent/AgentDropdown'
 import { AgentModeSelect } from './agent/AgentModeSelect'
-import { RunEndPolicySelect } from './agent/RunEndPolicySelect'
+import { DiskWritePolicySelect } from './agent/DiskWritePolicySelect'
 import type { FileMentionItem } from './agent/FileMentionExtension'
 import { useAgentsStore } from '@/store/agents.store'
 import { useWorkspacePreferencesStore } from '@/store/workspace-preferences.store'
@@ -209,8 +209,8 @@ export function WelcomeScreen({ onStartConversation, onOpenSettings }: WelcomeSc
   // which point the just-chosen value lands on the new conversation.
   const agentMode = useWorkspacePreferencesStore((s) => s.agentMode)
   const setAgentMode = useWorkspacePreferencesStore((s) => s.setAgentMode)
-  const autoApplyOnRunComplete = useWorkspacePreferencesStore((s) => s.autoApplyOnRunComplete)
-  const setAutoApplyOnRunComplete = useWorkspacePreferencesStore((s) => s.setAutoApplyOnRunComplete)
+  const diskWritePolicy = useWorkspacePreferencesStore((s) => s.diskWritePolicy)
+  const setDiskWritePolicy = useWorkspacePreferencesStore((s) => s.setDiskWritePolicy)
   // Agents store: pull the per-project agent list and make sure the store
   // is initialised for the active project. useProjectAgentsInit is shared
   // with ConversationView (so the bare-URL AgentDropdown on WelcomeScreen
@@ -762,9 +762,9 @@ export function WelcomeScreen({ onStartConversation, onOpenSettings }: WelcomeSc
                   deleteAgent={deleteAgent}
                 />
                 <AgentModeSelect mode={agentMode} onModeChange={setAgentMode} />
-                <RunEndPolicySelect
-                  runEndPolicy={autoApplyOnRunComplete ? 'auto' : 'manual'}
-                  onRunEndPolicyChange={(policy) => setAutoApplyOnRunComplete(policy === 'auto')}
+                <DiskWritePolicySelect
+                  diskWritePolicy={diskWritePolicy}
+                  onDiskWritePolicyChange={setDiskWritePolicy}
                 />
               </div>
             </div>

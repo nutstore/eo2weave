@@ -49,13 +49,13 @@ export const syncToDiskDefinition: ToolDefinition = {
     description:
       'Write your pending changes (from write/edit/delete tools) to the real disk so that subsequent ' +
       'shell commands can see them. Use this when a command result depends on the latest file ' +
-      'content. Requires user approval each time unless the user grants "always allow" for this ' +
-      'conversation. PENDING DELETIONS ARE INCLUDED: the approval modal will explicitly list the ' +
-      'files to be deleted (irreversible on disk, rollback-able via snapshots), and deletions use ' +
-      'a separate "always allow" grant from regular writes. Never overwrites conflicting disk files. ' +
-      'When the conversation applies changes manually ("manual apply" policy), every call asks the ' +
-      'user — YOLO does not cover this tool in that mode; expect the changes to stay pending and ' +
-      'tell the user to apply them if they prefer.',
+      'content. Under the "confirm" write policy every call asks the user (YOLO does not cover this ' +
+      'tool there); under the "direct" write policy creates and edits are pre-authorized and never ' +
+      'prompt. Prefer ONE call per coherent change set instead of one call per file. PENDING ' +
+      'DELETIONS ARE INCLUDED BUT ALWAYS PROMPT: no policy pre-authorizes deleting local files, so ' +
+      'the modal lists the doomed paths explicitly (irreversible on disk, rollback-able via ' +
+      'snapshots). Never overwrites conflicting disk files — conflicts come back per file so you can ' +
+      'decide what to do. Returns the snapshot id of what was written.',
     parameters: {
       type: 'object',
       properties: {
@@ -85,6 +85,8 @@ interface SyncToDiskOutcome {
   synced: string[]
   skippedConflicts: string[]
   failed: number
+  unsynced: string[]
+  complete: boolean
   excludedDeletions: Array<{ path: string; type: 'delete' | 'unknown' }>
   /** Paths in `synced` whose pending change was a deletion (authorized channel only). */
   appliedDeletions: string[]
@@ -106,6 +108,8 @@ async function flushPendingToDisk(
     synced: [],
     skippedConflicts: [],
     failed: 0,
+    unsynced: [],
+    complete: true,
     excludedDeletions: [],
     appliedDeletions: [],
   }
@@ -170,8 +174,13 @@ async function flushPendingToDisk(
   if (result.failed > 0) {
     outcome.failed = result.failed
   }
-  const conflictSet = new Set(outcome.skippedConflicts)
-  outcome.synced = eligible.filter((p) => !conflictSet.has(p))
+  // Successful writes remove their pending entries. Counts alone cannot tell us
+  // which path failed, and absence from the conflict list does not mean saved.
+  const remaining = new Set(runtime.getPendingChanges().map(change => change.path))
+  const completed = eligible.filter(path => !remaining.has(path))
+  outcome.synced = completed.length === result.success ? completed : []
+  outcome.unsynced = eligible.filter(path => !outcome.synced.includes(path))
+  outcome.complete = outcome.unsynced.length === 0 && result.failed === 0 && result.conflicts.length === 0
 
   // Deletions that actually reached the disk on this authorized flush.
   const pendingByPath = new Map(allPending.map((c) => [c.path, c]))
@@ -179,7 +188,7 @@ async function flushPendingToDisk(
     (p) => pendingByPath.get(p)?.type === 'delete',
   )
 
-  if (snapshot && outcome.synced.length > 0) {
+  if (snapshot && outcome.complete) {
     await runtime.markSnapshotAsSynced(snapshot.snapshotId)
   }
   outcome.snapshotId = snapshot?.snapshotId
@@ -242,22 +251,23 @@ export const syncToDiskExecutor: ToolExecutor = async (args, context) => {
   // flush explicitly lists the doomed paths, and "always allow" for writes
   // never covers deletions (and vice versa) — each grant is informed.
   //
-  // "手动应用变更" (per-workspace auto-apply OFF) is a promise the user made to
-  // themselves: THEY apply pending changes. A mid-run flush must therefore
-  // stay interactive — no YOLO, no standing "always allow" grant, no
-  // trusted-source shortcut (policy-engine's manual-apply gate). Read the
-  // policy for THIS conversation here (workspaceId === conversation id) so a
-  // run in another workspace cannot alter this decision; if the preferences
-  // are unavailable, fall back to the strict reading (always ask).
-  let manualApply = true
+  // The disk-write policy answers exactly one question: does this call need the
+  // user? "confirm" → yes, every time (policy-engine's explicit-approval gate:
+  // no YOLO, no standing grant, no trusted-source shortcut). "direct" → no, this
+  // tool IS the pre-authorized commit channel; the agent owns the timing. Both
+  // policies still route DELETIONS through the modal — nothing pre-authorizes
+  // removing files from the user's disk. Read the policy for THIS conversation
+  // (workspaceId === conversation id) so a run elsewhere cannot change it; if
+  // the preferences are unavailable, fall back to the strict reading.
+  let confirmPolicy = true
   try {
-    const { isManualApplyPolicy } = await import('@/store/workspace-preferences.store')
-    manualApply = isManualApplyPolicy(context.workspaceId)
+    const { isConfirmWritePolicy } = await import('@/store/workspace-preferences.store')
+    confirmPolicy = isConfirmWritePolicy(context.workspaceId)
   } catch (error) {
     // Strict fallback, but never silent: a broken module graph would otherwise
     // degrade every flush to "always ask" with no trace explaining why.
-    console.warn('[sync-to-disk] manual-apply policy unavailable; requiring approval:', error)
-    manualApply = true
+    console.warn('[sync-to-disk] disk-write policy unavailable; requiring approval:', error)
+    confirmPolicy = true
   }
   const includeDeletions = deletionPaths.length > 0
   // Structured list for the modal: every eligible change (create/modify AND
@@ -272,21 +282,40 @@ export const syncToDiskExecutor: ToolExecutor = async (args, context) => {
       path: c.path,
       deleteMode: c.deleteMode,
     }))
-  const auth = await authorize({
-    toolName: TOOL_NAME,
-    args: { count: eligibleCount, deletes: deletionPaths },
-    fileChanges: eligibleFileChanges,
-    conversationId: context.workspaceId,
-    signal: context.abortSignal,
-    manualApply,
-  })
+  // Two independent reasons to ask — and both are also reasons to suppress
+  // every shortcut: the policy says "the user commits" (confirm), or this batch
+  // DELETES files. The modal is the only informed consent for what follows, so
+  // a deletion-bearing flush must stay interactive even under "direct write":
+  // otherwise YOLO silently turns an approve-each-time disk deletion into an
+  // unattended, irreversible one (both the tool description and the settings
+  // copy promise that deletions always ask). Anything else in "direct" mode
+  // runs without a modal at all.
+  const requiresExplicitApproval = confirmPolicy || includeDeletions
+  const auth = requiresExplicitApproval
+    ? await authorize({
+        toolName: TOOL_NAME,
+        args: { count: eligibleCount, deletes: deletionPaths },
+        fileChanges: eligibleFileChanges,
+        conversationId: context.workspaceId,
+        signal: context.abortSignal,
+        // Gates BOTH the "always allow" grant and the YOLO / trusted-source
+        // shortcuts — see policy-engine decision step 1.5.
+        explicitApprovalOnly: requiresExplicitApproval,
+      })
+    : ({
+        decision: 'allow' as const,
+        // No modal means no human consent to rely on: this call is authorized by
+        // the workspace's "direct write" policy, and the snapshot below is the
+        // undo path. Deletions never take this branch (see requiresExplicitApproval).
+        via: 'disk-write-policy',
+      })
   if (auth.decision === 'deny') {
     return toolErrorJson(TOOL_NAME, 'AUTH_DENIED_BY_USER', auth.reason, {
       retryable: false,
-      // Under the manual-apply policy the denial is not a hiccup: the user owns
+      // Under the "confirm" policy the denial is not a hiccup: the user owns
       // the apply step, so point the agent at the real next action instead of
       // letting it retry the same flush.
-      hint: manualApply
+      hint: confirmPolicy
         ? 'This conversation applies changes manually: the pending changes stay in the review panel for the user to apply. Do not retry the flush; continue with work that does not depend on disk state, or tell the user which files are waiting to be applied.'
         : undefined,
     })
@@ -342,9 +371,17 @@ export const syncToDiskExecutor: ToolExecutor = async (args, context) => {
       hints.push(`${outcome.failed} path(s) failed to write.`)
     }
 
+    if (!outcome.complete) {
+      hints.push(`Not all requested changes reached disk. Still unsynced: ${outcome.unsynced.join(', ')}. Do not assume shell commands see these pending changes.`)
+    }
+
     return toolOkJson(
       TOOL_NAME,
       {
+        complete: outcome.complete,
+        failed_count: outcome.failed,
+        unsynced_count: outcome.unsynced.length,
+        unsynced: outcome.unsynced,
         synced: outcome.synced,
         synced_count: outcome.synced.length,
         skipped_conflicts: outcome.skippedConflicts,
@@ -370,6 +407,9 @@ export const syncToDiskPromptDoc: ToolPromptDoc = {
   category: 'file-ops',
   section: '### File Sync (OPFS → disk)',
   lines: [
-    '- `sync-to-disk(paths?, summary?)` - Write your pending changes to the real disk (requires user approval each time unless remembered). Use BEFORE running a shell command whose result depends on the latest file content. Includes pending DELETIONS: the approval modal lists the files to be deleted, and approving applies them (rollback-able via snapshots). Deletions carry their own "always allow" grant, separate from regular writes. Never overwrites conflicting disk files. ALWAYS pass `summary` with a short note about what the changes deliver (e.g. "fix homepage redirect") — it becomes the snapshot title users see in the snapshot list. When the user applies changes manually (the default), every call asks again even in YOLO mode — if the user declines, leave the changes pending.',
+    '- `sync-to-disk(paths?, summary?)` - Commit your pending changes to the real disk. You are the only writer: nothing is committed behind your back at the end of a run, so tell the user what is on disk from what you actually synced, not from what is pending.',
+    '- WHEN to call: before a shell command that needs the new content, and once a coherent change set is complete and verified. Prefer ONE call covering that set over one call per file, and pass `summary` (short note about what it delivers — it becomes the snapshot title).',
+    '- Policy: under "confirm each time" every call asks the user, even in YOLO — if they decline, leave the changes pending and do not retry. Under "write directly" creates/edits are pre-authorized and never prompt.',
+    '- DELETIONS always prompt regardless of policy, and approving applies them (rollback-able via snapshots). Never overwrites conflicting disk files: read the per-file conflict list and decide (adjust the content, or leave that path pending and tell the user).',
   ],
 }

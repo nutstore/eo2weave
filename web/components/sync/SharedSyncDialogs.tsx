@@ -2,9 +2,9 @@
  * SharedSyncDialogs — single render site for the sync approval + conflict dialogs.
  *
  * Replaces the duplicated `<SnapshotApprovalDialog />` and
- * `<ConflictResolutionDialog />` instances that previously lived inside
- * both `PendingSyncPanel` and `SyncPreviewPanel`. State is centralized in
- * `useSyncDialogStore`; the panels trigger the flow via store actions.
+ * `<ConflictResolutionDialog />` instances that previously lived inside the
+ * per-panel sync UI. State is centralized in `useSyncDialogStore`; the
+ * reviewing surfaces trigger the flow via store actions.
  *
  * Mount this ONCE, high in the tree (e.g. inside WorkspaceLayout).
  */
@@ -24,6 +24,7 @@ export function SharedSyncDialogs() {
   const closeApprovalDialog = useSyncDialogStore((s) => s.closeApprovalDialog)
   const confirmApproval = useSyncDialogStore((s) => s.confirmApproval)
 
+  const flowId = useSyncDialogStore((s) => s.flowId)
   const activeConflict = useSyncDialogStore(selectActiveConflict)
   const resolveConflict = useSyncDialogStore((s) => s.resolveConflict)
   const cancelConflictResolution = useSyncDialogStore((s) => s.cancelConflictResolution)
@@ -44,6 +45,7 @@ export function SharedSyncDialogs() {
 
       {activeConflict && (
         <ConflictResolutionDialog
+          key={`${flowId}:${activeConflict.opfsVersion.workspaceId}:${activeConflict.path}`}
           conflict={activeConflict}
           onResolve={resolveConflict}
           onCancel={cancelConflictResolution}

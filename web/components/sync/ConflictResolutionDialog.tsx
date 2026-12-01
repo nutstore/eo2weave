@@ -8,9 +8,8 @@
  */
 
 import React, { useState, useCallback } from 'react'
-import { readFileFromNativeFSMultiRoot, readFileFromOPFS, isImageFile } from '@/opfs'
+import { getWorkspaceManager, readFileFromOPFS, isImageFile } from '@/opfs'
 import { type ConflictDetail } from '@/opfs/types/opfs-types'
-import { getActiveConversation } from '@/store/conversation-context.store'
 import { useT } from '@/i18n'
 
 export interface ConflictResolutionDialogProps {
@@ -178,69 +177,80 @@ export const ConflictResolutionDialog: React.FC<ConflictResolutionDialogProps> =
   /**
    * Load file previews when dialog opens
    */
-  const loadPreviews = useCallback(async () => {
-    setLoading(true)
-    try {
-      const activeConversation = await getActiveConversation()
-      const nativeDir = await activeConversation?.conversation.getNativeDirectoryHandle()
-      const [opfsContent, nativeContent] = await Promise.all([
-        readFileFromOPFS(conflict.opfsVersion.workspaceId, conflict.path),
-        conflict.nativeVersion.exists && nativeDir
-          ? readFileFromNativeFSMultiRoot(nativeDir, conflict.path)
-          : Promise.resolve(null),
-      ])
-
-      const binaryMessage = t('settings.syncPanel.conflictResolution.binaryFilePreview', { source: 'OPFS' })
-      const noReadableMessage = t('settings.syncPanel.conflictResolution.noReadableContent', { source: 'OPFS' })
-      const emptyMessage = t('settings.syncPanel.conflictResolution.emptyFile', { source: 'OPFS' })
-      const truncatedMessage = t('settings.syncPanel.conflictResolution.contentTruncated')
-      const nativeNotConnected = t('settings.syncPanel.conflictResolution.nativeNotConnected')
-      const nativeVersionLabel = t('settings.syncPanel.conflictResolution.nativeVersion')
-
-      setPreviewContent({
-        opfs: formatPreviewContent(
-          'OPFS',
-          conflict.path,
-          opfsContent,
-          '',
-          binaryMessage,
-          noReadableMessage,
-          emptyMessage,
-          truncatedMessage
-        ),
-        native: conflict.nativeVersion.exists
-          ? formatPreviewContent(
-              'native',
-              conflict.path,
-              nativeContent,
-              nativeDir ? '' : nativeNotConnected,
-              t('settings.syncPanel.conflictResolution.binaryFilePreview', { source: nativeVersionLabel }),
-              t('settings.syncPanel.conflictResolution.noReadableContent', { source: nativeVersionLabel }),
-              t('settings.syncPanel.conflictResolution.emptyFile', { source: nativeVersionLabel }),
-              truncatedMessage
-            )
-          : null,
-      })
-    } catch (err) {
-      console.error('Failed to load previews:', err)
-    } finally {
-      setLoading(false)
-    }
-  }, [conflict, t])
-
-  // Load previews on mount
   React.useEffect(() => {
-    loadPreviews()
-  }, [loadPreviews])
+    let cancelled = false
+    setSelectedOption(null)
+    setPreviewContent({ opfs: null, native: null })
+    const loadPreviews = async () => {
+      setLoading(true)
+      try {
+        const nativeRead = async () => {
+          if (!conflict.nativeVersion.exists) return null
+          try {
+            const manager = await getWorkspaceManager()
+            const runtime = await manager.getWorkspace(conflict.opfsVersion.workspaceId)
+            return await runtime?.readFile(conflict.path, undefined, { policy: 'prefer_native' }) ?? null
+          } catch {
+            return null
+          }
+        }
+        const [opfsContent, nativeResult] = await Promise.all([
+          readFileFromOPFS(conflict.opfsVersion.workspaceId, conflict.path),
+          nativeRead(),
+        ])
+        if (cancelled) return
+        const nativeConnected = nativeResult?.source === 'native'
+        const nativeContent = nativeConnected && typeof nativeResult.content === 'string' ? nativeResult.content : null
+
+        const binaryMessage = t('settings.syncPanel.conflictResolution.binaryFilePreview', { source: 'OPFS' })
+        const noReadableMessage = t('settings.syncPanel.conflictResolution.noReadableContent', { source: 'OPFS' })
+        const emptyMessage = t('settings.syncPanel.conflictResolution.emptyFile', { source: 'OPFS' })
+        const truncatedMessage = t('settings.syncPanel.conflictResolution.contentTruncated')
+        const nativeNotConnected = t('settings.syncPanel.conflictResolution.nativeNotConnected')
+        const nativeVersionLabel = t('settings.syncPanel.conflictResolution.nativeVersion')
+
+        setPreviewContent({
+          opfs: formatPreviewContent(
+            'OPFS',
+            conflict.path,
+            opfsContent,
+            '',
+            binaryMessage,
+            noReadableMessage,
+            emptyMessage,
+            truncatedMessage
+          ),
+          native: conflict.nativeVersion.exists
+            ? formatPreviewContent(
+                'native',
+                conflict.path,
+                nativeContent,
+                nativeConnected ? '' : nativeNotConnected,
+                t('settings.syncPanel.conflictResolution.binaryFilePreview', { source: nativeVersionLabel }),
+                t('settings.syncPanel.conflictResolution.noReadableContent', { source: nativeVersionLabel }),
+                t('settings.syncPanel.conflictResolution.emptyFile', { source: nativeVersionLabel }),
+                truncatedMessage
+              )
+            : null,
+        })
+      } catch (err) {
+        if (!cancelled) console.error('Failed to load previews:', err)
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    }
+    void loadPreviews()
+    return () => { cancelled = true }
+  }, [conflict, t])
 
   /**
    * Handle resolution selection
    */
   const handleResolve = useCallback(() => {
-    if (selectedOption) {
+    if (selectedOption && (selectedOption !== 'native' || conflict.nativeVersion.exists)) {
       onResolve(selectedOption)
     }
-  }, [selectedOption, onResolve])
+  }, [selectedOption, onResolve, conflict.nativeVersion.exists])
 
   /**
    * Handle skip all
@@ -460,7 +470,7 @@ export const ConflictResolutionDialog: React.FC<ConflictResolutionDialogProps> =
               </button>
               <button
                 onClick={handleResolve}
-                disabled={!selectedOption}
+                disabled={!selectedOption || (selectedOption === 'native' && !conflict.nativeVersion.exists)}
                 className="px-5 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700 disabled:bg-primary-100 disabled:cursor-not-allowed transition-all flex items-center gap-2"
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

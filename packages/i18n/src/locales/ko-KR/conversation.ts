@@ -232,6 +232,43 @@ truncated: "응답이 길이 제한에 도달하여 잘렸습니다.",
       showDetails: "상세 정보 보기",
       dismiss: "닫기",
     },
+    // 이번 실행 과정(종료된 턴의 접힌 로그)
+    turnProcess: {
+      title: "과정",
+    },
+    // 적용 대기 중인 변경(중앙 축 진입점: 바로 적용/버리기)
+    pendingChanges: {
+      title: "적용 대기 중인 변경 {count}건",
+      total: "총 {size}",
+      review: "차이 보기",
+      reviewActive: "차이 닫기",
+      paneTitle: "변경 미리보기",
+      paneClose: "닫기",
+      paneEmpty: "해당 변경이 존재하지 않습니다",
+      apply: "모두 적용",
+      applyConfirm: "{count}개 파일을 디스크에 기록할까요?",
+      applyOne: "이 파일 적용",
+      applyConfirmOne: "이 파일을 디스크에 기록할까요?",
+      applySelected: "{count}개 적용",
+      selected: "{count}개 선택됨",
+      selectFile: "{name} 선택",
+      clearSelection: "선택 해제",
+      requestReview: "리뷰 요청",
+      requestReviewSent: "리뷰 요청을 보냈습니다",
+      requestReviewFailed: "리뷰 요청 전송 실패",
+      sendComments: "{count}개 댓글을 AI에 보내기",
+      commentsSent: "{count}개 댓글을 AI에 보냈습니다",
+      commentsFailed: "댓글 전송 실패",
+      discard: "버리기",
+      discardConfirm: "모두 버릴까요?",
+      discardConfirmOne: "이 파일의 변경 사항을 버릴까요?",
+      discardOne: "이 변경 버리기",
+      applied: "{count}개 파일을 적용했습니다",
+      applyFailed: "{failed}개 파일 기록 실패",
+      conflicts: "{count}개 파일이 디스크와 충돌합니다. 충돌 파일은 변경 미리보기에 표시되어 있습니다",
+      discarded: "{count}건의 변경을 버렸습니다",
+      discardPartial: "{failed}건을 버리지 못했습니다",
+    },
     // 반복 횟수 제한
     iterationLimit: {
       reached: "최대 반복 횟수에 도달했습니다 ({count}회)",
@@ -479,7 +516,7 @@ export const questionCard = {
 
 // Run changes card (auto-applied run summary)
 export const runChanges = {
-    title: "이번 실행에서 적용된 변경",
+    title: "디스크에 기록한 변경",
     applied: "적용됨",
     loading: "변경 사항 불러오는 중…",
     noFiles: "기록된 파일 변경이 없습니다",

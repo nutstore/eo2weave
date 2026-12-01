@@ -8,7 +8,7 @@
  *
  * Scope model (redesign doc §3.8) — intentional tightening:
  * - Persisted to localStorage so a refresh keeps the per-conversation grant
- *   (matches the persistence story of agentMode / autoApplyOnRunComplete —
+ *   (matches the persistence story of agentMode / diskWritePolicy —
  *   those are also remembered across refreshes via workspace-preferences
  *   store, so yolo now follows the same rule). Stale entries for closed
  *   conversations stay in localStorage until the conversation is deleted

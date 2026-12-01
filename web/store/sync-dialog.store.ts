@@ -1,8 +1,7 @@
 /**
  * Shared sync-dialog store
  *
- * Centralizes the duplicated state machines that lived in both
- * `PendingSyncPanel` and `SyncPreviewPanel`:
+ * Centralizes the state machines that used to be duplicated per sync panel:
  *   - SnapshotApprovalDialog visibility (just confirm/cancel, no description)
  *   - ConflictResolutionDialog queue traversal
  *
@@ -66,6 +65,9 @@ export type NotifyFn = (
 
 export interface SyncDialogState {
   // ─── Approval dialog ───────────────────────────────────────────
+  flowId: number
+  isResolvingConflict: boolean
+  isFlowActive: boolean
   approveDialogOpen: boolean
   pendingFiles: FileChange[]
   isSyncing: boolean
@@ -128,6 +130,9 @@ type Store = SyncDialogState & SyncDialogActions
 
 export const useSyncDialogStore = create<Store>((set, get) => ({
   // ── initial state ──
+  flowId: 0,
+  isResolvingConflict: false,
+  isFlowActive: false,
   approveDialogOpen: false,
   pendingFiles: [],
   isSyncing: false,
@@ -143,7 +148,11 @@ export const useSyncDialogStore = create<Store>((set, get) => ({
   setConflictPaths: (paths) => set({ conflictPaths: paths }),
 
   beginApprovalFlow: async (files, { ctx, detect }) => {
+    if (get().isFlowActive) return
+    const flowId = get().flowId + 1
     set({
+      flowId,
+      isFlowActive: true,
       syncExecutor: ctx.syncExecutor,
       discardPending: ctx.discardPending,
       notify: ctx.notify,
@@ -156,6 +165,8 @@ export const useSyncDialogStore = create<Store>((set, get) => ({
     } catch {
       conflicts = []
     }
+
+    if (get().flowId !== flowId) return
 
     if (conflicts.length > 0) {
       set({
@@ -176,96 +187,99 @@ export const useSyncDialogStore = create<Store>((set, get) => ({
   },
 
   closeApprovalDialog: () => {
-    set({ approveDialogOpen: false })
+    get().reset()
   },
 
   confirmApproval: async () => {
-    const { syncExecutor, pendingFiles, forceOverwritePaths } = get()
-    if (!syncExecutor) return
+    const { syncExecutor, pendingFiles, forceOverwritePaths, flowId } = get()
+    if (!get().approveDialogOpen || get().isSyncing || !syncExecutor) return
     if (pendingFiles.length === 0) return
 
     set({ isSyncing: true })
     try {
       const ok = await syncExecutor(pendingFiles, forceOverwritePaths)
+      if (get().flowId !== flowId) return
       if (ok) {
-        set({ approveDialogOpen: false })
+        get().reset()
       }
     } finally {
-      set({ isSyncing: false })
+      if (get().flowId === flowId) set({ isSyncing: false })
     }
   },
 
   resolveConflict: async (resolution) => {
     const state = get()
     const current = selectActiveConflict(state)
-    if (!current) return
+    if (!current || state.isResolvingConflict) return
+    if (resolution === 'native' && !current.nativeVersion.exists) return
+    const ownsFlow = () => get().flowId === state.flowId
+    set({ isResolvingConflict: true })
+    try {
+      const nextForce = new Set(state.forceOverwritePaths)
+      const nextSkipped = new Set(state.skippedConflictPaths)
 
-    const nextForce = new Set(state.forceOverwritePaths)
-    const nextSkipped = new Set(state.skippedConflictPaths)
-
-    if (resolution === 'opfs') {
-      nextForce.add(current.path)
-    } else {
-      nextSkipped.add(current.path)
-      if (resolution === 'native') {
-        try {
-          await state.discardPending?.(current.path)
-          const { refreshPendingChanges } = await import('@/store/conversation-context.store').then(
-            (m) => m.useConversationContextStore.getState(),
-          )
-          await refreshPendingChanges(true)
-        } catch (error) {
-          state.notify?.('keepNativeFailed', { error })
-          return
+      if (resolution === 'opfs') {
+        nextForce.add(current.path)
+      } else {
+        nextSkipped.add(current.path)
+        if (resolution === 'native') {
+          try {
+            await state.discardPending?.(current.path)
+            if (!ownsFlow()) return
+            const { refreshPendingChanges } = await import('@/store/conversation-context.store').then(
+              (m) => m.useConversationContextStore.getState(),
+            )
+            if (!ownsFlow()) return
+            await refreshPendingChanges(true)
+            if (!ownsFlow()) return
+          } catch (error) {
+            if (ownsFlow()) state.notify?.('keepNativeFailed', { error })
+            return
+          }
         }
+        // Remove this path from the conflict badge set
+        const nextConflictPaths = new Set(state.conflictPaths)
+        nextConflictPaths.delete(current.path)
+        set({ conflictPaths: nextConflictPaths })
       }
-      // Remove this path from the conflict badge set
-      const nextConflictPaths = new Set(state.conflictPaths)
-      nextConflictPaths.delete(current.path)
-      set({ conflictPaths: nextConflictPaths })
-    }
 
-    const nextIndex = state.conflictIndex + 1
-    set({
-      forceOverwritePaths: nextForce,
-      skippedConflictPaths: nextSkipped,
-    })
+      const nextIndex = state.conflictIndex + 1
+      set({
+        forceOverwritePaths: nextForce,
+        skippedConflictPaths: nextSkipped,
+      })
 
-    if (nextIndex < state.conflictQueue.length) {
-      set({ conflictIndex: nextIndex })
-      return
-    }
+      if (nextIndex < state.conflictQueue.length) {
+        set({ conflictIndex: nextIndex })
+        return
+      }
 
-    // Queue exhausted → finalize, open approval dialog with remaining files
-    const nextFiles = state.pendingFiles.filter((f) => !nextSkipped.has(f.path))
-    if (nextFiles.length === 0) {
+      // Queue exhausted → finalize, open approval dialog with remaining files
+      const nextFiles = state.pendingFiles.filter((f) => !nextSkipped.has(f.path))
+      if (nextFiles.length === 0) {
+        get().reset()
+        state.notify?.('noFilesAfterConflict')
+        return
+      }
+
       set({
         conflictQueue: [],
         conflictIndex: 0,
-        pendingFiles: [],
+        pendingFiles: nextFiles,
+        approveDialogOpen: true,
       })
-      state.notify?.('noFilesAfterConflict')
-      return
+    } finally {
+      if (ownsFlow()) set({ isResolvingConflict: false })
     }
-
-    set({
-      conflictQueue: [],
-      conflictIndex: 0,
-      pendingFiles: nextFiles,
-      approveDialogOpen: true,
-    })
   },
 
-  cancelConflictResolution: () =>
-    set({
-      conflictQueue: [],
-      conflictIndex: 0,
-      forceOverwritePaths: new Set(),
-      skippedConflictPaths: new Set(),
-    }),
+  cancelConflictResolution: () => get().reset(),
 
   reset: () => {
     set({
+      flowId: get().flowId + 1,
+      isResolvingConflict: false,
+      isFlowActive: false,
       approveDialogOpen: false,
       pendingFiles: [],
       isSyncing: false,
@@ -273,6 +287,7 @@ export const useSyncDialogStore = create<Store>((set, get) => ({
       conflictIndex: 0,
       forceOverwritePaths: new Set(),
       skippedConflictPaths: new Set(),
+      conflictPaths: new Set(),
       syncExecutor: null,
       discardPending: null,
       notify: null,
