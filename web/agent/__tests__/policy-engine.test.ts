@@ -394,7 +394,7 @@ describe('policy-engine: manual-apply policy (disk flush stays interactive)', ()
       toolName: 'sync-to-disk',
       args: { count: 2 },
       conversationId: 'conv-1',
-      manualApply: true,
+      explicitApprovalOnly: true,
     })
     // The modal is queued despite yolo — the user still decides when changes
     // reach the real disk.
@@ -412,7 +412,7 @@ describe('policy-engine: manual-apply policy (disk flush stays interactive)', ()
       toolName: 'sync-to-disk',
       args: { count: 1 },
       conversationId: 'conv-1',
-      manualApply: true,
+      explicitApprovalOnly: true,
     })
     expect(useToolAuthStore.getState().queue).toHaveLength(1)
     useToolAuthStore.getState().approve()
@@ -424,7 +424,7 @@ describe('policy-engine: manual-apply policy (disk flush stays interactive)', ()
       toolName: 'sync-to-disk',
       args: { count: 1 },
       conversationId: 'conv-1',
-      manualApply: true,
+      explicitApprovalOnly: true,
     })
     // No "always allow" button (memoryKey stripped)…
     expect(useToolAuthStore.getState().pending?.memoryKey).toBeNull()
@@ -441,12 +441,12 @@ describe('policy-engine: manual-apply policy (disk flush stays interactive)', ()
       args: { full_tool_name: 'github:create_issue' },
       conversationId: 'conv-1',
       mode: 'act',
-      manualApply: true,
+      explicitApprovalOnly: true,
     })
     expect(result).toEqual({ decision: 'allow', via: 'yolo' })
   })
 
-  it('omitting manualApply keeps the yolo shortcut (auto-apply workspaces)', async () => {
+  it('omitting explicitApprovalOnly keeps the yolo shortcut (direct-write workspaces)', async () => {
     useYoloModeStore.getState().setYolo('conv-1', true)
     const result = await authorize({
       toolName: 'sync-to-disk',

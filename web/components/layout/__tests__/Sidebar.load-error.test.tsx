@@ -100,9 +100,6 @@ vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { error: vi.fn(), succe
 vi.mock('@/components/file-viewer/FileTreePanel', () => ({
   FileTreePanel: () => <div data-testid='file-tree-panel' />,
 }))
-vi.mock('@/components/sync/PendingSyncPanel', () => ({
-  PendingSyncPanel: () => <div />,
-}))
 vi.mock('@/components/sync/SnapshotList', () => ({
   SnapshotList: () => <div />,
 }))

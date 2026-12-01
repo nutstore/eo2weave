@@ -425,6 +425,12 @@ export function createToolMessage(result: ToolResult): Message {
 /**
  * Create a UI-only "run changes" card message.
  *
+ * LEGACY: nothing on main creates this any more — commits now come from the
+ * sync-to-disk tool and its card renders under the call (ToolCallDisplay).
+ * Kept because (a) conversations persisted before that change still render
+ * their history, and (b) long-lived sibling branches still call this when
+ * appending the legacy card; deleting it here would break their merges.
+ *
  * Never sent to the model (see internalToPiMessages) and rendered as a
  * dedicated card in the message stream. It persists with the run's message
  * history so the change summary survives reloads.

@@ -25,7 +25,7 @@ import { ImageGenQuickChip } from './ImageGenQuickChip'
 import { ImageGenDropdown, useHasImageModels } from './ImageGenDropdown'
 import { ActiveTabIndicator } from './ActiveTabIndicator'
 import { AgentModeSelect } from './AgentModeSelect'
-import { RunEndPolicySelect } from './RunEndPolicySelect'
+import { DiskWritePolicySelect } from './DiskWritePolicySelect'
 import { useConversationLogic } from './useConversationLogic'
 import { useConversationStore } from '@/store/conversation.store'
 import { useWorkspacePreferencesStore } from '@/store/workspace-preferences.store'
@@ -44,6 +44,7 @@ import { ConversationEmptyState } from './ConversationEmptyState'
 import { AgentDropdown } from './AgentDropdown'
 import { ModelThinkingControls } from './ModelThinkingControls'
 import { ContextUsageBar } from './ContextUsageBar'
+import { PendingChangesStrip } from './PendingChangesStrip'
 import { ScrollToBottomButton } from '@/components/agent/ScrollToBottomButton'
 import type { VirtualAtBottomHub } from '@/components/agent/ScrollToBottomButton'
 import { MessageNavBar } from './MessageNavBar'
@@ -91,8 +92,8 @@ export function ConversationView({
   onPreviewAsset,
 }: ConversationViewProps) {
   const t = useT()
-  const autoApplyOnRunComplete = useWorkspacePreferencesStore((s) => s.autoApplyOnRunComplete)
-  const setAutoApplyOnRunComplete = useWorkspacePreferencesStore((s) => s.setAutoApplyOnRunComplete)
+  const diskWritePolicy = useWorkspacePreferencesStore((s) => s.diskWritePolicy)
+  const setDiskWritePolicy = useWorkspacePreferencesStore((s) => s.setDiskWritePolicy)
   const [screenshotDataUrl, setScreenshotDataUrl] = useState<string | null>(null)
   const [isCapturingScreenshot, setIsCapturingScreenshot] = useState(false)
   const conversationMessagesRef = useRef<ConversationMessagesHandle>(null)
@@ -504,6 +505,8 @@ export function ConversationView({
             {/* Side-panel mode: shows which tab the AI is currently reading.
                 Renders null outside side-panel mode. */}
             <ActiveTabIndicator />
+            {/* Pending changes: one line; details open in the right diff pane */}
+            <PendingChangesStrip />
             <div className="relative">
               <AgentRichInput
                 ref={richInputRef}
@@ -588,9 +591,9 @@ export function ConversationView({
               />
               <AgentModeSelect mode={agentMode} onModeChange={setAgentMode} />
               {!isDirect && (
-                <RunEndPolicySelect
-                  runEndPolicy={autoApplyOnRunComplete ? 'auto' : 'manual'}
-                  onRunEndPolicyChange={(policy) => setAutoApplyOnRunComplete(policy === 'auto')}
+                <DiskWritePolicySelect
+                  diskWritePolicy={diskWritePolicy}
+                  onDiskWritePolicyChange={setDiskWritePolicy}
                   disabled={disabled}
                 />
               )}

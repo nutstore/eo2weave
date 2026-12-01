@@ -245,13 +245,16 @@ export const ConversationItem = memo(function ConversationItem({
           ) : (
             <span className="min-w-0 flex-1 truncate" title={title}>{title}</span>
           )}
+          {/* Presence, not a counter — see ResourceTabPanel: the exact number is
+              one hover away, and mutating digits next to a conversation title
+              pull the eye out of the transcript while the agent is streaming. */}
           {pendingReviewCount > 0 && !isEditing && (
             <span
-              className="shrink-0 rounded-full bg-warning/20 px-1.5 py-0.5 text-xs font-semibold leading-none text-warning"
+              className="h-1.5 w-1.5 shrink-0 rounded-full bg-neutral-400 dark:bg-neutral-500"
+              role="status"
               title={t('sidebar.pendingReviewCount', { count: pendingReviewCount })}
-            >
-              {pendingReviewCount}
-            </span>
+              aria-label={t('sidebar.pendingReviewCount', { count: pendingReviewCount })}
+            />
           )}
         </Link>
       </ContextMenuTrigger>

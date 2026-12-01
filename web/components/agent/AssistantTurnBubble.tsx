@@ -24,10 +24,10 @@
  *   Only committed messages are rendered (no runtime steps).
  */
 
-import { Fragment, memo, type ReactNode, useContext, useRef, useState } from 'react'
+import { Fragment, memo, type ReactNode, useContext, useEffect, useRef, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { projectWorkspacePath, chatPath } from '@/lib/route-paths'
-import { Bot, Database, Split, AlertTriangle, Download, Minus, Plus } from 'lucide-react'
+import { Bot, ChevronDown, ChevronRight, Database, Split, AlertTriangle, Download, Minus, Plus } from 'lucide-react'
 import type { Turn } from './group-messages'
 import type {
   DraftAssistantStep,
@@ -329,6 +329,32 @@ function buildSuppressedIds(
 // ─── Stable empty set for suppressed IDs (avoids new Set() per render) ──
 const EMPTY_STRING_SET: Set<string> = new Set()
 
+// ─── Process log (bounded container) ────────────────────────
+
+/**
+ * Every round that produces no user-facing text (tool calls, thinking) belongs
+ * to ONE bounded container, and that container exists from the first round — so
+ * a round is never rendered inline and then re-parented into a box later.
+ */
+
+/**
+ * Whether a committed message still has something to show once its round is
+ * folded into the process log. Text, failure status, the run-changes card and
+ * media all count — collapsing must never hide an outcome.
+ */
+function hasNarrativeContent(message: Message): boolean {
+  return Boolean(
+    message.content ||
+      message.errorMessage ||
+      message.runChanges ||
+      message.kind === 'error' ||
+      message.kind === 'aborted' ||
+      message.kind === 'empty' ||
+      (message.images && message.images.length > 0) ||
+      (message.assets && message.assets.length > 0),
+  )
+}
+
 // ─── Iteration limit stepper ──────────────────────────────────
 
 /** Min/max for the inline stepper — must stay in sync with settings.store `setMaxIterations` clamp */
@@ -489,6 +515,56 @@ export const AssistantTurnBubble = memo(function AssistantTurnBubble({
     ? buildSuppressedIds(runtimeSteps || [], toolResults, currentToolCall ?? null)
     : EMPTY_STRING_SET
 
+  // ── The process area ──
+  // Rounds that produce no user-facing output (tool calls, thinking) live in ONE
+  // bounded container, and that container exists from the moment the turn has
+  // enough rounds to be worth folding — while it is still streaming.
+  //
+  // This is the fix for two rounds of wrong guesses ("steps vanished at run end"
+  // / "now it never folds"): the problem was never WHEN to fold, it was that the
+  // user had no way to EXPECT a fold. A long, unbounded list of growing tool
+  // cards gives no signal that this is a region that can close; turning it into a
+  // row afterwards can only read as a bug. So the container is there while it
+  // streams (header + max height + its own scrollbar), and when the run ends the
+  // SAME container closes to its header. Same object, fewer pixels.
+  const processFailed = turn.messages.some(
+    (msg) => msg.kind === 'error' || msg.kind === 'aborted' || msg.kind === 'empty',
+  )
+  // What belongs to the process area: committed rounds with no user-facing text,
+  // plus the live reasoning/tool steps of a run still in flight. The streaming
+  // ANSWER never goes in here — that is the thing the user is waiting to read.
+  const isProcessItem = (item: TimelineItem): boolean => {
+    if (item.kind === 'committed') return !hasNarrativeContent(item.message)
+    if (item.kind === 'fallback-toolcall') return true
+    if (item.kind === 'runtime') return item.step.type !== 'content'
+    return false // fallback-content
+  }
+  // The container holds the LEADING run of process items — the common shape, and
+  // the only one where nothing ever has to move: a round is appended to the box
+  // as it arrives, and the box simply stops growing the moment the answer starts.
+  // Slicing (rather than filtering) keeps timeline order intact: a process round
+  // that arrives AFTER narrative text stays below it instead of jumping to the
+  // top of the box.
+  const firstNarrativeIndex = timeline.findIndex((item) => !isProcessItem(item))
+  const processEnd = firstNarrativeIndex === -1 ? timeline.length : firstNarrativeIndex
+  const processItems = timeline.slice(0, processEnd)
+  const hasProcessBlock = processItems.length > 0
+  const collapsedItems = processItems
+  const narrativeItems = timeline.slice(processEnd)
+  // While streaming the block is open (it IS the progress indicator); once the
+  // run ends it closes to its header. A failed turn opens it by default — that is
+  // exactly when the rounds matter. null = user has not overridden it yet.
+  const [processOpen, setProcessOpen] = useState<boolean | null>(null)
+  const isProcessOpen = hasProcessBlock && (isProcessing || (processOpen ?? processFailed))
+  // Keep the newest step visible inside the bounded box while it streams.
+  const processBodyRef = useRef<HTMLDivElement | null>(null)
+  useEffect(() => {
+    if (!isProcessing || !isProcessOpen) return
+    const el = processBodyRef.current
+    if (el) el.scrollTop = el.scrollHeight
+  }, [isProcessing, isProcessOpen, processItems.length])
+
+
   // Last message with content for copy button
   const lastMessageWithContent = [...turn.messages].reverse().find((msg) => msg.content)
 
@@ -528,8 +604,60 @@ export const AssistantTurnBubble = memo(function AssistantTurnBubble({
 
       {/* Steps column */}
       <div className={showAvatar ? 'w-[90%] min-w-0 space-y-2' : 'w-full min-w-0 space-y-2'}>
+        {/* Process log — one bounded container while it streams, the same
+            container closed to its header once the run ends */}
+        {hasProcessBlock && (
+          <div className="rounded-lg border border-neutral-200/60 bg-neutral-50/40 dark:border-neutral-700/60 dark:bg-neutral-800/20">
+            <button
+              type="button"
+              onClick={() => setProcessOpen(!isProcessOpen)}
+              aria-expanded={isProcessOpen}
+              className="flex w-full items-center gap-1.5 px-2.5 py-1.5 text-left text-xs text-neutral-500 transition-colors hover:bg-neutral-100/60 hover:text-neutral-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 dark:text-neutral-400 dark:hover:bg-neutral-800/40 dark:hover:text-neutral-200"
+            >
+              {isProcessOpen ? (
+                <ChevronDown className="h-3 w-3 shrink-0" aria-hidden="true" />
+              ) : (
+                <ChevronRight className="h-3 w-3 shrink-0" aria-hidden="true" />
+              )}
+              {/* No step count: it changes on every step (a re-render that tells
+                  the user nothing they can act on) and the body already shows the
+                  steps once they care. The pulse dot carries "still running". */}
+              <span>{t('conversation.turnProcess.title')}</span>
+              {/* While streaming, the container must read as "live progress",
+                  not as a finished summary the user can only click open. */}
+              {isProcessing && (
+                <span
+                  className="ml-0.5 h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-primary-500"
+                  aria-hidden="true"
+                />
+              )}
+            </button>
+            {isProcessOpen && (
+              <div
+                ref={processBodyRef}
+                className="max-h-[240px] space-y-1 overflow-y-auto border-t border-neutral-200/60 px-1 py-1 dark:border-neutral-700/60"
+              >
+                {collapsedItems.map((item) => (
+                  <Fragment key={item.key}>
+                    {renderTimelineItem(
+                      item,
+                      toolResults,
+                      suppressedIds,
+                      streamingToolArgs ?? null,
+                      streamingToolArgsByCallId,
+                      conversationId,
+                      onPreviewAsset,
+                      (src: string) => setLightboxSrc(src),
+                    )}
+                  </Fragment>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Timeline */}
-        {timeline.map((item) => (
+        {narrativeItems.map((item) => (
           <Fragment key={item.key}>
             {renderTimelineItem(
               item,

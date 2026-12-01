@@ -28,8 +28,6 @@ function renderPanel() {
       rootsLength={1}
       onFileSelect={() => {}}
       onFileDelete={() => {}}
-      currentPendingCount={0}
-      refreshPending={async () => {}}
       activeProjectId={null}
       t={t}
     />,

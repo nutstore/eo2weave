@@ -260,6 +260,43 @@ truncated: "Turn truncated — the response hit the length limit.",
       showDetails: "Show details",
       dismiss: "Dismiss",
     },
+    // Run process (collapsed log of a finished turn)
+    turnProcess: {
+      title: "Process",
+    },
+    // Pending changes (middle-axis entry: apply/discard in place, no drawer)
+    pendingChanges: {
+      title: "{count} pending changes",
+      total: "{size} total",
+      review: "View diff",
+      reviewActive: "Hide diff",
+      paneTitle: "Change preview",
+      paneClose: "Close",
+      paneEmpty: "This change no longer exists",
+      apply: "Apply all",
+      applyConfirm: "Write {count} files to disk?",
+      applyOne: "Apply this file",
+      applyConfirmOne: "Write this file to disk?",
+      applySelected: "Apply {count}",
+      selected: "{count} selected",
+      selectFile: "Select {name}",
+      clearSelection: "Clear",
+      requestReview: "Review",
+      requestReviewSent: "Review request sent",
+      requestReviewFailed: "Could not send the review request",
+      sendComments: "Send {count} comments to the AI",
+      commentsSent: "Sent {count} comments to the AI",
+      commentsFailed: "Could not send the comments",
+      discard: "Discard",
+      discardConfirm: "Discard all?",
+      discardConfirmOne: "Discard change to this file?",
+      discardOne: "Discard this change",
+      applied: "Applied {count} files",
+      applyFailed: "{failed} files failed to write",
+      conflicts: "{count} files conflict with disk — the conflicting files are marked in the change preview",
+      discarded: "Discarded {count} changes",
+      discardPartial: "{failed} changes could not be discarded",
+    },
     // Iteration limit
     iterationLimit: {
       reached: "Max iterations reached ({count})",
@@ -511,7 +548,7 @@ export const questionCard = {
 
 // Run changes card (auto-applied run summary)
 export const runChanges = {
-    title: "Changes applied in this run",
+    title: "Changes written to disk",
     applied: "Applied",
     loading: "Loading changes…",
     noFiles: "No file changes recorded",

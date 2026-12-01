@@ -59,14 +59,16 @@ export interface ToolPolicy {
    */
   memoryKey?: (args: unknown) => string | null
   /**
-   * Tools that write the pending-change set to disk must never ride an
-   * unattended shortcut while the user's run-completion policy is "manual
-   * apply" — that policy means the USER applies pending changes. When the
-   * caller reports `manualApply`, session memory, yolo and trusted-source
-   * short-circuits are all skipped and no new "always allow" grant is
-   * offered, so every call shows the modal.
+   * Tools whose side effect is exactly the step the user reserved for
+   * themselves. When the caller reports `explicitApprovalOnly`, session memory,
+   * yolo and trusted-source short-circuits are all skipped and no new "always
+   * allow" grant is offered, so every call shows the modal. Today only
+   * sync-to-disk opts in, and the caller turns it on for two reasons: the
+   * workspace's disk-write policy is 'confirm' (the user applies changes
+   * themselves), or the flush DELETES files (nobody pre-authorizes removing
+   * files from the user's disk).
    */
-  requiresExplicitApprovalUnderManualApply?: boolean
+  requiresExplicitApproval?: boolean
 }
 
 export interface AuthorizeRequest {
@@ -97,13 +99,14 @@ export interface AuthorizeRequest {
   /** Abort signal of the originating run — aborting resolves as deny. */
   signal?: AbortSignal
   /**
-   * Whether the conversation's run-completion policy is "manual apply" (the
-   * user applies pending changes themselves; auto-apply is off). Resolved by
-   * the CALLER from workspace preferences — the engine deliberately does not
-   * import that store, which would drag the workspace/OPFS store into every
-   * policy decision (and into every engine unit test).
+   * Whether this call is the one thing the user kept for themselves — the
+   * caller's disk-write policy is 'confirm', i.e. THE USER decides when pending
+   * changes reach the real disk. Resolved by the CALLER from workspace
+   * preferences — the engine deliberately does not import that store, which
+   * would drag the workspace/OPFS store into every policy decision (and into
+   * every engine unit test).
    */
-  manualApply?: boolean
+  explicitApprovalOnly?: boolean
   /**
    * Extra runtime constraints beyond the static policy table.
    * Currently: plan mode downgrades call_tool to per-call approval
@@ -123,7 +126,7 @@ export interface AuthorizeRequest {
 }
 
 export type AuthResult =
-  | { decision: 'allow'; via: 'forbidden-never' | 'session-memory' | 'yolo' | 'trusted-source' | 'auto' }
+  | { decision: 'allow'; via: 'forbidden-never' | 'session-memory' | 'yolo' | 'trusted-source' | 'auto' | 'disk-write-policy' }
   | { decision: 'deny'; reason: string }
 
 /**
@@ -141,15 +144,15 @@ export async function authorize(req: AuthorizeRequest): Promise<AuthResult> {
     }
   }
 
-  // 1.5 manual-apply policy — "手动应用变更" means the USER decides when the
+  // 1.5 confirm-write policy — "保存前问我" means the USER decides when the
   // pending changes reach the disk, so a tool that flushes them must stay
   // interactive: no session memory, no yolo, no trusted-source shortcut, and
   // no new "always allow" grant (see the prompt branch below). Checked after
   // forbidden (still absolute) and before every shortcut. Only the tools that
-  // opt in via `requiresExplicitApprovalUnderManualApply` are affected; the
-  // caller decides whether the policy is active at all.
+  // opt in via `requiresExplicitApproval` are affected; the caller decides
+  // whether the policy is active at all.
   const explicitOnly =
-    req.manualApply === true && policy.requiresExplicitApprovalUnderManualApply === true
+    req.explicitApprovalOnly === true && policy.requiresExplicitApproval === true
 
   // 2. conversation-scoped "always allow" memory. Suppressed in plan mode —
   // an approval granted during plan exploration must not pre-authorize the
@@ -281,10 +284,10 @@ function createPolicyTable(): Map<string, ToolPolicy> {
   // never silently covers deletions — each grant must match what it covers.
   set('sync-to-disk', {
     level: 'prompt',
-    // "手动应用变更" (auto-apply off) is the user's statement that THEY apply
+    // The "保存前问我" disk-write policy is the user's statement that THEY apply
     // pending changes. YOLO / session memory must not turn that into a silent
     // mid-run disk write, so this tool always asks while the policy is on.
-    requiresExplicitApprovalUnderManualApply: true,
+    requiresExplicitApproval: true,
     describe: (args): ToolAuthDescription => {
       const a = args as { count?: number; deletes?: string[] } | null
       const deletes = Array.isArray(a?.deletes) ? a.deletes : []

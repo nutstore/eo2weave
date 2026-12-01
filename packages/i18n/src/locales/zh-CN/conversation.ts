@@ -264,6 +264,43 @@ truncated: "回复因达到长度上限被截断。",
       showDetails: "查看详细信息",
       dismiss: "关闭",
     },
+    // 本轮过程（已结束回合的工具调用折叠条）
+    turnProcess: {
+      title: "过程",
+    },
+    // 待应用变更（中轴入口：就地应用/放弃，不打开抽屉）
+    pendingChanges: {
+      title: "{count} 个待应用变更",
+      total: "共 {size}",
+      review: "查看差异",
+      reviewActive: "收起差异",
+      paneTitle: "变更预览",
+      paneClose: "关闭",
+      paneEmpty: "该变更已不存在",
+      apply: "全部应用",
+      applyConfirm: "确认写入磁盘（{count} 个）？",
+      applyOne: "应用此文件",
+      applyConfirmOne: "确认写入此文件？",
+      applySelected: "应用 {count} 个",
+      selected: "已选 {count} 个",
+      selectFile: "选择 {name}",
+      clearSelection: "取消选择",
+      requestReview: "请求评审",
+      requestReviewSent: "已发送评审请求",
+      requestReviewFailed: "评审请求发送失败",
+      sendComments: "把 {count} 条评论发给 AI",
+      commentsSent: "已把 {count} 条评论发给 AI",
+      commentsFailed: "评论发送失败",
+      discard: "放弃",
+      discardConfirm: "确认放弃？",
+      discardConfirmOne: "丢弃这个文件的改动？",
+      discardOne: "放弃此变更",
+      applied: "已应用 {count} 个文件",
+      applyFailed: "{failed} 个文件写入失败",
+      conflicts: "有 {count} 个文件与磁盘冲突，冲突文件已在变更预览中标记",
+      discarded: "已放弃 {count} 个变更",
+      discardPartial: "{failed} 个变更放弃失败",
+    },
     // 迭代次数限制
     iterationLimit: {
       reached: "已达到最大迭代次数（{count} 次）",
@@ -513,7 +550,7 @@ export const questionCard = {
 
 // Run changes card (auto-applied run summary)
 export const runChanges = {
-    title: "本轮运行已应用的修改",
+    title: "本次写入磁盘的修改",
     applied: "已应用",
     loading: "正在加载修改…",
     noFiles: "未记录到文件修改",

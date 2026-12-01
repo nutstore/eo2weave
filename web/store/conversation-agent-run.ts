@@ -1,7 +1,7 @@
 import { restoreCompressionBaseline } from '@/agent/loop/context-compression'
 import { isViewingConversation } from '@/lib/conversation-view'
 import { useConversationStoreSQLite } from './conversation.store.sqlite'
-import { getSubagentContinuation, onSubagentCompletionReady, recordAsyncSubagentPaths, isAsyncSubagentPath, drainSubagentContinuations, hasReadySubagentReturns, hasRunningAsyncSubagents, retainPendingSubagentPaths } from './subagent-continuation'
+import { getSubagentContinuation, onSubagentCompletionReady, recordAsyncSubagentPaths, drainSubagentContinuations, hasReadySubagentReturns, retainPendingSubagentPaths } from './subagent-continuation'
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /**
  * Conversation Agent Run — extracted from conversation.store.sqlite.ts
@@ -20,7 +20,7 @@ import { getSubagentContinuation, onSubagentCompletionReady, recordAsyncSubagent
  */
 
 import { toast } from 'sonner'
-import { isHumanUserMessage, isConversationUserMessage, type Conversation, type Message, type ToolCall, type ConversationStatus, type ContextWindowUsage, createRunChangesMessage } from '@/agent/message-types'
+import { isHumanUserMessage, isConversationUserMessage, type Conversation, type Message, type ToolCall, type ConversationStatus, type ContextWindowUsage } from '@/agent/message-types'
 import { resolveConversationAgentId } from '@/agent/conversation-agent-routing'
 import { emitThinkingStart, emitThinkingDelta, emitCompressionEvent, emitToolStart, emitComplete, emitError } from '@/streaming-bus'
 import { useConversationContextStore } from './conversation-context.store'
@@ -572,15 +572,10 @@ async function runAgentBody(
           })
         }
         restampQueuedTriggers()
-        // Ownership is deliberately in-memory and run scoped. The overlay has
-        // one pending row per path, so paths already pending when this run
-        // begins are never eligible for automatic application.
-        const runChangedPaths = new Set<string>()
+        // Baseline paths that were already pending when this run started. Async
+        // subagent writes are retained under them, so a parent run can never
+        // claim work another run produced.
         const pendingPathsAtRunStart = new Set<string>()
-        let runOwnershipReady = false
-        // Captures the auto-apply snapshot for this run (set in onLoopComplete,
-        // consumed after agentLoop.run resolves to attach a run_changes card).
-        let runApplyResult: { snapshotId: string } | null = null
         let latestMessages: Message[] = conv.messages
         // Compression summaries are injected into the agent loop as
         // system-context messages and mirrored into the runtime message state.
@@ -1071,7 +1066,6 @@ async function runAgentBody(
               pendingPathsAtRunStart.add(change.path)
             }
             retainPendingSubagentPaths(conversationId, pendingPathsAtRunStart)
-            runOwnershipReady = true
           }
         } catch (error) {
           // Fail closed: without a reliable baseline, leave all changes in the
@@ -1129,9 +1123,6 @@ async function runAgentBody(
             currentAgentId: activeAgentId,
             agentMode,
             teamRunKey,
-            onWorkspacePathsChanged: (paths) => {
-              for (const path of paths) runChangedPaths.add(path)
-            },
           },
           getWorkspaceDir: subagentGetWorkspaceDir,
           onNotification: (event: SubagentTaskNotification | SubagentStepNotification) => {
@@ -1204,9 +1195,6 @@ async function runAgentBody(
             currentAgentId: activeAgentId,
             agentMode,
             teamRunKey,
-            onWorkspacePathsChanged: (paths) => {
-              for (const path of paths) runChangedPaths.add(path)
-            },
             subagentRuntime,
             askUserQuestion: async (params) => {
               const { setPendingQuestion, removePendingQuestion } =
@@ -1297,71 +1285,16 @@ async function runAgentBody(
               await import('@/store/conversation-context.store')
             await useConversationContextStore.getState().refreshPendingChanges()
 
-            // Apply only changes owned by this run, only while it completed
-            // normally. Aborts and elicitation do not reach onLoopComplete;
-            // iteration-limit stops and delegate_to handoffs are explicitly
-            // excluded as incomplete/intermediate runs.
-            try {
-              const runtime = useConversationRuntimeStore.getState()
-              const iterationLimitReached = runtime.runtimes.get(conversationId)?.iterationLimitReached
-              const wasCancelled = runtime.cancelledRunIds.has(runId)
-              const { useWorkspacePreferencesStore } = await import('./workspace-preferences.store')
-              const preferences = useWorkspacePreferencesStore.getState()
-              // Read the policy for this run's workspace directly so a user
-              // navigating to another workspace while it runs cannot alter
-              // its completion behavior.
-              const autoApplyEnabled =
-                preferences.autoApplyOnRunCompleteByWorkspace[conversationId] ?? false
-              // Only auto-apply paths first made pending by this run. A path that
-              // was already pending can contain unreviewed work from an earlier
-              // run, even if this run updates the same overlay file.
-              const eligiblePaths = [...runChangedPaths].filter(
-                (path) => !pendingPathsAtRunStart.has(path) && !isAsyncSubagentPath(conversationId, path),
-              )
-
-              if (
-                isCurrentRun() &&
-                runOwnershipReady &&
-                !hasRunningAsyncSubagents(conversationId) &&
-                !wasCancelled &&
-                iterationLimitReached === null &&
-                !pendingDelegation &&
-                autoApplyEnabled &&
-                eligiblePaths.length > 0
-              ) {
-                const [{ getWorkspaceManager }, { autoApplyCompletedRunChanges }] = await Promise.all([
-                  import('@/opfs'),
-                  import('@/agent/auto-apply-run-changes'),
-                ])
-                const workspace = await (await getWorkspaceManager()).getWorkspace(conversationId)
-                if (workspace) {
-                  const applyResult = await autoApplyCompletedRunChanges(
-                    workspace,
-                    eligiblePaths,
-                    () => useConversationContextStore.getState().refreshPendingChanges(true),
-                    runId,
-                  )
-                  // Remember the snapshot so a "what this run changed" card can be
-                  // appended to this run's message history after finalize commits.
-                  if (applyResult.status === 'synced') {
-                    runApplyResult = { snapshotId: applyResult.snapshotId }
-                  } else if (applyResult.status === 'partial' && applyResult.snapshotId) {
-                    runApplyResult = { snapshotId: applyResult.snapshotId }
-                  }
-                }
-              }
-            } catch (error) {
-              // Auto-apply is best effort and must never convert an otherwise
-              // successful run into an agent failure. Pending changes remain
-              // available through the existing manual review queue.
-              console.warn('[conversation.store] Auto-apply after completed run failed:', error)
-            }
-
+            // Changes stay in OPFS until the AGENT commits them through the
+            // sync-to-disk tool (policy: confirm-per-call vs direct). There is no
+            // run-completion hook writing on the agent's behalf any more: a commit
+            // the agent did not make is a disk state it cannot reason about, and it
+            // duplicated the whole snapshot pipeline.
             // === Exec auto-flush snapshots (REMOVED in PR-3) ===
             // The exec tool no longer flushes pending changes to disk before
             // running commands (that was an authorization bypass). Disk sync
-            // now happens exclusively through sync-to-disk (authorized) or
-            // the run-level auto-apply below. Nothing to drain here anymore.
+            // now happens exclusively through the sync-to-disk tool (authorized).
+            // Nothing to drain here anymore.
 
             // === Favicon handling ===
             // Always reset to idle when the loop ends — the user will see
@@ -2400,14 +2333,6 @@ async function runAgentBody(
               messagesCount: reconciled.length,
             })
             latestMessages = reconciled
-            // Attach the auto-apply snapshot card to this run's message history so
-            // the user sees "what this run changed". onComplete runs right after
-            // onLoopComplete (where auto-apply set runApplyResult), and is the
-            // first/effective finalize point — the later finalizeRun call after
-            // agentLoop.run resolves joins the same finalization promise.
-            if (runApplyResult) {
-              latestMessages = [...latestMessages, createRunChangesMessage(runApplyResult.snapshotId)]
-            }
             reasoningQueue.flushNow()
             contentQueue.flushNow()
             cleanupQueues()

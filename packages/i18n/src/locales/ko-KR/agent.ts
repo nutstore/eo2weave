@@ -22,7 +22,7 @@ export const agent = {
         actDescription: "읽기·쓰기·외부 도구 호출이 가능하지만, 민감한 작업마다 확인을 요청합니다.",
         planShort: "읽기 전용 분석",
         actShort: "쓰기 허용, 작업마다 확인",
-        yoloShort: "모든 확인(외부 호출, 디스크 쓰기, 명령 실행 등. 이 대화만 해당)을 자동 승인합니다. 수동 적용 시 변경 집합 쓰기는 확인을 거치지만, 셸 명령은 디스크에 직접 기록됩니다.",
+        yoloShort: "확인이 필요한 대화상자(외부 호출, 명령 실행, 페이지 작업 등. 이 대화만 해당)를 자동으로 건너뜁니다. 내 컴퓨터에 저장하는 방식은 해당되지 않으며 「저장 전 확인」에서는 저장 시 확인합니다.",
         planLabel: "읽기 전용 분석 모드",
         actLabel: "쓰기 허용(작업마다 확인)",
         switchTo: "전환",
@@ -34,13 +34,14 @@ export const agent = {
         actFullAccess: "전체 접근",
     },
 
-    runEndPolicy: {
-        manual: "수동 적용",
-        auto: "완료 후 자동 적용",
-        manualDescription: "에이전트의 파일 변경을 직접 검토한 뒤 로컬 폴더에 적용합니다. 셸 명령은 계속 디스크에 직접 기록됩니다.",
-        autoDescription: "이 설정은 현재 작업 공간에 저장됩니다. 새로 만들기와 편집만 자동 적용되며, 삭제는 항상 수동 확인이 필요합니다.",
-        menuLabel: "완료 후 적용 정책",
-        currentAriaLabel: "완료 후 적용 정책: {policy}. 클릭하여 변경합니다.",
+    diskWritePolicy: {
+        confirm: "저장 전 확인",
+        direct: "바로 저장",
+        confirmDescription: "에이전트가 파일을 수정한 뒤 저장 전에 확인합니다. 동의해야 내 컴퓨터에 저장됩니다. 수정은 그대로 가능하고 마지막 저장만 기다립니다.",
+        directDescription: "에이전트가 확인 없이 수정 내용을 내 컴퓨터 폴더에 바로 저장합니다. 이 작업 공간에만 적용됩니다. 내 컴퓨터의 파일 삭제는 항상 확인합니다.",
+        menuLabel: "내 컴퓨터에 저장하는 방식",
+        menuHint: "에이전트의 수정이 언제 실제로 내 컴퓨터 폴더에 저장되는지를 정합니다. YOLO와는 별개 설정입니다.",
+        currentAriaLabel: "저장 방식: {policy}. 클릭하여 변경합니다.",
     },
 
     vision: {
