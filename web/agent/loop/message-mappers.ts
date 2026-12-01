@@ -6,6 +6,7 @@ import { createUsageSnapshot } from '../usage-cost'
 import { renderPageContextBlock } from '../workspace-assistant-context'
 import { ensureToolCallResults } from './tool-call-results'
 import { projectCompressionHistory } from './compression-history'
+import { isVisionImageMime } from '@/types/asset'
 
 /** Format file size for display in asset metadata */
 function formatAssetSize(bytes: number): string {
@@ -106,8 +107,9 @@ function mapInternalToPiMessage(
         userContent += `\n\n${ocrTexts.join('\n\n')}`
       }
 
-      // Non-image assets: tell AI to use read tool
-      const nonImageAssets = msg.assets.filter((a) => !a.mimeType.startsWith('image/'))
+      // Non-vision-image assets (including SVG, which the agent reads as
+      // text): tell AI to use read tool
+      const nonImageAssets = msg.assets.filter((a) => !isVisionImageMime(a.mimeType))
       if (nonImageAssets.length > 0) {
         userContent += '\nUse read vfs://assets/<filename> to read file contents.'
       }
@@ -125,7 +127,10 @@ function mapInternalToPiMessage(
     }
 
     // Check if we have image assets with base64 data (for Vision API)
-    const imageAssets = msg.assets?.filter((a) => a.ocrBase64 && a.mimeType.startsWith('image/')) || []
+    // isVisionImageMime keeps SVG out of the wire format: vision APIs reject
+    // image/svg+xml data URIs and the whole request fails. SVG assets remain
+    // readable as text via the read tool.
+    const imageAssets = msg.assets?.filter((a) => a.ocrBase64 && isVisionImageMime(a.mimeType)) || []
     if (imageAssets.length > 0 && model.input.includes('image')) {
       // Vision API mode: send as multimodal content (text + images)
       const contentParts: Array<
