@@ -24,6 +24,8 @@ export { PrefetchCache, getPrefetchCache, prefetchFiles } from './prefetch-cache
 // High-Level API
 //=============================================================================
 
+// import.meta.env is not available in the Next.js web bundle.
+const DEV = process.env.NODE_ENV !== 'production'
 import { getFilePredictor } from './file-predictor'
 import { getPrefetchCache } from './prefetch-cache'
 import type { FilePrediction } from './file-predictor'
@@ -65,10 +67,12 @@ export async function triggerPrefetch(context: {
   await cache.initialize(context.directoryHandle, context.sessionId)
   await cache.prefetch(relevantPredictions)
 
-  console.log(
-    `[Prefetch] Triggered prefetch for ${relevantPredictions.length} files`,
-    relevantPredictions.map((p) => `${p.path} (${p.confidence.toFixed(2)})`)
-  )
+  if (DEV) {
+    console.log(
+      `[Prefetch] Triggered prefetch for ${relevantPredictions.length} files`,
+      relevantPredictions.map((p) => `${p.path} (${p.confidence.toFixed(2)})`)
+    )
+  }
 
   return relevantPredictions
 }
@@ -107,5 +111,5 @@ export function clearPrefetchCache(): void {
   predictor.clearCache()
   cache.clear()
 
-  console.log('[Prefetch] Cache cleared')
+  if (DEV) console.log('[Prefetch] Cache cleared')
 }

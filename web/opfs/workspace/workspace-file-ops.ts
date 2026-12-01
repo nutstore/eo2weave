@@ -28,6 +28,8 @@ import {
   type GitIgnoreRule,
 } from '../native-disk/gitignore-policy'
 import type { WorkspacePendingManager } from './workspace-pending'
+// import.meta.env is not available in the Next.js web bundle.
+const DEV = process.env.NODE_ENV !== 'production'
 import type { DiskExecutor } from '../native-disk/executor'
 
 const BASELINE_DIR = '.baseline'
@@ -607,7 +609,7 @@ export async function writeFileImpl(
         if (resolvingConflict) {
           await rt.writeToFilesDir(normalizedPath, content)
         }
-        console.log(`[WorkspaceRuntime] Skipping no-op write (content matches baseline): ${normalizedPath}`)
+        if (DEV) console.log(`[WorkspaceRuntime] Skipping no-op write (content matches baseline): ${normalizedPath}`)
         rt.metadata.lastAccessedAt = Date.now()
         await rt.saveMetadata()
         return

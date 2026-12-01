@@ -18,6 +18,8 @@ import type {
   FileChange,
   ChangeDetectionResult,
 } from '../types/opfs-types'
+// import.meta.env is not available in the Next.js web bundle.
+const DEV = process.env.NODE_ENV !== 'production'
 import { scanFilesInWorker } from '@/workers/diff-worker-manager'
 import type { WorkspacePendingManager } from './workspace-pending'
 import type { DiskExecutor } from '../native-disk/executor'
@@ -190,10 +192,12 @@ export async function refreshPendingChangesImpl(
         snapshotSummary: pending.snapshotSummary,
         reviewStatus: pending.reviewStatus,
       }))
-      console.log(
-        `[WorkspaceRuntime] refreshPendingChanges pure-opfs done (${Math.round(performance.now() - t0)}ms)`,
-        { reloadMs: Math.round(tReload - t0), hasNativeCheckMs: Math.round(tHasNative - tReload), legacy: changes.length }
-      )
+      if (DEV) {
+        console.log(
+          `[WorkspaceRuntime] refreshPendingChanges pure-opfs done (${Math.round(performance.now() - t0)}ms)`,
+          { reloadMs: Math.round(tReload - t0), hasNativeCheckMs: Math.round(tHasNative - tReload), legacy: changes.length }
+        )
+      }
       return {
         changes,
         added: changes.filter((c) => c.type === 'add').length,
@@ -323,20 +327,22 @@ export async function refreshPendingChangesImpl(
 
     await rt.cleanupStaleBaselines()
 
-    console.log(
-      `[WorkspaceRuntime] refreshPendingChanges full done (${Math.round(performance.now() - t0)}ms)`,
-      {
-        reloadMs: Math.round(tReload - t0),
-        getAllMs: Math.round(tGetAll - tHasNative),
-        scanMs: Math.round(tScan - tGetAll),
-        reconcileMs: Math.round(performance.now() - tScan),
-        changes: changes.length,
-        scannedFiles: currentFiles.size,
-        added,
-        modified,
-        deleted,
-      }
-    )
+    if (DEV) {
+      console.log(
+        `[WorkspaceRuntime] refreshPendingChanges full done (${Math.round(performance.now() - t0)}ms)`,
+        {
+          reloadMs: Math.round(tReload - t0),
+          getAllMs: Math.round(tGetAll - tHasNative),
+          scanMs: Math.round(tScan - tGetAll),
+          reconcileMs: Math.round(performance.now() - tScan),
+          changes: changes.length,
+          scannedFiles: currentFiles.size,
+          added,
+          modified,
+          deleted,
+        }
+      )
+    }
 
     return { changes, added, modified, deleted }
   }
@@ -388,7 +394,7 @@ export async function registerDetectedChangesImpl(
 
             const opfsContent = await rt.readFromFilesDir(normalizedPath)
             if (opfsContent && await rt.areFileContentsEqual(nativeContent, opfsContent.content)) {
-              console.log(`[WorkspaceRuntime] Skipping no-op mtime change: ${normalizedPath}`)
+              if (DEV) console.log(`[WorkspaceRuntime] Skipping no-op mtime change: ${normalizedPath}`)
               continue
             }
 
@@ -421,7 +427,7 @@ export async function registerDetectedChangesImpl(
                   : readResult.content
                 const opfsContent = await rt.readFromFilesDir(normalizedPath)
                 if (opfsContent && await rt.areFileContentsEqual(nativeContent, opfsContent.content)) {
-                  console.log(`[WorkspaceRuntime] Skipping no-op mtime change: ${normalizedPath}`)
+                  if (DEV) console.log(`[WorkspaceRuntime] Skipping no-op mtime change: ${normalizedPath}`)
                   continue
                 }
                 await rt.captureModifyBaseline(normalizedPath, nativeContent)
