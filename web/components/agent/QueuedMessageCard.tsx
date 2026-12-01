@@ -18,7 +18,7 @@ import type { FileMentionItem } from './FileMentionExtension'
 import type { AssetMeta } from '@/types/asset'
 import { inferMimeType } from '@/types/asset'
 import { readAssetBlob } from './asset-utils'
-import { writePendingAssetsToOPFS } from '@/services/asset.service'
+import { writePendingAssetsToOPFS, removeAssetsFromOPFS } from '@/services/asset.service'
 import { useWorkspaceStore } from '@/store/workspace.store'
 import { useConversationRuntimeStore } from '@/store/conversation-runtime.store'
 import { toast } from 'sonner'
@@ -251,6 +251,9 @@ export function QueuedMessageCard({
       const currentIndex = resolveQueueIndex()
       if (currentIndex === null) {
         // The prompt left the queue while the async step ran — nothing to edit.
+        // The files were already written to OPFS; remove them so they do not
+        // linger as orphans with no queued message referencing them.
+        void removeAssetsFromOPFS(addedAssets, conversationId)
         setIsEditing(false)
         return true
       }

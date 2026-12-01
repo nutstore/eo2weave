@@ -95,4 +95,31 @@ describe('writePendingAssetsToOPFS', () => {
     await assertion
   })
 
+  it('flattens path separators from dropped-folder names before writing', async () => {
+    // Chrome rejects getFileHandle names containing "/" (TypeError "Name is
+    // not allowed") and folder drops flatten subdirectory files into names
+    // like `docs/img/a.png` — the write layer must flatten them.
+    const created: string[] = []
+    const entries = new Set<string>()
+    const dir = {
+      getFileHandle: vi.fn(async (name: string, options?: { create: boolean }) => {
+        if (!options?.create) {
+          if (!entries.has(name)) throw new Error('not found')
+          return {}
+        }
+        entries.add(name)
+        created.push(name)
+        return { createWritable: async () => ({ write: async () => {}, close: async () => {} }) }
+      }),
+      removeEntry: vi.fn(async (name: string) => { entries.delete(name) }),
+    }
+    getActiveConversation.mockResolvedValue({ conversation: { getAssetsDir: async () => dir } })
+    const [result] = await writePendingAssetsToOPFS([
+      { name: 'docs/img/a.png', file: new File(['x'], 'docs/img/a.png') },
+      { name: 'deep\\nested\\b.txt', file: new File(['x'], 'b.txt') },
+    ])
+    expect(created).toEqual(['docs-img-a.png', 'deep-nested-b.txt'])
+    expect(result.name).toBe('docs-img-a.png')
+  })
+
 })
