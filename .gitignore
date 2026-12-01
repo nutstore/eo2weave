@@ -112,3 +112,6 @@ output/playwright/
 
 # Working plan documents (local notes, not shipped)
 docs/plans/
+
+# Jenkins pipelines (local CI scripts, maintained outside git)
+pipelines/
