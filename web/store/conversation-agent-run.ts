@@ -50,6 +50,8 @@ import type { SubagentTaskNotification, SubagentStepNotification } from '@/agent
 import { persistConversationMeta, persistMessageReplace } from './conversation-persist'
 import { consumeQueuedMessages, messagesForAgentTurn } from '@/store/consume-queued-messages'
 
+
+const DEV = process.env.NODE_ENV !== 'production'
 /**
  * zustand setter as captured by the store creator closure (immer middleware:
  * updater receives a draft state).
@@ -1005,10 +1007,12 @@ async function runAgentBody(
             const { pruneTeamBoards } = await import('@/agent/team/team-prune')
             const report = await pruneTeamBoards(conversationIdForPrune, { activeRunKey: teamRunKey })
             if (report.removed.length || report.failures.length) {
+              if (DEV) {
               console.log(
                 `[TeamBoard] pruned ${report.removed.length}/${report.scanned} board(s)`,
                 report.failures.length ? `with ${report.failures.length} failure(s)` : '',
               )
+              }
             }
           })().catch((error) => console.warn('[TeamBoard] prune failed:', error))
         }
@@ -2066,7 +2070,9 @@ async function runAgentBody(
           // SEP-1306: Handle binary elicitation for file uploads
           onElicitation: async (elicitation: any) => {
             if (!isCurrentRun()) return
+            if (DEV) {
             console.log('[conversation.store] SEP-1306 elicitation:', elicitation)
+            }
 
             try {
               // Get the server config for auth token

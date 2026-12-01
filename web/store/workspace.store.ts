@@ -27,6 +27,8 @@ import {
 import { toast } from 'sonner'
 import { i18nText } from './conversation-message-ops'
 
+
+const DEV = process.env.NODE_ENV !== 'production'
 /**
  * Checkpoint tools belong to the agent tool registry, which transitively reads
  * workspace preferences. Loading the registry lazily prevents that dependency
@@ -524,7 +526,9 @@ export const useWorkspaceStore = create<WorkspaceState>()(
 
         initialize: async () => {
           const started = performance.now()
+          if (DEV) {
           console.log('[WorkspaceStore] initialize start')
+          }
           set({ isLoading: true, error: null })
 
           try {
@@ -539,10 +543,12 @@ export const useWorkspaceStore = create<WorkspaceState>()(
                 isLoading: false,
                 initialized: true,
               })
+              if (DEV) {
               console.log(
                 `[WorkspaceStore] initialize done (${Math.round(performance.now() - started)}ms)`,
                 { activeProjectId: null, workspaceCount: 0 }
               )
+              }
               return
             }
 
@@ -615,10 +621,12 @@ export const useWorkspaceStore = create<WorkspaceState>()(
               isLoading: false,
               initialized: true,
             })
+            if (DEV) {
             console.log(
               `[WorkspaceStore] initialize done (${Math.round(performance.now() - started)}ms)`,
               { activeProjectId, workspaceCount: workspaces.length }
             )
+            }
           } catch (e: unknown) {
             const message = e instanceof Error ? e.message : 'Failed to initialize workspaces'
             console.error(
@@ -658,10 +666,12 @@ export const useWorkspaceStore = create<WorkspaceState>()(
                   isLoading: false,
                   initialized: true,
                 })
+                if (DEV) {
                 console.log(
                   `[WorkspaceStore] initialize retry succeeded (${Math.round(performance.now() - started)}ms)`,
                   { activeProjectId: retryProjectId, workspaceCount: filled.length }
                 )
+                }
                 return
               } catch (retryErr) {
                 console.error(
@@ -809,7 +819,9 @@ export const useWorkspaceStore = create<WorkspaceState>()(
           // touchActiveWorkspaceAccessTime to update its sort position.)
           const currentActiveId = get().activeWorkspaceId
           if (currentActiveId === id) {
+            if (DEV) {
             console.log(`[WorkspaceStore] switchWorkspace(${id?.slice(0, 8)}) noop (already active)`)
+            }
             return
           }
 
@@ -915,7 +927,9 @@ export const useWorkspaceStore = create<WorkspaceState>()(
             // We need to create the workspace OPFS structure immediately
             if (!workspaceRecord) {
               __swBranch = 'new'
+              if (DEV) {
               console.log(`[WorkspaceStore] Creating new workspace for conversation: ${id}`)
+              }
 
               // Create OPFS workspace using conversation ID as root directory
               // Each conversation gets its own isolated workspace directory
@@ -1080,10 +1094,12 @@ export const useWorkspaceStore = create<WorkspaceState>()(
             }
             // Notify any waiters that this switch has completed (replaces busy-wait polling).
             notifySwitchComplete(id)
+            if (DEV) {
             console.log(
               `[WorkspaceStore] switchWorkspace(${id?.slice(0, 8)}) done (${Math.round(performance.now() - __swT0)}ms)`,
               { branch: __swBranch, prepareMs: Math.round(__swT1 - __swT0) }
             )
+            }
           }
         },
 
