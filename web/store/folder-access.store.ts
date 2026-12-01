@@ -53,6 +53,8 @@ function i18nText(key: string, fallback: string, params?: Record<string, string 
   return translated === key ? fallback : translated
 }
 
+
+const DEV = process.env.NODE_ENV !== 'production'
 /**
  * Map a folder-pick failure to a user-facing message (i18n).
  * Never surfaces raw error.message — it may contain paths or browser internals.
@@ -238,7 +240,9 @@ export const useFolderAccessStore = create<FolderAccessStore>()(
       // hydrate) instead of only "somewhere in folder-access".
       const startedAt = performance.now()
       const at = () => Math.round(performance.now() - startedAt)
+      if (DEV) {
       console.log('[FolderAccessActivation] start', { projectId, prevId })
+      }
 
       // Same-project fast path:
       // Skip full hydrate, but still reload roots so UI/runtime bindings stay fresh.
@@ -250,7 +254,9 @@ export const useFolderAccessStore = create<FolderAccessStore>()(
             return
           }
           await get().loadRoots()
+          if (DEV) {
           console.log('[FolderAccessActivation] same-project fast path done', { projectId, atMs: at() })
+          }
           return
         }
       }
@@ -271,11 +277,15 @@ export const useFolderAccessStore = create<FolderAccessStore>()(
       }
 
       await get().hydrateProject(projectId)
+      if (DEV) {
       console.log('[FolderAccessActivation] hydrateProject done', { projectId, atMs: at() })
+      }
 
       // Load multi-root state
       await get().loadRoots()
+      if (DEV) {
       console.log('[FolderAccessActivation] loadRoots done', { projectId, atMs: at() })
+      }
     },
 
     /**
@@ -293,11 +303,13 @@ export const useFolderAccessStore = create<FolderAccessStore>()(
         // Load record from IndexedDB
         const loadStartedAt = performance.now()
         const existing = await folderAccessRepo.load(projectId)
+        if (DEV) {
         console.log('[FolderAccessActivation] hydrateProject: IndexedDB record loaded', {
           projectId,
           found: Boolean(existing),
           elapsedMs: Math.round(performance.now() - loadStartedAt),
         })
+        }
 
         if (!existing || !existing.persistedHandle) {
           // No record -> idle
@@ -313,11 +325,13 @@ export const useFolderAccessStore = create<FolderAccessStore>()(
         try {
           const permissionQueryStartedAt = performance.now()
           const permission = await queryPermissionWithDeadline(handle)
+          if (DEV) {
           console.log('[FolderAccessActivation] hydrateProject: permission queried', {
             projectId,
             permission,
             elapsedMs: Math.round(performance.now() - permissionQueryStartedAt),
           })
+          }
 
           if (permission === 'timeout') {
             // The probe never answered. Do not delete the record and do not keep
@@ -364,7 +378,9 @@ export const useFolderAccessStore = create<FolderAccessStore>()(
             // bound in memory but unresolvable by resolvePath() → sync-to-disk
             // routes to the wrong root. reconcileProjectRoots is idempotent.
             await reconcileProjectRoots(projectId)
+            if (DEV) {
             console.log('[FolderAccessStore] Permission granted, handle ready:', handle.name)
+            }
           } else if (permission === 'prompt') {
             // Needs user activation -> needs_user_activation
             set((state) => {
@@ -375,10 +391,14 @@ export const useFolderAccessStore = create<FolderAccessStore>()(
                 updatedAt: Date.now(),
               }
             })
+            if (DEV) {
             console.log('[FolderAccessStore] Permission prompt, needs activation:', handle.name)
+            }
           } else {
             // Permission denied -> delete record, back to idle
+            if (DEV) {
             console.log('[FolderAccessStore] Permission denied, clearing record')
+            }
             await folderAccessRepo.delete(projectId)
             set((state) => {
               state.records[projectId] = createEmptyRecord(projectId)
@@ -540,7 +560,9 @@ export const useFolderAccessStore = create<FolderAccessStore>()(
         state.records[projectId] = record
       })
 
+      if (DEV) {
       console.log('[FolderAccessStore] Handle set directly:', handle.name)
+      }
 
       // Ensure a ProjectRoot record exists so loadRoots() can find it
       const rootRepo = getProjectRootRepository()
@@ -578,11 +600,13 @@ export const useFolderAccessStore = create<FolderAccessStore>()(
         // settles (issue #316).
         const requestedAt = performance.now()
         const result = await requestPermissionWithDeadline(handle)
+        if (DEV) {
         console.log('[FolderAccessStore] requestPermission settled', {
           projectId,
           result,
           elapsedMs: Math.round(performance.now() - requestedAt),
         })
+        }
 
         if (result === 'timeout') {
           console.warn(
@@ -690,7 +714,9 @@ export const useFolderAccessStore = create<FolderAccessStore>()(
 
         get().clearFilePaths()
         toast.success(i18nText('projectRoots.permissionReleased', 'Folder permission released'))
+        if (DEV) {
         console.log('[FolderAccessStore] Released and deleted record for project:', projectId)
+        }
       } catch (error) {
         console.error('[FolderAccessStore] Release failed:', error)
         set((state) => {
@@ -872,7 +898,9 @@ export const useFolderAccessStore = create<FolderAccessStore>()(
             // skip workspace scan failures
           }
         }
+        if (DEV) {
         console.log('[folder-access] refreshFilePathsNativeHost found', paths.length, 'paths for', nativeHostRoots.length, 'native-host roots')
+        }
         return paths
       } catch {
         return []
@@ -1613,22 +1641,28 @@ function runHydrationInBackground(
       if (reason === 'activation') {
         await useFolderAccessStore.getState().hydrateProject(projectId)
         if (superseded()) {
+          if (DEV) {
           console.log('[FolderAccessActivation] background hydration superseded', {
             projectId,
             stage: 'hydrateProject',
             atMs: at(),
           })
+          }
           return
         }
+        if (DEV) {
         console.log('[FolderAccessActivation] background hydrateProject done', {
           projectId,
           atMs: at(),
         })
+        }
       }
 
       if (superseded()) return
       await useFolderAccessStore.getState().loadRoots()
+      if (DEV) {
       console.log('[FolderAccessActivation] background loadRoots done', { projectId, atMs: at() })
+      }
     } catch (error) {
       console.warn('[FolderAccessActivation] background hydration failed:', error)
     }

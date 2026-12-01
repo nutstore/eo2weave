@@ -30,6 +30,8 @@ import {
 } from '@/store/conversation-message-ops'
 import { useConversationContextStore } from '@/store/conversation-context.store'
 
+
+const DEV = process.env.NODE_ENV !== 'production'
 /**
  * The state slice the load pipeline reads and writes. `ConversationState` in
  * the store extends it, so the same `set`/`get` pair is passed straight
@@ -731,9 +733,11 @@ export async function runLoadFromDB<S extends ConversationLoadState>(
             'legacy message migration'
           )
           if (migrated.messages > 0) {
+            if (DEV) {
             console.log(
               `[conversation.store] Recovered ${migrated.messages} legacy messages across ${migrated.conversations} conversations`
             )
+            }
           }
           const db = getSQLiteDB()
           const missingConversations = await withTimeout(
@@ -754,9 +758,11 @@ export async function runLoadFromDB<S extends ConversationLoadState>(
               'AppSessions message recovery'
             )
             if (recovered.messages > 0) {
+              if (DEV) {
               console.log(
                 `[conversation.store] Recovered ${recovered.messages} messages from AppSessions (${recovered.conversations} conversations, ${recovered.sessions} snapshots)`
               )
+              }
             }
           }
         } catch (migrationError) {
@@ -888,6 +894,7 @@ export async function runLoadFromDB<S extends ConversationLoadState>(
           console.warn('[conversation.store] Active workspace ensure failed:', e)
         }
         const tEnsure = performance.now()
+        if (DEV) {
         console.log(
           `[conversation.store] loadFromDB phase timings (${Math.round(performance.now() - t0)}ms total)`,
           {
@@ -900,6 +907,7 @@ export async function runLoadFromDB<S extends ConversationLoadState>(
             lazyDeferred: ensuredSkipped,
           }
         )
+        }
 
         // NOTE: workspace switching is handled by syncFromRoute in App.tsx.
         // loadFromDB only loads conversation data; it does NOT call refreshWorkspaces or switchWorkspace.
@@ -1227,10 +1235,12 @@ export async function runLoadFromDB<S extends ConversationLoadState>(
             state.suggestedFollowUps.clear()
             state.cancelledRunIds.clear()
           })
+          if (DEV) {
           console.log(
             '[conversation.store] loadFromDB fallback metadata read succeeded',
             { conversationCount: retryConversations.length },
           )
+          }
           // The fallback is recovered only after metadata, the active OPFS
           // workspace, and its transcript have all loaded successfully — and
           // the ensure must have VERIFIED its target: a skipped/missing-target

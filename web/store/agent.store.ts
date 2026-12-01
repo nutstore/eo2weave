@@ -67,27 +67,35 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
     // point of project activation (issue #316): the parent trace names this
     // step, these lines say which sub-await inside it never settles.
     const folderStartedAt = performance.now()
+    if (DEV) {
     console.log('[AgentStore] folder-access mirror start', { projectId })
+    }
     try {
       const { useFolderAccessStore } = await import('./folder-access.store')
+      if (DEV) {
       console.log('[AgentStore] folder-access mirror: module imported', {
         elapsedMs: Math.round(performance.now() - folderStartedAt),
       })
+      }
       // Non-blocking: entering the project must not wait for the folder handle.
       // The folder store converges (ready / needs_user_activation) in the
       // background and the UI reacts to that (issue #316).
       await useFolderAccessStore.getState().setActiveProject(projectId || null, {
         awaitHydration: false,
       })
+      if (DEV) {
       console.log('[AgentStore] folder-access mirror: store updated', {
         elapsedMs: Math.round(performance.now() - folderStartedAt),
       })
+      }
 
       // Mirror the state back
       await syncFromFolderAccess()
+      if (DEV) {
       console.log('[AgentStore] folder-access mirror done', {
         elapsedMs: Math.round(performance.now() - folderStartedAt),
       })
+      }
     } catch (error) {
       console.error('[AgentStore] Failed to set active project in folder-access:', error)
     }
@@ -168,6 +176,8 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
 // When folder-access.store changes, mirror it into agent.store
 import { useFolderAccessStore } from './folder-access.store'
 
+
+const DEV = process.env.NODE_ENV !== 'production'
 // Subscribe to folder-access.store changes and mirror them
 let previousStatus: string | null = null
 

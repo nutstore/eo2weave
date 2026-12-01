@@ -9,6 +9,8 @@ import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
 import { formatBytes as formatFileSize } from '@/lib/utils'
 
+
+const DEV = process.env.NODE_ENV !== 'production'
 //=============================================================================
 // Types
 //=============================================================================
@@ -89,7 +91,9 @@ export const useOfflineQueueStore = create<OfflineQueueState>()(
           tasks: [...state.tasks, task],
         }))
 
+        if (DEV) {
         console.log(`[OfflineQueue] Task added: ${task.name} (${task.type})`)
+        }
         return id
       },
 
@@ -117,7 +121,9 @@ export const useOfflineQueueStore = create<OfflineQueueState>()(
             progress: 0,
             error: undefined,
           })
+          if (DEV) {
           console.log(`[OfflineQueue] Task retry queued: ${task.name}`)
+          }
         }
       },
 
@@ -139,7 +145,9 @@ export const useOfflineQueueStore = create<OfflineQueueState>()(
 
       setOnline: (online) => {
         set({ isOnline: online })
+        if (DEV) {
         console.log(`[OfflineQueue] Online status: ${online}`)
+        }
       },
 
       setSyncing: (syncing) => {
@@ -160,7 +168,9 @@ export const useOfflineQueueStore = create<OfflineQueueState>()(
         }
 
         set({ isSyncing: true })
+        if (DEV) {
         console.log(`[OfflineQueue] Processing ${pendingTasks.length} pending tasks`)
+        }
 
         // Process tasks sequentially
         for (const task of pendingTasks) {
@@ -250,7 +260,9 @@ async function simulateTaskSync(
     progress: 100,
   })
 
+  if (DEV) {
   console.log(`[OfflineQueue] Task completed: ${task.name}`)
+  }
 }
 
 //=============================================================================

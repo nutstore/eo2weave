@@ -16,6 +16,8 @@ import { ProjectManager } from '@/opfs'
 import { PROJECT_STORE_INIT_ERROR_KEY } from '@/lib/app-storage-keys'
 import { createProjectActivationTrace } from '@/store/project-activation-trace'
 
+
+const DEV = process.env.NODE_ENV !== 'production'
 /**
  * Classification of a project-store initialization failure.
  *
@@ -180,7 +182,9 @@ function setupProjectSync(onChange: () => void): () => void {
   projectSyncInitialized = true
 
   const unsubChannel = setupProjectChangeListener(() => {
+    if (DEV) {
     console.log('[ProjectStore] Received cross-tab change, refreshing...')
+    }
     onChange()
   })
 
@@ -190,7 +194,9 @@ function setupProjectSync(onChange: () => void): () => void {
     const now = Date.now()
     if (now - lastProjectPassiveRefreshAt < PROJECT_PASSIVE_REFRESH_INTERVAL_MS) return
     lastProjectPassiveRefreshAt = now
+    if (DEV) {
     console.log('[ProjectStore] Tab activated, refreshing projects...')
+    }
     onChange()
   }
 
@@ -419,7 +425,9 @@ export const useProjectStore = create<ProjectState>()(
       if (initInFlight) return initInFlight
 
       const started = performance.now()
+      if (DEV) {
       console.log('[ProjectStore] initialize start')
+      }
       // initializingRetry keeps the init-failure banner rendered while a retry
       // is in flight (Sourcery: without it, clearing the error upfront lets
       // the "No projects yet" empty state flash while the DB reads finish).
@@ -547,7 +555,9 @@ export const useProjectStore = create<ProjectState>()(
                 projectId: defaultProject.id,
                 workspaceCount: 0,
               }]
+              if (DEV) {
               console.log('[ProjectStore] Auto-created default project:', defaultProject.id)
+              }
             } catch (err) {
               // Re-throw as an init failure (Sourcery: "First-run storage
               // failures still look empty"). Swallowing it here used to mark
@@ -654,7 +664,9 @@ export const useProjectStore = create<ProjectState>()(
         }
         await syncAgentsForProject(normalizedActiveProjectId)
 
+        if (DEV) {
         console.log(`[ProjectStore] initialize done (${Math.round(performance.now() - started)}ms)`)
+        }
       } catch (e: unknown) {
         const message = e instanceof Error ? e.message : 'Failed to initialize projects'
         // Do NOT pin `initialized: true` on failure — that would make the

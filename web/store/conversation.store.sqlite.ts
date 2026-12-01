@@ -713,6 +713,7 @@ export const useConversationStoreSQLite = create<ConversationState>()(
                 }
               })
             }
+            if (DEV) {
             console.log(
               `[conversation.store] setActive(${id?.slice(0, 8)}) message load (${Math.round(performance.now() - t0)}ms)`,
               {
@@ -721,6 +722,7 @@ export const useConversationStoreSQLite = create<ConversationState>()(
                 immutifyMs: Math.round(performance.now() - tDeserialize),
               }
             )
+            }
             transcriptReadOk = true
           } catch (error) {
             if (!isCurrentTranscriptRead(id, transcriptGeneration) ||
@@ -747,10 +749,12 @@ export const useConversationStoreSQLite = create<ConversationState>()(
             persistLoadErrorRecord(activeLoadMessage, error, id)
           }
         } else {
+          if (DEV) {
           console.log(
             `[conversation.store] setActive(${id?.slice(0, 8)}) cached (${Math.round(performance.now() - t0)}ms)`,
             { alreadyLoaded: conv ? conv.messages.length : -1 }
           )
+          }
         }
         // A transcript-scoped error belongs to the conversation that failed.
         // Once the user switches to another conversation and its transcript
@@ -1417,7 +1421,9 @@ export const useConversationStoreSQLite = create<ConversationState>()(
         if (bound.length > 0) {
           const { useScheduleStore } = await import('@/store/schedule.store')
           useScheduleStore.getState().refresh()
+          if (DEV) {
           console.log(`[conversation.store] Cascade-deleted ${bound.length} schedule(s) for deleted conversation ${id}`)
+          }
         }
       } catch (error) {
         console.warn('[conversation.store] Schedule cascade delete failed (non-fatal):', error)
@@ -2582,6 +2588,8 @@ export {
   type ConversationEvictionPort,
 } from '@/store/conversation-eviction'
 
+
+const DEV = process.env.NODE_ENV !== 'production'
 /**
  * The single kind selector — read a conversation's direct-mode flag.
  *

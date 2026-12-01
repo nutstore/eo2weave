@@ -1,3 +1,5 @@
+
+const DEV = process.env.NODE_ENV !== 'production'
 /**
  * Timing instrumentation for the project-activation chain (issue #316).
  *
@@ -100,21 +102,25 @@ export function createProjectActivationTrace(
     async step<T>(name: string, run: () => Promise<T> | T): Promise<T> {
       pending = name
       const stepStartedAt = performance.now()
+      if (DEV) {
       console.log(`${LOG_PREFIX} step start`, {
         projectId,
         step: name,
         atMs: elapsedSince(startedAt),
       })
+      }
       try {
         const result = await run()
         const stepMs = Math.round(performance.now() - stepStartedAt)
         pending = null
+        if (DEV) {
         console.log(`${LOG_PREFIX} step done`, {
           projectId,
           step: name,
           stepMs,
           atMs: elapsedSince(startedAt),
         })
+        }
         return result
       } catch (error) {
         const stepMs = Math.round(performance.now() - stepStartedAt)
@@ -135,12 +141,16 @@ export function createProjectActivationTrace(
       finished = true
       pending = null
       stopWatchdog()
-      const log = outcome === 'ok' ? console.log : console.warn
-      log(`${LOG_PREFIX} finished`, {
-        projectId,
-        outcome,
-        totalMs: elapsedSince(startedAt),
-      })
+      if (DEV || outcome !== 'ok') {
+        // log path is dev-only trace telemetry; the warn path (outcome !== 'ok')
+        // stays visible in production per the issue's "keep console.warn as-is".
+        const log = outcome === 'ok' ? console.log : console.warn
+        log(`${LOG_PREFIX} finished`, {
+          projectId,
+          outcome,
+          totalMs: elapsedSince(startedAt),
+        })
+      }
       if (activeTrace === trace) activeTrace = null
     },
   }
