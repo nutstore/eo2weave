@@ -146,8 +146,11 @@ describe('AssistantTurnBubble timeline ordering', () => {
       />
     )
 
+    // A wrap-up round (thinking + answer, no tool calls) stays in the flow:
+    // the self-collapsing reasoning row renders inline, no process box.
     expect(container.textContent).toContain('workflow.thinkingProcess')
     expect(container.textContent).toContain('2common.seconds')
+    expect(container.textContent).not.toContain('conversation.turnProcess.title')
   })
 
   it('does not render bot avatar when showAvatar is false', () => {
