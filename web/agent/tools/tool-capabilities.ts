@@ -155,3 +155,21 @@ export function isToolAllowedByClasses(
   if (!classes) return true
   return classes.includes(capabilityClassOf(toolName))
 }
+
+// ─── Interactive axis (conversation layout, orthogonal to capability classes) ──
+
+/**
+ * Tools whose rendered card IS the user-facing outcome: it carries options,
+ * buttons or a free-text field the user must read and act on. The conversation
+ * view keeps their rounds in the main chat flow and never folds them into the
+ * process log — its bounded scroll box is no place to answer a question.
+ *
+ * Declared next to the capability classes because this is also tool knowledge:
+ * a new interactive tool should be classified HERE, not discovered as a layout
+ * bug in the UI layer later.
+ */
+const INTERACTIVE_TOOLS = new Set(['ask_user_question'])
+
+export function isInteractiveTool(toolName: string): boolean {
+  return INTERACTIVE_TOOLS.has(toolName)
+}

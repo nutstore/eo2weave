@@ -24,7 +24,7 @@
  *   Only committed messages are rendered (no runtime steps).
  */
 
-import { Fragment, memo, type ReactNode, useContext, useEffect, useRef, useState } from 'react'
+import { Fragment, memo, type ReactNode, type Ref, useContext, useEffect, useRef, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { projectWorkspacePath, chatPath } from '@/lib/route-paths'
 import { Bot, ChevronDown, ChevronRight, Database, Split, AlertTriangle, Download, Minus, Plus } from 'lucide-react'
@@ -34,6 +34,7 @@ import type {
   Message,
   ToolCall,
 } from '@/agent/message-types'
+import { isInteractiveTool } from '@/agent/tools/tool-capabilities'
 import { ReasoningSection } from './ReasoningSection'
 import { ToolCallDisplay } from './ToolCallDisplay'
 import { MarkdownContent } from './MarkdownContent'
@@ -42,6 +43,7 @@ import { CopyButton } from './CopyButton'
 import { ShareButton } from './ShareButton'
 import { ContextSummaryCard } from './ContextSummaryCard'
 import { RunChangesCard } from './RunChangesCard'
+import { getSyncCommitResult, type SyncCommitResult } from './sync-commit-result'
 import { TextSelectionToolbar } from './TextSelectionToolbar'
 import { AssetCompactList } from './AssetCard'
 import { useT } from '@/i18n'
@@ -337,12 +339,43 @@ const EMPTY_STRING_SET: Set<string> = new Set()
  * a round is never rendered inline and then re-parented into a box later.
  */
 
+// ─── Turn segmentation (process log vs narrative) ────────────────────
+
 /**
- * Whether a committed message still has something to show once its round is
- * folded into the process log. Text, failure status, the run-changes card and
- * media all count — collapsing must never hide an outcome.
+ * Layout contract for an agent turn: everything that is pure agent process
+ * (tool rounds, thinking, compression) folds into ONE bounded disclosure, and
+ * every user-facing round renders in the main flow. One classifier decides for
+ * both live streaming and the finished turn, so a round never changes region
+ * when the run completes — the disclosure simply closes to its header.
  */
-function hasNarrativeContent(message: Message): boolean {
+
+/** One render unit: a timeline round plus which of its parts render in the
+ *  assigned region. 'process'/'narrative' split a MIXED committed message
+ *  (reasoning + tool calls vs text/media/failure) across the two regions. */
+interface SplitItem {
+  item: TimelineItem
+  parts: 'all' | 'process' | 'narrative'
+}
+
+function roundToolCalls(round: TimelineItem): ToolCall[] {
+  switch (round.kind) {
+    case 'committed':
+      return round.message.toolCalls ?? []
+    case 'runtime':
+      return round.step.type === 'tool_call' ? [round.step.toolCall] : []
+    case 'fallback-toolcall':
+      return [round.toolCall]
+    case 'fallback-content':
+      return []
+  }
+}
+
+/**
+ * Whether a committed message carries narrative payload — text, failure
+ * status, the run-changes card or media. Collapsing must never hide an
+ * outcome, so these parts always render in the main flow.
+ */
+function hasNarrativePayload(message: Message): boolean {
   return Boolean(
     message.content ||
       message.errorMessage ||
@@ -353,6 +386,92 @@ function hasNarrativeContent(message: Message): boolean {
       (message.images && message.images.length > 0) ||
       (message.assets && message.assets.length > 0),
   )
+}
+
+/**
+ * Region of ONE timeline round: pure process (folds into the log), pure
+ * narrative (main flow), or a mix of both. A round is mixed when the model
+ * narrates AND acts in the same round (reasoning + text + tool calls in one
+ * committed message) — its parts split instead of dragging each other along:
+ * the reasoning/tool cards fold while the text stays readable. An interactive
+ * round (ask_user_question) is always narrative, wherever it appears.
+ */
+function classifyRound(round: TimelineItem): 'process' | 'narrative' | 'mixed' {
+  if (roundToolCalls(round).some((tc) => isInteractiveTool(tc.function.name))) return 'narrative'
+  switch (round.kind) {
+    case 'committed': {
+      // A compression summary is bookkeeping about the process (what the
+      // earlier context held), not the agent speaking. It reads as part of
+      // the process timeline — above the rounds it precedes — not as a
+      // narrative beat that breaks the flow open (PM review, 2026-11-30).
+      if (round.message.kind === 'context_summary') return 'process'
+      const narrative = hasNarrativePayload(round.message)
+      // What makes a round ACT is its tool calls; reasoning alone is not work.
+      // A wrap-up round (thinking + answer, no tools) stays fully in the flow:
+      // ReasoningSection is already a self-collapsing row, and a box holding a
+      // single thinking row above the answer reads as an orphan (user
+      // feedback, 2026-11-30).
+      const acts = (round.message.toolCalls?.length ?? 0) > 0
+      if (narrative && acts) return 'mixed'
+      return narrative ? 'narrative' : 'process'
+    }
+    case 'runtime':
+      return round.step.type === 'content' ? 'narrative' : 'process'
+    case 'fallback-toolcall':
+      return 'process'
+    case 'fallback-content':
+      return 'narrative'
+  }
+}
+
+/**
+ * Split a turn into renderable segments following the human-in-the-loop rule:
+ *
+ * ONE disclosure accumulates every autonomous process round (including the
+ * process halves of mixed rounds — that work is what the following text
+ * narrates). Only an interactive round (ask_user_question) CLOSES the box:
+ * the question renders in the flow, and the next autonomous round opens a
+ * fresh box instead of rejoining the one above the question. Narration never
+ * closes a box. Reading order stays causal: a box always contains rounds that
+ * happened BEFORE the texts below it (user model, 2026-11-30).
+ *
+ * A box's identity is its first round, so keys survive streaming appends and
+ * per-segment open state never reattaches to another box.
+ */
+type TurnSegment =
+  | { kind: 'process'; key: string; items: SplitItem[] }
+  | { kind: 'narrative'; key: string; item: SplitItem }
+
+function segmentTurnTimeline(timeline: TimelineItem[]): TurnSegment[] {
+  const segments: TurnSegment[] = []
+  // The CURRENT epoch box; null once a question has closed it.
+  let currentBox: Extract<TurnSegment, { kind: 'process' }> | null = null
+  const pushProcess = (item: TimelineItem, parts: SplitItem['parts']) => {
+    if (!currentBox) {
+      currentBox = { kind: 'process', key: `seg-${item.key}`, items: [] }
+      segments.push(currentBox)
+    }
+    currentBox.items.push({ item, parts })
+  }
+  for (const item of timeline) {
+    switch (classifyRound(item)) {
+      case 'process':
+        pushProcess(item, 'all')
+        break
+      case 'narrative':
+        segments.push({ kind: 'narrative', key: item.key, item: { item, parts: 'all' } })
+        if (roundToolCalls(item).some((tc) => isInteractiveTool(tc.function.name))) currentBox = null
+        break
+      case 'mixed':
+        // The process half joins the running epoch box; only the text goes to
+        // the flow. Mixed rounds never carry an interactive tool (classifyRound
+        // routes those to 'narrative'), so they never close the epoch.
+        pushProcess(item, 'process')
+        segments.push({ kind: 'narrative', key: `${item.key}-narr`, item: { item, parts: 'narrative' } })
+        break
+    }
+  }
+  return segments
 }
 
 // ─── Iteration limit stepper ──────────────────────────────────
@@ -516,53 +635,62 @@ export const AssistantTurnBubble = memo(function AssistantTurnBubble({
     : EMPTY_STRING_SET
 
   // ── The process area ──
-  // Rounds that produce no user-facing output (tool calls, thinking) live in ONE
-  // bounded container, and that container exists from the moment the turn has
-  // enough rounds to be worth folding — while it is still streaming.
-  //
-  // This is the fix for two rounds of wrong guesses ("steps vanished at run end"
-  // / "now it never folds"): the problem was never WHEN to fold, it was that the
-  // user had no way to EXPECT a fold. A long, unbounded list of growing tool
-  // cards gives no signal that this is a region that can close; turning it into a
-  // row afterwards can only read as a bug. So the container is there while it
-  // streams (header + max height + its own scrollbar), and when the run ends the
-  // SAME container closes to its header. Same object, fewer pixels.
+  // Rounds that produce no user-facing output (tool calls, thinking) fold into
+  // disclosures, and the run of consecutive process rounds forms ONE such
+  // disclosure at its real timeline position — narration renders between the
+  // boxes, so reading top-to-bottom is the true causal order (the fix for the
+  // "process hoisted above the text that explains it" inversion).
+  // While streaming the box is open (it IS the progress indicator); once the
+  // run ends it closes to its header. Same object, fewer pixels.
   const processFailed = turn.messages.some(
     (msg) => msg.kind === 'error' || msg.kind === 'aborted' || msg.kind === 'empty',
   )
-  // What belongs to the process area: committed rounds with no user-facing text,
-  // plus the live reasoning/tool steps of a run still in flight. The streaming
-  // ANSWER never goes in here — that is the thing the user is waiting to read.
-  const isProcessItem = (item: TimelineItem): boolean => {
-    if (item.kind === 'committed') return !hasNarrativeContent(item.message)
-    if (item.kind === 'fallback-toolcall') return true
-    if (item.kind === 'runtime') return item.step.type !== 'content'
-    return false // fallback-content
+  const segments = segmentTurnTimeline(timeline)
+  const processSegments = segments.filter((seg): seg is Extract<TurnSegment, { kind: 'process' }> => seg.kind === 'process')
+  // Completed disk writes remain visible when their raw process calls collapse:
+  // one commit card per snapshot, placed under the segment holding that call.
+  const legacySnapshots = new Set(turn.messages.flatMap(message =>
+    message.runChanges ? [message.runChanges.snapshotId] : [],
+  ))
+  const commitSnapshotsBySegment = !isProcessing
+    ? processSegments.map((seg) => {
+        const snapshots = new Map<string, SyncCommitResult>()
+        for (const { item } of seg.items) {
+          if (item.kind !== 'committed') continue
+          for (const call of item.message.toolCalls ?? []) {
+            const commit = getSyncCommitResult(call.function.name, toolResults.get(call.id))
+            if (commit && !legacySnapshots.has(commit.snapshotId)) snapshots.set(commit.snapshotId, commit)
+          }
+        }
+        return { key: seg.key, snapshots: [...snapshots.values()] }
+      }).filter((entry) => entry.snapshots.length > 0)
+    : []
+  // While streaming the box is open (it IS the progress indicator); once the
+  // run ends it closes to its header. A failed turn opens it by default — that
+  // is exactly when the rounds matter. null = user has not overridden it yet.
+  // Per-segment open state: the newest (likely still-growing) segment stays
+  // open while streaming; closed segments remember the user's override.
+  const [closedSegments, setClosedSegments] = useState<Set<string>>(new Set())
+  const lastSegmentKey = processSegments[processSegments.length - 1]?.key
+  const isSegmentOpen = (key: string): boolean => {
+    if (isProcessing) return key === lastSegmentKey ? true : !closedSegments.has(key)
+    return processFailed ? !closedSegments.has(key) : closedSegments.has(key)
   }
-  // The container holds the LEADING run of process items — the common shape, and
-  // the only one where nothing ever has to move: a round is appended to the box
-  // as it arrives, and the box simply stops growing the moment the answer starts.
-  // Slicing (rather than filtering) keeps timeline order intact: a process round
-  // that arrives AFTER narrative text stays below it instead of jumping to the
-  // top of the box.
-  const firstNarrativeIndex = timeline.findIndex((item) => !isProcessItem(item))
-  const processEnd = firstNarrativeIndex === -1 ? timeline.length : firstNarrativeIndex
-  const processItems = timeline.slice(0, processEnd)
-  const hasProcessBlock = processItems.length > 0
-  const collapsedItems = processItems
-  const narrativeItems = timeline.slice(processEnd)
-  // While streaming the block is open (it IS the progress indicator); once the
-  // run ends it closes to its header. A failed turn opens it by default — that is
-  // exactly when the rounds matter. null = user has not overridden it yet.
-  const [processOpen, setProcessOpen] = useState<boolean | null>(null)
-  const isProcessOpen = hasProcessBlock && (isProcessing || (processOpen ?? processFailed))
+  const toggleSegment = (key: string) => {
+    setClosedSegments((prev) => {
+      const next = new Set(prev)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
+      return next
+    })
+  }
   // Keep the newest step visible inside the bounded box while it streams.
   const processBodyRef = useRef<HTMLDivElement | null>(null)
   useEffect(() => {
-    if (!isProcessing || !isProcessOpen) return
+    if (!isProcessing) return
     const el = processBodyRef.current
     if (el) el.scrollTop = el.scrollHeight
-  }, [isProcessing, isProcessOpen, processItems.length])
+  }, [isProcessing, timeline.length])
 
 
   // Last message with content for copy button
@@ -604,43 +732,45 @@ export const AssistantTurnBubble = memo(function AssistantTurnBubble({
 
       {/* Steps column */}
       <div className={showAvatar ? 'w-[90%] min-w-0 space-y-2' : 'w-full min-w-0 space-y-2'}>
-        {/* Process log — one bounded container while it streams, the same
-            container closed to its header once the run ends */}
-        {hasProcessBlock && (
-          <div className="rounded-lg border border-neutral-200/60 bg-neutral-50/40 dark:border-neutral-700/60 dark:bg-neutral-800/20">
-            <button
-              type="button"
-              onClick={() => setProcessOpen(!isProcessOpen)}
-              aria-expanded={isProcessOpen}
-              className="flex w-full items-center gap-1.5 px-2.5 py-1.5 text-left text-xs text-neutral-500 transition-colors hover:bg-neutral-100/60 hover:text-neutral-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 dark:text-neutral-400 dark:hover:bg-neutral-800/40 dark:hover:text-neutral-200"
-            >
-              {isProcessOpen ? (
-                <ChevronDown className="h-3 w-3 shrink-0" aria-hidden="true" />
-              ) : (
-                <ChevronRight className="h-3 w-3 shrink-0" aria-hidden="true" />
-              )}
-              {/* No step count: it changes on every step (a re-render that tells
-                  the user nothing they can act on) and the body already shows the
-                  steps once they care. The pulse dot carries "still running". */}
-              <span>{t('conversation.turnProcess.title')}</span>
-              {/* While streaming, the container must read as "live progress",
-                  not as a finished summary the user can only click open. */}
-              {isProcessing && (
-                <span
-                  className="ml-0.5 h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-primary-500"
-                  aria-hidden="true"
-                />
-              )}
-            </button>
-            {isProcessOpen && (
-              <div
-                ref={processBodyRef}
-                className="max-h-[240px] space-y-1 overflow-y-auto border-t border-neutral-200/60 px-1 py-1 dark:border-neutral-700/60"
+        {/* Timeline segments — each process disclosure sits at its real
+            timeline position; narration flows between the boxes, so
+            top-to-bottom reading is the true causal order. */}
+        {segments.map((seg) => {
+          if (seg.kind === 'narrative') {
+            const { item, parts } = seg.item
+            return (
+              <Fragment key={seg.key}>
+                {renderTimelineItem(
+                  item,
+                  parts,
+                  toolResults,
+                  suppressedIds,
+                  streamingToolArgs ?? null,
+                  streamingToolArgsByCallId,
+                  conversationId,
+                  onPreviewAsset,
+                  (src: string) => setLightboxSrc(src),
+                )}
+              </Fragment>
+            )
+          }
+          const commits = commitSnapshotsBySegment.find((entry) => entry.key === seg.key)
+          const isLive = !!isProcessing && seg.key === lastSegmentKey
+          return (
+            <Fragment key={seg.key}>
+              <ProcessDisclosure
+                title={t('conversation.turnProcess.title')}
+                open={isSegmentOpen(seg.key)}
+                live={isLive}
+                failedTurn={processFailed}
+                onToggle={() => toggleSegment(seg.key)}
+                bodyRef={isLive ? processBodyRef : undefined}
               >
-                {collapsedItems.map((item) => (
+                {seg.items.map(({ item, parts }) => (
                   <Fragment key={item.key}>
                     {renderTimelineItem(
                       item,
+                      parts,
                       toolResults,
                       suppressedIds,
                       streamingToolArgs ?? null,
@@ -648,29 +778,20 @@ export const AssistantTurnBubble = memo(function AssistantTurnBubble({
                       conversationId,
                       onPreviewAsset,
                       (src: string) => setLightboxSrc(src),
+                      !isProcessing,
                     )}
                   </Fragment>
                 ))}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Timeline */}
-        {narrativeItems.map((item) => (
-          <Fragment key={item.key}>
-            {renderTimelineItem(
-              item,
-              toolResults,
-              suppressedIds,
-              streamingToolArgs ?? null,
-              streamingToolArgsByCallId,
-              conversationId,
-              onPreviewAsset,
-              (src: string) => setLightboxSrc(src),
-            )}
-          </Fragment>
-        ))}
+              </ProcessDisclosure>
+              {/* Completed disk writes stay visible under the segment whose
+                  calls made them — outside the disclosure, so a collapsed
+                  segment never hides an outcome. */}
+              {commits && commits.snapshots.map((commit) => (
+                <RunChangesCard key={commit.snapshotId} snapshotId={commit.snapshotId} syncedPaths={commit.syncedPaths} defaultExpanded />
+              ))}
+            </Fragment>
+          )
+        })}
 
         {/* Waiting indicator */}
         {isWaiting && !currentToolCall && !isStreamingReasoning && !isStreamingContent && (
@@ -782,6 +903,9 @@ export const AssistantTurnBubble = memo(function AssistantTurnBubble({
 
 function renderTimelineItem(
   item: TimelineItem,
+  /** Which parts of the round render here — mixed committed messages render
+   *  their process halves inside the log and their narrative halves in the flow. */
+  parts: SplitItem['parts'],
   toolResults: Map<string, string>,
   suppressedIds: Set<string>,
   streamingToolArgs: string | null,
@@ -789,18 +913,21 @@ function renderTimelineItem(
   conversationId: string | null | undefined,
   onPreviewAsset?: (name: string, blob: Blob) => void,
   onImageClick?: (src: string) => void,
+  hideCommitCards = false,
 ): ReactNode {
   switch (item.kind) {
     case 'committed':
       return (
         <AssistantStep
           message={item.message}
+          parts={parts}
           toolResults={toolResults}
           showDivider={false}
           suppressExecutingToolCallIds={suppressedIds}
           conversationId={conversationId ?? undefined}
           onPreviewAsset={onPreviewAsset}
           onImageClick={onImageClick}
+          hideCommitCards={hideCommitCards}
         />
       )
 
@@ -908,6 +1035,81 @@ function renderRuntimeStep(
 // ─── Sub-components ───────────────────────────────────────────────────
 
 /**
+ * One foldable run-process disclosure at its timeline position. While streaming
+ * the live segment stays open (it IS the progress indicator) and its toggle is
+ * disabled — collapsing it would fight the auto-open and lie about the chevron.
+ * Once the run ends it closes to its header. A failed turn opens segments by
+ * default (amber ring marks a failed turn's log). Its `open` state is owned by
+ * the parent, which tracks per-segment overrides in `closedSegments`.
+ */
+const ProcessDisclosure = memo(function ProcessDisclosure({
+  title,
+  open,
+  live,
+  failedTurn,
+  onToggle,
+  bodyRef,
+  children,
+}: {
+  title: string
+  open: boolean
+  /** This segment is the one still receiving steps in the live run. */
+  live: boolean
+  failedTurn: boolean
+  onToggle: () => void
+  bodyRef?: Ref<HTMLDivElement>
+  children: ReactNode
+}) {
+  return (
+    <div
+      className={
+        failedTurn
+          ? 'rounded-lg border border-amber-300 bg-amber-50/40 dark:border-amber-700/60 dark:bg-amber-900/10'
+          : 'rounded-lg border border-neutral-200/60 bg-neutral-50/40 dark:border-neutral-700/60 dark:bg-neutral-800/20'
+      }
+    >
+      <button
+        type="button"
+        onClick={onToggle}
+        disabled={live}
+        aria-expanded={open}
+        className={`flex w-full items-center gap-1.5 px-2.5 py-1.5 text-left text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 ${
+          live
+            ? 'cursor-default text-neutral-500 dark:text-neutral-400'
+            : 'text-neutral-500 hover:bg-neutral-100/60 hover:text-neutral-700 dark:text-neutral-400 dark:hover:bg-neutral-800/40 dark:hover:text-neutral-200'
+        }`}
+      >
+        {open ? (
+          <ChevronDown className="h-3 w-3 shrink-0" aria-hidden="true" />
+        ) : (
+          <ChevronRight className="h-3 w-3 shrink-0" aria-hidden="true" />
+        )}
+        {/* No step count: it changes on every step (a re-render that tells
+            the user nothing they can act on) and the body already shows the
+            steps once they care. The pulse dot carries "still running". */}
+        <span>{title}</span>
+        {/* While streaming, the container must read as "live progress",
+            not as a finished summary the user can only click open. */}
+        {live && (
+          <span
+            className="ml-0.5 h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-primary-500"
+            aria-hidden="true"
+          />
+        )}
+      </button>
+      {open && (
+        <div
+          ref={bodyRef}
+          className="max-h-[240px] space-y-1 overflow-y-auto border-t border-neutral-200/60 px-1 py-1 dark:border-neutral-700/60"
+        >
+          {children}
+        </div>
+      )}
+    </div>
+  )
+})
+
+/**
  * Renders streaming content section within the turn.
  *
  * `renderMarkdownWhileStreaming` opts the content block into incremental
@@ -992,35 +1194,47 @@ const StreamingContentSection = memo(function StreamingContentSection({
 /** Renders one assistant message step inside a turn */
 const AssistantStep = memo(function AssistantStep({
   message,
+  parts,
   toolResults,
   showDivider,
   suppressExecutingToolCallIds,
   conversationId,
   onPreviewAsset,
   onImageClick,
+  hideCommitCards,
 }: {
   message: Message
+  /** Which halves of the round render here — a mixed message contributes its
+   *  reasoning/tool calls to the process log and its text/media to the flow. */
+  parts: SplitItem['parts']
   toolResults: Map<string, string>
   showDivider: boolean
   suppressExecutingToolCallIds?: Set<string>
   conversationId?: string
   onPreviewAsset?: (name: string, blob: Blob) => void
   onImageClick?: (src: string) => void
+  hideCommitCards?: boolean
 }) {
   const t = useT()
   const conversationActions = useContext(ConversationActionContext)
   const contentRef = useRef<HTMLDivElement>(null)
-  const hasReasoning = !!message.reasoning
-  const hasContent = !!message.content
-  const hasImages = !!(message.images && message.images.length > 0)
-  const hasAssets = !!(message.assets && message.assets.length > 0)
-  const visibleToolCalls =
-    message.toolCalls?.filter((tc) => !suppressExecutingToolCallIds?.has(tc.id)) || []
+  // Mixed committed messages render in BOTH regions with different halves:
+  // the log gets reasoning + tool calls, the flow gets text/media/failure.
+  const showNarrativeParts = parts !== 'process'
+  const showProcessParts = parts !== 'narrative'
+  const hasReasoning = showProcessParts && !!message.reasoning
+  const hasContent = showNarrativeParts && !!message.content
+  const hasImages = showNarrativeParts && !!(message.images && message.images.length > 0)
+  const hasAssets = showNarrativeParts && !!(message.assets && message.assets.length > 0)
+  const visibleToolCalls = showProcessParts
+    ? message.toolCalls?.filter((tc) => !suppressExecutingToolCallIds?.has(tc.id)) || []
+    : []
   const hasToolCalls = visibleToolCalls.length > 0
   const isContextSummary = message.kind === 'context_summary'
-  const isRunChanges = message.kind === 'run_changes'
-  const failureStatus =
-    message.kind === 'empty'
+  const isRunChanges = showNarrativeParts && message.kind === 'run_changes'
+  const failureStatus = !showNarrativeParts
+    ? null
+    : message.kind === 'empty'
       ? t('conversation.error.emptyTurn')
       : message.kind === 'error'
         ? t('conversation.error.failed')
@@ -1054,7 +1268,7 @@ const AssistantStep = memo(function AssistantStep({
               {failureStatus}
             </div>
           )}
-          {message.errorMessage && (
+          {showNarrativeParts && message.errorMessage && (
             <div className="break-words text-xs text-neutral-600 dark:text-neutral-300">
               {message.errorMessage}
             </div>
@@ -1123,6 +1337,7 @@ const AssistantStep = memo(function AssistantStep({
                   key={tc.id}
                   toolCall={tc}
                   result={toolResults.get(tc.id)}
+                  hideCommitCard={hideCommitCards}
                   conversationId={conversationId}
                 />
               ))}
@@ -1138,10 +1353,12 @@ const AssistantStep = memo(function AssistantStep({
   // Fast-path: same references → skip
   if (
     prev.message === next.message &&
+    prev.parts === next.parts &&
     prev.toolResults === next.toolResults &&
     prev.showDivider === next.showDivider &&
     prev.suppressExecutingToolCallIds === next.suppressExecutingToolCallIds &&
-    prev.conversationId === next.conversationId
+    prev.conversationId === next.conversationId &&
+    prev.hideCommitCards === next.hideCommitCards
   ) {
     return true
   }
@@ -1149,6 +1366,11 @@ const AssistantStep = memo(function AssistantStep({
   // Message identity is the primary key — if it's the same message object, no re-render needed
   if (prev.message !== next.message) return false
 
+  // A mixed message renders in both regions with different parts — parts can
+  // change while the message object stays identical.
+  if (prev.parts !== next.parts) return false
+
+  if (prev.hideCommitCards !== next.hideCommitCards) return false
   if (prev.showDivider !== next.showDivider) return false
   if (prev.conversationId !== next.conversationId) return false
   if (prev.onPreviewAsset !== next.onPreviewAsset) return false
