@@ -43,6 +43,30 @@ if (
   )
 }
 
+// ─── Gateway credentials must arrive as a PAIR (production) ───────────────
+// The gateway base URL and client id name the SAME deployment's gateway.
+// A production CN build with exactly one of them is a misconfigured
+// pipeline — e.g. a preview build (ai-demo.jianguoyun.com) leaking its
+// client id into the production job — and would silently ship a build
+// whose recharge entry points at one host while auth talks to the other.
+// Fail fast like the region check above. Both unset is fine: the gateway
+// falls back to its defaults and stays hidden (ENABLE_LLM_GATEWAY off).
+const gatewayBaseUrl = (process.env.NEXT_PUBLIC_JIANGUOYUN_AI_BASE_URL || '').trim()
+const gatewayClientId = (process.env.NEXT_PUBLIC_JIANGUOYUN_AI_CLIENT_ID || '').trim()
+if (
+  process.env.NODE_ENV === 'production' &&
+  (!gatewayBaseUrl) !== (!gatewayClientId)
+) {
+  throw new Error(
+    [
+      '[next.config] The Nutstore AI gateway credentials are half-configured.',
+      `NEXT_PUBLIC_JIANGUOYUN_AI_BASE_URL = ${gatewayBaseUrl ? 'set' : 'UNSET'}, NEXT_PUBLIC_JIANGUOYUN_AI_CLIENT_ID = ${gatewayClientId ? 'set' : 'UNSET'}.`,
+      'They must be provided together (same deployment) or left unset together.',
+      'A preview deployment should set both to its own values, e.g. BASE_URL=https://ai-demo.jianguoyun.com + its own client id.',
+    ].join('\n')
+  )
+}
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // Project and workspace IDs live in browser OPFS/SQLite and are resolved by
