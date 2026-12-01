@@ -54,11 +54,11 @@ import { useT } from '@/i18n'
 import { useI18nStore } from '@/i18n/store'
 import { getNutstoreAIConsoleURL } from '@/lib/jianguoyun-ai-console'
 import { BrandInput, BrandButton, BrandDialog, BrandDialogContent, BrandDialogHeader, BrandDialogBody, BrandDialogFooter, BrandDialogTitle, BrandDialogClose } from '@creatorweave/ui'
-import { LLM_GATEWAY_PROVIDER_TYPE, getLLMGatewayBaseURL, getLLMGatewayClientId, isLLMGatewayConfigured, fetchGatewayRateLimits, type RateLimitsResponse } from '@/agent/providers/llm-gateway-provider'
+import { LLM_GATEWAY_PROVIDER_TYPE, getLLMGatewayBaseURL, getLLMGatewayClientId, isLLMGatewayConfigured, fetchGatewayRateLimits, submitMonthlyClaim, type RateLimitsResponse, type MonthlyClaimResponse } from '@/agent/providers/llm-gateway-provider'
 import { performDeviceCodeFlow, persistDeviceLoginTokens, logoutGateway as logoutGatewayAuth, getValidAccessToken, getGatewayAuthSessionGeneration, hasStoredTokens, hasStoredSession, LLM_GATEWAY_REFRESH_TOKEN_KEY_ID } from '@/agent/providers/llm-gateway-auth'
 import { withGatewayCredentialLock } from '@/agent/providers/gateway-credential-lock'
 import { applyGatewayLoginTokens, MODEL_DISCOVERY_TIMEOUT_MS } from '@/lib/gateway-login'
-import type { AuthState, CreditPackage } from '@/agent/providers/llm-gateway-auth'
+import type { AuthState, CreditPackage, GatewayMonthlyClaim } from '@/agent/providers/llm-gateway-auth'
 
 // =============================================================================
 // Constants
@@ -1204,63 +1204,344 @@ function NewProviderForm({ onClose }: { onClose: () => void }) {
 // LLM Gateway Card - Special provider card for Device Code Flow
 // =============================================================================
 
-/** Relative-deadline i18n keys for a credit package's `expires_at` date.
- *
- * There is no "reset" concept: a package is a one-shot quota whose usage
- * window ends at `expires_at` — the monthly plan is NOT replenished, and
- * top-up packs are never replenished either. So every deadline is phrased
- * as an expiry, never as a reset. */
-const DEADLINE_KEYS = {
-  unknown: 'settings.gatewayRateLimits.expireUnknown',
-  soon: 'settings.gatewayRateLimits.expireSoon',
-  inHours: 'settings.gatewayRateLimits.expireInHours',
-  inDays: 'settings.gatewayRateLimits.expireInDays',
-} as const
-
-/** Format an ISO deadline timestamp (`expires_at`) as a compact relative string. */
-function formatDeadlineTime(iso: string | null | undefined, t: (key: string, params?: Record<string, string | number>) => string): string {
-  if (!iso) return t(DEADLINE_KEYS.unknown)
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return t(DEADLINE_KEYS.unknown)
-  const diffH = Math.round((d.getTime() - Date.now()) / 3_600_000)
-  if (diffH <= 0) return t(DEADLINE_KEYS.soon)
-  if (diffH < 24) return t(DEADLINE_KEYS.inHours, { count: diffH })
-  return t(DEADLINE_KEYS.inDays, { count: Math.round(diffH / 24) })
+/** Number formatting shared with the gateway console's home page: grouped
+ *  thousands, up to 2 fraction digits, locale-aware; unknown → "—". */
+function formatCreditNumber(value: unknown, locale: string): string {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return '—'
+  return new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value)
 }
 
-/** Render one credit package (monthly quota or top-up pack) as a usage bar. */
-function CreditPackageBar({ label, pkg, t }: {
+/** Packages that still carry spendable credit — the gateway console home
+ *  page's visibility rule (`status !== 'expired' && remaining > 0`). The
+ *  API already filters exhausted/expired lots server-side; this is the
+ *  defensive client mirror. */
+function activeCreditPackages(packages: CreditPackage[] | undefined): CreditPackage[] {
+  return (Array.isArray(packages) ? packages : []).filter(
+    (pkg) =>
+      !!pkg &&
+      pkg.status !== 'expired' &&
+      typeof pkg.remaining_credit === 'number' &&
+      pkg.remaining_credit > 0,
+  )
+}
+
+/** Earliest expiry epoch among the given packages (the console sorts by
+ *  `expires_at` and quotes the first one). null when none carries a date. */
+function earliestExpiryEpoch(packages: CreditPackage[]): number | null {
+  let earliest: number | null = null
+  for (const pkg of packages) {
+    if (!pkg?.expires_at) continue
+    const time = new Date(pkg.expires_at).getTime()
+    if (!Number.isFinite(time)) continue
+    if (earliest === null || time < earliest) earliest = time
+  }
+  return earliest
+}
+
+/** Date-only expiry formatting, pinned to Asia/Shanghai like the gateway
+ *  console (claim windows and package windows are Shanghai-calendar based,
+ *  so the quoted date must not shift with the viewer's timezone). */
+function formatExpiryDate(epoch: number, locale: string): string {
+  return new Intl.DateTimeFormat(locale, {
+    timeZone: 'Asia/Shanghai',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(epoch)
+}
+
+/** One source row (label left, amount right): used for the rare rows
+ *  (legacy monthly pool, unknown-source catch-all) under the columns. */
+function CreditSourceRow({ label, amount, emptyText, expiryEpoch, locale, t }: {
   label: string
-  pkg: CreditPackage
+  amount: number | null
+  emptyText: string | null
+  expiryEpoch: number | null
+  locale: string
   t: (key: string, params?: Record<string, string | number>) => string
 }) {
-  const total = typeof pkg.total_credit === 'number' ? pkg.total_credit : 0
-  const used = typeof pkg.used_credit === 'number' ? pkg.used_credit : 0
-  const remainingPct =
-    typeof pkg.remaining_percentage === 'number'
-      ? pkg.remaining_percentage
-      : total > 0
-        ? ((typeof pkg.remaining_credit === 'number' ? pkg.remaining_credit : 0) / total) * 100
-        : 100
-  const usedPct = Math.min(100, Math.max(0, 100 - remainingPct))
-  const color = usedPct >= 85 ? '#ef4444' : usedPct >= 60 ? '#f59e0b' : 'var(--brand, #0d9488)'
   return (
     <div>
-      <div className="flex items-center justify-between text-[11px] mb-1">
+      <div className="flex items-center justify-between text-[11px]">
         <span className="text-secondary">{label}</span>
-        <span className="font-mono text-tertiary">
-          {used} / {total}
+        {amount !== null ? (
+          <span className="font-mono text-tertiary">{formatCreditNumber(amount, locale)}</span>
+        ) : (
+          <span className="text-tertiary">{emptyText}</span>
+        )}
+      </div>
+      {expiryEpoch !== null ? (
+        <div className="text-[10px] text-tertiary/70 mt-0.5">
+          {t('settings.gatewayRateLimits.earliestExpiry', { date: formatExpiryDate(expiryEpoch, locale) })}
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+/** One source column (the console's stacked variant): label on top, the
+ *  summed amount beneath, earliest expiry date last — the left/right
+ *  split renders purchased | bonus with a divider between. */
+function CreditSourceColumn({ label, amount, emptyText, expiryEpoch, locale, t }: {
+  label: string
+  amount: number | null
+  emptyText: string | null
+  expiryEpoch: number | null
+  locale: string
+  t: (key: string, params?: Record<string, string | number>) => string
+}) {
+  return (
+    <div className="min-w-0">
+      <div className="truncate text-[11px] text-secondary">{label}</div>
+      {amount !== null ? (
+        <div className="mt-0.5 truncate font-mono text-[14px] font-semibold text-secondary">
+          {formatCreditNumber(amount, locale)}
+        </div>
+      ) : (
+        <div className="mt-0.5 truncate text-[11px] text-tertiary">{emptyText}</div>
+      )}
+      {expiryEpoch !== null ? (
+        <div className="text-[10px] text-tertiary/70 mt-0.5">
+          {t('settings.gatewayRateLimits.earliestExpiry', { date: formatExpiryDate(expiryEpoch, locale) })}
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+/**
+ * Console-style credit summary (the gateway console's 积分与用量 card):
+ * a headline for the net available balance, then the console's LEFT/RIGHT
+ * split — purchased packs | platform bonus packs — each column showing the
+ * summed remaining credit plus the earliest expiry date. Per-package
+ * progress bars are gone; the gateway console is the reference
+ * presentation. The rare rows (legacy monthly pool, unknown-source
+ * catch-all) stay as plain rows under the two-column block.
+ *
+ * The legacy synthetic `monthly` package renders as its own row only
+ * while it is active with remaining credit — a 'disabled' legacy pool
+ * renders nothing instead of a meaningless 0/0 bar.
+ *
+ * Forward compatibility — `source_type` is an OPEN set (the gateway may
+ * add further reward forms):
+ *  - New source_types routed into the EXISTING arrays (same pool, e.g.
+ *    another bonus flavour) are summed into their row untouched — no row
+ *    ever branches on source_type.
+ *  - A genuinely NEW pool/array shows up as a positive gap between the
+ *    net `available_credit` and the rendered rows; the catch-all "other
+ *    credits" row renders that remainder so new reward forms never
+ *    silently vanish. Negative gaps (outstanding debt, which this payload
+ *    does not expose) are intentionally not rendered — quoting a negative
+ *    "other" row would read as a balance error.
+ */
+function GatewayCreditPanel({ result, t }: {
+  result: RateLimitsResponse
+  t: (key: string, params?: Record<string, string | number>) => string
+}) {
+  // Self-subscribed so the rows re-render when the user switches language.
+  const locale = useI18nStore((s) => s.locale)
+  const usage = result.credit_usage
+  const monthly = usage?.monthly
+  const monthlyActive =
+    !!monthly &&
+    monthly.status === 'active' &&
+    typeof monthly.remaining_credit === 'number' &&
+    monthly.remaining_credit > 0
+  const topup = activeCreditPackages(usage?.topup_packages)
+  const bonus = activeCreditPackages(usage?.bonus_packages)
+  const sumRemaining = (packages: CreditPackage[]) =>
+    packages.reduce((sum, pkg) => sum + pkg.remaining_credit, 0)
+  // Catch-all for future reward forms: a positive gap between the net
+  // balance and every rendered row means the gateway holds credit from a
+  // source this UI does not know yet. Epsilon guards float noise (the API
+  // quotes at most 2 fraction digits).
+  const knownRemaining =
+    (monthlyActive && monthly ? monthly.remaining_credit : 0) +
+    sumRemaining(topup) +
+    sumRemaining(bonus)
+  const available =
+    typeof result.available_credit === 'number' && Number.isFinite(result.available_credit)
+      ? result.available_credit
+      : null
+  const unaccounted = available !== null ? available - knownRemaining : null
+  const showUnaccounted = unaccounted !== null && unaccounted >= 0.01
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between pb-1.5 border-b border-border/40">
+        <span className="text-[11px] text-secondary font-medium">{t('settings.gatewayRateLimits.availableCredit')}</span>
+        <span className="font-mono text-[12px] text-secondary font-semibold">
+          {formatCreditNumber(result.available_credit, locale)}
         </span>
       </div>
-      <div className="h-1.5 rounded-full bg-border/40 overflow-hidden">
-        <div
-          className="h-full rounded-full transition-all"
-          style={{ width: `${usedPct}%`, background: color }}
+      {/* The console's left/right split: purchased | bonus, divider
+          between (divide-x draws the column rule). */}
+      <div className="grid grid-cols-2 divide-x divide-border/40">
+        <div className="pr-3">
+          <CreditSourceColumn
+            label={t('settings.gatewayRateLimits.purchasedCredits')}
+            amount={topup.length > 0 ? sumRemaining(topup) : null}
+            emptyText={topup.length > 0 ? null : t('settings.gatewayRateLimits.noActiveTopup')}
+            expiryEpoch={earliestExpiryEpoch(topup)}
+            locale={locale}
+            t={t}
+          />
+        </div>
+        <div className="pl-3">
+          <CreditSourceColumn
+            label={t('settings.gatewayRateLimits.bonusCredits')}
+            amount={bonus.length > 0 ? sumRemaining(bonus) : null}
+            emptyText={bonus.length > 0 ? null : t('settings.gatewayRateLimits.noActiveBonus')}
+            expiryEpoch={earliestExpiryEpoch(bonus)}
+            locale={locale}
+            t={t}
+          />
+        </div>
+      </div>
+      {monthlyActive && monthly ? (
+        <CreditSourceRow
+          label={t('settings.gatewayRateLimits.monthly')}
+          amount={monthly.remaining_credit}
+          emptyText={null}
+          expiryEpoch={earliestExpiryEpoch([monthly])}
+          locale={locale}
+          t={t}
         />
+      ) : null}
+      {showUnaccounted ? (
+        <CreditSourceRow
+          label={t('settings.gatewayRateLimits.otherCredits')}
+          amount={unaccounted}
+          emptyText={null}
+          expiryEpoch={null}
+          locale={locale}
+          t={t}
+        />
+      ) : null}
+    </div>
+  )
+}
+
+/** A claimable month exists: show the claim prompt (product copy). */
+function isClaimPromptVisible(claim: GatewayMonthlyClaim | undefined): claim is GatewayMonthlyClaim {
+  return !!claim && claim.status === 'not_claimed'
+}
+
+/** Claim amount shown only for a positive-integer estimate; null renders without a number. */
+function claimableAmount(claim: GatewayMonthlyClaim): number | null {
+  return typeof claim.claimable_credit === 'number' && Number.isInteger(claim.claimable_credit) && claim.claimable_credit > 0
+    ? claim.claimable_credit
+    : null
+}
+
+/**
+ * Monthly claim prompt inside the gateway card.
+ *
+ * Visibility is driven SOLELY by the gateway's monthly_claim hint — the
+ * doc's contract, not a UI preference:
+ *  - missing hint (old gateway) / 'claimed' / 'unknown' → renders nothing;
+ *    'unknown' must NOT hide the surrounding balance info (the hint only
+ *    gates this component, never the rate-limits block).
+ *  - 'not_claimed' → the prompt with the product's copy. claimable_credit
+ *    shows as the amount only when it is a positive integer; null shows the
+ *    amount-less phrasing (null ≠ 0 — it must not read as "nothing left").
+ *
+ * Submit flow (submitMonthlyClaim in the provider layer):
+ *  - success → show the receipt's ACTUAL credited amount (the estimate can
+ *    differ: debt repayment consumes part of the reward), then re-query
+ *    rate-limits so balance + bonus packages + the now-'claimed' status refresh.
+ *  - 409 claim_month_expired → silently re-read rate-limits and submit with
+ *    the fresh claim_month once (the month rolled over between render and click).
+ *  - 403 denied / non-retriable billing_unavailable → inline error; the
+ *    next successful rate-limits re-query re-evaluates the hint, so the
+ *    prompt never loops on its own.
+ *  - retriable billing_unavailable / unknown errors → inline error, the
+ *    user can retry manually (no high-frequency auto polling).
+ */
+function MonthlyClaimPrompt({ claim, onClaimed, t }: {
+  claim: GatewayMonthlyClaim | undefined
+  onClaimed: () => void
+  t: (key: string, params?: Record<string, string | number>) => string
+}) {
+  const [claiming, setClaiming] = useState(false)
+  const [claimedResult, setClaimedResult] = useState<MonthlyClaimResponse | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const claimed = claimedResult !== null
+
+  const handleSubmit = useCallback(async () => {
+    if (claiming || claimed) return
+    if (!claim || claim.status !== 'not_claimed') return
+    const month = claim.claim_month
+    setClaiming(true)
+    setError(null)
+    try {
+      const result = await submitMonthlyClaim(month)
+      if (Object.prototype.hasOwnProperty.call(result, 'receipt')) {
+        setClaimedResult(result as MonthlyClaimResponse)
+        onClaimed()
+        return
+      }
+      const failure = result as Exclude<MonthlyClaimResponse, MonthlyClaimResponse> | { kind: string; error?: { message?: string } }
+      if ('kind' in failure && failure.kind === 'expired') {
+        // Month rolled over between render and click: re-read the hint and
+        // submit with the fresh claim_month — exactly once, silently.
+        const fresh = await fetchGatewayRateLimits()
+        const freshClaim = fresh.monthly_claim
+        if (isClaimPromptVisible(freshClaim) && freshClaim.claim_month !== month) {
+          const retry = await submitMonthlyClaim(freshClaim.claim_month)
+          if (Object.prototype.hasOwnProperty.call(retry, 'receipt')) {
+            setClaimedResult(retry as MonthlyClaimResponse)
+            onClaimed()
+            return
+          }
+        }
+      }
+      const message = ('error' in failure && failure.error?.message) || t('settings.gatewayRateLimits.claimFailed')
+      setError(message)
+    } catch (e) {
+      // Thrown paths: not-logged-in / session-expired (credential resolution).
+      setError((e as Error).message || t('settings.gatewayRateLimits.claimFailed'))
+    } finally {
+      setClaiming(false)
+    }
+  }, [claim, claiming, claimed, onClaimed, t])
+
+  // Terminal success view: receipt-based copy. Still gated by the hint —
+  // the parent stops rendering this component once the refreshed status
+  // says 'claimed'; this local view covers the frames before that lands.
+  if (claimed && claimedResult) {
+    const credited = claimedResult.receipt.credited_credit
+    return (
+      <div className="rounded-md border border-[var(--brand-border,rgba(13,148,136,0.25))] bg-[var(--brand-bg,rgba(13,148,136,0.06))] px-2.5 py-2 text-[11px]">
+        <span className="font-medium text-secondary">
+          {t('settings.gatewayRateLimits.claimedTitle', { count: credited })}
+        </span>
+        <span className="ml-1 text-tertiary">{t('settings.gatewayRateLimits.claimedCredited')}</span>
       </div>
-      <div className="text-[10px] text-tertiary/70 mt-0.5">
-        {formatDeadlineTime(pkg.expires_at, t)}
-      </div>
+    )
+  }
+
+  if (!isClaimPromptVisible(claim)) return null
+
+  const amount = claimableAmount(claim)
+  return (
+    <div className="rounded-md border border-[var(--brand-border,rgba(13,148,136,0.25))] bg-[var(--brand-bg,rgba(13,148,136,0.06))] p-2.5 space-y-1.5">
+      <p className="text-[11px] text-secondary font-medium">
+        {t('settings.gatewayRateLimits.claimTitle')}
+      </p>
+      <p className="text-[11px] text-tertiary">
+        {amount !== null
+          ? t('settings.gatewayRateLimits.claimAmount', { count: amount })
+          : t('settings.gatewayRateLimits.claimAmountUnknown')}
+      </p>
+      {error && <p className="text-[11px] text-red-500 break-all">{error}</p>}
+      <BrandButton
+        variant="primary"
+        className="h-7 text-[11px]"
+        onClick={handleSubmit}
+        disabled={claiming}
+      >
+        {claiming ? t('settings.gatewayRateLimits.claiming') : t('settings.gatewayRateLimits.claimNow')}
+      </BrandButton>
     </div>
   )
 }
@@ -2091,38 +2372,17 @@ export function LLMGatewayCard({
                     <p className="text-[11px] text-red-500 break-all">{rateLimitsError}</p>
                   ) : rateLimitsResult ? (
                     <>
-                      {/* Available credit summary */}
-                      <div className="flex items-center justify-between text-[11px]">
-                        <span className="text-secondary font-medium">{t('settings.gatewayRateLimits.availableCredit')}</span>
-                        <span className="font-mono text-secondary">
-                          {typeof rateLimitsResult.available_credit === 'number' ? rateLimitsResult.available_credit : '—'}
-                        </span>
-                      </div>
-                      {/* Monthly package */}
-                      {rateLimitsResult.credit_usage?.monthly && (
-                        <CreditPackageBar
-                          label={t('settings.gatewayRateLimits.monthly')}
-                          pkg={rateLimitsResult.credit_usage.monthly}
-                          t={t}
-                        />
-                      )}
-                      {/* Top-up packages */}
-                      {(rateLimitsResult.credit_usage?.topup_packages ?? [])
-                        .filter((pkg) => {
-                          return (
-                            !!pkg &&
-                            typeof pkg === 'object' &&
-                            (typeof pkg.total_credit === 'number' || typeof pkg.remaining_credit === 'number')
-                          )
-                        })
-                        .map((pkg, idx) => (
-                          <CreditPackageBar
-                            key={pkg.package_id || idx}
-                            label={t('settings.gatewayRateLimits.topup', { count: idx + 1 })}
-                            pkg={pkg}
-                            t={t}
-                          />
-                        ))}
+                      {/* Console-style grouped summary: headline + per-source
+                          rows (see GatewayCreditPanel). */}
+                      <GatewayCreditPanel result={rateLimitsResult} t={t} />
+                      {/* Monthly claim prompt — only when the gateway hints a
+                          claimable month; 'claimed'/'unknown'/missing hint
+                          render nothing without touching balance display. */}
+                      <MonthlyClaimPrompt
+                        claim={rateLimitsResult.monthly_claim}
+                        onClaimed={handleFetchRateLimits}
+                        t={t}
+                      />
                     </>
                   ) : null}
                 </div>

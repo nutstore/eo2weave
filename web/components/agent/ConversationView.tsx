@@ -59,6 +59,7 @@ import { useGatewayReloginStore } from '@/store/gateway-relogin.store'
 import { PageScreenshotCropDialog } from './PageScreenshotCropDialog'
 import { FlowCanvasPanel } from './FlowCanvasPanel'
 import { BackgroundSubagentTasks } from './BackgroundSubagentTasks'
+import { MonthlyClaimBanner } from './MonthlyClaimBanner'
 
 /**
  * Memoized usage bar — the outer flex column re-renders while its scroll
@@ -96,6 +97,9 @@ export function ConversationView({
   const setDiskWritePolicy = useWorkspacePreferencesStore((s) => s.setDiskWritePolicy)
   const [screenshotDataUrl, setScreenshotDataUrl] = useState<string | null>(null)
   const [isCapturingScreenshot, setIsCapturingScreenshot] = useState(false)
+  // Monthly claim banner dismissal (session-only, in-memory; the no-store
+  // contract forbids persisting the hint across sessions/months).
+  const [monthlyClaimDismissed, setMonthlyClaimDismissed] = useState(false)
   const conversationMessagesRef = useRef<ConversationMessagesHandle>(null)
   const messagesAreaRef = useRef<HTMLDivElement>(null)
   const richInputRef = useRef<AgentRichInputHandle>(null)
@@ -507,6 +511,16 @@ export function ConversationView({
             <ActiveTabIndicator />
             {/* Pending changes: one line; details open in the right diff pane */}
             <PendingChangesStrip />
+            {/* Monthly credit claim prompt (prototype: 签到领积分 card above
+                the composer). Self-gates on the gateway's monthly_claim hint;
+                renders nothing when not claimable. */}
+            <MonthlyClaimBanner
+              t={t}
+              dismissed={monthlyClaimDismissed}
+              onDismiss={() => setMonthlyClaimDismissed(true)}
+              onReopen={() => setMonthlyClaimDismissed(false)}
+              onClaimed={() => requestAnimationFrame(() => richInputRef.current?.focus())}
+            />
             <div className="relative">
               <AgentRichInput
                 ref={richInputRef}

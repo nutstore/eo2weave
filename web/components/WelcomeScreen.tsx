@@ -28,7 +28,7 @@
  */
 
 import { credentialRegistry } from '@/agent/providers/credential-state'
-import { useState, useCallback, useEffect, useMemo, useSyncExternalStore } from 'react'
+import { useState, useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 import { Sparkles, KeyRound, ChevronRight, Shield, Loader2, ArrowRight, CircleHelp, Puzzle } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
@@ -42,7 +42,7 @@ import { BrandName } from '@/components/BrandName'
 import { isPotentiallyDynamicProviderType, getProviderConfig, subscribeToProviderRegistry, getProviderRegistryVersion } from '@/agent/providers/types'
 import { useI18nStore } from '@/i18n/store'
 import { docsPath } from '@/lib/route-paths'
-import { AgentRichInput, type AgentRichInputValue, type AgentInfo } from './agent/AgentRichInput'
+import { AgentRichInput, type AgentRichInputHandle, type AgentRichInputValue, type AgentInfo } from './agent/AgentRichInput'
 import { ModelThinkingControls } from './agent/ModelThinkingControls'
 import { ActiveTabIndicator } from './agent/ActiveTabIndicator'
 import { AgentDropdown } from './agent/AgentDropdown'
@@ -63,6 +63,7 @@ import { supportsImageInput } from '@/agent/llm/pi-ai-model-resolver'
 import { captureTab, isPageActionAvailable } from '@/agent/tools/page-action-bridge'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@creatorweave/ui'
 import { VisionCapabilityIndicator } from '@/components/agent/VisionCapabilityIndicator'
+import { MonthlyClaimBanner } from '@/components/agent/MonthlyClaimBanner'
 
 type OnboardingStep = 'welcome' | 'api-key' | 'select-model' | 'ready'
 
@@ -143,6 +144,12 @@ export function WelcomeScreen({ onStartConversation, onOpenSettings }: WelcomeSc
   const pendingAssetCount = useAssetStore((s) => s.pendingAssets.length)
   const [screenshotDataUrl, setScreenshotDataUrl] = useState<string | null>(null)
   const [isCapturingScreenshot, setIsCapturingScreenshot] = useState(false)
+  // Monthly claim banner dismissal (session-only, in-memory; the no-store
+  // contract forbids persisting the hint across sessions/months).
+  const [monthlyClaimDismissed, setMonthlyClaimDismissed] = useState(false)
+  // Prototype parity: after a successful claim the composer regains focus
+  // (prototype claim handler ends with readyInput.focus()).
+  const richInputRef = useRef<AgentRichInputHandle>(null)
   const hasApiKey = useSettingsStore((s) => s.hasApiKey)
   const hasApiKeyLoaded = useSettingsStore((s) => s.hasApiKeyLoaded)
   const modelCredentialStatus = useSettingsStore((s) => s.modelCredentialStatus)
@@ -690,7 +697,18 @@ export function WelcomeScreen({ onStartConversation, onOpenSettings }: WelcomeSc
               {/* Side-panel mode: shows which tab the AI is currently reading.
                   Renders null outside side-panel mode. */}
               <ActiveTabIndicator />
+              {/* Monthly credit claim prompt (prototype: the "ready to chat"
+                  stage shows the claim card above the input). Self-gates on
+                  the gateway's monthly_claim hint. */}
+              <MonthlyClaimBanner
+                t={t}
+                dismissed={monthlyClaimDismissed}
+                onDismiss={() => setMonthlyClaimDismissed(true)}
+                onReopen={() => setMonthlyClaimDismissed(false)}
+                onClaimed={() => requestAnimationFrame(() => richInputRef.current?.focus())}
+              />
               <AgentRichInput
+                ref={richInputRef}
                 placeholder={
                   hasSelectableModel
                     ? t('welcome.placeholder')
