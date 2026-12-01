@@ -95,10 +95,15 @@ export async function writePendingAssetsToOPFS(
     const createdNames: string[] = []
     try {
       for (const { name, file } of files) {
+        // Chrome rejects getFileHandle names containing "/" (TypeError
+        // "Name is not allowed"), and folder drops flatten subdirectory
+        // files into names like `docs/img/a.png` — the File constructor
+        // permits separators, so sanitize before any OPFS call.
+        const cleanName = sanitizeAssetName(name)
         // Resolve name collision: append -1, -2, etc.
         // Without Web Locks, use a random suffix so independent tabs do not
         // choose the same path during their non-atomic existence checks.
-        const safeName = crossTabLocked ? name : addUniqueSuffix(name)
+        const safeName = crossTabLocked ? cleanName : addUniqueSuffix(cleanName)
         const finalName = await resolveUniqueName(assetsDir, safeName)
 
         // Write file to OPFS
@@ -177,6 +182,18 @@ function addUniqueSuffix(name: string): string {
   const dot = name.lastIndexOf('.')
   const suffix = globalThis.crypto.randomUUID()
   return dot > 0 ? `${name.slice(0, dot)}-${suffix}${name.slice(dot)}` : `${name}-${suffix}`
+}
+
+/**
+ * Chrome's File System Access layer rejects any name containing a path
+ * separator at `getFileHandle` with `TypeError: Name is not allowed` — the
+ * only character class it rejects (verified on Chrome 160: leading dots,
+ * trailing spaces/dots, control chars, `CON`, `:`, CJK and 300-char names
+ * are all accepted). Folder drops flatten contents into names containing
+ * `/` (`docs/img/a.png`), so separators must be flattened before writing.
+ */
+export function sanitizeAssetName(name: string): string {
+  return name.replace(/[/\\]+/g, '-')
 }
 
 /**
