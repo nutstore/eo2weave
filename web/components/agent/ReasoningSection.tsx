@@ -52,15 +52,11 @@ export function ReasoningSection({ reasoning, streaming, startedAt, durationMs }
         : undefined
 
   return (
-    <>
+    <div className="overflow-hidden rounded-lg border border-neutral-200 dark:border-neutral-700">
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className={`flex w-full items-center gap-2 bg-neutral-50 px-3 py-2 text-left text-xs text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600 dark:bg-neutral-800 dark:text-neutral-500 dark:hover:bg-neutral-700 dark:hover:text-neutral-300 ${
-          open
-            ? 'rounded-t border border-b-0 border-neutral-200 dark:border-neutral-700'
-            : 'rounded border border-neutral-200 dark:border-neutral-700'
-        }`}
+        className="flex w-full items-center gap-2 bg-neutral-50 px-3 py-2 text-left text-xs text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600 dark:bg-neutral-800 dark:text-neutral-500 dark:hover:bg-neutral-700 dark:hover:text-neutral-300"
       >
         {open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
         <Brain className="h-3.5 w-3.5" />
@@ -68,10 +64,10 @@ export function ReasoningSection({ reasoning, streaming, startedAt, durationMs }
         {elapsedMs !== undefined && <span className="text-neutral-300 dark:text-neutral-600">· {formatElapsedTime(elapsedMs, t)}</span>}
       </button>
       {open && (
-        <div className="max-h-48 overflow-y-auto rounded-b border border-t-0 border-neutral-200 bg-neutral-50 px-3 py-2 text-xs leading-relaxed text-neutral-500 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-400">
+        <div className="max-h-48 overflow-y-auto border-t border-neutral-200 bg-neutral-50 px-3 py-2 text-xs leading-relaxed text-neutral-500 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-400">
           <MarkdownContent content={reasoning} streaming={streaming} />
         </div>
       )}
-    </>
+    </div>
   )
 }
