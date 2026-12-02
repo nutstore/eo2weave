@@ -499,6 +499,9 @@ export const toolCallDisplay = {
     truncated: "잘림",
     fallbackTooltip: "{from}을(를) 요청했지만 {to}(으)로 자동 전환되었습니다",
     fallbackNotice: "{from}을(를) 요청했지만 {to}(으)로 자동 전환되었습니다",
+    // FileEditRenderer — partial apply
+    editSkippedLabel: "편집 {index} 건너뜀",
+    editSkippedBadge: "건너뜀",
 } as const
 
 // Question Card (ask_user_question tool)

@@ -534,6 +534,9 @@ export const toolCallDisplay = {
     truncated: "已截断",
     fallbackTooltip: "请求的是 {from}，但已自动切换到 {to}",
     fallbackNotice: "请求的是 {from}，但已自动切换到 {to}",
+    // FileEditRenderer — partial apply
+    editSkippedLabel: "编辑 {index} 已跳过",
+    editSkippedBadge: "已跳过",
 } as const
 
 // Question Card (ask_user_question tool)

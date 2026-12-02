@@ -500,6 +500,9 @@ export const toolCallDisplay = {
     truncated: "切り詰め",
     fallbackTooltip: "{from} を要求しましたが、{to} に自動切り替えしました",
     fallbackNotice: "{from} を要求しましたが、{to} に自動切り替えしました",
+    // FileEditRenderer — partial apply
+    editSkippedLabel: "編集 {index} をスキップしました",
+    editSkippedBadge: "スキップ",
 } as const
 
 // Question Card (ask_user_question tool)
