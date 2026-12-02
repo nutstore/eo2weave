@@ -531,6 +531,9 @@ export const toolCallDisplay = {
     truncated: "truncated",
     fallbackTooltip: "Requested {from}, auto-switched to {to}",
     fallbackNotice: "Requested {from}, auto-switched to {to}",
+    // FileEditRenderer — partial apply
+    editSkippedLabel: "Edit {index} skipped",
+    editSkippedBadge: "skipped",
 } as const
 
 // Question Card (ask_user_question tool)

@@ -21,6 +21,7 @@ export interface JSONSchemaProperty {
   minimum?: number
   maximum?: number
   minLength?: number
+  maxItems?: number
   oneOf?: JSONSchemaProperty[]
 }
 
@@ -303,6 +304,13 @@ export interface ReadFileStateEntry {
 /** Tool definition in OpenAI function calling format */
 export interface ToolDefinition {
   type: 'function'
+  /**
+   * Execution mode for same-message tool calls. Tools whose execute mutates
+   * shared state (e.g. the same file) MUST be 'sequential': the default
+   * parallel execution would run read-modify-write cycles concurrently and
+   * silently drop writes.
+   */
+  executionMode?: 'sequential' | 'parallel'
   function: {
     name: string
     description: string

@@ -47,6 +47,7 @@ export function buildAgentTools(input: BuildAgentToolsInput): AgentTool[] {
     label: toolDef.function.name,
     description: toolDef.function.description || '',
     parameters: toolDef.function.parameters as never,
+    executionMode: toolDef.executionMode,
     execute: async (toolCallId, params) => {
       const args = coerceToolArgs(params)
       const toolCall: ToolCall = {
