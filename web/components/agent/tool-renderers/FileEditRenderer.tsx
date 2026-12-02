@@ -91,11 +91,29 @@ registerRenderer({
     const path = typeof ctx.args.path === 'string' ? ctx.args.path : undefined
     const entries = parseEditEntries(ctx.args)
     const replaceAll = ctx.args.replace_all === true
+    const skippedEdits = parseFailedEdits(ctx)
 
     if (entries.length === 0) {
       if (ctx.isExecuting || ctx.isStreaming) return <StreamingPlaceholder />
       return <div className="px-3 py-2 text-xs text-neutral-400">No content</div>
     }
+
+    const skippedBanner = skippedEdits.length > 0 && (
+      <div className="space-y-1">
+        {skippedEdits.map((f) => (
+          <div
+            key={f.editIndex}
+            className="flex items-start gap-1.5 rounded-md bg-amber-50 dark:bg-amber-900/20 border border-amber-100 dark:border-amber-900/30 px-2 py-1"
+          >
+            <CircleAlert className="h-3 w-3 shrink-0 mt-0.5 text-amber-500" />
+            <div className="min-w-0 text-[11px] leading-4 text-amber-600 dark:text-amber-400/90">
+              <span className="font-medium">Edit {f.editIndex + 1} skipped</span>
+              <span className="text-amber-500/80 dark:text-amber-400/70"> — {f.reason}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+    )
 
     // For single edit, render as before (no separator needed)
     if (entries.length === 1) {
@@ -107,6 +125,7 @@ registerRenderer({
       return (
         <div className="px-3 py-2 space-y-2">
           {path && <PathHeader path={path} replaceAll={replaceAll} />}
+          {skippedBanner}
           <DiffBlock diff={computeDiff(entry.oldText, entry.newText)} />
           {ctx.isStreaming && <StreamingIndicator />}
           <div className="flex justify-end">
@@ -121,6 +140,7 @@ registerRenderer({
     return (
       <div className="px-3 py-2 space-y-2">
         {path && <PathHeader path={path} replaceAll={replaceAll} />}
+        {skippedBanner}
         {entries.map((entry, i) => {
           const diff = computeDiff(entry.oldText, entry.newText)
           const hasChanges = diff.some(d => d.type === 'add' || d.type === 'del')
@@ -170,6 +190,18 @@ interface EditErrorInfo {
   message: string
   /** Failing edit entry index from `edits[i]` in the error message, when present */
   editIndex: number | null
+}
+
+/** Parse failedEdits from the success payload — entries skipped during partial apply */
+function parseFailedEdits(ctx: ToolRenderCtx): Array<{ editIndex: number; code: string; reason: string }> {
+  const data = ctx.result?.data
+  if (!data || typeof data !== 'object') return []
+  const failed = (data as Record<string, unknown>).failedEdits
+  if (!Array.isArray(failed)) return []
+  return failed.filter(
+    (f): f is { editIndex: number; code: string; reason: string } =>
+      f !== null && typeof f === 'object' && typeof (f as Record<string, unknown>).editIndex === 'number'
+  )
 }
 
 function parseEditError(ctx: ToolRenderCtx): EditErrorInfo {

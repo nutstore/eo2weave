@@ -291,7 +291,7 @@ describe('file edit tool (edits-array-only)', () => {
     expect(writeFileMock).not.toHaveBeenCalled()
   })
 
-  it('applies multiple edits atomically via edits array', async () => {
+  it('applies multiple edits via edits array', async () => {
     resolveVfsTargetMock.mockResolvedValueOnce({ kind: 'workspace', path: 'src/a.ts' })
     readFileMock.mockResolvedValueOnce({
       content: 'const x = foo\nconst y = bar\nconst z = baz\n',
@@ -333,7 +333,7 @@ describe('file edit tool (edits-array-only)', () => {
     )
   })
 
-  it('rolls back all edits if one fails (none written)', async () => {
+  it('applies the valid edits and skips the failing ones (partial-apply)', async () => {
     resolveVfsTargetMock.mockResolvedValueOnce({ kind: 'workspace', path: 'src/a.ts' })
     readFileMock.mockResolvedValueOnce({
       content: 'const x = foo\nconst y = bar\n',
@@ -356,14 +356,23 @@ describe('file edit tool (edits-array-only)', () => {
       },
       makeContext({ readFileState })
     )
-    const error = unwrapError(result)
+    const data = unwrapOk(result)
 
-    expect(error.code).toBe('old_text_not_found')
-    expect(error.message).toContain('edits[1]')
-    expect(writeFileMock).not.toHaveBeenCalled()
+    expect(data.appliedCount).toBe(1)
+    expect(data.totalEdits).toBe(2)
+    expect(data.failedEdits).toEqual([
+      { editIndex: 1, code: 'old_text_not_found', reason: expect.stringContaining('old_text not found') },
+    ])
+    expect(data.message).toContain('1 skipped edit')
+    expect(writeFileMock).toHaveBeenCalledWith(
+      'src/a.ts',
+      'const x = qux\nconst y = bar\n',
+      null,
+      'ws-1'
+    )
   })
 
-  it('rejects overlapping edits', async () => {
+  it('applies the earlier edit and skips the overlapping one (partial-apply)', async () => {
     resolveVfsTargetMock.mockResolvedValueOnce({ kind: 'workspace', path: 'src/a.ts' })
     readFileMock.mockResolvedValueOnce({
       content: 'const x = foobar\n',
@@ -386,9 +395,48 @@ describe('file edit tool (edits-array-only)', () => {
       },
       makeContext({ readFileState })
     )
+    const data = unwrapOk(result)
+
+    // edits[0] wins; edits[1] overlaps it and is skipped.
+    expect(data.appliedCount).toBe(1)
+    expect(data.failedEdits).toEqual([
+      { editIndex: 1, code: 'overlapping_edits', reason: expect.stringContaining('overlaps with edits[0]') },
+    ])
+    expect(writeFileMock).toHaveBeenCalledWith(
+      'src/a.ts',
+      'const x = aaabar\n',
+      null,
+      'ws-1'
+    )
+  })
+
+  it('returns the match error when ALL edits fail (nothing written)', async () => {
+    resolveVfsTargetMock.mockResolvedValueOnce({ kind: 'workspace', path: 'src/a.ts' })
+    readFileMock.mockResolvedValueOnce({
+      content: 'const x = foo\nconst y = bar\n',
+      metadata: { size: 26, contentType: 'text/plain' },
+    })
+    const readFileState = new Map([
+      [
+        'workspace:src/a.ts',
+        { content: 'const x = foo\nconst y = bar\n', timestamp: Date.now(), isPartialView: false },
+      ],
+    ])
+
+    const result = await editExecutor(
+      {
+        path: 'src/a.ts',
+        edits: [
+          { old_text: 'nope1', new_text: 'a' },
+          { old_text: 'nope2', new_text: 'b' },
+        ],
+      },
+      makeContext({ readFileState })
+    )
     const error = unwrapError(result)
 
-    expect(error.code).toBe('overlapping_edits')
+    expect(error.code).toBe('old_text_not_found')
+    expect(error.message).toContain('edits[0]')
     expect(writeFileMock).not.toHaveBeenCalled()
   })
 

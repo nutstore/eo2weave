@@ -2,7 +2,10 @@
  * edit tool - Single-file text replacement with read-before-edit safety checks.
  *
  * Only accepts an `edits` array of {old_text, new_text} entries.
- * All edits are applied atomically — if any fail, nothing is written.
+ * Per-edit isolation: a failing edit (not found / ambiguous / overlapping)
+ * is skipped and reported in `failedEdits` while the remaining edits still
+ * apply. File-level failures (missing file, binary, stale snapshot, write
+ * errors) still fail the whole call without writing.
  */
 
 import { structuredPatch } from 'diff'
@@ -59,8 +62,9 @@ export const editDefinition: ToolDefinition = {
       '',
       'MATCHING: old_text is matched with a tolerant cascade: exact, then quote/whitespace-normalized, then indentation-insensitive (your indentation is re-applied to new_text), then fuzzy similarity >= 0.9, then line-anchored fuzzy >= 0.8. A match at a lower tier consumes more risk — still aim for exact copies.',
       '',
-      'The `edits` array supports one or more edits applied atomically to the same file.',
-      'If any edit fails, nothing is written.',
+      'The `edits` array supports one or more edits applied to the same file with per-edit isolation.',
+      'A failing edit (not found / ambiguous / overlapping another accepted edit) is skipped and reported in failedEdits — the remaining edits still apply. Only file-level problems (file missing, binary, stale snapshot, write errors) fail the whole call.',
+      'On partial success the response includes failedEdits: [{editIndex, code, reason}] — fix only those entries and re-submit them.',
       'Example single edit: edit(path, edits=[{old_text:"foo", new_text:"bar"}])',
       'Example multi edit: edit(path, edits=[{old_text:"foo", new_text:"bar"}, {old_text:"baz", new_text:"qux"}])',
       '',
@@ -80,7 +84,7 @@ export const editDefinition: ToolDefinition = {
         },
         edits: {
           type: 'array',
-          description: 'Array of edits to apply atomically to the file. Even a single edit must be wrapped in the array. Edits are applied bottom-to-top to avoid offset drift. If any edit fails, all changes are rolled back.',
+          description: 'Array of edits applied to the file with per-edit isolation. Even a single edit must be wrapped in the array. Edits are applied bottom-to-top to avoid offset drift. A failing edit (not found / ambiguous / overlapping) is skipped and reported in failedEdits while the rest still apply.',
           items: {
             type: 'object',
             properties: {
@@ -290,18 +294,24 @@ export const editExecutor: ToolExecutor = async (args, context) => {
   return executeEdits(context, { path: effectivePath, edits: resolvedEdits, timeoutMs })
 }
 
-// ── Apply edits atomically ──────────────────────────────────────────
+// ── Apply edits with per-edit isolation ─────────────────────────────────
 
 /**
- * Apply one or more edits to a single file atomically.
+ * Apply one or more edits to a single file with per-edit isolation.
  *
  * Strategy:
  * 1. Load file content (with read-before-edit safety checks).
  * 2. Find each old_text in the file and record its position.
- * 3. Validate no ambiguous or overlapping matches.
- * 4. Sort matches by position descending (bottom-to-top).
+ * 3. Per-edit isolation: a failing edit (not found / ambiguous / overlapping
+ *    another accepted edit) is recorded in `failedEdits` and skipped — the
+ *    remaining edits still apply (partial-apply semantics). Only when ALL
+ *    edits fail does the call return an error.
+ * 4. Sort accepted matches by position descending (bottom-to-top).
  * 5. Apply replacements in that order — later edits don't shift earlier ones.
- * 6. If any edit fails to match, return error without writing.
+ *
+ * Whole-batch failures remain all-or-nothing: file-level problems (file not
+ * found, binary content, stale snapshot, write errors) still fail the entire
+ * call without writing anything.
  */
 async function executeEdits(
   context: ToolContext,
@@ -434,12 +444,31 @@ async function executeEdits(
 
     const matches: ResolvedMatch[] = []
 
+    /**
+     * Per-edit failures (partial-apply semantics): a not-found / ambiguous /
+     * overlapping edit is skipped while the remaining edits still apply.
+     * Returned in the success payload so the model can fix and re-submit
+     * only the failed entries.
+     */
+    const failedEdits: Array<{ editIndex: number; code: string; reason: string }> = []
+    /** First failure detail, kept so the all-failed error keeps the rich report. */
+    let firstFailure: { code: string; errorJson: string } | null = null
+
     for (let i = 0; i < normalizedEdits.length; i++) {
       const edit = normalizedEdits[i]!
       const { outcome, newText: resolvedNewText } = resolveEditMatch(fileContent, edit)
 
       if (outcome.kind === 'not_found') {
-        return buildNotFoundError(path, i, outcome)
+        const errorJson = buildNotFoundError(path, i, outcome)
+        failedEdits.push({
+          editIndex: i,
+          code: 'old_text_not_found',
+          reason: outcome.candidates.length > 0
+            ? `old_text not found (closest candidate similarity ${outcome.bestSimilarity})`
+            : 'old_text not found',
+        })
+        firstFailure ??= { code: 'old_text_not_found', errorJson }
+        continue
       }
 
       if (outcome.kind === 'ambiguous') {
@@ -449,7 +478,7 @@ async function executeEdits(
           outcome.tier === 'fuzzy' || outcome.tier === 'anchored'
             ? 'These locations differ only slightly (fuzzy match). Include a distinguishing line, e.g. a function signature or unique identifier, in old_text.'
             : 'Include more surrounding lines to make old_text unique.'
-        return toolErrorJson(
+        const errorJson = toolErrorJson(
           'edit',
           'ambiguous_match',
           `edits[${i}].old_text matches ${occurrences.length} location(s): ${locList}. ${hint}`,
@@ -462,23 +491,41 @@ async function executeEdits(
             },
           }
         )
+        failedEdits.push({
+          editIndex: i,
+          code: 'ambiguous_match',
+          reason: `old_text matches ${occurrences.length} location(s): ${locList}`,
+        })
+        firstFailure ??= { code: 'ambiguous_match', errorJson }
+        continue
       }
 
       const found: EditMatch = outcome.match
       const start = found.start
       const end = found.end
 
-      // Check for overlapping matches
+      // Check for overlaps against ALREADY-ACCEPTED matches. A later edit
+      // that overlaps an accepted region is rejected while earlier accepted
+      // ones still apply (partial-apply semantics); earlier edits always win.
       const overlapWith = matches.find((m) => {
         const mEnd = m.index + m.actualOldText.length
         return start < mEnd && m.index < end
       })
       if (overlapWith) {
-        return toolErrorJson(
-          'edit',
-          'overlapping_edits',
-          `edits[${i}] overlaps with edits[${overlapWith.editIndex}]. Ensure edit regions are non-overlapping.`
-        )
+        failedEdits.push({
+          editIndex: i,
+          code: 'overlapping_edits',
+          reason: `overlaps with edits[${overlapWith.editIndex}] (edit ${overlapWith.editIndex + 1} won)`,
+        })
+        firstFailure ??= {
+          code: 'overlapping_edits',
+          errorJson: toolErrorJson(
+            'edit',
+            'overlapping_edits',
+            `edits[${i}] overlaps with edits[${overlapWith.editIndex}]. Ensure edit regions are non-overlapping.`
+          ),
+        }
+        continue
       }
 
       // Re-indent new_text when the match relied on an indent delta.
@@ -500,7 +547,14 @@ async function executeEdits(
       })
     }
 
-    // ── Phase 2: Apply bottom-to-top ───────────────────────────────
+    // All edits failed (none matched) — return the first failure's rich
+    // error unchanged (candidate lines / occurrences report) so the model
+    // can self-correct; no write happens.
+    if (matches.length === 0 && failedEdits.length > 0) {
+      return firstFailure!.errorJson
+    }
+
+    // ── Phase 2: Apply bottom-to-top ─────────────────────────────
     // Sort by position descending so later-in-file edits are applied first
     matches.sort((a, b) => b.index - a.index)
 
@@ -567,6 +621,8 @@ async function executeEdits(
       totalEdits: edits.length,
       appliedCount,
       noopCount,
+      /** Per-edit failures that were skipped while others still applied. */
+      failedEdits: failedEdits.length > 0 ? failedEdits : undefined,
       editResults: matches.map((m) => ({
         editIndex: m.editIndex,
         line: m.line,
@@ -579,12 +635,16 @@ async function executeEdits(
       pendingCount,
       message:
         target.backend.label === 'workspace'
-          ? appliedCount === 0
+          ? appliedCount === 0 && failedEdits.length === 0
             ? `File "${path}" already matched all requested content. ${pendingCount} change(s) pending review.`
-            : `File "${path}" edited (${appliedCount} of ${edits.length} edits applied). ${pendingCount} change(s) pending review.`
-          : appliedCount === 0
+            : failedEdits.length > 0
+              ? `File "${path}" edited with ${failedEdits.length} skipped edit(s) (${appliedCount} of ${edits.length} applied). Fix the failed entries and re-submit only those. ${pendingCount} change(s) pending review.`
+              : `File "${path}" edited (${appliedCount} of ${edits.length} edits applied). ${pendingCount} change(s) pending review.`
+          : appliedCount === 0 && failedEdits.length === 0
             ? `File "${path}" already matched all requested content.`
-            : `File "${path}" edited (${appliedCount} of ${edits.length} edits applied).`,
+            : failedEdits.length > 0
+              ? `File "${path}" edited with ${failedEdits.length} skipped edit(s) (${appliedCount} of ${edits.length} applied). Fix the failed entries and re-submit only those.`
+              : `File "${path}" edited (${appliedCount} of ${edits.length} edits applied).`,
       ...(formatHandler?.formatHint ? { formatHint: formatHandler.formatHint } : {}),
     })
   } catch (error) {
@@ -607,6 +667,6 @@ export const editPromptDoc: ToolPromptDoc = {
   category: 'file-ops',
   section: '### File Operations',
   lines: [
-    '- `edit(path, edits=[{old_text, new_text}])` - Apply one or more text replacements to an existing file. All edits are applied atomically. old_text matching is tolerant (whitespace/indent-normalized, fuzzy fallback); ambiguous or unmatched old_text fails with candidate locations. (supports `vfs://workspace/...`, `vfs://agents/{id}/...`)',
+    '- `edit(path, edits=[{old_text, new_text}])` - Apply one or more text replacements to an existing file with per-edit isolation: a failing edit (not found / ambiguous / overlapping) is skipped and reported in failedEdits while the rest still apply; all-failed returns the match error. old_text matching is tolerant (whitespace/indent-normalized, fuzzy fallback). (supports `vfs://workspace/...`, `vfs://agents/{id}/...`)',
   ],
 }
