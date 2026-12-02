@@ -47,6 +47,10 @@ function formatHunksToDiff(hunks: Array<{ oldStart: number; oldLines: number; ne
 
 export const editDefinition: ToolDefinition = {
   type: 'function',
+  // Sequential: edit does a read-modify-write of the full file content, and
+  // pi-agent-core runs same-message tool calls in parallel by default — two
+  // concurrent edits to the same file would race and silently drop one write.
+  executionMode: 'sequential',
   function: {
     name: 'edit',
     description: [
@@ -84,7 +88,8 @@ export const editDefinition: ToolDefinition = {
         },
         edits: {
           type: 'array',
-          description: 'Array of edits applied to the file with per-edit isolation. Even a single edit must be wrapped in the array. Edits are applied bottom-to-top to avoid offset drift. A failing edit (not found / ambiguous / overlapping) is skipped and reported in failedEdits while the rest still apply.',
+          description: 'Array of edits applied to the file with per-edit isolation. Even a single edit must be wrapped in the array. Edits are applied bottom-to-top to avoid offset drift. A failing edit (not found / ambiguous / overlapping) is skipped and reported in failedEdits while the rest still apply. At most 50 edits per call; split larger batches into multiple calls.',
+          maxItems: 50,
           items: {
             type: 'object',
             properties: {
@@ -264,6 +269,14 @@ export const editExecutor: ToolExecutor = async (args, context) => {
       'edit',
       'invalid_arguments',
       'edit requires an edits array with at least one entry: edit(path, edits=[{old_text, new_text}])'
+    )
+  }
+
+  if (edits.length > 50) {
+    return toolErrorJson(
+      'edit',
+      'invalid_arguments',
+      'edit accepts at most 50 edits per call; split large batches into multiple calls.'
     )
   }
 
@@ -460,11 +473,15 @@ async function executeEdits(
 
       if (outcome.kind === 'not_found') {
         const errorJson = buildNotFoundError(path, i, outcome)
+        const candidateLines = outcome.candidates
+          .slice(0, 3)
+          .map((c) => `line ${c.line} (${c.similarity})`)
+          .join(', ')
         failedEdits.push({
           editIndex: i,
           code: 'old_text_not_found',
           reason: outcome.candidates.length > 0
-            ? `old_text not found (closest candidate similarity ${outcome.bestSimilarity})`
+            ? `old_text not found (closest candidates: ${candidateLines})`
             : 'old_text not found',
         })
         firstFailure ??= { code: 'old_text_not_found', errorJson }
@@ -478,10 +495,16 @@ async function executeEdits(
           outcome.tier === 'fuzzy' || outcome.tier === 'anchored'
             ? 'These locations differ only slightly (fuzzy match). Include a distinguishing line, e.g. a function signature or unique identifier, in old_text.'
             : 'Include more surrounding lines to make old_text unique.'
+        // Line numbers are pre-edit-file positions: earlier accepted edits can
+        // shift lines before this response is returned, so relabel explicitly
+        // instead of recomputing post-edit positions (error-prone).
+        const ambiguousMessage =
+          `edits[${i}].old_text matches ${occurrences.length} location(s) at pre-edit line(s): ${locList}. ` +
+          `Line numbers refer to the file as it was BEFORE this edit call. ${hint}`
         const errorJson = toolErrorJson(
           'edit',
           'ambiguous_match',
-          `edits[${i}].old_text matches ${occurrences.length} location(s): ${locList}. ${hint}`,
+          ambiguousMessage,
           {
             details: {
               editIndex: i,
@@ -494,7 +517,7 @@ async function executeEdits(
         failedEdits.push({
           editIndex: i,
           code: 'ambiguous_match',
-          reason: `old_text matches ${occurrences.length} location(s): ${locList}`,
+          reason: `old_text matches ${occurrences.length} location(s) at pre-edit line(s): ${locList}`,
         })
         firstFailure ??= { code: 'ambiguous_match', errorJson }
         continue
@@ -608,6 +631,13 @@ async function executeEdits(
     const pendingCount = getPendingChanges().length
     const status = target.backend.label === 'workspace' ? 'pending' : 'saved'
 
+    // Contradiction guard: "edited with N skipped" is wrong when nothing was
+    // applied (e.g. every accepted match was a no-op replacement) — say so.
+    const partialMessage =
+      appliedCount === 0 && failedEdits.length > 0
+        ? `File "${path}" was NOT modified (0 of ${edits.length} applied, ${failedEdits.length} skipped). Fix the failed entries and re-submit only those.`
+        : `File "${path}" edited with ${failedEdits.length} skipped edit(s) (${appliedCount} of ${edits.length} applied). Fix the failed entries and re-submit only those.`
+
     // Build diff
     const patchResult = structuredPatch(path, path, fileContent, updatedContent, '', '', {
       context: 3,
@@ -638,12 +668,12 @@ async function executeEdits(
           ? appliedCount === 0 && failedEdits.length === 0
             ? `File "${path}" already matched all requested content. ${pendingCount} change(s) pending review.`
             : failedEdits.length > 0
-              ? `File "${path}" edited with ${failedEdits.length} skipped edit(s) (${appliedCount} of ${edits.length} applied). Fix the failed entries and re-submit only those. ${pendingCount} change(s) pending review.`
+              ? `${partialMessage} ${pendingCount} change(s) pending review.`
               : `File "${path}" edited (${appliedCount} of ${edits.length} edits applied). ${pendingCount} change(s) pending review.`
           : appliedCount === 0 && failedEdits.length === 0
             ? `File "${path}" already matched all requested content.`
             : failedEdits.length > 0
-              ? `File "${path}" edited with ${failedEdits.length} skipped edit(s) (${appliedCount} of ${edits.length} applied). Fix the failed entries and re-submit only those.`
+              ? partialMessage
               : `File "${path}" edited (${appliedCount} of ${edits.length} edits applied).`,
       ...(formatHandler?.formatHint ? { formatHint: formatHandler.formatHint } : {}),
     })
