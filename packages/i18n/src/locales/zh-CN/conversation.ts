@@ -244,8 +244,8 @@ export const conversation = {
       gatewayCredentialExpired: "坚果云 AI 登录已过期，请重新登录",
       gatewayRelogin: "重新登录坚果云 AI",
       gatewayInsufficientCredit: "坚果云 AI 积分余额已耗尽，请充值后重试",
-      gatewayRecharge: "前往充值",
-      gatewayRechargeTitle: "坚果云 AI 积分不足",
+      gatewayRecharge: "购买积分",
+      gatewayRechargeTitle: "坚果云AI积分不足",
       gatewayReloginSuccess: "登录成功，请重新发送你的消息",
       gatewayClientIdMissing: "坚果云 AI Client ID 未配置，无法登录",
       gatewayLoginFailed: "坚果云 AI 登录失败",
@@ -263,6 +263,15 @@ truncated: "回复因达到长度上限被截断。",
       aborted: "已停止生成",
       showDetails: "查看详细信息",
       dismiss: "关闭",
+    },
+    // Proactive low-balance banner (CreditShortageBanner) — product copy
+    // from the 付费 - 购买积分入口 prototype.
+    creditShortage: {
+      title: "坚果云AI积分即将用尽",
+      desc: "剩余积分较少，建议提前了解积分情况，以免影响后续使用。",
+      cta: "查看详情",
+      reopen: "积分提示",
+      dismiss: "关闭提示",
     },
     // 本轮过程（已结束回合的工具调用折叠条）
     turnProcess: {

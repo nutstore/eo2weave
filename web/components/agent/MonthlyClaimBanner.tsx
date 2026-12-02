@@ -14,10 +14,14 @@
  *   close     24×24 top-right #7d8882, 14px × stroke 1.8
  *   reopen    transparent text button 13px/650 #218d7c
  *
- * Density note: faithful to the prototype (side-panel-sized 112px card,
- * 16px title, 44px CTA) per product instruction — visual parity with the
- * design takes precedence over composer-adjacent compactness. A density
- * prop can be added later if this is revisited.
+ * Density note: originally a faithful 1:1 replica of the prototype card
+ * (112px, 16px title, absolute 116×44 CTA) per product instruction;
+ * 2026-12-02 巍巍 unified all composer-top cards on the compact density
+ * of ErrorActionCard (~56px single-line card, 14px title, 12px desc,
+ * h-8 CTA). The green gradient + light-green border stay as the claim
+ * card's identity (it's a marketing card, not an error card); the
+ * prototype's metrics are preserved in git history if a 1:1 variant is
+ * ever needed again.
  *
  * Behavior contract (monthly-claim integration docs):
  *  - Query gated on a stored gateway session (never fires without a Bearer
@@ -229,16 +233,20 @@ export function MonthlyClaimBanner({ t, onClaimed, dismissed, onDismiss, onReope
   }
 
   return (
+    // Compact density, same skeleton as ErrorActionCard (2026-12-02 巍巍):
+    // single-line card, CTA as a flex sibling with mr-5 reserving the
+    // corner × footprint. Green gradient + light-green border stay as the
+    // claim card's identity.
     <div
-      className="relative mb-2 flex min-h-[112px] w-full items-center rounded-[15px] border border-[#cfe7e2] bg-[linear-gradient(120deg,#f3fbfa,#f6fbff)] px-5 py-[17px] shadow-[0_8px_24px_rgba(35,112,103,0.06)] dark:border-[#2f524b]/70 dark:bg-[linear-gradient(120deg,#122623,#101d22)] dark:shadow-none"
+      className="relative mb-2 flex w-full items-center gap-3 rounded-[14px] border border-[#cfe7e2] bg-[linear-gradient(120deg,#f3fbfa,#f6fbff)] px-4 py-3 shadow-[0_2px_8px_rgba(35,112,103,0.05)] dark:border-[#2f524b]/70 dark:bg-[linear-gradient(120deg,#122623,#101d22)] dark:shadow-none"
       role="status"
     >
-      {/* Body — prototype reserves 132px on the right for the CTA. */}
-      <div className="w-full pr-[132px]">
-        <h2 className="m-0 text-[16px] font-bold leading-[1.35] text-[#20332f] dark:text-[#d9efe9]">
+      {/* Copy — pr-5 keeps the title clear of the corner ×. */}
+      <div className="min-w-0 flex-1 pr-5">
+        <h2 className="m-0 text-[14px] font-semibold leading-[1.4] text-[#20332f] dark:text-[#d9efe9]">
           {t('settings.gatewayRateLimits.claimTitle')}
         </h2>
-        <p className="m-0 mt-1.5 text-[14px] leading-[1.55] text-[#6e827d] dark:text-[#93aaa5]">
+        <p className="m-0 mt-0.5 text-[12px] leading-[1.5] text-[#6e827d] dark:text-[#93aaa5]">
           {amount !== null ? (
             <>
               {t('settings.gatewayRateLimits.claimAmountPrefix')}
@@ -251,22 +259,22 @@ export function MonthlyClaimBanner({ t, onClaimed, dismissed, onDismiss, onReope
         </p>
       </div>
 
-      {/* CTA — prototype: absolute right 18px, vertically centered, 116×44. */}
+      {/* CTA — compact h-8, same as ErrorActionCard's action button. */}
       <button
         type="button"
         onClick={handleSubmit}
         disabled={submitting || claimLoading}
-        className="absolute right-[18px] top-1/2 inline-flex min-h-[44px] min-w-[116px] -translate-y-1/2 items-center justify-center whitespace-nowrap rounded-[10px] bg-[#218d7c] px-4 py-3 text-[16px] font-bold leading-[20px] text-white shadow-[0_4px_11px_rgba(33,141,124,0.22)] transition-colors hover:bg-[#197568] hover:shadow-[0_6px_14px_rgba(33,141,124,0.28)] disabled:cursor-not-allowed disabled:opacity-60"
+        className="ml-auto mr-5 inline-flex h-8 shrink-0 items-center justify-center whitespace-nowrap rounded-[8px] bg-[#218d7c] px-3.5 text-[13px] font-semibold leading-none text-white shadow-[0_2px_8px_rgba(33,141,124,0.2)] transition-colors hover:bg-[#197568] disabled:cursor-not-allowed disabled:opacity-60"
       >
         {submitting ? t('settings.gatewayRateLimits.claiming') : t('settings.gatewayRateLimits.claimNow')}
       </button>
 
-      {/* Close — prototype: 24×24 top-right, #7d8882, 14px × stroke 1.8. */}
+      {/* Close — 24×24 top-right, #7d8882 (same as ErrorActionCard). */}
       <button
         type="button"
         onClick={onDismiss}
         aria-label={t('settings.gatewayRateLimits.claimDismiss')}
-        className="absolute right-1.5 top-1.5 grid h-6 w-6 place-items-center rounded-full text-[#7d8882] transition-colors hover:bg-black/5 hover:text-[#20332f] dark:text-[#6b837e] dark:hover:bg-white/10 dark:hover:text-[#d9efe9]"
+        className="absolute right-1 top-1 grid h-6 w-6 place-items-center rounded-full text-[#7d8882] transition-colors hover:bg-black/5 hover:text-[#20332f] dark:text-[#6b837e] dark:hover:bg-white/10 dark:hover:text-[#d9efe9]"
       >
         <X className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
       </button>

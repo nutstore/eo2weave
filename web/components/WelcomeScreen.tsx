@@ -64,6 +64,7 @@ import { captureTab, isPageActionAvailable } from '@/agent/tools/page-action-bri
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@creatorweave/ui'
 import { VisionCapabilityIndicator } from '@/components/agent/VisionCapabilityIndicator'
 import { MonthlyClaimBanner } from '@/components/agent/MonthlyClaimBanner'
+import { CreditShortageBanner } from '@/components/agent/CreditShortageBanner'
 
 type OnboardingStep = 'welcome' | 'api-key' | 'select-model' | 'ready'
 
@@ -147,6 +148,9 @@ export function WelcomeScreen({ onStartConversation, onOpenSettings }: WelcomeSc
   // Monthly claim banner dismissal (session-only, in-memory; the no-store
   // contract forbids persisting the hint across sessions/months).
   const [monthlyClaimDismissed, setMonthlyClaimDismissed] = useState(false)
+  // Low-credit proactive banner (CreditShortageBanner) dismiss state —
+  // session-only like the claim banner (rate-limits are no-store).
+  const [creditShortageDismissed, setCreditShortageDismissed] = useState(false)
   // Prototype parity: after a successful claim the composer regains focus
   // (prototype claim handler ends with readyInput.focus()).
   const richInputRef = useRef<AgentRichInputHandle>(null)
@@ -697,6 +701,15 @@ export function WelcomeScreen({ onStartConversation, onOpenSettings }: WelcomeSc
               {/* Side-panel mode: shows which tab the AI is currently reading.
                   Renders null outside side-panel mode. */}
               <ActiveTabIndicator />
+              {/* Proactive low-balance warning (prototype: 即将用尽 card).
+                  Self-queries rate-limits; hidden at 0 credit — the failed
+                  request surfaces the post-failure card instead. */}
+              <CreditShortageBanner
+                t={t}
+                dismissed={creditShortageDismissed}
+                onDismiss={() => setCreditShortageDismissed(true)}
+                onReopen={() => setCreditShortageDismissed(false)}
+              />
               {/* Monthly credit claim prompt (prototype: the "ready to chat"
                   stage shows the claim card above the input). Self-gates on
                   the gateway's monthly_claim hint. */}

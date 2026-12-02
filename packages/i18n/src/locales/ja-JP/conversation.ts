@@ -212,8 +212,8 @@ export const conversation = {
       gatewayCredentialExpired: "Nutstore AI のログインが期限切れです。再度ログインしてください",
       gatewayRelogin: "Nutstore AI に再ログイン",
       gatewayInsufficientCredit: "Nutstore AI のクレジット残高を使い切りしました。チャージしてください",
-      gatewayRecharge: "チャージする",
-      gatewayRechargeTitle: "Nutstore AI のクレジット不足",
+      gatewayRecharge: "クレジットを購入",
+      gatewayRechargeTitle: "Nutstore AI のクレジットが不足しています",
       gatewayReloginSuccess: "ログイン成功 — メッセージを再送信してください",
       gatewayClientIdMissing: "Nutstore AI の Client ID が未設定のためログインできません",
       gatewayLoginFailed: "Nutstore AI ログインに失敗しました",
@@ -231,6 +231,14 @@ truncated: "応答が長さ上限に達したため切り詰められました�
       aborted: "生成を停止しました",
       showDetails: "詳細を表示",
       dismiss: "閉じる",
+    },
+    // Proactive low-balance banner (CreditShortageBanner).
+    creditShortage: {
+      title: "Nutstore AI のクレジットがまもなく尽きます",
+      desc: "残りのクレジットが少なくなっています。中断を避けるため、早めに残高を確認してください。",
+      cta: "詳細を見る",
+      reopen: "クレジット通知",
+      dismiss: "通知を閉じる",
     },
     // 今回のプロセス（終了したターンの折りたたみログ）
     turnProcess: {

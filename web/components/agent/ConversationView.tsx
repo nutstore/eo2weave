@@ -13,7 +13,7 @@ import dynamic from 'next/dynamic'
  */
 
 import { useState, useEffect, useCallback, useRef, memo, useMemo } from 'react'
-import { AlertTriangle, RefreshCw, WifiOff, KeyRound, Wallet, X } from 'lucide-react'
+import { AlertTriangle, RefreshCw, WifiOff, KeyRound } from 'lucide-react'
 import { toast } from 'sonner'
 import { useT, useLocale } from '@/i18n'
 import { getNutstoreAIConsoleURL } from '@/lib/jianguoyun-ai-console'
@@ -60,6 +60,8 @@ import { PageScreenshotCropDialog } from './PageScreenshotCropDialog'
 import { FlowCanvasPanel } from './FlowCanvasPanel'
 import { BackgroundSubagentTasks } from './BackgroundSubagentTasks'
 import { MonthlyClaimBanner } from './MonthlyClaimBanner'
+import { CreditShortageBanner } from './CreditShortageBanner'
+import { ErrorActionCard, AlertGlyph } from './ErrorActionCard'
 
 /**
  * Memoized usage bar — the outer flex column re-renders while its scroll
@@ -100,6 +102,9 @@ export function ConversationView({
   // Monthly claim banner dismissal (session-only, in-memory; the no-store
   // contract forbids persisting the hint across sessions/months).
   const [monthlyClaimDismissed, setMonthlyClaimDismissed] = useState(false)
+  // Low-credit proactive banner (CreditShortageBanner) dismiss state —
+  // session-only like the claim banner (rate-limits are no-store).
+  const [creditShortageDismissed, setCreditShortageDismissed] = useState(false)
   const conversationMessagesRef = useRef<ConversationMessagesHandle>(null)
   const messagesAreaRef = useRef<HTMLDivElement>(null)
   const richInputRef = useRef<AgentRichInputHandle>(null)
@@ -511,6 +516,15 @@ export function ConversationView({
             <ActiveTabIndicator />
             {/* Pending changes: one line; details open in the right diff pane */}
             <PendingChangesStrip />
+            {/* Proactive low-balance warning (prototype: 即将用尽 card).
+                Self-queries rate-limits; hidden at 0 credit — the failed
+                request surfaces the post-failure card instead. */}
+            <CreditShortageBanner
+              t={t}
+              dismissed={creditShortageDismissed}
+              onDismiss={() => setCreditShortageDismissed(true)}
+              onReopen={() => setCreditShortageDismissed(false)}
+            />
             {/* Monthly credit claim prompt (prototype: 签到领积分 card above
                 the composer). Self-gates on the gateway's monthly_claim hint;
                 renders nothing when not claimable. */}
@@ -697,29 +711,8 @@ function parseErrorCode(errorMessage: string): string | null {
   return null
 }
 
-const colorClasses = {
-  red: {
-    border: 'border-red-200 dark:border-red-900/40',
-    bg: 'bg-red-50 dark:bg-red-950/30',
-    text: 'text-red-700 dark:text-red-300',
-    mutedText: 'text-red-600 dark:text-red-400',
-    icon: 'text-red-500 dark:text-red-400',
-  },
-  amber: {
-    border: 'border-amber-200 dark:border-amber-800',
-    bg: 'bg-amber-50 dark:bg-amber-950/30',
-    text: 'text-amber-800 dark:text-amber-200',
-    mutedText: 'text-amber-600 dark:text-amber-400',
-    icon: 'text-amber-500 dark:text-amber-400',
-  },
-  blue: {
-    border: 'border-blue-200 dark:border-blue-800',
-    bg: 'bg-blue-50 dark:bg-blue-950/30',
-    text: 'text-blue-800 dark:text-blue-200',
-    mutedText: 'text-blue-600 dark:text-blue-400',
-    icon: 'text-blue-500 dark:text-blue-400',
-  },
-}
+// Error tone tiles/glyph colors now live in ErrorActionCard (TONE_TILE /
+// TONE_GLYPH); per-pattern color only picks the tile tone.
 
 /**
  * Error banner — shows Codex-specific actionable UI when the current provider
@@ -776,188 +769,99 @@ const ConversationErrorBanner = memo(function ConversationErrorBanner({
   const isGatewayInsufficientCredit = errorCode === 'GATEWAY_INSUFFICIENT_CREDIT'
   if (isGatewayInsufficientCredit) {
     return (
-      <div className="border-t border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900/40 dark:bg-amber-950/30 dark:text-amber-200">
-        <div className="mx-auto max-w-3xl">
-          <div className="flex items-start gap-2.5">
-            <Wallet className="mt-0.5 h-4 w-4 shrink-0 text-amber-500 dark:text-amber-400" />
-            <div className="min-w-0 flex-1">
-              <p className="font-medium">
-                {t('conversation.error.gatewayRechargeTitle')}
-              </p>
-              <p className="mt-0.5 text-amber-700 dark:text-amber-300">
-                {error.replace(/^\[GATEWAY_INSUFFICIENT_CREDIT\]\s*/, '')}
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  window.open(getNutstoreAIConsoleURL(), '_blank', 'noopener,noreferrer')
-                }}
-                className="mt-2 inline-flex items-center gap-1.5 rounded-md bg-amber-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-amber-700"
-              >
-                <Wallet className="h-3 w-3" />
-                {t('conversation.error.gatewayRecharge')} →
-              </button>
-            </div>
-            {onDismiss && (
-              <button
-                type="button"
-                onClick={onDismiss}
-                aria-label={t('conversation.error.dismiss')}
-                className="shrink-0 self-start rounded-md p-1 text-current opacity-60 transition-opacity hover:opacity-100"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
+      // Prototype's "积分不足" card via the shared card shell: amber tile,
+      // gray border, green console-link CTA. The copy explains the request
+      // did NOT complete — this only ever renders from a failed request.
+      <ErrorActionCard
+        tone="amber"
+        icon={<AlertGlyph className="h-5 w-5" />}
+        title={t('conversation.error.gatewayRechargeTitle')}
+        actionLabel={t('conversation.error.gatewayRecharge')}
+        onAction={() => {
+          window.open(getNutstoreAIConsoleURL(), '_blank', 'noopener,noreferrer')
+        }}
+        onDismiss={onDismiss}
+        dismissLabel={t('conversation.error.dismiss')}
+      >
+        <p className="m-0 break-all">{error.replace(/^\[GATEWAY_INSUFFICIENT_CREDIT\]\s*/, '')}</p>
+      </ErrorActionCard>
     )
   }
   if (isGatewayCredentialsCard) {
     return (
-      <div className="border-t border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/40 dark:bg-red-950/30 dark:text-red-300">
-        <div className="mx-auto max-w-3xl">
-          <div className="flex items-start gap-2.5">
-            <KeyRound className="mt-0.5 h-4 w-4 shrink-0 text-red-500 dark:text-red-400" />
-            <div className="min-w-0 flex-1">
-              <p className="font-medium">
-                {isGatewayCredentialsMissing
-                  ? t('conversation.error.gatewayLoginRequiredTitle')
-                  : t('conversation.error.gatewayReloginTitle')}
-              </p>
-              <p className="mt-0.5 text-red-600 dark:text-red-400">
-                {error.replace(/^\[GATEWAY_CREDENTIALS_(?:EXPIRED|MISSING)\]\s*/, '')}
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  // Login success only restores the credential — the failed
-                  // turn is NOT auto-replayed (it may already have run tool
-                  // actions with side effects); the user re-sends manually.
-                  void useGatewayReloginStore.getState().start()
-                }}
-                className="mt-2 inline-flex items-center gap-1.5 rounded-md bg-red-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-red-700"
-              >
-                <KeyRound className="h-3 w-3" />
-                {t('conversation.error.gatewayRelogin')} →
-              </button>
-            </div>
-            {onDismiss && (
-              <button
-                type="button"
-                onClick={onDismiss}
-                aria-label={t('conversation.error.dismiss')}
-                className="shrink-0 self-start rounded-md p-1 text-current opacity-60 transition-opacity hover:opacity-100"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
+      <ErrorActionCard
+        tone="red"
+        icon={<KeyRound className="h-5 w-5" />}
+        title={
+          isGatewayCredentialsMissing
+            ? t('conversation.error.gatewayLoginRequiredTitle')
+            : t('conversation.error.gatewayReloginTitle')
+        }
+        actionLabel={t('conversation.error.gatewayRelogin')}
+        onAction={() => {
+          // Login success only restores the credential — the failed
+          // turn is NOT auto-replayed (it may already have run tool
+          // actions with side effects); the user re-sends manually.
+          void useGatewayReloginStore.getState().start()
+        }}
+        onDismiss={onDismiss}
+        dismissLabel={t('conversation.error.dismiss')}
+      >
+        <p className="m-0 break-all">{error.replace(/^\[GATEWAY_CREDENTIALS_(?:EXPIRED|MISSING)\]\s*/, '')}</p>
+      </ErrorActionCard>
     )
   }
 
-  // Fallback: friendly classified error banner for non-codex providers
+  // Fallback: friendly classified error card for non-codex providers
   if (!pattern) {
     const presentation = presentLlmError(error, locale)
     return (
-      <div className="border-t border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/40 dark:bg-red-950/30 dark:text-red-300">
-        <div className="mx-auto max-w-3xl">
-          <div className="flex items-start gap-2.5">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-500 dark:text-red-400" />
-            <div className="min-w-0 flex-1">
-              <p className="font-medium">{presentation.title}</p>
-              {presentation.details && (
-                <details className="mt-1">
-                  <summary className="cursor-pointer select-none text-xs text-red-500 hover:text-red-600 dark:text-red-400/80 dark:hover:text-red-300">
-                    {t('conversation.error.showDetails')}
-                  </summary>
-                  <p className="mt-1 max-h-32 overflow-auto whitespace-pre-wrap break-all pr-1 text-xs text-red-600 dark:text-red-400">
-                    {presentation.details}
-                  </p>
-                </details>
-              )}
-              {onRetry && (
-                <button
-                  type="button"
-                  onClick={onRetry}
-                  className="mt-2 inline-flex items-center gap-1.5 rounded-md bg-red-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-red-700"
-                >
-                  <RefreshCw className="h-3 w-3" />
-                  {t('conversation.error.retry')} →
-                </button>
-              )}
-            </div>
-            {onDismiss && (
-              <button
-                type="button"
-                onClick={onDismiss}
-                aria-label={t('conversation.error.dismiss')}
-                className="shrink-0 self-start rounded-md p-1 text-current opacity-60 transition-opacity hover:opacity-100"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
+      <ErrorActionCard
+        tone="red"
+        icon={<AlertTriangle className="h-5 w-5" />}
+        title={presentation.title}
+        actionLabel={onRetry ? t('conversation.error.retry') : undefined}
+        onAction={onRetry ?? undefined}
+        onDismiss={onDismiss}
+        dismissLabel={t('conversation.error.dismiss')}
+      >
+        {presentation.details && (
+          <details className="mt-1">
+            <summary className="cursor-pointer select-none text-xs opacity-80 hover:opacity-100">
+              {t('conversation.error.showDetails')}
+            </summary>
+            <p className="mt-1 max-h-32 overflow-auto whitespace-pre-wrap break-all pr-1 text-xs">
+              {presentation.details}
+            </p>
+          </details>
+        )}
+      </ErrorActionCard>
     )
   }
 
   const Icon = pattern.icon
-  const colors = colorClasses[pattern.color]
-
+  const hasPatternAction = !!pattern.action && !isMobileDeviceForExtension()
   return (
-    <div className={`border-t ${colors.border} ${colors.bg} px-4 py-3 text-sm`}>
-      <div className="mx-auto max-w-3xl">
-        <div className="flex items-start gap-2.5">
-          <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${colors.icon}`} />
-          <div className="min-w-0 flex-1">
-            <p className={`font-medium ${colors.text}`}>
-              {t(pattern.getTitleKey())}
-            </p>
-            <p className={`mt-0.5 ${colors.mutedText}`}>
-              {t(pattern.getDescriptionKey())}
-            </p>
-            {pattern.action && !isMobileDeviceForExtension() && (
-              <button
-                type="button"
-                onClick={() => pattern.action!.onClick(store)}
-                className={`mt-2 rounded-md px-3 py-1.5 text-xs font-medium text-white transition-colors ${
-                  pattern.color === 'amber'
-                    ? 'bg-amber-600 hover:bg-amber-700'
-                    : pattern.color === 'blue'
-                      ? 'bg-blue-600 hover:bg-blue-700'
-                      : 'bg-red-600 hover:bg-red-700'
-                }`}
-              >
-                {t(pattern.action.labelKey)} →
-              </button>
-            )}
-            {!pattern.action && onRetry && (
-              <button
-                type="button"
-                onClick={onRetry}
-                className="mt-2 inline-flex items-center gap-1.5 rounded-md bg-neutral-700 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-neutral-800"
-              >
-                <RefreshCw className="h-3 w-3" />
-                {t('conversation.error.retry')} →
-              </button>
-            )}
-          </div>
-            {onDismiss && (
-              <button
-                type="button"
-                onClick={onDismiss}
-                aria-label={t('conversation.error.dismiss')}
-                className="shrink-0 self-start rounded-md p-1 text-current opacity-60 transition-opacity hover:opacity-100"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            )}
-        </div>
-      </div>
-    </div>
+    <ErrorActionCard
+      tone={pattern.color}
+      icon={<Icon className="h-5 w-5" />}
+      title={t(pattern.getTitleKey())}
+      actionLabel={
+        hasPatternAction
+          ? t(pattern.action!.labelKey)
+          : onRetry
+            ? t('conversation.error.retry')
+            : undefined
+      }
+      onAction={
+        hasPatternAction
+          ? () => pattern.action!.onClick(store)
+          : onRetry ?? undefined
+      }
+      onDismiss={onDismiss}
+      dismissLabel={t('conversation.error.dismiss')}
+    >
+      <p className="m-0">{t(pattern.getDescriptionKey())}</p>
+    </ErrorActionCard>
   )
 })
