@@ -24,7 +24,7 @@
 import { ENABLE_LLM_GATEWAY } from '@/lib/deploy-region'
 import type { LLMProviderConfig, LLMProviderType, ModelInfo, ProviderCatalogStatus, ProviderMeta } from '@/agent/providers/types'
 import { getModelsForProvider, getProviderCatalogStatus, getProviderConfig, registerDynamicProvider, unregisterDynamicProvider } from '@/agent/providers/types'
-import { fetchGatewayModels, fetchRateLimits, forceRefreshAccessToken, getGatewayAuthSessionGeneration, getGatewayCredentialStatus, getValidAccessToken, invalidateGatewayAccessToken, onGatewayTokensPurged, refreshAccessTokenWithStatus, type RateLimitsResponse } from './llm-gateway-auth'
+import { fetchGatewayModels, fetchMonthlyClaim, fetchRateLimits, forceRefreshAccessToken, getGatewayAuthSessionGeneration, getGatewayCredentialStatus, getValidAccessToken, invalidateGatewayAccessToken, onGatewayTokensPurged, refreshAccessTokenWithStatus, classifyMonthlyClaimError, type MonthlyClaimResponse, type MonthlyClaimOutcome, type RateLimitsResponse } from './llm-gateway-auth'
 import { getModelContextWindow } from './model-store'
 import { t as translateStatic } from '@creatorweave/i18n'
 import { useI18nStore } from '@/i18n/store'
@@ -450,7 +450,84 @@ export {
   fetchGatewayModels,
   fetchRateLimits,
   forceRefreshAccessToken,
+  classifyMonthlyClaimError,
   type AuthState,
   type TokenResponse,
   type RateLimitsResponse,
+  type GatewayMonthlyClaim,
+  type MonthlyClaimResponse,
+  type MonthlyClaimOutcome,
 } from './llm-gateway-auth'
+
+/**
+ * Claim the monthly bonus credit with full token management and the
+ * documented error policy (monthly-claim integration doc).
+ *
+ * Flow: resolve a valid access token (refreshing if needed) → POST
+ * /v1/monthly-claim with the claim_month handed in by the caller (always
+ * the value from the latest GET /v1/rate-limits — never recomputed from
+ * the device clock) → on a plain 401, force-refresh and retry ONCE.
+ *
+ * Everything else is returned as a classified outcome instead of thrown:
+ *  - reauth_required (401 oidc_reauth_required): the UI must start a fresh
+ *    device authorization; refreshing cannot restore the upstream identity.
+ *  - expired (409 claim_month_expired): the caller re-reads rate-limits and
+ *    may retry with the fresh claim_month.
+ *  - denied (403 access_denied / non-retriable billing_unavailable): stop
+ *    auto-prompting for this month; never loop submissions.
+ *  - billing_unavailable (retriable 503/403): back off; retry later.
+ *  - invalid_request (400): client bug; do not retry the same request.
+ */
+export async function submitMonthlyClaim(claimMonth: string): Promise<MonthlyClaimResponse | Exclude<MonthlyClaimOutcome, { ok: true }>> {
+  const baseURL = getGatewayBaseURL()
+  const clientId = getGatewayClientId()
+
+  let token = await getValidAccessToken(baseURL, clientId)
+  if (!token) {
+    // Same distinction as fetchGatewayRateLimits: an expired session and a
+    // never-logged-in one need different recovery steps.
+    const locale = useI18nStore.getState().locale
+    const expired = getGatewayCredentialStatus() === 'expired'
+    const key = expired
+      ? 'settings.gateway.tokenInvalidLoginExpired'
+      : 'settings.gateway.notLoggedInError'
+    const msg = translateStatic(locale, key)
+    throw new Error(
+      msg !== key
+        ? msg
+        : expired
+          ? 'Nutstore AI login has expired. Please log in again.'
+          : 'Not logged in to Nutstore AI. Please log in first.'
+    )
+  }
+
+  try {
+    return await fetchMonthlyClaim(baseURL, token, claimMonth)
+  } catch (e) {
+    const outcome = classifyMonthlyClaimError(e)
+    if (outcome.ok) return outcome.response
+    if (outcome.kind !== 'unauthorized') return outcome
+    // Plain 401 → the access token was rejected; force-refresh once and
+    // retry. A second 401 re-enters classify and lands in the outcome path
+    // below (expired session → the caller offers re-login).
+    console.warn('[llm-gateway] monthly-claim: 401, force-refreshing token...')
+    token = await forceRefreshAccessToken(baseURL, clientId)
+    if (!token) {
+      const locale = useI18nStore.getState().locale
+      const msg = translateStatic(locale, 'settings.gateway.tokenInvalidLoginExpired')
+      throw new Error(
+        msg !== 'settings.gateway.tokenInvalidLoginExpired'
+          ? msg
+          : 'Nutstore AI login has expired. Please log in again.'
+      )
+    }
+    try {
+      const retryResult = await fetchMonthlyClaim(baseURL, token, claimMonth)
+      return retryResult
+    } catch (e2) {
+      const retryOutcome = classifyMonthlyClaimError(e2)
+      if (retryOutcome.ok) return retryOutcome.response
+      return retryOutcome
+    }
+  }
+}

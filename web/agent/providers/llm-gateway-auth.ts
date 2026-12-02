@@ -20,6 +20,7 @@ import {
 import { useI18nStore } from '@/i18n/store'
 import { llmFetch } from '@/agent/llm/llm-fetch'
 import { unregisterDynamicProvider, type ProviderCatalogStatus } from '@/agent/providers/types'
+import { AI_CONSOLE_UTM_SOURCE } from '@/lib/jianguoyun-ai-console'
 
 // ── Types ──
 
@@ -68,12 +69,15 @@ export interface GatewayError {
  */
 export interface CreditPackage {
   package_id: string
-  /** "monthly" for the monthly quota, "payment" for top-up packs */
+  /** "payment" for top-up packs, "monthly_claim" for claimed bonus packs */
   source_type: string
   /** Total package quota (credits) */
   total_credit: number
-  /** Consumed quota (credits) */
-  used_credit: number
+  /**
+   * Consumed quota (credits). `null` means the usage is UNKNOWN — the UI
+   * must render it as "—" rather than 0 (monthly-claim integration doc).
+   */
+  used_credit: number | null
   /** Remaining quota (credits) */
   remaining_credit: number
   /** Remaining percentage (0-100) */
@@ -91,19 +95,53 @@ export interface CreditPackage {
 
 /** Credit usage breakdown of `GET /v1/rate-limits`. */
 export interface CreditUsage {
-  /** The plan/membership package (a per-period quota that ends at `expires_at`); null when there is no monthly plan */
-  monthly: CreditPackage | null
+  /**
+   * Legacy per-period quota package. The current gateway no longer returns
+   * it (the monthly-claim integration doc says to ignore it and read
+   * `monthly_claim` for the claim state); optional so old and new
+   * payloads both parse.
+   */
+  monthly?: CreditPackage | null
   /** Purchased credit top-up packs */
   topup_packages: CreditPackage[]
+  /**
+   * Bonus credit packs granted by the monthly claim. Absent on older
+   * gateways — treat a missing list as empty.
+   */
+  bonus_packages?: CreditPackage[]
+}
+
+/**
+ * Monthly-claim hint inside `GET /v1/rate-limits` (monthly-claim
+ * integration docs). Absent on older gateways — the claim UI must not
+ * render at all when this field is missing.
+ *
+ * - `claim_month`: server-computed Shanghai calendar month (`YYYY-MM`);
+ *   submit it verbatim, never recompute it from the device clock.
+ * - `status`: `not_claimed` = show the claim prompt; `claimed` = a
+ *   receipt exists this month, never prompt again; `unknown` = the
+ *   gateway cannot read the receipt right now — prompt nothing but keep
+ *   balance/packages visible.
+ * - `claimable_credit`: positive-integer estimate only; `null` (or
+ *   missing) means no presentable estimate. It is NOT 0 and says nothing
+ *   about whether the claim will succeed. The granted amount is only
+ *   known from the `/v1/monthly-claim` receipt.
+ */
+export interface GatewayMonthlyClaim {
+  claim_month: string
+  status: 'not_claimed' | 'claimed' | 'unknown'
+  claimable_credit?: number | null
 }
 
 /** Response of `GET /v1/rate-limits` (credit-based quota). */
 export interface RateLimitsResponse {
   /** User identifier */
   uid: string
-  /** Total credits available now (monthly plan remainder + all top-up pack remainders) */
+  /** Total credits available now (all package remainders) */
   available_credit: number
   credit_usage: CreditUsage
+  /** Monthly-claim hint; missing on older gateways (no claim UI then). */
+  monthly_claim?: GatewayMonthlyClaim
 }
 
 // ── Token Persistence ──
@@ -1128,14 +1166,44 @@ export async function createDeviceSession(
  * Step 2: Open browser for user authorization
  */
 export function openAuthorizationPage(verificationUri: string, userCode?: string): void {
-  // If the server already includes user_code in the verification_uri,
-  // don't append it again (would cause double ?user_code=... leading to
-  // a malformed URL like ?user_code=XXX%3Fuser_code%3DXXX).
-  const alreadyHasUserCode = verificationUri.includes('user_code=')
-  const url = userCode && !alreadyHasUserCode
-    ? appendQueryParam(verificationUri, 'user_code', userCode)
-    : verificationUri
-  window.open(url, '_blank', 'noopener,noreferrer')
+  window.open(buildAuthorizationUrl(verificationUri, userCode), '_blank', 'noopener,noreferrer')
+}
+
+/**
+ * Build the authorize-page URL the way ALL web jumps to the Nutstore AI
+ * site must build it: `user_code` prefilled (unless the server already
+ * embedded it) + the fixed `utm_source` attribution param (ticket
+ * #520081). Used by openAuthorizationPage and by the "re-open" links in
+ * the device-flow UIs so every entry point carries the same params.
+ *
+ * Parsed with the URL API so params always land BEFORE any #fragment and
+ * the has-param checks read real query keys (not substrings inside a
+ * path or another param's value). If the gateway ever hands back a
+ * non-parseable URI, fall back to the legacy string append — the jump
+ * itself must survive even when parsing doesn't.
+ */
+export function buildAuthorizationUrl(verificationUri: string, userCode?: string): string {
+  try {
+    const url = new URL(verificationUri)
+    if (userCode && !url.searchParams.has('user_code')) {
+      url.searchParams.append('user_code', userCode)
+    }
+    if (!url.searchParams.has('utm_source')) {
+      url.searchParams.append('utm_source', AI_CONSOLE_UTM_SOURCE)
+    }
+    return url.toString()
+  } catch {
+    // Non-parseable URI: best-effort legacy append (checks are substring
+    // based, same as the pre-#520081 inline code).
+    const alreadyHasUserCode = verificationUri.includes('user_code=')
+    let url = userCode && !alreadyHasUserCode
+      ? appendQueryParam(verificationUri, 'user_code', userCode)
+      : verificationUri
+    if (!url.includes('utm_source=')) {
+      url = appendQueryParam(url, 'utm_source', AI_CONSOLE_UTM_SOURCE)
+    }
+    return url
+  }
 }
 
 /**
@@ -2183,6 +2251,123 @@ export async function fetchRateLimits(
   }
 
   return res.json()
+}
+
+// ── Monthly claim ──
+
+/** Success payload of `POST /v1/monthly-claim` (monthly-claim doc). */
+export interface MonthlyClaimReceipt {
+  claim_month: string
+  /** Total verified reward for this month. */
+  granted_credit: number
+  /** Part of the reward consumed to repay outstanding negative balance. */
+  debt_repaid_credit: number
+  /** Amount actually credited into the bonus pack (= granted - debt). */
+  credited_credit: number
+  /** Bonus pack id; "" when the whole reward repaid debt. */
+  lot_id: string
+  /** Shanghai-timezone timestamps. */
+  claimed_at: string
+  expires_at: string
+}
+
+export interface MonthlyClaimResponse {
+  receipt: MonthlyClaimReceipt
+  /** Balance AFTER the claim. */
+  available_credit: number
+  /** Total remaining bonus credit after the claim. */
+  bonus_credit: number
+}
+
+/** Normalized claim outcome for callers (see classifyMonthlyClaimError). */
+export type MonthlyClaimOutcome =
+  | { ok: true; kind: 'success'; response: MonthlyClaimResponse }
+  | { ok: false; kind: 'unauthorized' | 'reauth_required' | 'expired' | 'denied' | 'billing_unavailable' | 'invalid_request' | 'unknown'; retriable: boolean; error: Error & { code?: string; status?: number } }
+
+/**
+ * POST /v1/monthly-claim with Authorization: Bearer <access_token>.
+ *
+ * Submit `claim_month` EXACTLY as returned by `GET /v1/rate-limits`
+ * (Shanghai calendar month, `YYYY-MM`). Resubmitting the same month is
+ * idempotent: the gateway returns the existing receipt. Only the current
+ * month can be claimed — a stale month yields 409 `claim_month_expired`.
+ *
+ * This is the RAW call: it parses the documented error body but performs
+ * NO token refresh and NO retry. Layer the policy in the caller.
+ *
+ * @throws Error with `.code`/`.status`/`.retriable` on non-2xx
+ */
+export async function fetchMonthlyClaim(
+  baseURL: string,
+  accessToken: string,
+  claimMonth: string
+): Promise<MonthlyClaimResponse> {
+  const res = await llmFetch(`${baseURL}/v1/monthly-claim`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ claim_month: claimMonth }),
+  })
+
+  if (res.ok) return res.json() as Promise<MonthlyClaimResponse>
+
+  let body: GatewayError | null = null
+  try {
+    body = (await res.json()) as GatewayError
+  } catch {
+    // unparseable error body — fall through to the generic error below
+  }
+  const err = new Error(
+    body?.message || `fetchMonthlyClaim failed: ${res.status} ${res.statusText}`
+  ) as Error & { code?: string; status?: number; retriable?: boolean }
+  err.code = body?.code || 'unknown'
+  err.status = res.status
+  err.retriable = body?.retriable ?? false
+  throw err
+}
+
+/**
+ * Classify a raw monthly-claim failure into the outcome the caller acts on
+ * (monthly-claim doc, error-handling table):
+ *  - unauthorized: 401 with a dead gateway token → refresh first, then
+ *    retry the claim once.
+ *  - reauth_required: 401 oidc_reauth_required → refresh CANNOT fix it;
+ *    only a fresh device authorization restores the upstream identity.
+ *  - expired: 409 claim_month_expired → re-read /v1/rate-limits and use
+ *    the fresh claim_month.
+ *  - denied: 403 access_denied / non-retriable 403 billing_unavailable →
+ *    the account cannot claim this month; STOP auto-prompting, never loop.
+ *  - billing_unavailable: retriable 503 (or retriable 403) → back off and
+ *    retry later; never poll at high frequency.
+ *  - invalid_request: 400 → client bug; do not retry the same request.
+ */
+export function classifyMonthlyClaimError(e: unknown): MonthlyClaimOutcome {
+  const err = e as Error & { code?: string; status?: number; retriable?: boolean }
+  const status = err?.status
+  const code = err?.code || 'unknown'
+  if (status === 401) {
+    return code === 'oidc_reauth_required'
+      ? { ok: false, kind: 'reauth_required', retriable: false, error: err }
+      : { ok: false, kind: 'unauthorized', retriable: false, error: err }
+  }
+  if (status === 409 && code === 'claim_month_expired') {
+    return { ok: false, kind: 'expired', retriable: true, error: err }
+  }
+  if (status === 403) {
+    if (code === 'billing_unavailable' && err.retriable) {
+      return { ok: false, kind: 'billing_unavailable', retriable: true, error: err }
+    }
+    return { ok: false, kind: 'denied', retriable: false, error: err }
+  }
+  if (status === 503 && err.retriable) {
+    return { ok: false, kind: 'billing_unavailable', retriable: true, error: err }
+  }
+  if (status === 400) {
+    return { ok: false, kind: 'invalid_request', retriable: false, error: err }
+  }
+  return { ok: false, kind: 'unknown', retriable: Boolean(err?.retriable), error: err }
 }
 
 // ── Helpers ──

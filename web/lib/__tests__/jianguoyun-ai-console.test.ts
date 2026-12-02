@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it } from 'vitest'
-import { getNutstoreAIConsoleURL } from '../jianguoyun-ai-console'
+import { AI_CONSOLE_UTM_SOURCE, getNutstoreAIConsoleJumpURL, getNutstoreAIConsoleURL } from '../jianguoyun-ai-console'
 
 /**
  * The Nutstore AI console (login / credit balance / top-up) lives at the
@@ -38,5 +38,32 @@ describe('getNutstoreAIConsoleURL', () => {
     process.env.NEXT_PUBLIC_JIANGUOYUN_AI_BASE_URL = '   '
     expect(getNutstoreAIConsoleURL()).not.toBe('')
     expect(getNutstoreAIConsoleURL()).toContain('http')
+  })
+})
+
+describe('getNutstoreAIConsoleJumpURL (#520081 utm attribution)', () => {
+  const ORIGINAL = process.env.NEXT_PUBLIC_JIANGUOYUN_AI_BASE_URL
+
+  afterEach(() => {
+    if (ORIGINAL === undefined) delete process.env.NEXT_PUBLIC_JIANGUOYUN_AI_BASE_URL
+    else process.env.NEXT_PUBLIC_JIANGUOYUN_AI_BASE_URL = ORIGINAL
+  })
+
+  it('attaches the fixed utm_source to the production console URL', () => {
+    delete process.env.NEXT_PUBLIC_JIANGUOYUN_AI_BASE_URL
+    expect(getNutstoreAIConsoleJumpURL()).toBe(
+      `https://ai.jianguoyun.com?utm_source=${AI_CONSOLE_UTM_SOURCE}`
+    )
+  })
+
+  it('keeps attribution on the demo host (demo deployment stays on demo)', () => {
+    process.env.NEXT_PUBLIC_JIANGUOYUN_AI_BASE_URL = 'https://ai-demo.jianguoyun.com'
+    expect(getNutstoreAIConsoleJumpURL()).toBe(
+      `https://ai-demo.jianguoyun.com?utm_source=${AI_CONSOLE_UTM_SOURCE}`
+    )
+  })
+
+  it('pins the attribution value agreed in ticket #520081', () => {
+    expect(AI_CONSOLE_UTM_SOURCE).toBe('weave.eo2suite.cn')
   })
 })

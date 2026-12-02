@@ -36,7 +36,8 @@ import { checkAiReadiness, buildPrefillText, pickConversationTarget, waitForCond
 import { ENABLE_LLM_GATEWAY } from '@/lib/deploy-region'
 import { projectWorkspacePath } from '@/lib/route-paths'
 import { useWorkspacePreferencesStore } from '@/store/workspace-preferences.store'
-import { getNutstoreAIConsoleURL } from '@/lib/jianguoyun-ai-console'
+import { getNutstoreAIConsoleJumpURL } from '@/lib/jianguoyun-ai-console'
+import { buildAuthorizationUrl } from '@/agent/providers/llm-gateway-auth'
 import { useGatewayLogin } from '@/hooks/useGatewayLogin'
 
 /**
@@ -858,7 +859,7 @@ function SkillInstallView() {
               <button
                 type="button"
                 className="mt-1 font-medium underline underline-offset-2"
-                onClick={() => window.open(getNutstoreAIConsoleURL(), '_blank', 'noopener,noreferrer')}
+                onClick={() => window.open(getNutstoreAIConsoleJumpURL(), '_blank', 'noopener,noreferrer')}
               >
                 {t('skillInstall.recharge')}
               </button>
@@ -1042,11 +1043,10 @@ function InlineGatewayLogin(props: {
           </div>
           {authState.verificationUri && (
             <a
-              href={
-                authState.verificationUri.includes('user_code=')
-                  ? authState.verificationUri
-                  : `${authState.verificationUri}${authState.verificationUri.includes('?') ? '&' : '?'}user_code=${encodeURIComponent(authState.userCode || '')}`
-              }
+              href={buildAuthorizationUrl(
+                authState.verificationUri,
+                authState.userCode || undefined,
+              )}
               target="_blank"
               rel="noopener noreferrer"
               className="flex h-9 w-full items-center justify-center gap-1.5 rounded-md bg-primary-600 px-3 text-sm font-medium text-white hover:bg-primary-700"

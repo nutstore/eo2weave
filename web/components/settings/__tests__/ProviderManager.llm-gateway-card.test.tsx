@@ -99,6 +99,15 @@ vi.mock('@/agent/providers/llm-gateway-auth', () => ({
   getGatewayCredentialStatus: gatewayMock.getGatewayCredentialStatus,
   hasStoredTokens: gatewayMock.hasStoredTokens,
   hasStoredSession: gatewayMock.hasStoredSession,
+  // ProviderManager imports this for the re-open authorization link (#520081);
+  // missing here, any future test rendering the device-flow UI would hit the
+  // "No export is defined on the mock" proxy error.
+  buildAuthorizationUrl: (uri: string, userCode?: string) =>
+    userCode && !uri.includes('user_code=')
+      ? `${uri}${uri.includes('?') ? '&' : '?'}user_code=${encodeURIComponent(userCode)}&utm_source=weave.eo2suite.cn`
+      : uri.includes('utm_source=')
+        ? uri
+        : `${uri}${uri.includes('?') ? '&' : '?'}utm_source=weave.eo2suite.cn`,
   // Consumed by handleLogout's purge-failure badge re-derivation (which key
   // to check for a surviving refresh-token backup). Missing here, the
   // binding access throws inside that catch and silently keeps the card
@@ -613,5 +622,136 @@ describe('LLMGatewayCard credential state', () => {
     await waitFor(() => expect(gatewayMock.registerGatewayModels).toHaveBeenCalledWith(
       expect.anything(), 'failed', expect.any(Number),
     ))
+  })
+})
+
+// ============================================================================
+// Console-style credit panel (GatewayCreditPanel in ProviderManager.tsx)
+// ============================================================================
+
+/** Minimal RateLimitsResponse factory — shape mirrors the real payload.
+ *  The panel itself only reads available_credit + credit_usage. */
+function rateLimitsPayload(overrides: {
+  available_credit?: number
+  credit_usage?: Record<string, unknown>
+  monthly_claim?: Record<string, unknown> | null
+} = {}) {
+  return {
+    uid: 'user-1',
+    available_credit: overrides.available_credit ?? 450,
+    credit_usage: (overrides.credit_usage ?? {
+      topup_packages: [],
+      bonus_packages: [],
+    }) as never,
+    ...(overrides.monthly_claim === null ? {} : { monthly_claim: overrides.monthly_claim ?? { claim_month: '2026-12', status: 'claimed' } }),
+  } as never
+}
+
+function makePkg(id: string, overrides: Record<string, unknown> = {}) {
+  return {
+    package_id: id,
+    source_type: 'payment',
+    total_credit: 1000,
+    used_credit: null,
+    remaining_credit: 100,
+    remaining_percentage: 10,
+    expires_at: '2027-01-01T00:00:00+08:00',
+    status: 'active',
+    ...overrides,
+  }
+}
+
+async function renderCardWithRateLimits(payload: unknown) {
+  gatewayMock.fetchGatewayRateLimits.mockImplementation(async () => payload as never)
+  settingsState.modelCredentialStatus = 'valid'
+  render(<LLMGatewayCard isExpanded onToggle={() => {}} />)
+  // The panel renders after the async rate-limits query resolves.
+  await screen.findByText('Available credits')
+}
+
+describe('LLMGatewayCard credit panel (console-style summary)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    unregisterDynamicProvider('llm-gateway')
+    registerDynamicProvider('llm-gateway',
+      { baseURL: 'https://ai.jianguoyun.com/v1', modelName: 'glm-5.2', headers: {} },
+      { category: 'chinese', displayName: 'Nutstore AI', models: [{ id: 'glm-5.2', name: 'GLM', capabilities: ['code'], contextWindow: 200_000 }], catalogStatus: 'ready' },
+    )
+    gatewayMock.hasStoredTokens.mockReturnValue(true)
+    gatewayMock.hasStoredSession.mockImplementation(async () => true)
+    gatewayMock.getGatewayCredentialStatus.mockReturnValue('valid')
+    useI18nStore.setState({ locale: 'en-US' })
+  })
+
+  it('groups sources: sums remaining per array and quotes the earliest expiry', async () => {
+    await renderCardWithRateLimits(rateLimitsPayload({
+      available_credit: 3040 + 450,
+      credit_usage: {
+        topup_packages: [
+          makePkg('t1', { remaining_credit: 2000, expires_at: '2027-11-05T00:00:00+08:00' }),
+          makePkg('t2', { remaining_credit: 1040, expires_at: '2027-01-01T00:00:00+08:00' }),
+        ],
+        bonus_packages: [makePkg('b1', { source_type: 'monthly_claim', remaining_credit: 450, expires_at: '2027-01-01T00:00:00+08:00' })],
+      },
+    }))
+
+    // Purchased row: summed remainders (2000 + 1040), not per-pack labels.
+    expect(screen.getByText('Purchased credits')).toBeTruthy()
+    expect(screen.getByText('3,040')).toBeTruthy()
+    // Bonus row: the claimed reward pack sum.
+    expect(screen.getByText('Platform bonus credits')).toBeTruthy()
+    expect(screen.getByText('450')).toBeTruthy()
+    // Date-only earliest expiry per row, Shanghai-calendar (t2 is earliest).
+    expect(screen.getAllByText(/Earliest expiry:/).length).toBe(2)
+    // Per-pack labels and progress-bar fractions are gone.
+    expect(screen.queryByText('Credit pack 1')).toBeNull()
+    expect(screen.queryByText('Bonus pack 1')).toBeNull()
+  })
+
+  it('shows per-source empty phrases when a source has no active packs', async () => {
+    await renderCardWithRateLimits(rateLimitsPayload({ available_credit: 0, credit_usage: { topup_packages: [], bonus_packages: [] } }))
+
+    expect(screen.getByText('No active credit packs')).toBeTruthy()
+    expect(screen.getByText('No active bonus credits')).toBeTruthy()
+    // Nothing to sum → no catch-all row either (0 - 0 stays hidden).
+    expect(screen.queryByText('Other credits')).toBeNull()
+  })
+
+  it('hides the legacy monthly package unless active with remaining credit', async () => {
+    await renderCardWithRateLimits(rateLimitsPayload({
+      credit_usage: {
+        monthly: makePkg('m', { status: 'disabled', total_credit: 0, remaining_credit: 0 }),
+        topup_packages: [],
+        bonus_packages: [],
+      },
+    }))
+
+    expect(screen.queryByText('Monthly quota')).toBeNull()
+  })
+
+  it('renders an Other credits catch-all row when the balance exceeds known sources', async () => {
+    // available_credit (494) > topup 49 → 445 must surface as "other".
+    await renderCardWithRateLimits(rateLimitsPayload({
+      available_credit: 494,
+      credit_usage: {
+        topup_packages: [makePkg('t1', { remaining_credit: 49 })],
+        bonus_packages: [],
+      },
+    }))
+
+    expect(screen.getByText('Other credits')).toBeTruthy()
+    expect(screen.getByText('445')).toBeTruthy()
+  })
+
+  it('hides the catch-all row when the gap is negative (debt side)', async () => {
+    await renderCardWithRateLimits(rateLimitsPayload({
+      available_credit: 50,
+      credit_usage: {
+        topup_packages: [makePkg('t1', { remaining_credit: 450 })],
+        bonus_packages: [],
+      },
+    }))
+
+    expect(screen.queryByText('Other credits')).toBeNull()
   })
 })

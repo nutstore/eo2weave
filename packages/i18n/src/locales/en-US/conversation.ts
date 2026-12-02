@@ -240,8 +240,8 @@ export const conversation = {
       gatewayCredentialExpired: "Nutstore AI login has expired. Please log in again.",
       gatewayRelogin: "Log in to Nutstore AI",
       gatewayInsufficientCredit: "Nutstore AI credit balance is exhausted — top up to continue",
-      gatewayRecharge: "Top up",
-      gatewayRechargeTitle: "Nutstore AI credit exhausted",
+      gatewayRecharge: "Buy credits",
+      gatewayRechargeTitle: "Nutstore AI credits exhausted",
       gatewayReloginSuccess: "Logged in — please re-send your message",
       gatewayClientIdMissing: "Nutstore AI client ID is not configured — cannot log in",
       gatewayLoginFailed: "Nutstore AI login failed",
@@ -259,6 +259,14 @@ truncated: "Turn truncated — the response hit the length limit.",
       aborted: "Generation stopped",
       showDetails: "Show details",
       dismiss: "Dismiss",
+    },
+    // Proactive low-balance banner (CreditShortageBanner).
+    creditShortage: {
+      title: "Nutstore AI credits are running low",
+      desc: "Your remaining credits are low. Check your credit balance soon to avoid interruptions.",
+      cta: "View details",
+      reopen: "Credit notice",
+      dismiss: "Dismiss the notice",
     },
     // Run process (collapsed log of a finished turn)
     turnProcess: {

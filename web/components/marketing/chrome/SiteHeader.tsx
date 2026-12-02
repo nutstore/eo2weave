@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { BrandName } from '@/components/BrandName'
 import { useEffect, useRef, useState } from 'react'
+import { getNutstoreAIConsoleJumpURL } from '@/lib/jianguoyun-ai-console'
 import { ExtensionMenu } from './ExtensionMenu'
 import type { ExtensionCopy } from './ExtensionMenu'
 import { useExtensionStatus } from './useExtensionStatus'
@@ -148,7 +149,7 @@ export function SiteHeader({ page, region, copy }: { page: MarketingPageKey; reg
             {copy.webmcp}
           </Link>
           {region === 'cn' && copy.pricing && (
-            <a href="https://ai.jianguoyun.com/" target="_blank" rel="noopener noreferrer">
+            <a href={getNutstoreAIConsoleJumpURL()} target="_blank" rel="noopener noreferrer">
               {copy.pricing}
             </a>
           )}

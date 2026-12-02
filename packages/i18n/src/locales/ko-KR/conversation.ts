@@ -212,8 +212,8 @@ export const conversation = {
       gatewayCredentialExpired: "Nutstore AI 로그인이 만료되었습니다. 다시 로그인해 주세요",
       gatewayRelogin: "Nutstore AI 다시 로그인",
       gatewayInsufficientCredit: "Nutstore AI 크레딧 잔액이 소진되었습니다. 충전 후 다시 시도하세요",
-      gatewayRecharge: "충전하기",
-      gatewayRechargeTitle: "Nutstore AI 크레딧 부족",
+      gatewayRecharge: "크레딧 구매",
+      gatewayRechargeTitle: "Nutstore AI 크레딧이 부족합니다",
       gatewayReloginSuccess: "로그인 성공 — 메시지를 다시 보내주세요",
       gatewayClientIdMissing: "Nutstore AI Client ID가 설정되지 않아 로그인할 수 없습니다",
       gatewayLoginFailed: "Nutstore AI 로그인에 실패했습니다",
@@ -231,6 +231,14 @@ truncated: "응답이 길이 제한에 도달하여 잘렸습니다.",
       aborted: "생성이 중지되었습니다",
       showDetails: "상세 정보 보기",
       dismiss: "닫기",
+    },
+    // Proactive low-balance banner (CreditShortageBanner).
+    creditShortage: {
+      title: "Nutstore AI 크레딧이 곧 소진됩니다",
+      desc: "남은 크레딧이 적습니다. 사용이 중단되지 않도록 미리 잔액을 확인하세요.",
+      cta: "상세 보기",
+      reopen: "크레딧 알림",
+      dismiss: "알림 닫기",
     },
     // 이번 실행 과정(종료된 턴의 접힌 로그)
     turnProcess: {
