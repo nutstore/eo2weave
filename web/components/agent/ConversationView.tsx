@@ -16,7 +16,7 @@ import { useState, useEffect, useCallback, useRef, memo, useMemo } from 'react'
 import { AlertTriangle, RefreshCw, WifiOff, KeyRound } from 'lucide-react'
 import { toast } from 'sonner'
 import { useT, useLocale } from '@/i18n'
-import { getNutstoreAIConsoleURL } from '@/lib/jianguoyun-ai-console'
+import { getNutstoreAIConsoleJumpURL } from '@/lib/jianguoyun-ai-console'
 import { resolveErrorBanner } from '@/lib/conversation-error-banner'
 import { presentLlmError } from './llm-error'
 import { ErrorBoundary } from '@/components/error/ErrorBoundary'
@@ -778,7 +778,7 @@ const ConversationErrorBanner = memo(function ConversationErrorBanner({
         title={t('conversation.error.gatewayRechargeTitle')}
         actionLabel={t('conversation.error.gatewayRecharge')}
         onAction={() => {
-          window.open(getNutstoreAIConsoleURL(), '_blank', 'noopener,noreferrer')
+          window.open(getNutstoreAIConsoleJumpURL(), '_blank', 'noopener,noreferrer')
         }}
         onDismiss={onDismiss}
         dismissLabel={t('conversation.error.dismiss')}

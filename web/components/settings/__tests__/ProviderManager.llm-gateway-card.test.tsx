@@ -99,6 +99,15 @@ vi.mock('@/agent/providers/llm-gateway-auth', () => ({
   getGatewayCredentialStatus: gatewayMock.getGatewayCredentialStatus,
   hasStoredTokens: gatewayMock.hasStoredTokens,
   hasStoredSession: gatewayMock.hasStoredSession,
+  // ProviderManager imports this for the re-open authorization link (#520081);
+  // missing here, any future test rendering the device-flow UI would hit the
+  // "No export is defined on the mock" proxy error.
+  buildAuthorizationUrl: (uri: string, userCode?: string) =>
+    userCode && !uri.includes('user_code=')
+      ? `${uri}${uri.includes('?') ? '&' : '?'}user_code=${encodeURIComponent(userCode)}&utm_source=weave.eo2suite.cn`
+      : uri.includes('utm_source=')
+        ? uri
+        : `${uri}${uri.includes('?') ? '&' : '?'}utm_source=weave.eo2suite.cn`,
   // Consumed by handleLogout's purge-failure badge re-derivation (which key
   // to check for a surviving refresh-token backup). Missing here, the
   // binding access throws inside that catch and silently keeps the card

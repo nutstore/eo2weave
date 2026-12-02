@@ -20,6 +20,7 @@ import {
 import { useI18nStore } from '@/i18n/store'
 import { llmFetch } from '@/agent/llm/llm-fetch'
 import { unregisterDynamicProvider, type ProviderCatalogStatus } from '@/agent/providers/types'
+import { AI_CONSOLE_UTM_SOURCE } from '@/lib/jianguoyun-ai-console'
 
 // ── Types ──
 
@@ -1165,14 +1166,44 @@ export async function createDeviceSession(
  * Step 2: Open browser for user authorization
  */
 export function openAuthorizationPage(verificationUri: string, userCode?: string): void {
-  // If the server already includes user_code in the verification_uri,
-  // don't append it again (would cause double ?user_code=... leading to
-  // a malformed URL like ?user_code=XXX%3Fuser_code%3DXXX).
-  const alreadyHasUserCode = verificationUri.includes('user_code=')
-  const url = userCode && !alreadyHasUserCode
-    ? appendQueryParam(verificationUri, 'user_code', userCode)
-    : verificationUri
-  window.open(url, '_blank', 'noopener,noreferrer')
+  window.open(buildAuthorizationUrl(verificationUri, userCode), '_blank', 'noopener,noreferrer')
+}
+
+/**
+ * Build the authorize-page URL the way ALL web jumps to the Nutstore AI
+ * site must build it: `user_code` prefilled (unless the server already
+ * embedded it) + the fixed `utm_source` attribution param (ticket
+ * #520081). Used by openAuthorizationPage and by the "re-open" links in
+ * the device-flow UIs so every entry point carries the same params.
+ *
+ * Parsed with the URL API so params always land BEFORE any #fragment and
+ * the has-param checks read real query keys (not substrings inside a
+ * path or another param's value). If the gateway ever hands back a
+ * non-parseable URI, fall back to the legacy string append — the jump
+ * itself must survive even when parsing doesn't.
+ */
+export function buildAuthorizationUrl(verificationUri: string, userCode?: string): string {
+  try {
+    const url = new URL(verificationUri)
+    if (userCode && !url.searchParams.has('user_code')) {
+      url.searchParams.append('user_code', userCode)
+    }
+    if (!url.searchParams.has('utm_source')) {
+      url.searchParams.append('utm_source', AI_CONSOLE_UTM_SOURCE)
+    }
+    return url.toString()
+  } catch {
+    // Non-parseable URI: best-effort legacy append (checks are substring
+    // based, same as the pre-#520081 inline code).
+    const alreadyHasUserCode = verificationUri.includes('user_code=')
+    let url = userCode && !alreadyHasUserCode
+      ? appendQueryParam(verificationUri, 'user_code', userCode)
+      : verificationUri
+    if (!url.includes('utm_source=')) {
+      url = appendQueryParam(url, 'utm_source', AI_CONSOLE_UTM_SOURCE)
+    }
+    return url
+  }
 }
 
 /**

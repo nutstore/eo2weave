@@ -15,6 +15,7 @@ import {
   BrandDialogClose,
 } from '@creatorweave/ui'
 import type { AuthState } from '@/agent/providers/llm-gateway-auth'
+import { buildAuthorizationUrl } from '@/agent/providers/llm-gateway-auth'
 import { useT } from '@/i18n'
 
 interface DeviceCodeFlowDialogProps {
@@ -128,13 +129,10 @@ export function DeviceCodeFlowDialog({
               {/* Re-open verification link */}
               {authState.verificationUri && (
                 <a
-                  href={
-                    authState.verificationUri.includes('user_code=')
-                      ? authState.verificationUri
-                      : `${authState.verificationUri}${
-                          authState.verificationUri.includes('?') ? '&' : '?'
-                        }user_code=${encodeURIComponent(authState.userCode || '')}`
-                  }
+                  href={buildAuthorizationUrl(
+                    authState.verificationUri,
+                    authState.userCode || undefined,
+                  )}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex w-full items-center justify-center gap-2 rounded-lg border border-border bg-neutral-900 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-neutral-800 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-100"

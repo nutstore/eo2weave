@@ -21,3 +21,33 @@ export function getNutstoreAIConsoleURL(): string {
   // Strip a trailing slash so callers can append a path safely.
   return base.replace(/\/+$/, '')
 }
+
+/**
+ * Attribution query param attached to every WEB jump from EO2Weave to the
+ * Nutstore AI console (recharge entries) — per ticket #520081 (黄卿明,
+ * 2026-12-02): the AI-side analytics only attribute the traffic when the
+ * jump carries this exact value. Fixed string by decision — do NOT derive
+ * it from the current hostname (preview deployments must still attribute
+ * to the production web origin).
+ *
+ * The console host itself is NOT hardcoded here; use together with
+ * getNutstoreAIConsoleURL() (or the server-provided verification URI for
+ * the device-flow authorize page, see openAuthorizationPage).
+ */
+export const AI_CONSOLE_UTM_SOURCE = 'weave.eo2suite.cn'
+
+/**
+ * Console URL for OUTBOUND jumps only — wraps getNutstoreAIConsoleURL()
+ * with the attribution param above. Never use it for DISPLAY text (the
+ * provider card's "Service URL" row shows the bare host); call
+ * getNutstoreAIConsoleURL() directly there so the shown URL stays clean.
+ */
+export function getNutstoreAIConsoleJumpURL(): string {
+  return appendQueryParamInternal(getNutstoreAIConsoleURL(), 'utm_source', AI_CONSOLE_UTM_SOURCE)
+}
+
+/** Append `key=value` with the right separator; value is URL-encoded. */
+function appendQueryParamInternal(uri: string, key: string, value: string): string {
+  const separator = uri.includes('?') ? '&' : '?'
+  return `${uri}${separator}${key}=${encodeURIComponent(value)}`
+}

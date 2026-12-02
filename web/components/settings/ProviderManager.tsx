@@ -52,7 +52,8 @@ import { getCachedModels, getCachedModelsResult, getModelContextWindow, mergeMod
 import { getDefaultPinnedModels } from '@/agent/providers/default-models'
 import { useT } from '@/i18n'
 import { useI18nStore } from '@/i18n/store'
-import { getNutstoreAIConsoleURL } from '@/lib/jianguoyun-ai-console'
+import { getNutstoreAIConsoleJumpURL, getNutstoreAIConsoleURL } from '@/lib/jianguoyun-ai-console'
+import { buildAuthorizationUrl } from '@/agent/providers/llm-gateway-auth'
 import { BrandInput, BrandButton, BrandDialog, BrandDialogContent, BrandDialogHeader, BrandDialogBody, BrandDialogFooter, BrandDialogTitle, BrandDialogClose } from '@creatorweave/ui'
 import { LLM_GATEWAY_PROVIDER_TYPE, getLLMGatewayBaseURL, getLLMGatewayClientId, isLLMGatewayConfigured, fetchGatewayRateLimits, submitMonthlyClaim, type RateLimitsResponse, type MonthlyClaimResponse } from '@/agent/providers/llm-gateway-provider'
 import { performDeviceCodeFlow, persistDeviceLoginTokens, logoutGateway as logoutGatewayAuth, getValidAccessToken, getGatewayAuthSessionGeneration, hasStoredTokens, hasStoredSession, LLM_GATEWAY_REFRESH_TOKEN_KEY_ID } from '@/agent/providers/llm-gateway-auth'
@@ -2174,7 +2175,7 @@ export function LLMGatewayCard({
                   that handles both. */}
               <button
                 type="button"
-                onClick={() => window.open(getNutstoreAIConsoleURL(), '_blank', 'noopener,noreferrer')}
+                onClick={() => window.open(getNutstoreAIConsoleJumpURL(), '_blank', 'noopener,noreferrer')}
                 className="shrink-0 rounded-md border border-[var(--brand-border,rgba(13,148,136,0.25))] px-2 py-1 text-[11px] font-medium text-[var(--brand-light,#14b8a6)] transition-colors hover:bg-[var(--brand-bg,rgba(13,148,136,0.06))]"
               >
                 {t('settings.gateway.recharge')} →
@@ -2472,13 +2473,10 @@ export function LLMGatewayCard({
                   {/* Verification link (re-open if user missed it) */}
                   {authState.verificationUri && (
                     <a
-                      href={
-                        authState.verificationUri.includes('user_code=')
-                          ? authState.verificationUri
-                          : `${authState.verificationUri}${
-                              authState.verificationUri.includes('?') ? '&' : '?'
-                            }user_code=${encodeURIComponent(authState.userCode || '')}`
-                      }
+                      href={buildAuthorizationUrl(
+                        authState.verificationUri,
+                        authState.userCode || undefined,
+                      )}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-[11px] font-medium text-white"

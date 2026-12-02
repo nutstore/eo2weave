@@ -78,6 +78,7 @@ vi.mock('@/lib/skill-install-flow', async (importOriginal) => {
 
 vi.mock('@/lib/jianguoyun-ai-console', () => ({
   getNutstoreAIConsoleURL: () => 'https://ai.jianguoyun.com',
+  getNutstoreAIConsoleJumpURL: () => 'https://ai.jianguoyun.com?utm_source=weave.eo2suite.cn',
 }))
 
 // Login-phase tests need the gateway branch (device-code login UI), not the

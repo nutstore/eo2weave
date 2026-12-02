@@ -99,7 +99,9 @@ import {
   type GatewaySessionEvent,
   hasStoredSession,
   seedGatewayCredentialState,
+  buildAuthorizationUrl,
 } from '@/agent/providers/llm-gateway-auth'
+import { AI_CONSOLE_UTM_SOURCE } from '@/lib/jianguoyun-ai-console'
 import { getModelsForProvider, getProviderCatalogStatus, getProviderConfig, registerDynamicProvider, unregisterDynamicProvider } from '@/agent/providers/types'
 // The catalog module registers the token-purge listener at import time; the
 // expired-purge cases below only observe a 'failed' status when it is loaded
@@ -1828,5 +1830,68 @@ describe('hasStoredSession (#277)', () => {
 
     await expect(hasStoredSession()).resolves.toBe(true)
     expect(loadApiKeyMock).not.toHaveBeenCalled()
+  })
+})
+
+// ── Authorize-page jump attribution (#520081) ──
+
+describe('buildAuthorizationUrl attribution (#520081)', () => {
+  it('appends utm_source after the prefilled user_code', () => {
+    const url = buildAuthorizationUrl('https://ai.jianguoyun.com/authorize', 'ABCD-EFGH')
+    expect(url).toBe(
+      `https://ai.jianguoyun.com/authorize?user_code=${encodeURIComponent('ABCD-EFGH')}&utm_source=${AI_CONSOLE_UTM_SOURCE}`
+    )
+  })
+
+  it('joins with & when the verification URI already carries a query', () => {
+    const url = buildAuthorizationUrl('https://ai.jianguoyun.com/authorize?client_id=c', 'ABCD')
+    expect(url).toBe(
+      `https://ai.jianguoyun.com/authorize?client_id=c&user_code=ABCD&utm_source=${AI_CONSOLE_UTM_SOURCE}`
+    )
+  })
+
+  it('never duplicates user_code when the server already embedded it', () => {
+    const url = buildAuthorizationUrl('https://ai.jianguoyun.com/authorize?user_code=SRV', 'LOCAL')
+    expect(url).toBe(`https://ai.jianguoyun.com/authorize?user_code=SRV&utm_source=${AI_CONSOLE_UTM_SOURCE}`)
+    expect(url).not.toContain('LOCAL')
+  })
+
+  it('does not add a second utm_source when one is already present', () => {
+    const url = buildAuthorizationUrl('https://ai.jianguoyun.com/authorize?utm_source=other', 'U')
+    expect(url).toBe('https://ai.jianguoyun.com/authorize?utm_source=other&user_code=U')
+    expect(url.match(/utm_source=/g)).toHaveLength(1)
+  })
+
+  it('still attributes when there is no user_code to prefill', () => {
+    expect(buildAuthorizationUrl('https://ai.jianguoyun.com/authorize')).toBe(
+      `https://ai.jianguoyun.com/authorize?utm_source=${AI_CONSOLE_UTM_SOURCE}`
+    )
+  })
+
+  it('exposes the fixed attribution value decided in ticket #520081', () => {
+    expect(AI_CONSOLE_UTM_SOURCE).toBe('weave.eo2suite.cn')
+  })
+
+  it('places params BEFORE the fragment (URL-API parsing)', () => {
+    const url = buildAuthorizationUrl('https://ai.jianguoyun.com/authorize#step2', 'CODE')
+    expect(url).toBe(
+      `https://ai.jianguoyun.com/authorize?user_code=CODE&utm_source=${AI_CONSOLE_UTM_SOURCE}#step2`
+    )
+  })
+
+  it('is not fooled by a utm_source substring inside another param value', () => {
+    // Legacy substring check saw "utm_source=" inside next's VALUE and skipped
+    // attribution. The query-key check appends the REAL key; the URL API also
+    // normalizes the decoy value (its "=" gets encoded), so exactly ONE
+    // literal utm_source= remains — the true attribution key.
+    const url = buildAuthorizationUrl('https://ai.jianguoyun.com/authorize?next=/utm_source=page', 'CODE')
+    expect(url).toContain(`utm_source=${AI_CONSOLE_UTM_SOURCE}`)
+    expect(url.match(/utm_source=/g)).toHaveLength(1)
+    expect(url).toContain('user_code=CODE')
+  })
+
+  it('falls back to the legacy string append for non-parseable URIs', () => {
+    const url = buildAuthorizationUrl('authorize', 'CODE')
+    expect(url).toBe(`authorize?user_code=CODE&utm_source=${AI_CONSOLE_UTM_SOURCE}`)
   })
 })
