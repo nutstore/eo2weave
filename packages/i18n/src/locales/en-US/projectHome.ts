@@ -69,10 +69,6 @@ export const projectHome = {
         pickDirectoryFirst: "Choose a backup directory first",
         pickFailed: "Failed to pick directory",
       },
-      diagnostics: "Diagnostics",
-      diagnosticsDescription:
-        "Collect runtime environment and storage state. Copy the report to share with the developer when something goes wrong.",
-      runDiagnostics: "Run Diagnostics",
       storage: "Storage",
       storageDescription: "See browser storage usage and reclaim free space after deleting data.",
       storageReclaim: "Reclaim space",
@@ -218,7 +214,6 @@ export const projectHome = {
       startFreshConfirmHint: 'Type "Start Fresh" to confirm:',
       startFreshConfirmPlaceholder: "Start Fresh",
       clearCacheUnavailable: "Service Worker is not active yet. Refresh the page and try again.",
-      diagnosticsInProgress: "Running…",
       confirmReset: "Confirm Reset",
       retry: "Retry",
       resetting: "Resetting...",
@@ -235,13 +230,6 @@ export const projectHome = {
         "The backup file contains the encryption key, API keys, and app settings (including login credentials) — equivalent to full account access. Store it safely.",
       exportBackupHint: "Includes: SQLite database, workspace files, API keys, and app settings.",
       exportBackupConfirm: "Export Backup",
-      diagnosticsTitle: "Diagnostic Report",
-      diagnosticsRunning: "Collecting diagnostic information...",
-      diagnosticsHint: "Click \"Copy Report\" below and paste it to the developer.",
-      diagnosticsFailed:
-        "Diagnostics failed. Please open the browser console to collect information manually.",
-      copyReport: "Copy Report",
-      copied: "Copied",
     },
     // Empty state
     empty: {

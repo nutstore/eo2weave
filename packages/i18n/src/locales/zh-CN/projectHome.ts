@@ -65,10 +65,6 @@ export const projectHome = {
         pickDirectoryFirst: "请先选择备份目录",
         pickFailed: "选择目录失败",
       },
-            diagnostics: "诊断",
-      diagnosticsDescription:
-        "收集运行环境和存储状态信息，遇到问题时可一键复制反馈给开发者。",
-      runDiagnostics: "运行诊断",
       storage: "存储空间",
       storageDescription: "查看浏览器存储占用，删除数据后回收空闲空间。",
       storageReclaim: "回收空间",
@@ -213,7 +209,6 @@ export const projectHome = {
       startFreshConfirmHint: "输入 重新开始 确认：",
       startFreshConfirmPlaceholder: "重新开始",
       clearCacheUnavailable: "Service Worker 未激活，请刷新页面后重试。",
-      diagnosticsInProgress: "运行中…",
       confirmReset: "确认重置",
       retry: "重试",
       resetting: "重置中...",
@@ -230,12 +225,6 @@ export const projectHome = {
         "备份文件包含加密密钥、API 密钥和应用设置（含登录凭据），等同于完整的账户访问权限，请妥善保管。",
       exportBackupHint: "备份内容包括：SQLite 数据库、工作区文件、API 密钥、应用设置。",
       exportBackupConfirm: "导出备份",
-      diagnosticsTitle: "诊断报告",
-      diagnosticsRunning: "正在收集诊断信息...",
-      diagnosticsHint: "点击下方「复制报告」按钮，然后粘贴给开发者即可。",
-      diagnosticsFailed: "诊断失败，请打开浏览器控制台手动收集信息。",
-      copyReport: "复制报告",
-      copied: "已复制",
     },
     // 空状态
     empty: {

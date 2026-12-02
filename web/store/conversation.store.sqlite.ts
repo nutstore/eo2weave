@@ -581,7 +581,7 @@ export const useConversationStoreSQLite = create<ConversationState>()(
           (get().loadErrorScope === 'transcript' || get().loadErrorScope === 'workspace')) {
         // Targeted retry: with a workspace-scoped failure visible, the retry
         // path runs ensureActiveWorkspace itself, so a success here is the
-        // workspace recovery a workspace-scoped diagnostics record requires
+        // workspace recovery a workspace-scoped record requires
         // before it may be marked resolved (PR #152 review). This is also why
         // a transcript-scoped failure must NOT fall through to the full load
         // below: the full load would run the workspace ensure and resolve a
@@ -744,8 +744,8 @@ export const useConversationStoreSQLite = create<ConversationState>()(
               state.loadFailedWorkspaceId = null
             })
             // A lazy transcript failure is a real load failure — persist it
-            // for Diagnostics like the initial-load catch does, or a bug
-            // report carries no trace of it (issue #147, PR #149 review).
+            // like the initial-load catch does, or the failure leaves no
+            // trace (issue #147, PR #149 review).
             persistLoadErrorRecord(activeLoadMessage, error, id)
           }
         } else {
