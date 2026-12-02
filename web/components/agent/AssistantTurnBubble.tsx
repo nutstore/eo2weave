@@ -34,7 +34,7 @@ import type {
   Message,
   ToolCall,
 } from '@/agent/message-types'
-import { isInteractiveTool } from '@/agent/tools/tool-capabilities'
+import { isInteractiveTool, isShowcaseTool } from '@/agent/tools/tool-capabilities'
 import { ReasoningSection } from './ReasoningSection'
 import { ToolCallDisplay } from './ToolCallDisplay'
 import { MarkdownContent } from './MarkdownContent'
@@ -394,10 +394,12 @@ function hasNarrativePayload(message: Message): boolean {
  * narrates AND acts in the same round (reasoning + text + tool calls in one
  * committed message) — its parts split instead of dragging each other along:
  * the reasoning/tool cards fold while the text stays readable. An interactive
- * round (ask_user_question) is always narrative, wherever it appears.
+ * round (ask_user_question) is always narrative, wherever it appears. A
+ * showcase round (generate_image) is narrative too — its card IS the outcome
+ * the user asked for, never a step to bury in the log.
  */
 function classifyRound(round: TimelineItem): 'process' | 'narrative' | 'mixed' {
-  if (roundToolCalls(round).some((tc) => isInteractiveTool(tc.function.name))) return 'narrative'
+  if (roundToolCalls(round).some((tc) => isInteractiveTool(tc.function.name) || isShowcaseTool(tc.function.name))) return 'narrative'
   switch (round.kind) {
     case 'committed': {
       // A compression summary is bookkeeping about the process (what the
@@ -429,11 +431,12 @@ function classifyRound(round: TimelineItem): 'process' | 'narrative' | 'mixed' {
  *
  * ONE disclosure accumulates every autonomous process round (including the
  * process halves of mixed rounds — that work is what the following text
- * narrates). Only an interactive round (ask_user_question) CLOSES the box:
- * the question renders in the flow, and the next autonomous round opens a
- * fresh box instead of rejoining the one above the question. Narration never
- * closes a box. Reading order stays causal: a box always contains rounds that
- * happened BEFORE the texts below it (user model, 2026-11-30).
+ * narrates). Only an interactive (ask_user_question) or showcase
+ * (generate_image) round CLOSES the box: its card renders in the flow, and
+ * the next autonomous round opens a fresh box instead of rejoining the one
+ * above the card. Narration never closes a box. Reading order stays causal:
+ * a box always contains rounds that happened BEFORE the texts below it
+ * (user model, 2026-11-30).
  *
  * A box's identity is its first round, so keys survive streaming appends and
  * per-segment open state never reattaches to another box.
@@ -460,7 +463,11 @@ function segmentTurnTimeline(timeline: TimelineItem[]): TurnSegment[] {
         break
       case 'narrative':
         segments.push({ kind: 'narrative', key: item.key, item: { item, parts: 'all' } })
-        if (roundToolCalls(item).some((tc) => isInteractiveTool(tc.function.name))) currentBox = null
+        // An interactive round needs its answer in the flow; a showcase round
+        // puts its deliverable there. Either closes the epoch: the next
+        // autonomous round opens a fresh box BELOW the card instead of pulling
+        // it into the box above (reading order stays causal).
+        if (roundToolCalls(item).some((tc) => isInteractiveTool(tc.function.name) || isShowcaseTool(tc.function.name))) currentBox = null
         break
       case 'mixed':
         // The process half joins the running epoch box; only the text goes to

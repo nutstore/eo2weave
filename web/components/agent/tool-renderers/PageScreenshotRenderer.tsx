@@ -13,6 +13,7 @@ import { ImageIcon, Loader2 } from 'lucide-react'
 import { useState } from 'react'
 import { registerRenderer } from './registry'
 import type { ToolRenderCtx } from './types'
+import { Lightbox } from '../Lightbox'
 
 interface ImagePart {
   type: 'image'
@@ -92,6 +93,7 @@ registerRenderer({
   Detail(ctx) {
     // Hooks must run unconditionally (rules-of-hooks) — early returns stay below.
     const [loaded, setLoaded] = useState(false)
+    const [open, setOpen] = useState(false)
 
     if (ctx.isError) {
       return (
@@ -130,11 +132,13 @@ registerRenderer({
           <img
             src={src}
             alt="Screenshot of the current page"
-            className="block w-full h-auto max-h-[480px] object-contain"
+            className="block w-full h-auto max-h-[480px] cursor-zoom-in object-contain"
             onLoad={() => setLoaded(true)}
+            onClick={() => setOpen(true)}
             style={{ opacity: loaded ? 1 : 0.5, transition: 'opacity 200ms' }}
           />
         </div>
+        {open && <Lightbox src={src} alt="Screenshot of the current page" onClose={() => setOpen(false)} />}
         <div className="flex items-center justify-between text-[10px] text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">
           <span>
             {img.mimeType} · {formatBytes(img.data)}

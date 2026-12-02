@@ -173,3 +173,22 @@ const INTERACTIVE_TOOLS = new Set(['ask_user_question'])
 export function isInteractiveTool(toolName: string): boolean {
   return INTERACTIVE_TOOLS.has(toolName)
 }
+
+// ─── Showcase axis (conversation layout, orthogonal to capability classes) ──
+
+/**
+ * Tools whose result IS the deliverable the user asked for — a generated
+ * image is the artwork, not a step toward it. Their rounds render in the main
+ * chat flow like interactive ones (and close the running process log, so the
+ * next autonomous round opens a fresh box below them), and their cards expand
+ * by default. Folding the only visible outcome into the collapsed process log
+ * hides the very thing the user requested.
+ *
+ * Same declaration rule as INTERACTIVE_TOOLS: a new showcase tool belongs
+ * HERE, not as a special case in the UI layer.
+ */
+const SHOWCASE_TOOLS = new Set(['generate_image'])
+
+export function isShowcaseTool(toolName: string): boolean {
+  return SHOWCASE_TOOLS.has(toolName)
+}

@@ -47,6 +47,23 @@ describe('ToolCallDisplay', () => {
     expect(screen.getByRole('img',{name:'chart.png'})).toBeInTheDocument()
     expect(container.textContent).not.toContain('iVBORw0KGgo=')
   })
+  it('opens a fullscreen Lightbox when the read_image preview is clicked', () => {
+    const toolCall: ToolCall = {id:'image',type:'function',function:{name:'read_image',arguments:JSON.stringify({path:'chart.png'})}}
+    const result = JSON.stringify({ok:true,tool:'read_image',version:2,data:{type:'image',data:'iVBORw0KGgo=',mimeType:'image/png',width:1,height:1}})
+    render(<ToolCallDisplay toolCall={toolCall} result={result} />)
+    expect(screen.queryByText('ESC 或点击空白处关闭')).toBeNull()
+    fireEvent.click(screen.getByRole('img',{name:'chart.png'}))
+    // The overlay hosts a second copy of the same image at full size.
+    expect(screen.getAllByRole('img',{name:'chart.png'})).toHaveLength(2)
+    expect(screen.getByText('ESC 或点击空白处关闭')).toBeInTheDocument()
+  })
+  it('expands the generate_image card by default so the image is visible without a click', () => {
+    const toolCall: ToolCall = {id:'gen',type:'function',function:{name:'generate_image',arguments:JSON.stringify({prompt:'a red apple'})}}
+    const result = JSON.stringify({ok:true,tool:'generate_image',version:2,data:{path:'assets/images/x.png',mimeType:'image/png',description:'a red apple',count:1,paths:['assets/images/x.png'],message:'done'}})
+    render(<ToolCallDisplay toolCall={toolCall} result={result} />)
+    // Detail content (the per-image download affordance) shows without expanding.
+    expect(screen.getByTitle('Download')).toBeInTheDocument()
+  })
   it('shows run_code success when a failed child was handled by the program', () => {
     const toolCall: ToolCall = {id:'code',type:'function',function:{name:'run_code',arguments:JSON.stringify({purpose:'Recover'})}}
     const result = JSON.stringify({ok:true,tool:'run_code',version:2,data:{ok:true,value:1,output:[]},meta:{calls:[{id:'child',name:'read',status:'failed',args:{},result:'{"error":"handled"}'}]}})

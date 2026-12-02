@@ -31,6 +31,7 @@ import { useT } from '@/i18n'
 import { useWorkspacePreferencesStore } from '@/store/workspace-preferences.store'
 import { getRenderer } from './tool-renderers/registry'
 import type { ToolRenderCtx } from './tool-renderers/types'
+import { isShowcaseTool } from '@/agent/tools/tool-capabilities'
 import { SubagentHistoryRow, SubagentStatusBadge } from './subagent-card-parts'
 import { RunChangesCard } from './RunChangesCard'
 import { getSyncCommitResult } from './sync-commit-result'
@@ -193,6 +194,10 @@ export const ToolCallDisplay = memo(function ToolCallDisplay(props: ToolCallDisp
     toolName === 'sync-to-disk' &&
     useWorkspacePreferencesStore((s) => s.diskWritePolicy) === 'direct'
   const [expanded, setExpanded] = useState(
+    // Showcase tools carry the user-visible deliverable (the generated image),
+    // so their cards open by default — a collapsed card would hide the outcome
+    // entirely. page_screenshot/read_image previews follow the same logic.
+    isShowcaseTool(toolName) ||
     toolName === 'page_screenshot' ||
     toolName === 'read_image'
   )

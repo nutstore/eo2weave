@@ -8,6 +8,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { ImageIcon, Download, Loader2 } from 'lucide-react'
 import { CopyIconButton } from '../CopyIconButton'
+import { Lightbox } from '../Lightbox'
 import { registerRenderer } from './registry'
 import type { ToolRenderCtx } from './types'
 import { readAssetBlob, downloadAssetBlob } from '../asset-utils'
@@ -58,6 +59,7 @@ function fileNameFromPath(p: string): string {
 function InlineImage({ assetPath, alt }: { assetPath: string; alt: string }) {
   const [url, setUrl] = useState<string | null>(null)
   const [error, setError] = useState(false)
+  const [open, setOpen] = useState(false)
   const urlRef = useRef<string | null>(null)
   const relativePath = toRelativePath(assetPath)
 
@@ -101,14 +103,17 @@ function InlineImage({ assetPath, alt }: { assetPath: string; alt: string }) {
   }
 
   return (
-    <div className="relative group/img overflow-hidden rounded-md bg-neutral-50 dark:bg-neutral-900 max-w-[480px]">
-      <img
-        src={url}
-        alt={alt}
-        className="w-full object-contain"
-        loading="lazy"
-      />
-    </div>
+    <>
+      <div className="relative group/img w-full overflow-hidden rounded-md bg-neutral-50 dark:bg-neutral-900 max-w-[480px]">
+        <img
+          src={url}
+          alt={alt}
+          className="w-full cursor-zoom-in object-contain"
+          onClick={() => setOpen(true)}
+        />
+      </div>
+      {open && <Lightbox src={url} alt={alt} onClose={() => setOpen(false)} />}
+    </>
   )
 }
 
@@ -290,7 +295,10 @@ function ImageWithActions({ assetPath, alt, index, total }: {
       {label && (
         <div className="text-[10px] text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">{label}</div>
       )}
-      <div className="relative inline-block">
+      {/* Block + explicit width, NOT inline-block: a shrink-to-fit wrapper
+          around a percentage-width img collapses to 0px while the blob loads
+          (and loading=lazy never fires on a zero-area box — deadlock). */}
+      <div className="relative block w-full max-w-[480px]">
         <InlineImage assetPath={assetPath} alt={alt} />
       </div>
       <div className="flex items-center gap-2">

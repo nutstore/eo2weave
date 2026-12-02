@@ -127,6 +127,48 @@ describe('AssistantTurnBubble finished-turn process collapse', () => {
     expect(container.querySelectorAll('[data-testid="tool-call"]')).toHaveLength(2)
   })
 
+  it('keeps a showcase round (generate_image) inline and splits the process boxes around it', () => {
+    const turn = {
+      type: 'assistant' as const,
+      messages: [
+        toolMessage('m1', 'read', 1),
+        toolMessage('m2', 'generate_image', 2),
+        toolMessage('m3', 'edit', 3),
+        answerMessage('m4', 4),
+      ],
+      timestamp: 1,
+      totalUsage: null,
+    }
+
+    const { container, getAllByText } = render(
+      <AssistantTurnBubble turn={turn} toolResults={new Map()} />
+    )
+
+    // The generated image is the deliverable: its card renders inline and
+    // visible WITHOUT expanding any disclosure.
+    const inlineCalls = container.querySelectorAll('[data-testid="tool-call"]')
+    expect(inlineCalls).toHaveLength(1)
+    expect(inlineCalls[0].textContent).toBe('generate_image')
+
+    // Two boxes: rounds before the image, and rounds after it — the showcase
+    // card closes the running box instead of rejoining it.
+    const disclosures = getAllByText('conversation.turnProcess.title')
+    expect(disclosures).toHaveLength(2)
+
+    // First box holds only the pre-image round.
+    fireEvent.click(disclosures[0])
+    let calls = container.querySelectorAll('[data-testid="tool-call"]')
+    expect(calls).toHaveLength(2)
+    expect(calls[0].textContent).toBe('read')
+
+    // Second box holds the post-image round — a fresh box BELOW the card.
+    fireEvent.click(disclosures[1])
+    calls = container.querySelectorAll('[data-testid="tool-call"]')
+    expect(calls).toHaveLength(3)
+    expect(calls[1].textContent).toBe('generate_image')
+    expect(calls[2].textContent).toBe('edit')
+  })
+
   it('keeps the successful disk commit visible without exposing mixed calls or later process rounds', () => {
     const sync = toolMessage('sync', 'sync-to-disk', 2)
     sync.toolCalls!.push({ id: 'mixed-read', type: 'function', function: { name: 'read', arguments: '{}' } })
