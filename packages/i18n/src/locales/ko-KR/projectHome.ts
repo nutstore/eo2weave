@@ -65,10 +65,6 @@ export const projectHome = {
         pickDirectoryFirst: "먼저 백업 디렉터리를 선택하세요",
         pickFailed: "디렉터리 선택 실패",
       },
-      diagnostics: "진단",
-      diagnosticsDescription:
-        "실행 환경과 저장소 상태를 수집합니다. 문제 발생 시 한 번에 복사해서 개발자에게 공유할 수 있습니다.",
-      runDiagnostics: "진단 실행",
       storage: "저장 공간",
       storageDescription: "브라우저 저장 사용량을 확인하고 삭제 후 남은 공간을 회수합니다.",
       storageReclaim: "공간 회수",
@@ -207,7 +203,6 @@ export const projectHome = {
       startFreshConfirmHint: '확인을 위해 "처음부터 시작"을 입력하세요:',
       startFreshConfirmPlaceholder: "처음부터 시작",
       clearCacheUnavailable: "Service Worker가 아직 활성화되지 않았습니다. 페이지를 새로 고침하고 다시 시도하세요.",
-      diagnosticsInProgress: "실행 중…",
       confirmReset: "초기화 확인",
       retry: "다시 시도",
       resetting: "초기화 중...",
@@ -224,13 +219,6 @@ export const projectHome = {
         "백업 파일에는 암호화 키, API 키, 앱 설정(로그인 자격 증명 포함)이 포함되어 있어 전체 계정 접근 권한과 동일합니다. 안전하게 보관하세요.",
       exportBackupHint: "포함 내용: SQLite 데이터베이스, 워크스페이스 파일, API 키, 앱 설정.",
       exportBackupConfirm: "백업 내보내기",
-      diagnosticsTitle: "진단 보고서",
-      diagnosticsRunning: "진단 정보를 수집하는 중...",
-      diagnosticsHint: "아래의「보고서 복사」를 클릭해서 개발자에게 전달해 주세요.",
-      diagnosticsFailed:
-        "진단에 실패했습니다. 브라우저 콘솔에서 수동으로 수집해 주세요.",
-      copyReport: "보고서 복사",
-      copied: "복사됨",
     },
     empty: {
       noProjects: "아직 프로젝트가 없습니다",

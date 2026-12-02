@@ -55,7 +55,7 @@ export interface InitStorageResult {
   error?: string
   /**
    * Stack of the underlying failure when success is false (Sourcery: keep
-   * the full detail available for the persisted diagnostics record).
+   * the full detail available for the persisted error record).
    */
   errorStack?: string
 }
@@ -268,7 +268,7 @@ export async function initStorage(options: InitStorageOptions = {}): Promise<Ini
 
       // SQLite is the only data source, so a failure always returns success: false.
       // allowFallback is kept only so the mode field reflects which path a fallback would take,
-      // for the diagnostics UI — a failure is no longer dressed up as success.
+      // for DevTools inspection — a failure is no longer dressed up as success.
       if (allowFallback) {
         currentStorageMode = 'indexeddb-fallback'
         console.warn(

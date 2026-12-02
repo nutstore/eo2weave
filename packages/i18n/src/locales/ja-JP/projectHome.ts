@@ -67,10 +67,6 @@ export const projectHome = {
         pickDirectoryFirst: "先にバックアップ先を選択してください",
         pickFailed: "ディレクトリの選択に失敗しました",
       },
-      diagnostics: "診断",
-      diagnosticsDescription:
-        "実行環境とストレージ状態を収集します。問題発生時にワンクリックでコピーして開発者に共有できます。",
-      runDiagnostics: "診断を実行",
       storage: "ストレージ",
       storageDescription: "ブラウザのストレージ使用量を確認し、削除後の空き領域を回収します。",
       storageReclaim: "空き領域を回収",
@@ -210,7 +206,6 @@ export const projectHome = {
         "確認のため「最初からやり直す」と入力してください：",
       startFreshConfirmPlaceholder: "最初からやり直す",
       clearCacheUnavailable: "Service Worker がまだ有効化されていません。ページを更新してもう一度お試しください。",
-      diagnosticsInProgress: "実行中…",
       confirmReset: "リセットを確認",
       retry: "再試行",
       resetting: "リセット中...",
@@ -227,13 +222,6 @@ export const projectHome = {
         "バックアップファイルには暗号化キー、API キー、アプリ設定（ログイン資格情報を含む）が含まれており、アカウントへの完全なアクセス権限と同等です。安全に保管してください。",
       exportBackupHint: "含まれる内容：SQLite データベース、ワークスペースファイル、API キー、アプリ設定。",
       exportBackupConfirm: "バックアップをエクスポート",
-      diagnosticsTitle: "診断レポート",
-      diagnosticsRunning: "診断情報を収集中...",
-      diagnosticsHint: "下の「レポートをコピー」をクリックして開発者に送ってください。",
-      diagnosticsFailed:
-        "診断に失敗しました。ブラウザのコンソールから手動で収集してください。",
-      copyReport: "レポートをコピー",
-      copied: "コピー済み",
     },
     empty: {
       noProjects: "まだプロジェクトがありません",

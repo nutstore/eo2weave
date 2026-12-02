@@ -5,7 +5,6 @@ import { installAgentAbortRejectionFilter } from '@/lib/agent-abort'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast, Toaster } from 'sonner'
-import { BrandButton } from '@creatorweave/ui'
 import { UnsupportedBrowser } from '@/components/UnsupportedBrowser'
 import { applyServiceWorkerUpdate } from '@/pwa/register-service-worker'
 import { StorageLoading } from '@/components/StorageLoading'
@@ -270,8 +269,8 @@ export function AppBootstrap({ children }: { children?: React.ReactNode }) {
           const errorMsg = result.error || tRef.current('app.initFailed')
 
           // Record EVERY storage failure — including database_inaccessible —
-          // before any special-case UI return, so the session diagnostics
-          // record exists even after a later successful refresh (Sourcery:
+          // before any special-case UI return, so the session error record
+          // exists even after a later successful refresh (Sourcery:
           // "Inaccessible database errors go unrecorded"). The stack rides
           // along from initStorage()'s failure result (Sourcery: "Startup
           // reports omit stack traces").
@@ -816,12 +815,6 @@ export function AppBootstrap({ children }: { children?: React.ReactNode }) {
           isOpen={true}
           errorMessage={inaccessibleErrorMessage}
         />
-        {/* z-[10000]: DatabaseRefreshDialog's overlay sits at z-[9999]; these
-            controls must float ABOVE it to stay clickable (Sourcery:
-            "Diagnostics controls are covered"). */}
-        <div className="relative z-[10000]">
-          <StorageInitDiagnosticsActions />
-        </div>
         <Toaster position={toastPosition} />
       </>
     )
@@ -830,32 +823,25 @@ export function AppBootstrap({ children }: { children?: React.ReactNode }) {
   if (!isStorageReady || sidePanelStartupPending) {
     // Storage-layer failure recorded in the project store: show the SAME
     // InitErrorBanner (single viewport, Retry re-runs initialize() which
-    // re-opens the SQLite worker through getReadyWorkerClient) plus the
-    // diagnostics actions — NOT also the full-screen StorageLoading error
-    // card, which pushed Retry/export controls below the fold (Sourcery:
-    // "Recovery controls start below fold"). The destructive reset/export
-    // paths remain reachable via the app once init recovers.
+    // re-opens the SQLite worker through getReadyWorkerClient) — NOT also
+    // the full-screen StorageLoading error card, which pushed Retry/export
+    // controls below the fold (Sourcery: "Recovery controls start below
+    // fold"). The destructive reset/export paths remain reachable via the
+    // app once init recovers.
     const storeInitError = useProjectStore.getState().initError
     if (storeInitError) {
-      // InitErrorBanner already carries its OWN diagnostics actions (Run
-      // Diagnostics + Copy Report in its dialog) — rendering
-      // StorageInitDiagnosticsActions here too duplicated the controls on
-      // one failure screen (Sourcery: "Diagnostics controls appear twice").
       return <InitErrorBanner />
     }
   }
 
   const loadingScreen = (
-    <>
-      <StorageLoading
-        progress={loadingProgress}
-        error={storageError}
-        canReset={canResetDatabase}
-        onReset={handleResetDatabase}
-        onExport={handleExportDatabase}
-      />
-      <StorageInitDiagnosticsActions />
-    </>
+    <StorageLoading
+      progress={loadingProgress}
+      error={storageError}
+      canReset={canResetDatabase}
+      onReset={handleResetDatabase}
+      onExport={handleExportDatabase}
+    />
   )
 
   // Keep the startup screen mounted while the destination prepares behind it.
@@ -906,76 +892,6 @@ function GatewayReloginDialogMount() {
       authState={authState}
       onClose={reset}
     />
-  )
-}
-
-/**
- * Run-Diagnostics + Copy-Report actions for the STORAGE-FAILURE screens
- * (StorageLoading error card / DatabaseRefreshDialog). The in-app
- * InitErrorBanner already carries its own diagnostics actions; these render
- * beside the pre-app gates so a failed storage init (SQLite worker, OPFS,
- * database_inaccessible) never leaves the user without a way to collect and
- * attach the report (Sourcery: "Storage failures lose diagnostics").
- *
- * The failure record itself is persisted to sessionStorage by
- * project-store's reportInitFailure(), so the report works even if a later
- * successful boot clears the in-memory banner state.
- */
-function StorageInitDiagnosticsActions() {
-  const t = useT()
-  const [diagRunning, setDiagRunning] = useState(false)
-  const [diagReport, setDiagReport] = useState('')
-  const [diagCopied, setDiagCopied] = useState(false)
-
-  const handleRunDiagnostics = async () => {
-    setDiagRunning(true)
-    setDiagReport('')
-    setDiagCopied(false)
-    try {
-      const { runDiagnostics } = await import('@/storage/diagnostics')
-      const report = await runDiagnostics()
-      setDiagReport(report.markdown)
-    } catch (err) {
-      const detail = err instanceof Error ? err.message : String(err)
-      setDiagReport(`${t('projectHome.dialogs.diagnosticsFailed')}\n\n${detail}`)
-    } finally {
-      setDiagRunning(false)
-    }
-  }
-
-  const handleCopyReport = async () => {
-    if (!diagReport) return
-    const { copyMarkdownToClipboard } = await import('@/storage/diagnostics')
-    const ok = await copyMarkdownToClipboard(diagReport)
-    if (ok) {
-      setDiagCopied(true)
-      window.setTimeout(() => setDiagCopied(false), 2000)
-    }
-  }
-
-  return (
-    <div className="fixed bottom-4 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2">
-      <BrandButton
-        variant="outline"
-        onClick={() => void handleRunDiagnostics()}
-        disabled={diagRunning}
-      >
-        {diagRunning
-          ? t('projectHome.dialogs.diagnosticsInProgress')
-          : t('projectHome.sidebar.runDiagnostics')}
-      </BrandButton>
-      {diagReport && (
-        <BrandButton
-          variant="primary"
-          onClick={() => void handleCopyReport()}
-          disabled={diagRunning}
-        >
-          {diagCopied
-            ? t('projectHome.dialogs.copied')
-            : t('projectHome.dialogs.copyReport')}
-        </BrandButton>
-      )}
-    </div>
   )
 }
 

@@ -137,8 +137,8 @@ const TEST_INITIAL_LOAD_TIMEOUT_MS = (): number =>
   )
 
 /**
- * Persist a load failure for Diagnostics (issue #147 — same pattern as the
- * project store's sessionStorage init-error record). `conversationId` records
+ * Persist a load failure (issue #147 — same pattern as the project store's
+ * sessionStorage init-error record). `conversationId` records
  * WHICH conversation's transcript failed so recovery can later be verified
  * against that exact conversation (PR #149 round-4 review) — a transcript read
  * of any other conversation proves nothing about this one. `workspaceId`
@@ -168,9 +168,8 @@ export function persistLoadErrorRecord(
 
 /**
  * Success MARKS the previous load-failure record resolved instead of deleting
- * it (mirrors project.store, issue #147) — a user who reloaded into a working
- * app must still be able to attach the ORIGINAL failure to a bug report via
- * Diagnostics.
+ * it (mirrors project.store, issue #147) — the ORIGINAL failure detail stays
+ * available (inspectable in DevTools) even after recovery.
  *
  * `resolvedForConversationId` identifies the conversation or workspace just
  * verified. A record naming a different `conversationId` or `workspaceId`
@@ -221,8 +220,8 @@ export function markPersistedFailureResolved(
         record.conversationId !== resolvedForConversationId
       ) {
         // The recorded failure belongs to a conversation that was NOT the
-        // one just re-read — leave it unresolved so Diagnostics keeps
-        // reporting it until its own transcript loads.
+        // one just re-read — leave it unresolved until its own transcript
+        // loads.
         return
       }
       if (record.workspaceId && record.workspaceId !== resolvedForConversationId) return
@@ -697,7 +696,7 @@ export async function runLoadFromDB<S extends ConversationLoadState>(
   const t0 = performance.now()
   // Claim this run's generation NOW. If a forced retry (retryLoadFromDB)
   // starts later, it claims a newer generation and every guarded write below
-  // (store state AND diagnostics records) becomes a no-op for THIS run when
+  // (store state AND persisted error records) becomes a no-op for THIS run when
   // it eventually settles — a stale run can no longer overwrite the state a
   // recovered retry installed (PR #149 round-6 review, "Stale retries
   // overwrite recovered state").
@@ -1015,7 +1014,7 @@ export async function runLoadFromDB<S extends ConversationLoadState>(
         // An active-transcript failure is a real load failure too (issue #147,
         // PR #149 review): swallowing it here would leave the conversation
         // looking empty with `loaded = true`, so the retry effect never fires.
-        // Route it through the same loadError + diagnostics flow as the
+        // Route it through the same loadError + persisted-record flow as the
         // metadata pass — but keep `loaded = true` (metadata is present; the
         // lazy path in setActive can still recover the transcript later).
         let activeTranscriptLoaded = true
@@ -1098,7 +1097,7 @@ export async function runLoadFromDB<S extends ConversationLoadState>(
               state.loadFailedWorkspaceId = failedWorkspaceId
             })
             // Record the failing conversation id (and a workspace-ensure
-            // failure from the same run) in the diagnostics record too —
+            // failure from the same run) in the persisted error record too —
             // resolution is verified against them later (PR #149 round-4
             // review, "Unverified failures appear recovered"; PR #152 review,
             // "Workspace failure is reported recovered").
@@ -1108,9 +1107,8 @@ export async function runLoadFromDB<S extends ConversationLoadState>(
 
         // Success (metadata, workspace, and active transcript) MARKS the previous
         // load-failure record resolved instead of deleting it (mirrors
-        // project.store, issue #147) — a user who reloaded into a working
-        // app must still be able to attach the ORIGINAL failure to a bug
-        // report via Diagnostics. It is called ONLY after the active
+        // project.store, issue #147) — the ORIGINAL failure detail stays
+        // available even after recovery. It is called ONLY after the active
         // transcript load succeeded: a failed transcript load is still an
         // unresolved failure (issue #147, PR #149 review) and must not be
         // reported as recovered.
@@ -1142,14 +1140,15 @@ export async function runLoadFromDB<S extends ConversationLoadState>(
           })
         }
       } catch (error) {
-        // A stale run must not write its failure into the store or diagnostics
-        // — a newer load may have already recovered the app (PR #149 round-6).
+        // A stale run must not write its failure into the store or the
+        // persisted record — a newer load may have already recovered the app
+        // (PR #149 round-6).
         if (!isCurrentRun()) return
         console.error('[conversation.store] Failed to load conversations:', error)
         // Persist the INITIAL failure BEFORE the fallback attempt: when the
         // fallback retry then succeeds, markPersistedFailureResolved needs a
         // record to flag recovered — without this write the recovered failure
-        // would vanish from Diagnostics entirely (PR #149 round-4 review,
+        // would leave no trace (PR #149 round-4 review,
         // "Recovered failures vanish from diagnostics"). If the fallback
         // also fails, the final catch below overwrites this record with the
         // (more specific) retry failure.
@@ -1369,9 +1368,9 @@ export async function runLoadFromDB<S extends ConversationLoadState>(
                   state.loadFailedWorkspaceId = retryFailedWorkspaceId
                 })
                 // A transcript failure after the fallback retry is still a real
-                // load failure — persist it for Diagnostics like the
-                // initial-load catch does, or a bug report carries no trace of
-                // it (issue #147, PR #149 review). The co-failed workspace id
+                // load failure — persist it like the initial-load catch
+                // does, or the failure leaves no trace (issue #147, PR #149
+                // review). The co-failed workspace id
                 // rides along so a transcript-only retry cannot resolve the
                 // workspace-scoped failure later (PR #152 review, "Workspace
                 // failure is forgotten").
@@ -1444,9 +1443,9 @@ export async function runLoadFromDB<S extends ConversationLoadState>(
             // render the (empty) list as if the history were loaded.
             state.loadErrorScope = 'metadata'
           })
-          // Persist the failure for diagnostics (issue #147) — same pattern as
-          // the project store's sessionStorage init-error record. Without this,
-          // a "history is empty" report carries no trace of the failed load.
+          // Persist the failure (issue #147) — same pattern as the project
+          // store's sessionStorage init-error record. Without this, the
+          // failed load leaves no trace.
           persistLoadErrorRecord(retryMessage, retryErr)
         }
       }

@@ -4,8 +4,6 @@ import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import {
   AlertTriangle,
-  Check,
-  Copy,
   Database,
   Download,
   Globe,
@@ -14,7 +12,6 @@ import {
   Palette,
   RefreshCw,
   RotateCcw,
-  Stethoscope,
   Sun,
   Upload,
   X,
@@ -31,7 +28,6 @@ import {
 } from '@creatorweave/ui'
 import { useT, useLocale, LOCALE_LABELS, type Locale } from '@/i18n'
 import { useTheme, ACCENT_COLORS, type AccentColor } from '@/store/theme.store'
-import { runDiagnostics, copyMarkdownToClipboard } from '@/storage/diagnostics'
 import { RESET_REQUIRES_TAB_CLOSURE } from '@/storage/init'
 import { getRuntimeCapability } from '@/storage/runtime-capability'
 import { vacuumDatabase } from '@/storage/vacuum'
@@ -53,7 +49,7 @@ export interface HomeSettingsDrawerProps {
  *   - Language
  *   - Accent color
  *   - Advanced (collapsed): reset, data backup, import, backup-to-local,
- *     storage reclaim, diagnostics
+ *     storage reclaim
  *
  * Each advanced action that opens a confirmation dialog manages its own dialog
  * state internally; the page-level clear-local-data handler is passed in.
@@ -92,12 +88,6 @@ export function HomeSettingsDrawer({
   const [isBackingUpToDir, setIsBackingUpToDir] = useState(false)
   const dirBackupSupported = getRuntimeCapability().canPickDirectory
 
-  // ── Diagnostics ──
-  const [diagOpen, setDiagOpen] = useState(false)
-  const [diagRunning, setDiagRunning] = useState(false)
-  const [diagReport, setDiagReport] = useState<string>('')
-  const [diagCopied, setDiagCopied] = useState(false)
-
   // ── Storage usage + reclaim ──
   const [storageUsage, setStorageUsage] = useState<{ usage: number; quota: number } | null>(null)
   const [isReclaiming, setIsReclaiming] = useState(false)
@@ -110,8 +100,6 @@ export function HomeSettingsDrawer({
     setClearDataConfirmText('')
     setImportBackupFile(null)
     setShowExportConfirm(false)
-    setDiagOpen(false)
-    setDiagReport('')
   }, [open])
 
   // Load persisted backup-to-local settings when drawer opens.
@@ -329,31 +317,6 @@ export function HomeSettingsDrawer({
       }
     }
     await performDirectoryBackup()
-  }
-
-  const handleRunDiagnostics = async () => {
-    setDiagOpen(true)
-    setDiagRunning(true)
-    setDiagReport('')
-    setDiagCopied(false)
-    try {
-      const report = await runDiagnostics()
-      setDiagReport(report.markdown)
-    } catch (err) {
-      const detail = err instanceof Error ? err.message : String(err)
-      setDiagReport(`${t('projectHome.dialogs.diagnosticsFailed')}\n\n${detail}`)
-    } finally {
-      setDiagRunning(false)
-    }
-  }
-
-  const handleCopyReport = async () => {
-    if (!diagReport) return
-    const ok = await copyMarkdownToClipboard(diagReport)
-    if (ok) {
-      setDiagCopied(true)
-      window.setTimeout(() => setDiagCopied(false), 2000)
-    }
   }
 
   const handleReclaimStorage = async () => {
@@ -665,25 +628,6 @@ export function HomeSettingsDrawer({
                       : t('projectHome.sidebar.storageReclaim')}
                   </BrandButton>
                 </AdvancedItem>
-
-                {/* Diagnostics */}
-                <AdvancedItem
-                  icon={<Stethoscope className="h-4 w-4" />}
-                  title={t('projectHome.sidebar.diagnostics')}
-                  description={t('projectHome.sidebar.diagnosticsDescription')}
-                >
-                  <BrandButton
-                    variant="outline"
-                    onClick={() => void handleRunDiagnostics()}
-                    disabled={diagRunning}
-                    className="w-full text-xs"
-                  >
-                    <Stethoscope className="mr-1.5 h-3.5 w-3.5" />
-                    {diagRunning
-                      ? t('projectHome.dialogs.diagnosticsInProgress')
-                      : t('projectHome.sidebar.runDiagnostics')}
-                  </BrandButton>
-                </AdvancedItem>
               </div>
           </section>
         </div>
@@ -850,56 +794,6 @@ export function HomeSettingsDrawer({
               {isImportingDB
                 ? t('projectHome.sidebar.restoringBackup')
                 : t('projectHome.dialogs.importBackupConfirm')}
-            </BrandButton>
-          </BrandDialogFooter>
-        </BrandDialogContent>
-      </BrandDialog>
-
-      {/* Diagnostics */}
-      <BrandDialog open={diagOpen} onOpenChange={setDiagOpen}>
-        <BrandDialogContent className="max-w-2xl">
-          <BrandDialogHeader>
-            <BrandDialogTitle>{t('projectHome.dialogs.diagnosticsTitle')}</BrandDialogTitle>
-          </BrandDialogHeader>
-          <BrandDialogBody>
-            {diagRunning ? (
-              <div className="flex items-center justify-center py-12">
-                <RefreshCw className="mr-2 h-5 w-5 animate-spin text-muted-foreground" />
-                <span className="text-sm text-secondary">
-                  {t('projectHome.dialogs.diagnosticsRunning')}
-                </span>
-              </div>
-            ) : (
-              <>
-                <pre className="max-h-[50vh] overflow-auto whitespace-pre-wrap break-words rounded-lg border border-border bg-muted/40 p-3 font-mono text-[11px] leading-relaxed text-secondary">
-                  {diagReport}
-                </pre>
-                <p className="mt-3 text-xs text-muted-foreground">
-                  {t('projectHome.dialogs.diagnosticsHint')}
-                </p>
-              </>
-            )}
-          </BrandDialogBody>
-          <BrandDialogFooter>
-            <BrandButton variant="ghost" onClick={() => setDiagOpen(false)} disabled={diagRunning}>
-              {t('common.close')}
-            </BrandButton>
-            <BrandButton
-              variant="primary"
-              onClick={() => void handleCopyReport()}
-              disabled={diagRunning || !diagReport}
-            >
-              {diagCopied ? (
-                <>
-                  <Check className="mr-1.5 h-3.5 w-3.5" />
-                  {t('projectHome.dialogs.copied')}
-                </>
-              ) : (
-                <>
-                  <Copy className="mr-1.5 h-3.5 w-3.5" />
-                  {t('projectHome.dialogs.copyReport')}
-                </>
-              )}
             </BrandButton>
           </BrandDialogFooter>
         </BrandDialogContent>

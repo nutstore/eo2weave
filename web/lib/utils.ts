@@ -20,7 +20,7 @@ const BYTE_UNITS = ['B', 'KB', 'MB', 'GB', 'TB'] as const
  * formatters this canonical implementation replaced, so deduplicating them
  * does not change any displayed size: byte counts stay whole ("512 B") and
  * larger units render as "1.0 KB" / "1.5 MB". The few pre-PR two-decimal
- * branches (the skill-download progress and the storage diagnostics labels)
+ * branches (such as the skill-download progress)
  * read better with one decimal and are the only displayed sizes that change.
  *
  * Invalid input is handled here rather than at each call site: a non-finite

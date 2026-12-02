@@ -28,7 +28,7 @@ let inflightLoadFromDB: Promise<void> | null = null
  * Monotonic generation counter for conversation-store loads. A forced retry
  * (`retryLoadFromDB`) can start while an earlier load is still pending; once
  * it does, the earlier run is stale and must not write store state or
- * diagnostics records when it eventually settles (PR #149 round-6 review,
+ * persisted records when it eventually settles (PR #149 round-6 review,
  * "Stale retries overwrite recovered state"). Every load run claims a
  * generation on entry; only the most recently claimed one may write.
  */

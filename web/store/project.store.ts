@@ -28,7 +28,7 @@ const DEV = process.env.NODE_ENV !== 'production'
  *                signature. Data may NOT be safe — copy must not reassure.
  * 'unknown'    — anything else (I/O errors, unrecognized failures). There is
  *                no basis to promise the data is safe, so the copy must be
- *                neutral: state what happened and offer Retry + Diagnostics
+ *                neutral: state what happened and offer Retry
  *                WITHOUT the "projects are safe" reassurance.
  */
 export type ProjectInitErrorKind = 'transient' | 'corruption' | 'unknown'
@@ -74,11 +74,11 @@ export function classifyProjectInitError(message: string): ProjectInitErrorKind 
 }
 
 /**
- * Persist an init failure outside the console so it survives into the
- * diagnostics report (runDiagnostics only reads console-free state) and
- * users can attach it to bug reports even after a reload. Shared by
- * initialize()'s catch path and reportInitFailure() so both failure origins
- * land in the same sessionStorage record.
+ * Persist an init failure outside the console so it survives reloads and
+ * stays inspectable in DevTools when a user reports a startup failure,
+ * even after a later successful boot. Shared by initialize()'s catch path
+ * and reportInitFailure() so both failure origins land in the same
+ * sessionStorage record.
  */
 function persistInitErrorRecord(message: string, stack?: string): void {
   try {
@@ -248,7 +248,7 @@ interface ProjectState {
    * initialize() ever runs. Routing it through the store gives those
    * failures the SAME user-visible flow as repository-read failures: the
    * init banner, a working Retry (initialize() re-opens the SQLite
-   * worker), and the persisted diagnostics record (Sourcery: "Worker
+   * worker), and the persisted error record (Sourcery: "Worker
    * startup failures bypass the banner").
    */
   reportInitFailure: (message: string, stack?: string) => void
@@ -638,11 +638,11 @@ export const useProjectStore = create<ProjectState>()(
         })
 
         // Success MARKS the previous failure record resolved instead of
-        // deleting it (Sourcery: "Startup failure details disappear") — a
-        // user who reloaded into a working app and then ran Diagnostics must
-        // still be able to attach the ORIGINAL startup failure report. The
-        // record is only removed by initialize()'s own failure path (which
-        // overwrites it) or a fresh session (sessionStorage lifetime).
+        // deleting it (Sourcery: "Startup failure details disappear") — the
+        // ORIGINAL failure detail stays available (inspectable in DevTools)
+        // even after the app recovers. The record is only removed by
+        // initialize()'s own failure path (which overwrites it) or a fresh
+        // session (sessionStorage lifetime).
         try {
           const raw = sessionStorage.getItem(PROJECT_STORE_INIT_ERROR_KEY)
           if (raw) {
@@ -690,7 +690,7 @@ export const useProjectStore = create<ProjectState>()(
           detail
         )
         // Persist the failure (incl. the stack — Sourcery: "Persist the full
-        // stack") so diagnostics reports carry the full failure detail.
+        // stack") so the persisted record carries the full failure detail.
         persistInitErrorRecord(message, e instanceof Error ? e.stack : undefined)
       }
       })()
@@ -707,8 +707,8 @@ export const useProjectStore = create<ProjectState>()(
 
     reportInitFailure: (message: string, stack?: string) => {
       // Storage-layer (initStorage) failures arrive here via AppBootstrap.
-      // Same state shape the initialize() catch path sets, so the banner,
-      // Retry and diagnostics treat both failure origins identically.
+      // Same state shape the initialize() catch path sets, so the banner and
+      // Retry treat both failure origins identically.
       set({
         error: message,
         initialized: false,
