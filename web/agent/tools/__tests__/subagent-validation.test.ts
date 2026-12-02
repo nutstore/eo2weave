@@ -162,8 +162,9 @@ describe('subagent validation', () => {
       expect(() => validateTimeoutMs(-1)).toThrow()
     })
 
-    it('rejects Infinity', () => {
+    it('rejects Infinity and NaN', () => {
       expect(() => validateTimeoutMs(Infinity)).toThrow()
+      expect(() => validateTimeoutMs(NaN)).toThrow()
     })
 
     it('rejects exceeding max', () => {
