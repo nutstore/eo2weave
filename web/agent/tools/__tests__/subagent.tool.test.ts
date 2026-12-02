@@ -100,6 +100,53 @@ describe('subagent tools', () => {
     })
   })
 
+  it('exposes an optional timeout_ms in the spawn schema', () => {
+    const properties = spawnSubagentDefinition.function.parameters.properties as Record<string, { type: string }>
+    expect(properties.timeout_ms).toMatchObject({ type: 'number' })
+  })
+
+  it('forwards a valid timeout_ms to runtime.start', async () => {
+    const runtime = createMockRuntime()
+    await spawnSubagentExecutor(
+      { description: 'task', prompt: 'work', timeout_ms: 3_600_000 },
+      { directoryHandle: null, subagentRuntime: runtime } as ToolContext
+    )
+    expect((runtime.start as ReturnType<typeof vi.fn>).mock.calls[0][0]).toMatchObject({ timeout_ms: 3_600_000 })
+  })
+
+  it('leaves timeout_ms undefined when omitted', async () => {
+    const runtime = createMockRuntime()
+    await spawnSubagentExecutor(
+      { description: 'task', prompt: 'work' },
+      { directoryHandle: null, subagentRuntime: runtime } as ToolContext
+    )
+    expect((runtime.start as ReturnType<typeof vi.fn>).mock.calls[0][0].timeout_ms).toBeUndefined()
+  })
+
+  it('rejects a timeout_ms beyond the 1h cap with TIMEOUT_EXCEEDS_MAX', async () => {
+    const runtime = createMockRuntime()
+    const result = await spawnSubagentExecutor(
+      { description: 'task', prompt: 'work', timeout_ms: 3_600_001 },
+      { directoryHandle: null, subagentRuntime: runtime } as ToolContext
+    )
+    const parsed = parseJson(result)
+    expect(parsed.ok).toBe(false)
+    expect((parsed.error as { code: string }).code).toBe('TIMEOUT_EXCEEDS_MAX')
+    expect(runtime.start).not.toHaveBeenCalled()
+  })
+
+  it('rejects timeout_ms: 0 with INVALID_INPUT (tool layer never promises an unbounded run)', async () => {
+    const runtime = createMockRuntime()
+    const result = await spawnSubagentExecutor(
+      { description: 'task', prompt: 'work', timeout_ms: 0 },
+      { directoryHandle: null, subagentRuntime: runtime } as ToolContext
+    )
+    const parsed = parseJson(result)
+    expect(parsed.ok).toBe(false)
+    expect((parsed.error as { code: string }).code).toBe('INVALID_INPUT')
+    expect(runtime.start).not.toHaveBeenCalled()
+  })
+
   it('returns an accepted receipt without applying completed-output health detection', async () => {
     const runtime = createMockRuntime()
     const result = parseJson(await spawnSubagentExecutor({ description: 'task', prompt: 'work' }, { directoryHandle: null, subagentRuntime: runtime }))

@@ -9,6 +9,7 @@ import {
   validateName,
   validatePrompt,
   validateSubagentType,
+  validateTimeoutMs,
 } from './subagent-validation'
 import type { ToolDefinition, ToolExecutor } from './tool-types'
 
@@ -121,6 +122,10 @@ export const spawnSubagentDefinition: ToolDefinition = {
           type: 'string',
           enum: ['general-purpose', 'explorer', 'worker', 'awaiter'],
           description: 'Optional subagent role. Default: general-purpose. See tool description for guidance on when to use each type.',
+        },
+        timeout_ms: {
+          type: 'number',
+          description: 'Optional execution deadline in milliseconds. Must be a positive number (0 is rejected); default 600000 (10 min), max 3600000 (1 hour). Raise it for long investigation or verification tasks; the task fails with SUBAGENT_TIMEOUT when the budget runs out.',
         },
         as: {
           type: 'string',
@@ -325,6 +330,7 @@ export const spawnSubagentExecutor: ToolExecutor = async (args, context) => {
     const prompt = validatePrompt(args.prompt)
     const name = validateName(args.name)
     const subagentType = validateSubagentType(args.subagent_type)
+    const timeoutMs = validateTimeoutMs(args.timeout_ms)
 
     const result = await runtime.start({
       description,
@@ -332,6 +338,7 @@ export const spawnSubagentExecutor: ToolExecutor = async (args, context) => {
       name,
       mode: args.mode === 'plan' || args.mode === 'act' ? args.mode : undefined,
       subagent_type: subagentType,
+      timeout_ms: timeoutMs,
       as: typeof args.as === 'string' && args.as.trim() ? args.as.trim() : undefined,
       role: typeof args.role === 'string' && args.role.trim() ? args.role.trim() : undefined,
       task_id: typeof args.task_id === 'string' && args.task_id.trim() ? args.task_id.trim() : undefined,
