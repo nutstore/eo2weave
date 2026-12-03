@@ -102,9 +102,6 @@ export function ConversationView({
   // Monthly claim banner dismissal (session-only, in-memory; the no-store
   // contract forbids persisting the hint across sessions/months).
   const [monthlyClaimDismissed, setMonthlyClaimDismissed] = useState(false)
-  // Low-credit proactive banner (CreditShortageBanner) dismiss state —
-  // session-only like the claim banner (rate-limits are no-store).
-  const [creditShortageDismissed, setCreditShortageDismissed] = useState(false)
   const conversationMessagesRef = useRef<ConversationMessagesHandle>(null)
   const messagesAreaRef = useRef<HTMLDivElement>(null)
   const richInputRef = useRef<AgentRichInputHandle>(null)
@@ -517,14 +514,13 @@ export function ConversationView({
             {/* Pending changes: one line; details open in the right diff pane */}
             <PendingChangesStrip />
             {/* Proactive low-balance warning (prototype: 即将用尽 card).
-                Self-queries rate-limits; hidden at 0 credit — the failed
-                request surfaces the post-failure card instead. */}
-            <CreditShortageBanner
-              t={t}
-              dismissed={creditShortageDismissed}
-              onDismiss={() => setCreditShortageDismissed(true)}
-              onReopen={() => setCreditShortageDismissed(false)}
-            />
+                Self-queries rate-limits at mount, on tab-visible edges and
+                when an agent turn finishes; hidden at 0 credit — the failed
+                request surfaces the post-failure card instead. Dismissal is
+                session-scoped (module store): closing it hides the card
+                across conversation switches until a page reload or until
+                the balance recovers/zeroes. */}
+            <CreditShortageBanner t={t} isProcessing={isProcessing} />
             {/* Monthly credit claim prompt (prototype: 签到领积分 card above
                 the composer). Self-gates on the gateway's monthly_claim hint;
                 renders nothing when not claimable. */}
