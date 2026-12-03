@@ -1,5 +1,7 @@
 /**
- * Bidirectional conversion between FlowNode/FlowEdge and React Flow nodes/edges.
+ * Converts FlowNode/FlowEdge to React Flow nodes/edges. The reverse
+ * conversion (React Flow → model) is intentionally not provided: workflow
+ * persistence mutates the flow store directly.
  *
  * Uses a zero-dependency layered layout (Kahn's topological sort) instead of
  * dagre. Workflows are layered DAGs — a simple column-per-layer layout is
