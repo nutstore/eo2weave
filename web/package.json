@@ -25,8 +25,8 @@
     "test:e2e:debug": "playwright test --debug",
     "lint": "eslint . --rulesdir ./eslint-rules --ext ts,tsx --report-unused-disable-directives",
     "lint:fix": "eslint . --rulesdir ./eslint-rules --ext ts,tsx --fix",
-    "format": "prettier --write \"{app,agent,components,export,hooks,lib,opfs,pwa,python,router,services,shell,skills,sqlite,store,styles}/**/*.{ts,tsx,css}\" \"*.{ts,tsx,css}\"",
-    "format:check": "prettier --check \"{app,agent,components,export,hooks,lib,opfs,pwa,python,router,services,shell,skills,sqlite,store,styles}/**/*.{ts,tsx,css}\" \"*.{ts,tsx,css}\"",
+    "format": "prettier --write \"{app,agent,components,hooks,lib,opfs,pwa,python,router,services,shell,skills,sqlite,store,styles}/**/*.{ts,tsx,css}\" \"*.{ts,tsx,css}\"",
+    "format:check": "prettier --check \"{app,agent,components,hooks,lib,opfs,pwa,python,router,services,shell,skills,sqlite,store,styles}/**/*.{ts,tsx,css}\" \"*.{ts,tsx,css}\"",
     "typecheck": "tsc --noEmit",
     "prepare": "husky"
   },
@@ -81,7 +81,6 @@
     "idb": "^8.0.0",
     "immer": "^11.1.3",
     "js-yaml": "^4.1.1",
-    "jspdf": "^2.5.2",
     "just-bash": "^3.0.2",
     "katex": "^0.16.11",
     "lucide-react": "^0.460.0",
