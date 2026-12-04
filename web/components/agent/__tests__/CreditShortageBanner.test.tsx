@@ -50,6 +50,32 @@ const gatewayMock = vi.hoisted(() => ({
 
 vi.mock('@/agent/providers/llm-gateway-provider', () => gatewayMock)
 
+const registryState = vi.hoisted(() => {
+  const listeners = new Set<(state: { kind: string }) => void>()
+  let revision = 0
+  let kind = 'valid'
+  return {
+    getState: () => ({ kind }),
+    getRevision: () => revision,
+    subscribe: (_key: string, listener: (state: { kind: string }) => void) => {
+      listeners.add(listener)
+      return () => {
+        listeners.delete(listener)
+      }
+    },
+    /** Authoritative commit — bumps the revision like the real registry. */
+    commit: (nextKind: string) => {
+      kind = nextKind
+      revision += 1
+      listeners.forEach((l) => l({ kind }))
+    },
+  }
+})
+
+vi.mock('@/agent/providers/credential-state', () => ({
+  credentialRegistry: registryState,
+}))
+
 import {
   CreditShortageBanner,
   dismissCreditShortageNotice,
@@ -85,6 +111,7 @@ describe('CreditShortageBanner', () => {
     vi.clearAllMocks()
     gatewayMock.isLLMGatewayConfigured.mockReturnValue(true)
     gatewayMock.hasStoredTokens.mockReturnValue(true)
+    gatewayMock.getGatewayAuthSessionGeneration.mockReturnValue(0)
     settingsState.modelCredentialStatus = 'valid'
     prefsState.settingsOpenRequest = false
     resetCreditShortageNotice()
@@ -218,6 +245,29 @@ describe('CreditShortageBanner', () => {
     })
 
     // The edge was not dropped: a follow-up query runs and commits.
+    await waitFor(() => {
+      expect(gatewayMock.fetchGatewayRateLimits).toHaveBeenCalledTimes(2)
+    })
+    expect(await screen.findByText('Nutstore AI credits are running low')).toBeTruthy()
+
+    view.unmount()
+  })
+
+  it('re-queries when the gateway account is replaced while the status stays valid', async () => {
+    gatewayMock.fetchGatewayRateLimits.mockResolvedValue({ available_credit: 450 })
+    const view = render(<CreditShortageBanner t={t} />)
+    await waitFor(() => {
+      expect(gatewayMock.fetchGatewayRateLimits).toHaveBeenCalledTimes(1)
+    })
+
+    // Gateway account replaced; the verdict kind stays 'valid', so the
+    // settings projection (and modelCredentialStatus) is unchanged — only
+    // the registry revision moved. The banner must re-query anyway.
+    gatewayMock.fetchGatewayRateLimits.mockResolvedValueOnce({ available_credit: 24 })
+    await act(async () => {
+      registryState.commit('valid')
+    })
+
     await waitFor(() => {
       expect(gatewayMock.fetchGatewayRateLimits).toHaveBeenCalledTimes(2)
     })

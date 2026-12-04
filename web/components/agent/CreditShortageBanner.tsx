@@ -35,6 +35,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useSettingsStore } from '@/store/settings.store'
 import { useWorkspacePreferencesStore } from '@/store/workspace-preferences.store'
+import { credentialRegistry } from '@/agent/providers/credential-state'
 import { ErrorActionCard, AlertGlyph } from './ErrorActionCard'
 import {
   fetchGatewayRateLimits,
@@ -95,6 +96,20 @@ function useCreditShortageNoticeDismissed(): boolean {
   )
 }
 
+/**
+ * The gateway credential registry's commit counter for 'llm-gateway' —
+ * bumps on EVERY authoritative commit, including a login that replaces the
+ * account while the verdict kind stays 'valid' (the settings projection is
+ * unchanged in that case, so `modelCredentialStatus` alone would miss it).
+ */
+function useGatewayCredentialRevision(): number {
+  return useSyncExternalStore(
+    (onStoreChange) => credentialRegistry.subscribe('llm-gateway', onStoreChange),
+    () => credentialRegistry.getRevision('llm-gateway'),
+    () => 0,
+  )
+}
+
 export function CreditShortageBanner({ t, isProcessing }: CreditShortageBannerProps) {
   const [balance, setBalance] = useState<number | null>(null)
   const noticeDismissed = useCreditShortageNoticeDismissed()
@@ -102,8 +117,11 @@ export function CreditShortageBanner({ t, isProcessing }: CreditShortageBannerPr
   // Same permission gate as MonthlyClaimBanner: no stored tokens → no Bearer
   // credential → don't even attempt the query. modelCredentialStatus flips
   // on login/logout (same tab or reconciled), so the banner appears/vanishes
-  // without a remount.
+  // without a remount; the credential registry revision additionally covers
+  // an account swap that keeps the verdict kind 'valid' (the settings
+  // projection is unchanged there, so the status alone would miss it).
   const modelCredentialStatus = useSettingsStore((s) => s.modelCredentialStatus)
+  const credentialRevision = useGatewayCredentialRevision()
 
   const queryBalance = useCallback(async () => {
     // Snapshot the credential session BEFORE the await: a response landing
@@ -155,7 +173,7 @@ export function CreditShortageBanner({ t, isProcessing }: CreditShortageBannerPr
       return
     }
     requeryOnEdge()
-  }, [modelCredentialStatus, requeryOnEdge])
+  }, [modelCredentialStatus, credentialRevision, requeryOnEdge])
 
   // Re-query when the tab becomes visible again: the balance can cross the
   // threshold (or hit zero) while the user is away — a mount-time-only
