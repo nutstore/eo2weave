@@ -3,7 +3,7 @@
  *
  * Responsibilities:
  * - Manage every slash command (builtin + skill + future extensions)
- * - Expose get/filter APIs for the UI layer to consume
+ * - Expose registration and search APIs for the UI layer to consume
  * - No dependency on TipTap / React / any UI framework
  *
  * Registrants:
@@ -109,36 +109,9 @@ export function registerSkillCommands(items: SlashCommandItem[]): void {
   }
 }
 
-/**
- * Unregister a slash command.
- */
-export function unregisterSlashCommand(id: string): boolean {
-  if (!commandsById.has(id)) return false
-  commandsById.delete(id)
-  const idx = commands.findIndex((c) => c.id === id)
-  if (idx >= 0) commands.splice(idx, 1)
-  return true
-}
-
-/**
- * Clear all commands (test-only).
- */
-export function clearSlashCommands(): void {
-  commands.length = 0
-  commandsById.clear()
-  _skillCommandIds.clear()
-}
-
 // ============================================================================
 // Query API
 // ============================================================================
-
-/**
- * Get every registered command.
- */
-export function getAllSlashCommands(): SlashCommandItem[] {
-  return [...commands]
-}
 
 /**
  * Filter commands by query (fuzzy match on id or label).
@@ -150,20 +123,6 @@ export function searchSlashCommands(query: string): SlashCommandItem[] {
   return commands.filter(
     (cmd) => cmd.id.toLowerCase().includes(q) || cmd.label.toLowerCase().includes(q)
   )
-}
-
-/**
- * Look up a command by ID.
- */
-export function getSlashCommand(id: string): SlashCommandItem | undefined {
-  return commandsById.get(id)
-}
-
-/**
- * Filter commands by source.
- */
-export function getSlashCommandsBySource(source: SlashCommandItem['source']): SlashCommandItem[] {
-  return commands.filter((cmd) => cmd.source === source)
 }
 
 /**
@@ -181,13 +140,6 @@ export function clearSkillCommands(): void {
     }
   }
   _skillCommandIds.clear()
-}
-
-/**
- * Number of registered commands.
- */
-export function getSlashCommandCount(): number {
-  return commands.length
 }
 
 // ============================================================================
