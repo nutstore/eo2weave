@@ -29,6 +29,7 @@ import {
   makeSyntheticAskUserResult,
 } from '@/store/conversation-message-ops'
 import { useConversationContextStore } from '@/store/conversation-context.store'
+import { useConversationRuntimeStore } from '@/store/conversation-runtime.store'
 
 
 const DEV = process.env.NODE_ENV !== 'production'
@@ -62,8 +63,6 @@ export interface ConversationLoadState {
    * (issue #147, PR #149 review). */
   loadFailedConversationId: string | null
   loadFailedWorkspaceId: string | null
-  /** Follow-up suggestions (not persisted) - per conversation. */
-  suggestedFollowUps: Map<string, string>
   /** Run IDs cancelled by the user (not persisted). */
   cancelledRunIds: Set<string>
 }
@@ -975,7 +974,8 @@ export async function runLoadFromDB<S extends ConversationLoadState>(
           state.conversations = [...conversationsCreatedDuringLoad, ...existingRows]
           state.activeConversationId = activeIdToInstall
           state.loaded = true
-          state.suggestedFollowUps.clear()
+          // Follow-up chips live in the runtime store (single source of truth).
+          useConversationRuntimeStore.getState().clearSuggestedFollowUpsForLoad()
           state.cancelledRunIds.clear()
         })
         const selectionGenerationAtLoad = activeSelectionGeneration
@@ -1231,7 +1231,8 @@ export async function runLoadFromDB<S extends ConversationLoadState>(
               ? get().activeConversationId
               : selectActiveConversationId(retryConversations)
             state.loaded = true
-            state.suggestedFollowUps.clear()
+            // Follow-up chips live in the runtime store (single source of truth).
+            useConversationRuntimeStore.getState().clearSuggestedFollowUpsForLoad()
             state.cancelledRunIds.clear()
           })
           if (DEV) {

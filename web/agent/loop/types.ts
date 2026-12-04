@@ -9,6 +9,28 @@ import type { ToolContext } from '../tools/tool-types'
 
 export type CompressionSummaryMode = 'llm' | 'fallback' | 'skip'
 
+/**
+ * Why an agent loop finished. Surfaced on AgentCallbacks.onComplete so
+ * consumers (follow-up suggestion generation, queued-message draining) can
+ * tell a natural completion apart from an interrupted/yielded loop without
+ * re-deriving it from store heuristics.
+ */
+export type LoopEndReason =
+  /** The model produced a final answer and the loop ended on its own. */
+  | 'completed'
+  /** The loop yielded at a tool boundary for queued messages or subagent returns. */
+  | 'yielded'
+  /** The loop stopped because the iteration limit was reached. */
+  | 'max_iterations'
+  /** The run was aborted (user stop or internal abort). */
+  | 'aborted'
+  /** The loop paused for an MCP elicitation (resume expected). */
+  | 'elicitation'
+  /** A provider or runtime error ended the loop mid-run (no complete turn). */
+  | 'error'
+  /** Compact-only run (no conversation loop executed). */
+  | 'compact'
+
 export interface BeforeToolCallHookContext {
   toolName: string
   toolCallId: string
@@ -61,8 +83,8 @@ export interface AgentCallbacks {
   onToolCallComplete?: (toolCall: ToolCall, result: string) => void
   /** Called when messages are updated mid-loop (e.g. after assistant msg or tool result) */
   onMessagesUpdated?: (messages: Message[]) => void
-  /** Called when the entire agent loop finishes */
-  onComplete?: (messages: Message[]) => void
+  /** Called when the entire agent loop finishes. `endReason` tells why it finished. */
+  onComplete?: (messages: Message[], endReason?: LoopEndReason) => void
   /** Called on error */
   onError?: (error: Error) => void
   /**

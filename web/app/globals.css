@@ -875,3 +875,23 @@
     animation: none !important;
   }
 }
+
+/* ── Follow-up suggestion chips: delayed slide-in after a turn finishes ── */
+@keyframes chips-slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.chips-slide-in {
+  animation: chips-slide-in 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .chips-slide-in {
+    animation: none;
+  }
+}

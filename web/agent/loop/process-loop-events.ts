@@ -43,6 +43,8 @@ export interface ProcessPiLoopEventsInput {
 export interface ProcessPiLoopEventsResult {
   allMessages: Message[]
   reachedMaxIterations: boolean
+  /** True when the loop exited via the soft-interrupt (yield) path. */
+  yielded: boolean
 }
 
 export async function processPiLoopEvents(
@@ -51,6 +53,7 @@ export async function processPiLoopEvents(
   let allMessages = input.messageState?.allMessages || input.initialMessages
   let assistantMessageCount = 0
   let reachedMaxIterations = false
+  let yielded = false
   let assistantMessageStarted = false
 
   const getAllMessages = (): Message[] => input.messageState?.allMessages || allMessages
@@ -131,6 +134,10 @@ export async function processPiLoopEvents(
       // with a synthetic "interrupted" result in the next turn's context.
       if (input.shouldYield?.()) {
         toolCallIdsToYieldAfter.add(typedEvent.toolCallId)
+        // Remember WHY this break happens: the loop yielded for queued
+        // messages / subagent returns, which is not a natural completion
+        // (surfaced via AgentCallbacks.onComplete's endReason).
+        yielded = true
       }
     }
 
@@ -174,6 +181,7 @@ export async function processPiLoopEvents(
           pendingToolCompletions.delete(mapped.toolCallId)
         }
         if (toolCallIdsToYieldAfter.delete(mapped.toolCallId)) {
+          yielded = true
           break
         }
       }
@@ -184,5 +192,5 @@ export async function processPiLoopEvents(
     input.callbacks?.onToolCallComplete?.(pending.toolCall, pending.resultText)
   }
 
-  return { allMessages: getAllMessages(), reachedMaxIterations }
+  return { allMessages: getAllMessages(), reachedMaxIterations, yielded }
 }

@@ -192,6 +192,11 @@ describe('process-loop-events', () => {
     expect(shouldYield).toHaveBeenCalledOnce()
     expect(result.allMessages.filter((m) => m.role === 'assistant')).toHaveLength(1)
     expect(result.reachedMaxIterations).toBe(false)
+    // A tool turn WITHOUT a queued message / subagent return is a natural
+    // completion: setting `yielded` after every tool_execution_end made
+    // AgentLoop report 'yielded' and suppressed follow-up chips on every
+    // ordinary tool-assisted turn (PR #416 High finding).
+    expect(result.yielded).toBe(false)
   })
 
   it('does not check shouldYield when not provided (no-op for subagents)', async () => {

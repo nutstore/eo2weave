@@ -214,7 +214,7 @@ export interface ConversationRuntimeState {
   subagentDrafts: Map<string, import('./draft-assistant').DraftAssistantState>
 
   // ─── Follow-up suggestions (not persisted) ───
-  suggestedFollowUps: Map<string, string>
+  suggestedFollowUps: Map<string, string[]>
 
   // ─── Track run IDs that were cancelled by user (not persisted) ───
   cancelledRunIds: Set<string>
@@ -240,9 +240,11 @@ export interface ConversationRuntimeState {
   collectAssets: (convId: string, assets: AssetMeta[]) => void
 
   // ─── Follow-up suggestion actions ───
-  setSuggestedFollowUp: (convId: string, suggestion: string) => void
+  setSuggestedFollowUp: (convId: string, suggestions: string[]) => void
   clearSuggestedFollowUp: (convId: string) => void
-  getSuggestedFollowUp: (convId: string) => string
+  /** Bulk-clear every suggestion (conversation list reload wipes ephemeral UI state). */
+  clearSuggestedFollowUpsForLoad: () => void
+  getSuggestedFollowUp: (convId: string) => string[]
 
   // ─── Mount tracking ───
   mountConversation: (convId: string) => void
@@ -395,9 +397,9 @@ export const useConversationRuntimeStore = create<ConversationRuntimeState>()(
 
     // ─── Follow-up suggestion actions ───
 
-    setSuggestedFollowUp: (convId: string, suggestion: string) => {
+    setSuggestedFollowUp: (convId: string, suggestions: string[]) => {
       set((state) => {
-        state.suggestedFollowUps.set(convId, suggestion)
+        state.suggestedFollowUps.set(convId, suggestions)
       })
     },
 
@@ -407,8 +409,14 @@ export const useConversationRuntimeStore = create<ConversationRuntimeState>()(
       })
     },
 
+    clearSuggestedFollowUpsForLoad: () => {
+      set((state) => {
+        state.suggestedFollowUps.clear()
+      })
+    },
+
     getSuggestedFollowUp: (convId: string) => {
-      return get().suggestedFollowUps.get(convId) || ''
+      return get().suggestedFollowUps.get(convId) || []
     },
 
     // ─── Mount tracking ───

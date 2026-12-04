@@ -156,8 +156,6 @@ export function useConversationLogic() {
   // ── Conversation actions (stable refs from store) ──
   const deleteAgentLoop = useConversationStore((s) => s.deleteAgentLoop)
   const isConversationRunning = useConversationRuntimeStore((s) => s.isConversationRunning)
-  const getSuggestedFollowUp = useConversationRuntimeStore((s) => s.getSuggestedFollowUp)
-  const clearSuggestedFollowUp = useConversationRuntimeStore((s) => s.clearSuggestedFollowUp)
   const mountConversation = useConversationRuntimeStore((s) => s.mountConversation)
   const unmountConversation = useConversationRuntimeStore((s) => s.unmountConversation)
   const getQueueDepth = useConversationRuntimeStore((s) => s.getQueueDepth)
@@ -430,8 +428,15 @@ export function useConversationLogic() {
     [activeMessages, buildToolResultsMap]
   )
 
-  // ── Follow-up suggestion ──
-  const suggestedFollowUp = convId ? getSuggestedFollowUp(convId) : ''
+  // ── Follow-up suggestions (chips) ──
+  // Subscribe to the MAP ITSELF, not a stable getter function: a selector
+  // wrapped around the getter never returns a new value, so
+  // setSuggestedFollowUp() would not re-render anything — the chip row only
+  // appeared after some unrelated re-render (the original bug that made
+  // suggestions flaky). Zustand re-renders when the selected reference
+  // changes; the immer middleware produces a new Map on every set().
+  const suggestedFollowUpsMap = useConversationRuntimeStore((s) => s.suggestedFollowUps)
+  const suggestedFollowUps = convId ? suggestedFollowUpsMap.get(convId) : undefined
 
   // ── Handlers ──
   // Refs for reading latest values inside stable callbacks
@@ -746,7 +751,6 @@ export function useConversationLogic() {
     const inputTrimmed = inputRef.current.trim()
     const currentConvId = convIdRef.current
     const currentMentionedAgentIds = mentionedAgentIdsRef.current
-    const { getSuggestedFollowUp, clearSuggestedFollowUp } = useConversationRuntimeStore.getState()
 
     // ── Provider pre-gate (Sourcery round 2) ──
     // Runs BEFORE any slash-command dispatch or optimistic input clear so a
@@ -815,12 +819,11 @@ export function useConversationLogic() {
     // Attachment-only send (plan A): empty text is valid when assets are
     // staged — sendMessage resolves them from the pendingAssets store.
     const hasStagedAssets = useAssetStore.getState().pendingAssets.length > 0
-    const textToSend = inputTrimmed
-      ? inputRef.current
-      : currentConvId
-        ? getSuggestedFollowUp(currentConvId)
-        : ''
     const isAttachmentOnly = !inputTrimmed && hasStagedAssets
+    // Chips are explicit UI: an empty input with no staged assets is just a
+    // no-op send now (the old hidden behavior — empty Enter sent the
+    // invisible suggestion — is gone).
+    const textToSend = inputTrimmed ? inputRef.current : ''
     if (textToSend || isAttachmentOnly) {
       // (The unregistered-provider pre-gate now runs at the top of handleSend,
       // before slash-command dispatch and the optimistic clear — Sourcery
@@ -875,7 +878,6 @@ export function useConversationLogic() {
         agentOverrideId: inputTrimmed ? (currentMentionedAgentIds[0] ?? null) : null,
         onInputRejected: restoreInput,
       })
-      if (!inputTrimmed && currentConvId) clearSuggestedFollowUp(currentConvId)
     }
   }, [handleSlashCommand, restoreDraftIntoInput, sendMessage, setInput, setMentionedAgentIds])
 
@@ -975,7 +977,7 @@ export function useConversationLogic() {
     isProcessing,
     isRunning,
     status,
-    suggestedFollowUp,
+    suggestedFollowUps,
     toolResults,
     queueDepth,
     // Settings
@@ -997,7 +999,6 @@ export function useConversationLogic() {
     handleEditAndResend,
     handleRegenerate,
     regenerateUserMessage,
-    clearSuggestedFollowUp,
     // Store refs (for ErrorBoundary reset)
     useConversationStore,
     useConversationRuntimeStore,

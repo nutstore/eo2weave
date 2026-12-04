@@ -142,7 +142,13 @@ vi.mock('@/agent/providers/llm-gateway-provider', () => ({
   registerLLMGatewayProvider: registerProviderMock,
 }))
 
-const loopRunMock = vi.hoisted(() => vi.fn(async (_messages: unknown, _callbacks?: any) => []))
+const loopRunMock = vi.hoisted(() => vi.fn(async (_messages: unknown, callbacks?: any) => {
+  // Mirror the real AgentLoop: a mocked loop that just returns still ends with
+  // a natural completion, and downstream gating (follow-up suggestions) keys
+  // off that endReason.
+  callbacks?.onComplete?.([], 'completed')
+  return []
+}))
 const agentLoopConstructed = vi.hoisted(() => vi.fn())
 vi.mock('@/agent/agent-loop', () => ({
   AgentLoop: vi.fn().mockImplementation((...args: unknown[]) => {
@@ -174,7 +180,7 @@ vi.mock('@/agent/tool-registry', () => ({
 }))
 
 vi.mock('@/agent/follow-up-generator', () => ({
-  generateFollowUp: vi.fn(() => Promise.resolve('')),
+  generateFollowUp: vi.fn(() => Promise.resolve([])),
 }))
 
 vi.mock('@/mcp/elicitation-handler.tsx', () => ({
@@ -451,8 +457,12 @@ describe('llm-gateway dispatch credential gate (issue #172)', () => {
     await vi.waitFor(() =>
       expect(generateFollowUp).toHaveBeenCalledWith(
         expect.any(Array),
-        'llm-gateway',
-        'validated-token',
+        expect.objectContaining({
+          providerType: 'llm-gateway',
+          apiKey: 'validated-token',
+          baseUrl: 'https://ai.jianguoyun.com/v1',
+          model: 'gateway-model',
+        }),
       ),
     )
   })
@@ -462,6 +472,66 @@ describe('llm-gateway dispatch credential gate (issue #172)', () => {
     await startRun()
     expect(loadCredentialMock).not.toHaveBeenCalledWith('__llm_gateway_token__')
     expect(agentLoopConstructed).toHaveBeenCalled()
+  })
+
+  it('a new run clears stale chips immediately, not only at write time (PR #416)', async () => {
+    resolveCredentialMock.mockResolvedValue({ ok: true, accessToken: 'validated-token' })
+    const store = useConversationStore.getState()
+    const conv = store.createNew('chips-clear')
+    store.addMessage(conv.id, createUserMessage('hello'))
+    useConversationRuntimeStore.getState().setSuggestedFollowUp(conv.id, ['stale chip'])
+
+    await useConversationStore.getState().runAgent(conv.id, 'llm-gateway' as never, 'gateway-model', 1024, null)
+
+    // Old chips must not sit in the runtime map while the new turn streams —
+    // ConversationView re-accepts them the moment status returns to idle.
+    expect(useConversationRuntimeStore.getState().getSuggestedFollowUp(conv.id)).toEqual([])
+  })
+
+  it('a slower in-flight generation on another conversation is not discarded by that turn (PR #416 follow-up)', async () => {
+    // The stale-discard stamp was a module-global counter: a run on
+    // conversation B bumped it and made A's still-valid in-flight generation
+    // throw its (fresh, correct) result away. The stamp must be keyed per
+    // conversation so only a newer turn on A supersedes A's claim.
+    resolveCredentialMock.mockResolvedValue({ ok: true, accessToken: 'validated-token' })
+    const { generateFollowUp } = await import('@/agent/follow-up-generator')
+
+    let release!: () => void
+    const gate = new Promise<void>((resolve) => { release = resolve })
+    vi.mocked(generateFollowUp).mockImplementation(async (_messages, config) => {
+      if (config.model === 'conv-a-model') {
+        // Conversation A's generation: held in flight until released.
+        await gate
+        return ['chip-a']
+      }
+      return ['chip-b']
+    })
+
+    async function startRunOnNewConv(title: string, model: string): Promise<string> {
+      const store = useConversationStore.getState()
+      const conv = store.createNew(title)
+      store.addMessage(conv.id, createUserMessage('hello'))
+      mockSettingsState.getEffectiveProviderConfig.mockReturnValue({
+        apiKeyProviderKey: '__llm_gateway_token__',
+        baseUrl: 'https://ai.jianguoyun.com/v1',
+        modelName: model,
+      })
+      await store.runAgent(conv.id, 'llm-gateway' as never, model, 1024, null)
+      return conv.id
+    }
+
+    const idA = await startRunOnNewConv('conv-a', 'conv-a-model')
+    const idB = await startRunOnNewConv('conv-b', 'conv-b-model')
+    expect(idA).not.toBe(idB)
+
+    // Both generations are now in flight (A gated). Releasing the gate lets
+    // them resume; A's write must NOT be discarded just because B's turn
+    // started while A was waiting.
+    release()
+    await vi.waitFor(() =>
+      expect(useConversationRuntimeStore.getState().getSuggestedFollowUp(idA)).toEqual(['chip-a']),
+    )
+    expect(useConversationRuntimeStore.getState().getSuggestedFollowUp(idB)).toEqual(['chip-b'])
   })
 
 })
@@ -582,18 +652,20 @@ describe('subagent notification owning-run receipts', () => {
     const f = await setupNotification(isConversationDispatchBusy)
     try {
       resolveCredentialMock.mockResolvedValue({ ok: true, accessToken: 'validated-token' })
-      const { generateFollowUp } = await import('@/agent/follow-up-generator')
-      let release!: (text: string) => void
-      vi.mocked(generateFollowUp).mockImplementationOnce(() => new Promise(resolve => { release = resolve }))
-      loopRunMock.mockImplementationOnce(async (_messages, callbacks) => {
-        void callbacks.onComplete([])
-        return []
-      })
+      let releaseLoop!: (value?: unknown) => void
+      loopRunMock.mockImplementationOnce((_messages, callbacks) => new Promise((resolve) => {
+        // Real AgentLoop ordering: onComplete fires, then run() settles later.
+        // Holding the loop promise keeps the dispatch claim busy — the
+        // invariant under test no longer depends on an inline awaited
+        // follow-up, which is now fire-and-forget.
+        void callbacks.onComplete([], 'completed')
+        releaseLoop = resolve as (value?: unknown) => void
+      }))
       const loopCount = loopRunMock.mock.calls.length
       let settled = false
       const run = f.store.runAgent(f.conv.id, 'llm-gateway' as never, 'gateway-model', 1024, null)
       void run.then(() => { settled = true })
-      await vi.waitFor(() => expect(release).toBeDefined())
+      await vi.waitFor(() => expect(releaseLoop).toBeDefined())
       expect(useConversationStore.getState().conversations.find(c => c.id === f.conv.id)?.status).toBe('idle')
       expect(isConversationDispatchBusy(f.conv.id)).toBe(true)
       expect(settled).toBe(false)
@@ -601,7 +673,7 @@ describe('subagent notification owning-run receipts', () => {
       f.queueReady(); await f.coordinator.flush(f.conv.id)
       expect(f.dispatch).not.toHaveBeenCalled()
       expect(loopRunMock.mock.calls.length).toBe(loopCount + 1)
-      release(''); await run
+      releaseLoop(); await run
       expect(isConversationDispatchBusy(f.conv.id)).toBe(false)
       await f.coordinator.flush(f.conv.id)
       expect(f.dispatch).toHaveBeenCalledTimes(1)
@@ -610,28 +682,29 @@ describe('subagent notification owning-run receipts', () => {
 
   it('settles the original successful receipt after a newer user turn completes during its follow-up', async () => {
     const f = await setupNotification()
-    let releaseOld: ((text: string) => void) | undefined
     let oldRun: Promise<void> | undefined
     const persistence = await import('@/store/conversation-persist')
     const persistSpy = vi.spyOn(persistence, 'persistMessageReplace')
+    let settleOldLoop!: (value: unknown) => void
     try {
       resolveCredentialMock.mockResolvedValue({ ok: true, accessToken: 'validated-token' })
-      const { generateFollowUp } = await import('@/agent/follow-up-generator')
-      vi.mocked(generateFollowUp).mockImplementationOnce(() => new Promise(resolve => { releaseOld = resolve }))
-      loopRunMock.mockImplementationOnce(async (messages, callbacks) => {
+      loopRunMock.mockImplementationOnce((messages, callbacks) => new Promise((resolve) => {
+        settleOldLoop = resolve as (value: unknown) => void
+        // onComplete fires like the real loop; run() stays pending until the
+        // receipt settles (the invariant lever — the follow-up itself is now
+        // fire-and-forget and must NOT be the reason the run is still open).
         const result = [...messages as import('@/agent/message-types').Message[], { id: 'original-answer', role: 'assistant' as const, content: 'Child result processed', timestamp: 2 }]
-        void callbacks.onComplete(result)
-        return result as never[]
-      })
+        void callbacks.onComplete(result, 'completed')
+      }))
       oldRun = f.store.runAgent(f.conv.id, 'llm-gateway' as never, 'gateway-model', 1024, null, null, { background: true, subagentContinuation: true })
-      await vi.waitFor(() => expect(releaseOld).toBeDefined())
+      await vi.waitFor(() => expect(settleOldLoop).toBeDefined())
       const originalRunId = f.row.parentRunId
       const nextMessage = createUserMessage('New user task')
       const committedHistory = useConversationStore.getState().conversations.find(c => c.id === f.conv.id)!.messages
       f.store.updateMessages(f.conv.id, [...committedHistory, nextMessage])
       loopRunMock.mockImplementationOnce(async (messages, callbacks) => {
         const result = [...messages as import('@/agent/message-types').Message[], { id: 'new-answer', role: 'assistant' as const, content: 'New turn completed', timestamp: 3 }]
-        void callbacks.onComplete(result)
+        void callbacks.onComplete(result, 'completed')
         return result as never[]
       })
       await f.store.runAgent(f.conv.id, 'llm-gateway' as never, 'gateway-model', 1024, null)
@@ -641,7 +714,7 @@ describe('subagent notification owning-run receipts', () => {
       expect(historyIds).toEqual(['notice', 'original-answer', nextMessage.id, 'new-answer'])
       expect(f.row.status).toBe('processing')
       const persistenceCount = persistSpy.mock.calls.length
-      releaseOld!(''); await oldRun
+      settleOldLoop([]); await oldRun
       expect(f.handled).toHaveBeenCalledTimes(1)
       expect(f.handled).toHaveBeenCalledWith(f.row.id, originalRunId)
       expect(f.row.status).toBe('handled')
@@ -650,28 +723,29 @@ describe('subagent notification owning-run receipts', () => {
       expect(latest.messages.map(m => m.id)).toEqual(historyIds)
       expect(persistSpy.mock.calls.length).toBe(persistenceCount)
     } finally {
-      releaseOld?.(''); await oldRun; persistSpy.mockRestore(); f.spy.mockRestore()
+      settleOldLoop?.([]); await oldRun; persistSpy.mockRestore(); f.spy.mockRestore()
     }
   })
 
   it('does not handle a receipt stopped while its committed run awaits follow-up', async () => {
     const f = await setupNotification()
-    let release: ((text: string) => void) | undefined
     let run: Promise<void> | undefined
+    let settleLoop!: (value?: unknown) => void
     try {
       resolveCredentialMock.mockResolvedValue({ ok: true, accessToken: 'validated-token' })
-      const { generateFollowUp } = await import('@/agent/follow-up-generator')
-      vi.mocked(generateFollowUp).mockImplementationOnce(() => new Promise(resolve => { release = resolve }))
-      loopRunMock.mockImplementationOnce(async (_messages, callbacks) => { void callbacks.onComplete([]); return [] })
+      loopRunMock.mockImplementationOnce((_messages, callbacks) => new Promise((resolve) => {
+        settleLoop = resolve as (value?: unknown) => void
+        void callbacks.onComplete([], 'completed')
+      }))
       run = f.store.runAgent(f.conv.id, 'llm-gateway' as never, 'gateway-model', 1024, null)
-      await vi.waitFor(() => expect(release).toBeDefined())
+      await vi.waitFor(() => expect(settleLoop).toBeDefined())
       expect(f.row.status).toBe('processing')
       f.store.cancelAgent(f.conv.id)
       await vi.waitFor(() => expect(f.row.status).toBe('suppressed'))
-      release!(''); await run
+      settleLoop(); await run
       expect(f.handled).not.toHaveBeenCalled()
       expect(f.row.status).toBe('suppressed')
-    } finally { release?.(''); await run; f.spy.mockRestore() }
+    } finally { settleLoop?.(); await run; f.spy.mockRestore() }
   })
 
   it('automatic dispatch does not run a model when another owner already claimed its notification', async () => {

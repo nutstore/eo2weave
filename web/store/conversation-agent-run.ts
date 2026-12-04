@@ -28,11 +28,12 @@ import { useConversationRuntimeStore, createEmptyRuntime } from './conversation-
 import { markRuntimeError } from '@/store/runtime-error-marker'
 import { deleteAgentLoop, setAgentLoop } from './agent-loop-registry'
 import { deleteStreamingQueues, getStreamingQueues, setStreamingQueues } from './streaming-queue-registry'
+import { StreamingQueue } from '../utils/streaming-queue'
 import { applyDraftAssistantEvent } from './draft-assistant'
 import { getElicitationHandler } from '@/mcp/elicitation-handler.tsx'
 import { ensureRuntime, attachReasoningDurations, commitDraftToMessages, findSpawnStepInDraft, summarizeForNotification, reconcileMessageSnapshot, deriveContextUsageFromAssistantUsage, i18nText } from './conversation-message-ops'
-import { StreamingQueue } from '../utils/streaming-queue'
 import { AgentLoop } from '@/agent/agent-loop'
+import type { LoopEndReason } from '@/agent/loop/types'
 import { createToolPolicyHooks } from '@/agent/tool-policy'
 import { createLLMProvider } from '@/agent/llm/provider-factory'
 import { ContextManager } from '@/agent/context-manager'
@@ -91,10 +92,22 @@ type StoreGet = () => {
     | { ok: true; title: string; changed: boolean }
     | { ok: false; reason: string }
   >
-  setSuggestedFollowUp(conversationId: string, suggestion: string): void
 }
 
 type StoreSet = (updater: (state: AgentRunStoreDraft) => void) => void
+
+/**
+ * Per-conversation monotonic stamp for fire-and-forget follow-up generations
+ * (bumped at every runAgent start for THAT conversation). An in-flight
+ * generation compares its captured value before writing and discards itself
+ * when a newer turn on the same conversation has started — prevents a slow
+ * stale result from overwriting the fresh suggestions of the replacing turn.
+ *
+ * Keyed per conversation on purpose: a module-global counter let a turn on
+ * conversation B discard conversation A's still-valid in-flight result
+ * (the captured-seq recheck compares across unrelated slots).
+ */
+const followUpGenerationSeq = new Map<string, number>()
 
 /**
  * Per-conversation run-start claims. Set synchronously at dispatch and
@@ -728,6 +741,7 @@ async function runAgentBody(
           return
         }
         let continuationOutcome: 'success' | 'error' = 'success'
+        let loopEndReason: LoopEndReason | undefined
 
         const failRunEarly = (message: string) => {
           failContinuation(message)
@@ -899,6 +913,18 @@ async function runAgentBody(
 
         const apiKeyRepo = getApiKeyRepository()
         const settingsState = useSettingsStore.getState()
+        // Follow-up suggestions are generated fire-and-forget; this monotonically
+        // increasing stamp lets an in-flight generation discard itself when a
+        // newer turn starts (otherwise a slow stale result would overwrite the
+        // fresh suggestions of the turn that replaced it).
+        // Old chips must also not survive into the new turn: clearing only at
+        // the write site leaves the previous turn's suggestions in the runtime
+        // map while this run streams, and ConversationView re-accepts them when
+        // the conversation returns to idle (Sourcery PR #416). The in-flight
+        // generation of THIS turn still owns the claim and rewrites fresh
+        // suggestions afterwards.
+        followUpGenerationSeq.set(conversationId, (followUpGenerationSeq.get(conversationId) ?? 0) + 1)
+        useConversationRuntimeStore.getState().clearSuggestedFollowUp(conversationId)
         const effectiveConfig = settingsState.getEffectiveProviderConfig(providerType)
         const providerConfig =
           isCustomProviderType(providerType)
@@ -1561,48 +1587,101 @@ async function runAgentBody(
               // Non-critical — asset inventory refresh failure should not affect the loop
             }
 
-            // Only generate follow-up on successful (non-cancelled, non-error) completion
+            // Only generate follow-up suggestions after a NATURAL completion
+            // (endReason comes from AgentLoop.onComplete). Yielded runs (queued
+            // messages / subagent returns), iteration-limit stops, aborts,
+            // elicitation pauses and compact runs all end through the same
+            // finalize path but must NOT spawn chips — the incoming turn is
+            // about to render its own. This replaces the old boolean
+            // cancelledRunIds check, which could not see queue preemption.
             const runWasCancelled = get().cancelledRunIds.has(runId)
-            if (!runWasCancelled) {
-              try {
-                // Same credential authority as every other dispatch path
-                // (#277): a raw `load` returns null for the gateway, whose
-                // credential is the shared session, so gating on it silently
-                // disabled follow-up suggestions for Nutstore AI users.
-                const { resolveDispatchApiKey } =
-                  await import('@/agent/providers/gateway-dispatch-key')
-                const credential = await resolveDispatchApiKey(
-                  providerConfig.apiKeyProviderKey,
-                  () => apiKeyRepo.load(providerConfig.apiKeyProviderKey)
-                )
-                if (credential.ok) {
-                  const suggestion = await generateFollowUp(
-                    targetMessages,
-                    providerType,
-                    credential.apiKey
-                  )
-                  if (suggestion) {
-                    get().setSuggestedFollowUp(conversationId, suggestion)
+            const eligible =
+              loopEndReason === 'completed' &&
+              !runWasCancelled
+            if (eligible) {
+              // Fire-and-forget: the suggestion is decorative. It must not sit
+              // on the finalize critical path (finalizeRun is awaited BEFORE
+              // queued messages drain — an inline await here delayed every
+              // preempting turn by one LLM round-trip).
+              void (async () => {
+                // Capture INSIDE the async block, immediately before the first
+                // await: the eligible check above runs synchronously in the
+                // finalize path, but the fire-and-forget continuation starts
+                // on a microtask — a turn dispatched in between must win the
+                // slot. Per-conversation key: a turn on another conversation
+                // must not invalidate this one's claim.
+                const capturedSeq = followUpGenerationSeq.get(conversationId) ?? 0
+                try {
+                  // Same credential authority as every other dispatch path
+                  // (#277): a raw `load` returns null for the gateway, whose
+                  // credential is the shared session, so gating on it silently
+                  // disabled follow-up suggestions for Nutstore AI users.
+                  const { resolveDispatchApiKey } =
+                    await import('@/agent/providers/gateway-dispatch-key')
+                  const { isCustomProviderType: isCustom } =
+                    await import('@/agent/providers/types')
+                  const credential = isCustom(providerType)
+                    // Custom providers may run keyless (e.g. local Ollama): the
+                    // conversation itself accepted the missing key above, so
+                    // the follow-up must not gate on it — pass an empty key.
+                    ? { ok: true as const, apiKey: (await apiKeyRepo.load(providerConfig.apiKeyProviderKey)) ?? '' }
+                    : await resolveDispatchApiKey(
+                        providerConfig.apiKeyProviderKey,
+                        () => apiKeyRepo.load(providerConfig.apiKeyProviderKey)
+                      )
+                  if (!credential.ok) {
+                    if (process.env.NODE_ENV !== 'production') {
+                      console.warn('[conversation.store] follow-up skipped: no usable credential,', credential.kind)
+                    }
+                    return
                   }
+                  const suggestions = await generateFollowUp(targetMessages, {
+                    apiKey: credential.apiKey,
+                    providerType,
+                    baseUrl: providerConfig.baseUrl,
+                    model: providerConfig.modelName,
+                    apiMode: isCustomProviderType(providerType)
+                      ? settingsState.customProviders.find((p) => p.id === providerType)?.apiMode || 'chat-completions'
+                      : undefined,
+                  })
+                  if (suggestions.length > 0) {
+                    // Discard a stale result: if another turn started while this
+                    // generation was in flight, its (fresh) claim owns the slot.
+                    // Recheck AFTER the awaited LLM call and immediately before
+                    // the write — the seq check above sits before the runtime
+                    // import and can be observed before an even newer turn
+                    // bumps the stamp (Sourcery PR #416).
+                    if ((followUpGenerationSeq.get(conversationId) ?? 0) !== capturedSeq) {
+                      if (process.env.NODE_ENV !== 'production') {
+                        console.warn('[conversation.store] follow-up discarded: a newer turn superseded it')
+                      }
+                      return
+                    }
+                    const rt = useConversationRuntimeStore.getState()
+                    // A cleared/deleted conversation must not regain chips from
+                    // an in-flight generation of the old context.
+                    if (!get().conversations.some((c) => c.id === conversationId)) return
+                    rt.setSuggestedFollowUp(conversationId, suggestions)
+                  }
+                } catch (err) {
+                  if (process.env.NODE_ENV !== 'production') console.error('[conversation.store] Failed to generate follow-up:', err)
                 }
-              } catch (err) {
-                if (process.env.NODE_ENV !== 'production') console.error('[conversation.store] Failed to generate follow-up:', err)
-              }
+              })()
+            }
 
-              // Auto-generate a topic title using the current model.
-              // Only fires within the first 2 user turns and only overwrites
-              // titles that are still in 'auto' mode (not user-edited).
-              try {
-                const titleConv = get().conversations.find((c) => c.id === conversationId)
-                const userTurnCount = titleConv?.messages.filter(
-                  (m) => isHumanUserMessage(m) && (m.content || '').trim().length > 0
-                ).length ?? 0
-                if (titleConv && titleConv.titleMode !== 'manual' && userTurnCount <= 2) {
-                  get().generateTitle(conversationId, false)
-                }
-              } catch (err) {
-                if (process.env.NODE_ENV !== 'production') console.error('[conversation.store] Failed to auto-generate title:', err)
+            // Auto-generate a topic title using the current model.
+            // Only fires within the first 2 user turns and only overwrites
+            // titles that are still in 'auto' mode (not user-edited).
+            try {
+              const titleConv = get().conversations.find((c) => c.id === conversationId)
+              const userTurnCount = titleConv?.messages.filter(
+                (m) => isHumanUserMessage(m) && (m.content || '').trim().length > 0
+              ).length ?? 0
+              if (titleConv && titleConv.titleMode !== 'manual' && userTurnCount <= 2) {
+                get().generateTitle(conversationId, false)
               }
+            } catch (err) {
+              if (process.env.NODE_ENV !== 'production') console.error('[conversation.store] Failed to auto-generate title:', err)
             }
             // Clean up cancelled run ID tracking (moved inside set() above)
           }
@@ -2327,7 +2406,7 @@ async function runAgentBody(
               })
             }
           },
-          onComplete: async (msgs: Message[]) => {
+          onComplete: async (msgs: Message[], endReason?: LoopEndReason) => {
             if (!isCurrentRun() && !isCurrentRunEpoch()) return
             const previous = get().conversations.find((x) => x.id === conversationId)?.messages || []
             const currentDraft = useConversationRuntimeStore.getState().runtimes.get(conversationId)?.draftAssistant
@@ -2339,6 +2418,7 @@ async function runAgentBody(
               messagesCount: reconciled.length,
             })
             latestMessages = reconciled
+            loopEndReason = endReason
             reasoningQueue.flushNow()
             contentQueue.flushNow()
             cleanupQueues()

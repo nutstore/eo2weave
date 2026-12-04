@@ -155,7 +155,6 @@ export default function ProjectHomeView() {
         loaded: true,
         loadError: null,
         loadErrorScope: null,
-        suggestedFollowUps: new Map(),
         mountedConversations: new Map(),
       })
 
