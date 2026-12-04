@@ -96,6 +96,7 @@ vi.mock('@/store/conversation-runtime.store', () => {
     mountConversation: vi.fn(),
     unmountConversation: vi.fn(),
     getQueueDepth: vi.fn(() => 0),
+    getRunningConversations: vi.fn(() => [] as string[]),
     enqueueMessage: vi.fn(),
   }
   const useConversationRuntimeStore = (selector?: (s: typeof state) => unknown) =>

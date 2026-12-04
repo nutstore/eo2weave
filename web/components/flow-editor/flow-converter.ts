@@ -1,5 +1,7 @@
 /**
- * Bidirectional conversion between FlowNode/FlowEdge and React Flow nodes/edges.
+ * Converts FlowNode/FlowEdge to React Flow nodes/edges. The reverse
+ * conversion (React Flow → model) is intentionally not provided: workflow
+ * persistence mutates the flow store directly.
  *
  * Uses a zero-dependency layered layout (Kahn's topological sort) instead of
  * dagre. Workflows are layered DAGs — a simple column-per-layer layout is
@@ -192,29 +194,3 @@ export function flowToReactFlow(
   return { nodes: flowNodes, edges: flowEdges }
 }
 
-// ---------------------------------------------------------------------------
-// React Flow → Flow model (for persistence)
-// ---------------------------------------------------------------------------
-
-export function reactFlowToFlow(
-  nodes: FlowFlowNode[],
-  edges: FlowFlowEdge[]
-): { nodes: FlowNode[]; edges: FlowEdge[] } {
-  const flowNodes: FlowNode[] = nodes.map((node) => ({
-    id: node.id,
-    kind: node.data.kind,
-    label: node.data.label,
-    position: { x: node.position.x, y: node.position.y },
-    config: node.data.config,
-    retry: node.data.retry,
-  }))
-
-  const flowEdges: FlowEdge[] = edges.map((edge) => ({
-    from: edge.source,
-    to: edge.target,
-    isLoop: edge.data?.isLoop === true,
-    ...(edge.data?.conditionLabel ? { conditionLabel: edge.data.conditionLabel as string } : {}),
-  }))
-
-  return { nodes: flowNodes, edges: flowEdges }
-}

@@ -32,14 +32,17 @@
  *    errors when the user actually opens settings).
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useSettingsStore } from '@/store/settings.store'
 import { useWorkspacePreferencesStore } from '@/store/workspace-preferences.store'
+import { useConversationRuntimeStore } from '@/store/conversation-runtime.store'
+import { credentialRegistry } from '@/agent/providers/credential-state'
 import { ErrorActionCard, AlertGlyph } from './ErrorActionCard'
 import {
   fetchGatewayRateLimits,
   isLLMGatewayConfigured,
   hasStoredTokens,
+  getGatewayAuthSessionGeneration,
 } from '@/agent/providers/llm-gateway-provider'
 
 /** At-or-below this remaining balance the proactive warning shows. */
@@ -48,77 +51,187 @@ const LOW_CREDIT_THRESHOLD = 50
 export interface CreditShortageBannerProps {
   /** i18n translator from the host surface. */
   t: (key: string, params?: Record<string, string | number>) => string
-  /** Controlled dismissal (session-only; never persisted). */
-  dismissed: boolean
-  onDismiss: () => void
-  onReopen: () => void
 }
 
-export function CreditShortageBanner({ t, dismissed, onDismiss, onReopen }: CreditShortageBannerProps) {
+// ── Session-scoped dismissal store ────────────────────────────────────
+//
+// ConversationView remounts per conversation, so component state forgets a
+// dismissal on every switch (PM, 2026-12-03: the card must NOT re-appear
+// after the user closes it). Module-level memory survives conversation
+// switches within the session and is cleared by a page reload — matching
+// the no-store contract (quota hints are never persisted beyond the
+// session). No reopen button: closing is closing (PM decision).
+let noticeDismissed = false
+const noticeListeners = new Set<() => void>()
+
+/** Close the low-credit notice for the rest of this session. */
+export function dismissCreditShortageNotice() {
+  if (noticeDismissed) return
+  noticeDismissed = true
+  noticeListeners.forEach((listener) => listener())
+}
+
+/** Re-arm the notice (a NEW low episode may warn again). */
+export function resetCreditShortageNotice() {
+  if (!noticeDismissed) return
+  noticeDismissed = false
+  noticeListeners.forEach((listener) => listener())
+}
+
+function useCreditShortageNoticeDismissed(): boolean {
+  return useSyncExternalStore(
+    (onStoreChange) => {
+      noticeListeners.add(onStoreChange)
+      return () => {
+        noticeListeners.delete(onStoreChange)
+      }
+    },
+    () => noticeDismissed,
+    () => noticeDismissed,
+  )
+}
+
+/**
+ * The gateway credential registry's commit counter for 'llm-gateway' —
+ * bumps on EVERY authoritative commit, including a login that replaces the
+ * account while the verdict kind stays 'valid' (the settings projection is
+ * unchanged in that case, so `modelCredentialStatus` alone would miss it).
+ */
+function useGatewayCredentialRevision(): number {
+  return useSyncExternalStore(
+    (onStoreChange) => credentialRegistry.subscribe('llm-gateway', onStoreChange),
+    () => credentialRegistry.getRevision('llm-gateway'),
+    () => 0,
+  )
+}
+
+export function CreditShortageBanner({ t }: CreditShortageBannerProps) {
   const [balance, setBalance] = useState<number | null>(null)
-  /** Guards one in-flight hint query across effect re-runs. */
-  const queryInFlightRef = useRef(false)
+  const noticeDismissed = useCreditShortageNoticeDismissed()
 
   // Same permission gate as MonthlyClaimBanner: no stored tokens → no Bearer
   // credential → don't even attempt the query. modelCredentialStatus flips
   // on login/logout (same tab or reconciled), so the banner appears/vanishes
-  // without a remount.
+  // without a remount; the credential registry revision additionally covers
+  // an account swap that keeps the verdict kind 'valid' (the settings
+  // projection is unchanged there, so the status alone would miss it).
   const modelCredentialStatus = useSettingsStore((s) => s.modelCredentialStatus)
+  const credentialRevision = useGatewayCredentialRevision()
 
   const queryBalance = useCallback(async () => {
+    // Snapshot the credential session BEFORE the await: a response landing
+    // after a login/logout belongs to the previous account and must not
+    // commit (same fencing the auth layer applies to token writes).
+    const generation = getGatewayAuthSessionGeneration()
     try {
       const limits = await fetchGatewayRateLimits()
+      if (generation !== getGatewayAuthSessionGeneration()) return
       const value = limits.available_credit
       setBalance(typeof value === 'number' && Number.isFinite(value) ? value : null)
     } catch {
-      // Transient failure: stay silent (credential errors surface in the
-      // settings card when the user opens it).
-      setBalance(null)
+      // Transient failure: stay silent but KEEP the last successful
+      // reading — nulling it here would hide an already-visible warning
+      // although no successful response showed recovery. Credential
+      // errors surface in the settings card when the user opens it.
       return
     }
   }, [])
+
+  /** Shared re-query guard: mount edge, visibility edge, turn edge. */
+  const requeryRef = useRef(false)
+  const requeryAgainRef = useRef(false)
+  const requeryOnEdge = useCallback(() => {
+    if (!isLLMGatewayConfigured() || !hasStoredTokens()) return
+    if (requeryRef.current) {
+      // An edge during an in-flight query means that query's answer may be
+      // stale: queue exactly one follow-up instead of dropping the edge.
+      requeryAgainRef.current = true
+      return
+    }
+    requeryRef.current = true
+    void queryBalance().finally(() => {
+      requeryRef.current = false
+      if (!requeryAgainRef.current) return
+      requeryAgainRef.current = false
+      requeryOnEdge()
+    })
+  }, [queryBalance])
 
   useEffect(() => {
     if (!isLLMGatewayConfigured()) return
     if (!hasStoredTokens()) {
       setBalance(null)
+      // The dismissal belongs to the account that closed it: the
+      // credentials are gone (logout), so re-arm — a different account's
+      // low balance has never been dismissed and must warn.
+      resetCreditShortageNotice()
       return
     }
-    if (queryInFlightRef.current) return
-    queryInFlightRef.current = true
-    void queryBalance().finally(() => {
-      queryInFlightRef.current = false
+    requeryOnEdge()
+  }, [modelCredentialStatus, credentialRevision, requeryOnEdge])
+
+  // Re-query when the tab becomes visible again: the balance can cross the
+  // threshold (or hit zero) while the user is away — a mount-time-only
+  // query would keep showing stale/no banner for the rest of the session
+  // (2026-12-03: 巍巍's tab stayed silent at balance 36 until reload).
+  // Visibility edges only — no polling (rate-limits is no-store).
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState !== 'visible') return
+      requeryOnEdge()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [requeryOnEdge])
+
+  // Re-query when ANY agent run finishes — not just the mounted
+  // conversation's. ConversationView remounts per conversation
+  // (key={activeConversationId}), so a run finishing in a switched-out
+  // conversation produces no local isProcessing edge for this surface;
+  // watching the runtime store's running set catches it (and covers the
+  // WelcomeScreen, which has no conversation at all). A turn can burn tens
+  // of credits, so the running→idle edge is the natural checkpoint for
+  // "did this turn drop me into the warning band".
+  useEffect(() => {
+    let prev = new Set(useConversationRuntimeStore.getState().getRunningConversations())
+    return useConversationRuntimeStore.subscribe(() => {
+      const now = new Set(useConversationRuntimeStore.getState().getRunningConversations())
+      let finished = false
+      prev.forEach((id) => {
+        if (!now.has(id)) finished = true
+      })
+      prev = now
+      if (finished) requeryOnEdge()
     })
-  }, [modelCredentialStatus, queryBalance])
+  }, [requeryOnEdge])
 
   const show = balance !== null && balance > 0 && balance <= LOW_CREDIT_THRESHOLD
-  if (!show) return null
 
-  if (dismissed) {
-    return (
-      <button
-        type="button"
-        onClick={onReopen}
-        className="mb-1 inline-flex w-fit items-center rounded px-2 py-1 text-[13px] font-semibold text-[#ff9800] transition-colors hover:text-[#e68900] dark:text-[#ffb74d] dark:hover:text-[#ffc966]"
-      >
-        {t('conversation.creditShortage.reopen')}
-      </button>
-    )
-  }
+  // Re-arm the dismissal when this low episode ENDS: a healthy or zero
+  // balance reading clears it, so a future drop into the band can warn
+  // again. While the episode persists, a dismissal sticks across
+  // conversation switches, tab switches and turn boundaries.
+  useEffect(() => {
+    if (noticeDismissed && balance !== null && !(balance > 0 && balance <= LOW_CREDIT_THRESHOLD)) {
+      resetCreditShortageNotice()
+    }
+  }, [balance, noticeDismissed])
+
+  if (!show || noticeDismissed) return null
 
   return (
     <ErrorActionCard
       tone="amber"
-      icon={<AlertGlyph className="h-6 w-6" />}
+      icon={<AlertGlyph className="h-5 w-5" />}
       title={t('conversation.creditShortage.title')}
       actionLabel={t('conversation.creditShortage.cta')}
       onAction={() => {
         // One-shot request consumed by WorkspaceLayout: opens the unified
         // SettingsDialog on the LLM tab (the credit panel lives there).
         useWorkspacePreferencesStore.getState().setSettingsOpenRequest(true)
-        onDismiss()
+        dismissCreditShortageNotice()
       }}
-      onDismiss={onDismiss}
+      onDismiss={dismissCreditShortageNotice}
       dismissLabel={t('conversation.creditShortage.dismiss')}
       role="status"
     >
