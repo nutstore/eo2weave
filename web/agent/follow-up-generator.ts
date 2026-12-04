@@ -100,16 +100,18 @@ function buildFollowUpMessages(messages: Message[]): Array<{
 }
 
 /**
- * Normalize one suggestion line: strip <think> blocks, list numbering,
+ * Normalize one suggestion line: strip reasoning blocks, list numbering,
  * common prefixes and trailing punctuation, then cap the length.
  * Returns an empty string when nothing usable remains.
  */
 function cleanSuggestionLine(raw: string): string {
   let cleaned = raw.trim()
-  // Some models (minimax/qwen family) emit <think> blocks before the answer;
-  // a stray unclosed tag means everything after it is reasoning too.
+  // Some models (minimax/qwen family) emit <think>/<thinking> blocks before
+  // the answer; a stray unclosed tag means everything after it is reasoning
+  // too. Both spellings parseThinkTags recognizes must be stripped here.
+  cleaned = cleaned.replace(/<thinking>[\s\S]*?<\/thinking>/gi, '').trim()
   cleaned = cleaned.replace(/<think>[\s\S]*?<\/think>/gi, '').trim()
-  cleaned = cleaned.replace(/<think>[\s\S]*$/gi, '').trim()
+  cleaned = cleaned.replace(/<think(?:ing)?>[\s\S]*$/gi, '').trim()
   if (!cleaned) return ''
 
   // Strip list numbering the model may add despite the instruction
@@ -169,9 +171,18 @@ export async function generateFollowUp(
     const content = response.choices[0]?.message?.content
     if (!content) return []
 
+    // Reasoning models can return a whole <think>/<thinking> block before the
+    // suggestions. Cleaning per LINE cannot remove a multiline block (each
+    // lone line survives the unclosed-tail strip), so drop the block from the
+    // full response BEFORE splitting into suggestion lines.
+    const withoutReasoning = content
+      .replace(/<thinking>[\s\S]*?<\/thinking>/gi, '')
+      .replace(/<think>[\s\S]*?<\/think>/gi, '')
+      .replace(/<think(?:ing)?>[\s\S]*$/gi, '')
+
     const seen = new Set<string>()
     const suggestions: string[] = []
-    for (const line of content.split('\n')) {
+    for (const line of withoutReasoning.split('\n')) {
       const cleaned = cleanSuggestionLine(line)
       if (!cleaned || seen.has(cleaned)) continue
       seen.add(cleaned)

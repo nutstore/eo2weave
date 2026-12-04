@@ -61,6 +61,47 @@ describe('follow-up-generator', () => {
     expect(cleanSuggestionLine('深入一点。')).toBe('深入一点')
   })
 
+  it('strips <thinking> blocks per line too (regression, PR #416)', () => {
+    expect(cleanSuggestionLine('<thinking>reasoning</thinking>继续吗')).toBe('继续吗')
+    expect(cleanSuggestionLine('<thinking>open block that never closes')).toBe('')
+  })
+
+  it('drops a multiline think block from the full response before splitting (regression, PR #416)', async () => {
+    // Per-line cleaning cannot remove a multiline block: each lone line
+    // survives the unclosed-tail strip and reasoning leaked in as chips.
+    chatMock.mockResolvedValue({
+      choices: [{
+        message: {
+          content:
+            '<think>\nLet me analyze the question.\nThe user asked about storage.\n</think>\n继续写下一章\n换个说法',
+        },
+      }],
+    })
+    const suggestions = await generateFollowUp([
+      createUserMessage('hi'),
+      createAssistantMessage('hello'),
+    ], baseConfig)
+    expect(suggestions).toEqual(['继续写下一章', '换个说法'])
+    expect(suggestions.join('|')).not.toContain('Let me analyze')
+    expect(suggestions.join('|')).not.toContain('storage')
+  })
+
+  it('drops a multiline <thinking> block before splitting (regression, PR #416)', async () => {
+    chatMock.mockResolvedValue({
+      choices: [{
+        message: {
+          content: '<thinking>\n多行推理第一行\n多行推理第二行\n</thinking>\n第一个建议\n第二个建议',
+        },
+      }],
+    })
+    const suggestions = await generateFollowUp([
+      createUserMessage('hi'),
+      createAssistantMessage('hello'),
+    ], baseConfig)
+    expect(suggestions).toEqual(['第一个建议', '第二个建议'])
+    expect(suggestions.join('|')).not.toContain('多行推理')
+  })
+
   it('uses real dialogue despite trailing internal records and unordered IDs', async () => {
     chatMock.mockResolvedValue({ choices: [{ message: { content: '继续' } }] })
     const question = { ...createUserMessage('Explain storage'), id: 'z-question' }
