@@ -914,6 +914,51 @@ describe('AgentLoop', () => {
       expect(callbacks.onIterationLimitReached).toHaveBeenCalledWith(2)
       expect(callbacks.onComplete).toHaveBeenCalledOnce()
       expect(onLoopComplete).toHaveBeenCalledOnce()
+      // The limit path aborts the run's own signal to stop in-flight LLM
+      // requests; the classification must still report the LIMIT, not read
+      // that self-abort as a user abort (PR #416 finding).
+      expect(callbacks.onComplete.mock.calls[0][1]).toBe('max_iterations')
+    })
+
+    it('reports endReason completed for a natural single-turn Pi loop', async () => {
+      mockAgentLoopContinue.mockImplementation(() => {
+        return (async function* () {
+          yield { type: 'message_end', message: assistantMessage('done') }
+        })()
+      })
+
+      const loop = new AgentLoop({
+        provider: mockProvider,
+        toolRegistry: mockTools,
+        contextManager: mockContextManager,
+        toolContext: createMockToolContext(),
+      })
+      const callbacks = { onComplete: vi.fn() }
+      await loop.run([createUserMessage('test')], callbacks)
+      expect(callbacks.onComplete.mock.calls[0][1]).toBe('completed')
+    })
+
+    it('reports endReason error (not elicitation) when the pi core run throws (PR #416)', async () => {
+      mockAgentLoopContinue.mockImplementation(() => {
+        return (async function* () {
+          yield { type: 'message_end', message: assistantMessage('partial') }
+          throw new Error('provider 500')
+        })()
+      })
+
+      const loop = new AgentLoop({
+        provider: mockProvider,
+        toolRegistry: mockTools,
+        contextManager: mockContextManager,
+        toolContext: createMockToolContext(),
+      })
+      const callbacks = { onComplete: vi.fn(), onError: vi.fn() }
+      await expect(loop.run([createUserMessage('test')], callbacks)).rejects.toThrow('provider 500')
+      // The generic error path previously left onComplete silent here, letting
+      // the throw surface as a false 'elicitation' pause downstream.
+      expect(callbacks.onComplete).toHaveBeenCalledOnce()
+      expect(callbacks.onComplete.mock.calls[0][1]).toBe('error')
+      expect(callbacks.onError).toHaveBeenCalledOnce()
     })
 
     it('treats maxIterations=0 as unlimited in Pi loop', async () => {

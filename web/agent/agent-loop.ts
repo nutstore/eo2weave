@@ -263,6 +263,9 @@ export class AgentLoop {
         callbacks?.onComplete?.(patched, endReason ?? 'aborted')
         return patched
       }
+      // A provider/runtime failure is NOT an elicitation pause: reporting it
+      // as one made consumers see a "resume expected" reason for a dead run.
+      // The generic error path in run() also reports 'error' via onComplete.
       console.error('[#LoopStop] pi_core_run_error', {
         error: error instanceof Error ? error.message : String(error),
       })
@@ -292,10 +295,14 @@ export class AgentLoop {
     // Classify WHY the loop ended so consumers can react to the cause, not
     // just the fact (yielded / iteration-limit runs still fall through to
     // onComplete and must NOT look like natural completions downstream).
-    if (signal.aborted) {
-      endReason = 'aborted'
-    } else if (reachedMaxIterations) {
+    // reachedMaxIterations is checked FIRST: the limit path below aborted this
+    // run's own signal to stop in-flight LLM requests, so by classification
+    // time `signal.aborted` is always true there — checking it first would
+    // report every iteration-limit stop as a user abort.
+    if (reachedMaxIterations) {
       endReason = 'max_iterations'
+    } else if (signal.aborted) {
+      endReason = 'aborted'
     } else if (yielded) {
       endReason = 'yielded'
     } else {
@@ -455,6 +462,10 @@ export class AgentLoop {
       console.error('[#LoopStop] run_error', {
         error: err.message,
       })
+      // Report a distinct failure reason instead of letting runWithPiAgentCore
+      // surface 'elicitation': provider/runtime failures must not read as a
+      // "resume expected" pause to consumers (Sourcery PR #416).
+      callbacks?.onComplete?.(messages, 'error')
       callbacks?.onError?.(err)
       throw err
     } finally {

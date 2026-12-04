@@ -26,6 +26,8 @@ export type LoopEndReason =
   | 'aborted'
   /** The loop paused for an MCP elicitation (resume expected). */
   | 'elicitation'
+  /** A provider or runtime error ended the loop mid-run (no complete turn). */
+  | 'error'
   /** Compact-only run (no conversation loop executed). */
   | 'compact'
 
