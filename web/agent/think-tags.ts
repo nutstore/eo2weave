@@ -24,8 +24,14 @@ export interface ThinkTagParseResult {
  * on) that cannot survive the mask round-trip — we restore by split/join on
  * the exact sentinel token afterwards.
  *
- * Fence handling: a line that STARTS with ``` (optionally indented up to 3
- * spaces) toggles fence state until the next such line or EOF.
+ * Fence handling: a line that STARTS with a fence marker (``` or ~~~,
+ * optionally indented up to 3 spaces) toggles fence state until the next
+ * such line or EOF. CommonMark requires the closing fence to be at least as
+ * long as the opener; we accept the simpler same-length marker toggling,
+ * which covers every realistic model output.
+ *
+ * Inline code spans: matching backtick runs of any length (` or ``) are
+ * masked, so a literal think tag inside a multi-backtick span stays literal.
  */
 function maskCodeRegions(source: string): { masked: string; tokens: string[] } {
   const tokens: string[] = []
@@ -33,20 +39,22 @@ function maskCodeRegions(source: string): { masked: string; tokens: string[] } {
   const ETX = '\u0003'
 
   const lines = source.split('\n')
-  let inFence = false
+  let fenceMarker: string | null = null
   const maskedLines: string[] = []
   for (const line of lines) {
-    if (!inFence && /^[ \t]{0,3}```/.test(line)) {
-      inFence = true
+    const fenceOpen = line.match(/^[ \t]{0,3}(```+|~~~+)/)
+    if (!fenceMarker && fenceOpen) {
+      fenceMarker = fenceOpen[1]
       maskedLines.push(line)
       continue
     }
-    if (inFence) {
+    if (fenceMarker) {
       // Fence CONTENT lines must be masked too — the scanner below keys on
       // "<" anywhere in the masked string, so a literal tag inside the fence
       // would still be seen unless the whole line becomes a sentinel.
-      if (/^[ \t]{0,3}```/.test(line)) {
-        inFence = false
+      const fenceClose = line.match(/^[ \t]{0,3}(```+|~~~+)/)
+      if (fenceClose && fenceClose[1][0] === fenceMarker[0] && fenceClose[1].length >= fenceMarker.length) {
+        fenceMarker = null
         maskedLines.push(line)
         continue
       }
@@ -55,7 +63,7 @@ function maskCodeRegions(source: string): { masked: string; tokens: string[] } {
       maskedLines.push(token)
       continue
     }
-    maskedLines.push(line.replace(/`[^`\n]*`/g, (span) => {
+    maskedLines.push(line.replace(/(`+)[^`\n]*\1/g, (span) => {
       const token = `${STX}${tokens.length}${ETX}`
       tokens.push(span)
       return token
@@ -126,7 +134,10 @@ export function parseThinkTags(text: string): ThinkTagParseResult {
   const joined = visibleParts.join('')
   return {
     content: restoreCodeRegions(joined, tokens).replace(/\n{3,}/g, '\n\n').trim(),
-    reasoning: reasoningParts.join('\n\n').replace(/\n{3,}/g, '\n\n').trim(),
+    // Reasoning may quote code too (a real think block discussing a code
+    // span): restore its masked regions so persisted reasoning never leaks
+    // raw control-character sentinels into the UI.
+    reasoning: restoreCodeRegions(reasoningParts.join('\n\n'), tokens).replace(/\n{3,}/g, '\n\n').trim(),
     hasThinkTag,
   }
 }

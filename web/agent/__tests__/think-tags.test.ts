@@ -74,4 +74,44 @@ describe('think tags', () => {
     expect(parsed.reasoning).toBe('streaming reasoning...')
     expect(parsed.content).toBe('Answer `<x>`')
   })
+
+  it('keeps literal tags inside a tilde-fenced code block as content (regression, PR #416)', () => {
+    // maskCodeRegions only recognized backtick fences; a literal <think> in a
+    // ~~~ fence was treated as a real opener and swallowed the rest of the
+    // reply into reasoning.
+    const text = '示例：\n~~~\nconst tag = "<think>literal</think>"\n~~~\n后续说明保留。'
+    const parsed = parseThinkTags(text)
+    expect(parsed.hasThinkTag).toBe(false)
+    expect(parsed.content).toContain('const tag = "<think>literal</think>"')
+    expect(parsed.content).toContain('后续说明保留。')
+    expect(parsed.reasoning).toBe('')
+  })
+
+  it('restores masked code regions inside extracted reasoning (regression, PR #416)', () => {
+    // A real think block quoting inline code must not leak raw STX/ETX
+    // sentinels into the persisted reasoning.
+    const parsed = parseThinkTags('<think>see `code` here</think>answer')
+    expect(parsed.hasThinkTag).toBe(true)
+    expect(parsed.reasoning).toBe('see `code` here')
+    expect(parsed.reasoning).not.toMatch(/[\u0002\u0003]/)
+    expect(parsed.content).toBe('answer')
+  })
+
+  it('restores fenced code inside reasoning without sentinel leakage (regression, PR #416)', () => {
+    const parsed = parseThinkTags('<think>plan:\n```\nstep()\n```\ndone</think>OK')
+    expect(parsed.hasThinkTag).toBe(true)
+    expect(parsed.reasoning).toContain('step()')
+    expect(parsed.reasoning).not.toMatch(/[\u0002\u0003]/)
+  })
+
+  it('keeps literal tags inside a multi-backtick code span as content (regression, PR #416)', () => {
+    // Inline spans delimited by matching multi-backtick runs were not masked
+    // (only single-backtick spans were), so the tag stayed visible to the
+    // scanner and truncated the reply.
+    const text = 'Use ``<think> tag`` carefully. 之后的内容也要保留。'
+    const parsed = parseThinkTags(text)
+    expect(parsed.hasThinkTag).toBe(false)
+    expect(parsed.content).toBe(text)
+    expect(parsed.reasoning).toBe('')
+  })
 })
