@@ -1,5 +1,5 @@
 /**
- * Flow editor constants — node kind styling, layout, colors.
+ * Flow editor constants — node kind styling and colors.
  *
  * Color strategy (impeccable-design colorize):
  * - Each node kind has ONE accent color used only on the icon and the
@@ -66,12 +66,3 @@ export const NODE_KIND_CONFIG: Record<FlowNodeKind, NodeKindConfig> = {
     iconColor: 'text-purple-500',
   },
 }
-
-// ---------------------------------------------------------------------------
-// Canvas layout constants
-// ---------------------------------------------------------------------------
-
-export const NODE_WIDTH = 200
-export const NODE_HEIGHT = 90
-export const HORIZONTAL_GAP = 300
-export const LAYER_VERTICAL_GAP = 140
