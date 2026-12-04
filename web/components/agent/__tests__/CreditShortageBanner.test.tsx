@@ -45,6 +45,7 @@ const gatewayMock = vi.hoisted(() => ({
   fetchGatewayRateLimits: vi.fn(),
   isLLMGatewayConfigured: vi.fn(() => true),
   hasStoredTokens: vi.fn(() => true),
+  getGatewayAuthSessionGeneration: vi.fn(() => 0),
 }))
 
 vi.mock('@/agent/providers/llm-gateway-provider', () => gatewayMock)
@@ -178,6 +179,51 @@ describe('CreditShortageBanner', () => {
       expect(gatewayMock.fetchGatewayRateLimits).toHaveBeenCalledTimes(2)
     })
     expect(await screen.findByText('Nutstore AI credits are running low')).toBeTruthy()
+  })
+
+  it('discards a response that belongs to a replaced credential session', async () => {
+    gatewayMock.fetchGatewayRateLimits.mockImplementation(async () => {
+      // The credential session is replaced while the request is in flight.
+      gatewayMock.getGatewayAuthSessionGeneration.mockReturnValue(1)
+      return { available_credit: 36 }
+    })
+    const view = render(<CreditShortageBanner t={t} />)
+    await waitFor(() => {
+      expect(gatewayMock.fetchGatewayRateLimits).toHaveBeenCalled()
+    })
+    // The stale-account response must not commit.
+    expect(screen.queryByText('Nutstore AI credits are running low')).toBeNull()
+
+    view.unmount()
+  })
+
+  it('queues a follow-up query for an edge that arrives during an in-flight query', async () => {
+    let releaseFirst: (() => void) | undefined
+    gatewayMock.fetchGatewayRateLimits.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          releaseFirst = () => resolve({ available_credit: 450 })
+        }),
+    )
+    gatewayMock.fetchGatewayRateLimits.mockResolvedValueOnce({ available_credit: 36 })
+    const view = render(<CreditShortageBanner t={t} />)
+
+    // The visibility edge lands while the first query is still pending.
+    await act(async () => {
+      Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true })
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    await act(async () => {
+      releaseFirst?.()
+    })
+
+    // The edge was not dropped: a follow-up query runs and commits.
+    await waitFor(() => {
+      expect(gatewayMock.fetchGatewayRateLimits).toHaveBeenCalledTimes(2)
+    })
+    expect(await screen.findByText('Nutstore AI credits are running low')).toBeTruthy()
+
+    view.unmount()
   })
 
   it('dismissal hides the card and survives component remounts (conversation switch)', async () => {

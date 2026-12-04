@@ -40,6 +40,7 @@ import {
   fetchGatewayRateLimits,
   isLLMGatewayConfigured,
   hasStoredTokens,
+  getGatewayAuthSessionGeneration,
 } from '@/agent/providers/llm-gateway-provider'
 
 /** At-or-below this remaining balance the proactive warning shows. */
@@ -105,8 +106,13 @@ export function CreditShortageBanner({ t, isProcessing }: CreditShortageBannerPr
   const modelCredentialStatus = useSettingsStore((s) => s.modelCredentialStatus)
 
   const queryBalance = useCallback(async () => {
+    // Snapshot the credential session BEFORE the await: a response landing
+    // after a login/logout belongs to the previous account and must not
+    // commit (same fencing the auth layer applies to token writes).
+    const generation = getGatewayAuthSessionGeneration()
     try {
       const limits = await fetchGatewayRateLimits()
+      if (generation !== getGatewayAuthSessionGeneration()) return
       const value = limits.available_credit
       setBalance(typeof value === 'number' && Number.isFinite(value) ? value : null)
     } catch {
@@ -120,12 +126,21 @@ export function CreditShortageBanner({ t, isProcessing }: CreditShortageBannerPr
 
   /** Shared re-query guard: mount edge, visibility edge, turn edge. */
   const requeryRef = useRef(false)
+  const requeryAgainRef = useRef(false)
   const requeryOnEdge = useCallback(() => {
     if (!isLLMGatewayConfigured() || !hasStoredTokens()) return
-    if (requeryRef.current) return
+    if (requeryRef.current) {
+      // An edge during an in-flight query means that query's answer may be
+      // stale: queue exactly one follow-up instead of dropping the edge.
+      requeryAgainRef.current = true
+      return
+    }
     requeryRef.current = true
     void queryBalance().finally(() => {
       requeryRef.current = false
+      if (!requeryAgainRef.current) return
+      requeryAgainRef.current = false
+      requeryOnEdge()
     })
   }, [queryBalance])
 
