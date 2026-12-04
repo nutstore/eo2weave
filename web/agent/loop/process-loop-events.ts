@@ -134,11 +134,11 @@ export async function processPiLoopEvents(
       // with a synthetic "interrupted" result in the next turn's context.
       if (input.shouldYield?.()) {
         toolCallIdsToYieldAfter.add(typedEvent.toolCallId)
-      }
         // Remember WHY this break happens: the loop yielded for queued
         // messages / subagent returns, which is not a natural completion
         // (surfaced via AgentCallbacks.onComplete's endReason).
         yielded = true
+      }
     }
 
     if (typedEvent.type === 'message_end') {
