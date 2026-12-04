@@ -97,12 +97,17 @@ type StoreGet = () => {
 type StoreSet = (updater: (state: AgentRunStoreDraft) => void) => void
 
 /**
- * Monotonic stamp for fire-and-forget follow-up generations (bumped at every
- * runAgent start). An in-flight generation compares its captured value before
- * writing and discards itself when a newer turn has started — prevents a slow
+ * Per-conversation monotonic stamp for fire-and-forget follow-up generations
+ * (bumped at every runAgent start for THAT conversation). An in-flight
+ * generation compares its captured value before writing and discards itself
+ * when a newer turn on the same conversation has started — prevents a slow
  * stale result from overwriting the fresh suggestions of the replacing turn.
+ *
+ * Keyed per conversation on purpose: a module-global counter let a turn on
+ * conversation B discard conversation A's still-valid in-flight result
+ * (the captured-seq recheck compares across unrelated slots).
  */
-let followUpGenerationSeq = 0
+const followUpGenerationSeq = new Map<string, number>()
 
 /**
  * Per-conversation run-start claims. Set synchronously at dispatch and
@@ -918,7 +923,7 @@ async function runAgentBody(
         // the conversation returns to idle (Sourcery PR #416). The in-flight
         // generation of THIS turn still owns the claim and rewrites fresh
         // suggestions afterwards.
-        followUpGenerationSeq += 1
+        followUpGenerationSeq.set(conversationId, (followUpGenerationSeq.get(conversationId) ?? 0) + 1)
         useConversationRuntimeStore.getState().clearSuggestedFollowUp(conversationId)
         const effectiveConfig = settingsState.getEffectiveProviderConfig(providerType)
         const providerConfig =
@@ -1599,7 +1604,13 @@ async function runAgentBody(
               // queued messages drain — an inline await here delayed every
               // preempting turn by one LLM round-trip).
               void (async () => {
-                const capturedSeq = followUpGenerationSeq
+                // Capture INSIDE the async block, immediately before the first
+                // await: the eligible check above runs synchronously in the
+                // finalize path, but the fire-and-forget continuation starts
+                // on a microtask — a turn dispatched in between must win the
+                // slot. Per-conversation key: a turn on another conversation
+                // must not invalidate this one's claim.
+                const capturedSeq = followUpGenerationSeq.get(conversationId) ?? 0
                 try {
                   // Same credential authority as every other dispatch path
                   // (#277): a raw `load` returns null for the gateway, whose
@@ -1640,7 +1651,7 @@ async function runAgentBody(
                     // the write — the seq check above sits before the runtime
                     // import and can be observed before an even newer turn
                     // bumps the stamp (Sourcery PR #416).
-                    if (followUpGenerationSeq !== capturedSeq) {
+                    if ((followUpGenerationSeq.get(conversationId) ?? 0) !== capturedSeq) {
                       if (process.env.NODE_ENV !== 'production') {
                         console.warn('[conversation.store] follow-up discarded: a newer turn superseded it')
                       }

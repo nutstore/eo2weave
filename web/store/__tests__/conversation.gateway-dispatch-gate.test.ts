@@ -488,6 +488,52 @@ describe('llm-gateway dispatch credential gate (issue #172)', () => {
     expect(useConversationRuntimeStore.getState().getSuggestedFollowUp(conv.id)).toEqual([])
   })
 
+  it('a slower in-flight generation on another conversation is not discarded by that turn (PR #416 follow-up)', async () => {
+    // The stale-discard stamp was a module-global counter: a run on
+    // conversation B bumped it and made A's still-valid in-flight generation
+    // throw its (fresh, correct) result away. The stamp must be keyed per
+    // conversation so only a newer turn on A supersedes A's claim.
+    resolveCredentialMock.mockResolvedValue({ ok: true, accessToken: 'validated-token' })
+    const { generateFollowUp } = await import('@/agent/follow-up-generator')
+
+    let release!: () => void
+    const gate = new Promise<void>((resolve) => { release = resolve })
+    vi.mocked(generateFollowUp).mockImplementation(async (_messages, config) => {
+      if (config.model === 'conv-a-model') {
+        // Conversation A's generation: held in flight until released.
+        await gate
+        return ['chip-a']
+      }
+      return ['chip-b']
+    })
+
+    async function startRunOnNewConv(title: string, model: string): Promise<string> {
+      const store = useConversationStore.getState()
+      const conv = store.createNew(title)
+      store.addMessage(conv.id, createUserMessage('hello'))
+      mockSettingsState.getEffectiveProviderConfig.mockReturnValue({
+        apiKeyProviderKey: '__llm_gateway_token__',
+        baseUrl: 'https://ai.jianguoyun.com/v1',
+        modelName: model,
+      })
+      await store.runAgent(conv.id, 'llm-gateway' as never, model, 1024, null)
+      return conv.id
+    }
+
+    const idA = await startRunOnNewConv('conv-a', 'conv-a-model')
+    const idB = await startRunOnNewConv('conv-b', 'conv-b-model')
+    expect(idA).not.toBe(idB)
+
+    // Both generations are now in flight (A gated). Releasing the gate lets
+    // them resume; A's write must NOT be discarded just because B's turn
+    // started while A was waiting.
+    release()
+    await vi.waitFor(() =>
+      expect(useConversationRuntimeStore.getState().getSuggestedFollowUp(idA)).toEqual(['chip-a']),
+    )
+    expect(useConversationRuntimeStore.getState().getSuggestedFollowUp(idB)).toEqual(['chip-b'])
+  })
+
 })
 
 // These exercise the actual store dispatch, including Promise<void> early exits.
