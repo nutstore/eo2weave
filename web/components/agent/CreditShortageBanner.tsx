@@ -110,9 +110,10 @@ export function CreditShortageBanner({ t, isProcessing }: CreditShortageBannerPr
       const value = limits.available_credit
       setBalance(typeof value === 'number' && Number.isFinite(value) ? value : null)
     } catch {
-      // Transient failure: stay silent (credential errors surface in the
-      // settings card when the user opens it).
-      setBalance(null)
+      // Transient failure: stay silent but KEEP the last successful
+      // reading — nulling it here would hide an already-visible warning
+      // although no successful response showed recovery. Credential
+      // errors surface in the settings card when the user opens it.
       return
     }
   }, [])

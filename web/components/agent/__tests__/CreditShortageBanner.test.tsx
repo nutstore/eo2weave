@@ -116,6 +116,27 @@ describe('CreditShortageBanner', () => {
     expect(screen.queryByText('Credit notice')).toBeNull()
   })
 
+  it('keeps the last successful balance when a re-query fails (no false recovery)', async () => {
+    gatewayMock.fetchGatewayRateLimits.mockResolvedValueOnce({ available_credit: 36 })
+    const view = await renderBanner()
+    expect(screen.getByText('Nutstore AI credits are running low')).toBeTruthy()
+
+    // Failed refreshes must not hide an already-visible warning.
+    gatewayMock.fetchGatewayRateLimits.mockRejectedValueOnce(new Error('boom'))
+    await act(async () => {
+      Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true })
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    await waitFor(() => {
+      expect(gatewayMock.fetchGatewayRateLimits).toHaveBeenCalledTimes(2)
+    })
+    expect(screen.getByText('Nutstore AI credits are running low')).toBeTruthy()
+
+    act(() => {
+      view.unmount()
+    })
+  })
+
   it('does not query without a stored gateway session', async () => {
     gatewayMock.hasStoredTokens.mockReturnValue(false)
     render(<CreditShortageBanner t={t} />)
