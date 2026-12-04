@@ -97,6 +97,14 @@ type StoreGet = () => {
 type StoreSet = (updater: (state: AgentRunStoreDraft) => void) => void
 
 /**
+ * Monotonic stamp for fire-and-forget follow-up generations (bumped at every
+ * runAgent start). An in-flight generation compares its captured value before
+ * writing and discards itself when a newer turn has started — prevents a slow
+ * stale result from overwriting the fresh suggestions of the replacing turn.
+ */
+let followUpGenerationSeq = 0
+
+/**
  * Per-conversation run-start claims. Set synchronously at dispatch and
  * released once the run lock (activeRunId) is acquired — or on any
  * early-return before that point. Single-browser-tab app: JS is single
@@ -900,6 +908,11 @@ async function runAgentBody(
 
         const apiKeyRepo = getApiKeyRepository()
         const settingsState = useSettingsStore.getState()
+        // Follow-up suggestions are generated fire-and-forget; this monotonically
+        // increasing stamp lets an in-flight generation discard itself when a
+        // newer turn starts (otherwise a slow stale result would overwrite the
+        // fresh suggestions of the turn that replaced it).
+        followUpGenerationSeq += 1
         const effectiveConfig = settingsState.getEffectiveProviderConfig(providerType)
         const providerConfig =
           isCustomProviderType(providerType)
@@ -1579,6 +1592,7 @@ async function runAgentBody(
               // queued messages drain — an inline await here delayed every
               // preempting turn by one LLM round-trip).
               void (async () => {
+                const capturedSeq = followUpGenerationSeq
                 try {
                   // Same credential authority as every other dispatch path
                   // (#277): a raw `load` returns null for the gateway, whose
@@ -1590,7 +1604,12 @@ async function runAgentBody(
                     providerConfig.apiKeyProviderKey,
                     () => apiKeyRepo.load(providerConfig.apiKeyProviderKey)
                   )
-                  if (!credential.ok) return
+                  if (!credential.ok) {
+                    if (process.env.NODE_ENV !== 'production') {
+                      console.warn('[conversation.store] follow-up skipped: no usable credential,', credential.kind)
+                    }
+                    return
+                  }
                   const suggestions = await generateFollowUp(targetMessages, {
                     apiKey: credential.apiKey,
                     providerType,
@@ -1601,6 +1620,14 @@ async function runAgentBody(
                       : undefined,
                   })
                   if (suggestions.length > 0) {
+                    // Discard a stale result: if another turn started while this
+                    // generation was in flight, its (fresh) claim owns the slot.
+                    if (followUpGenerationSeq !== capturedSeq) {
+                      if (process.env.NODE_ENV !== 'production') {
+                        console.warn('[conversation.store] follow-up discarded: a newer turn superseded it')
+                      }
+                      return
+                    }
                     const { useConversationRuntimeStore: rt } = await import('@/store/conversation-runtime.store')
                     rt.getState().setSuggestedFollowUp(conversationId, suggestions)
                   }
