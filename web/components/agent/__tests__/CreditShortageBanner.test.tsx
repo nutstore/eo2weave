@@ -242,6 +242,33 @@ describe('CreditShortageBanner', () => {
     })
   })
 
+  it('re-arms on logout so another account in the same session can warn', async () => {
+    gatewayMock.fetchGatewayRateLimits.mockResolvedValue({ available_credit: 36 })
+    const first = await renderBanner()
+    expect(screen.getByText('Nutstore AI credits are running low')).toBeTruthy()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Dismiss the notice' }))
+    expect(screen.queryByText('Nutstore AI credits are running low')).toBeNull()
+
+    // Log out: credentials purged → the effect's no-tokens branch re-arms
+    // the stale dismissal.
+    gatewayMock.hasStoredTokens.mockReturnValue(false)
+    settingsState.modelCredentialStatus = 'missing'
+    first.rerender(<CreditShortageBanner t={t} />)
+
+    // Log into another gateway account whose balance is also low: the
+    // warning must appear (it was never dismissed by THIS account).
+    gatewayMock.hasStoredTokens.mockReturnValue(true)
+    settingsState.modelCredentialStatus = 'valid'
+    gatewayMock.fetchGatewayRateLimits.mockResolvedValueOnce({ available_credit: 18 })
+    first.rerender(<CreditShortageBanner t={t} />)
+
+    expect(await screen.findByText('Nutstore AI credits are running low')).toBeTruthy()
+    act(() => {
+      first.unmount()
+    })
+  })
+
   it('opens settings via the one-shot request and dismisses', async () => {
     const user = userEvent.setup()
     gatewayMock.fetchGatewayRateLimits.mockResolvedValue({ available_credit: 12 })

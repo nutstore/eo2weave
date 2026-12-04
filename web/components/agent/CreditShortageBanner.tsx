@@ -133,6 +133,10 @@ export function CreditShortageBanner({ t, isProcessing }: CreditShortageBannerPr
     if (!isLLMGatewayConfigured()) return
     if (!hasStoredTokens()) {
       setBalance(null)
+      // The dismissal belongs to the account that closed it: the
+      // credentials are gone (logout), so re-arm — a different account's
+      // low balance has never been dismissed and must warn.
+      resetCreditShortageNotice()
       return
     }
     requeryOnEdge()
