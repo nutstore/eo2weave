@@ -220,7 +220,6 @@ export interface ConversationState extends ConversationLoadState {
   // the same reason — they are RAF-batched writers, not serializable state.
 
   // Follow-up suggestions (not persisted) - per conversation
-  suggestedFollowUps: Map<string, string[]>
 
   // Track run IDs that were cancelled by user (not persisted)
   // Used to suppress follow-up generation for cancelled runs
@@ -366,11 +365,6 @@ export interface ConversationState extends ConversationLoadState {
   // Asset accumulation (not persisted — moved to assistant message on commit)
   collectAssets: (conversationId: string, assets: import('@/types/asset').AssetMeta[]) => void
 
-  // Follow-up suggestion actions
-  setSuggestedFollowUp: (conversationId: string, suggestions: string[]) => void
-  clearSuggestedFollowUp: (conversationId: string) => void
-  getSuggestedFollowUp: (conversationId: string) => string[]
-
   // Branch conversation (fork)
   branchConversation: (sourceConversationId: string, upToMessageId: string) => Promise<Conversation>
 
@@ -502,7 +496,6 @@ export const useConversationStoreSQLite = create<ConversationState>()(
     loadErrorScope: null,
     loadFailedConversationId: null,
     loadFailedWorkspaceId: null,
-    suggestedFollowUps: new Map(),
     cancelledRunIds: new Set(),
     mountedConversations: new Map(),
 
@@ -1377,8 +1370,9 @@ export const useConversationStoreSQLite = create<ConversationState>()(
       } catch (error) {
         console.warn('[conversation.store] Failed to clear conversation-scoped auth state:', error)
       }
+      // Follow-up chips live in the runtime store (single source of truth).
+      useConversationRuntimeStore.getState().clearSuggestedFollowUp(id)
       set((state) => {
-        state.suggestedFollowUps.delete(id)
         // Clean up any cancelled run IDs for this conversation's active run
         const convToDelete = state.conversations.find((c) => c.id === id)
         if (convToDelete?.activeRunId) {
@@ -1891,7 +1885,7 @@ export const useConversationStoreSQLite = create<ConversationState>()(
       })
 
       get().resetConversationState(conversationId)
-      get().clearSuggestedFollowUp(conversationId)
+      useConversationRuntimeStore.getState().clearSuggestedFollowUp(conversationId)
 
       const cleared = get().conversations.find((c) => c.id === conversationId)
       if (cleared) {
@@ -2470,23 +2464,6 @@ export const useConversationStoreSQLite = create<ConversationState>()(
       })
     },
 
-    setSuggestedFollowUp: (conversationId: string, suggestions: string[]) => {
-      set((state) => ({
-        suggestedFollowUps: new Map(state.suggestedFollowUps).set(conversationId, suggestions),
-      }))
-    },
-
-    clearSuggestedFollowUp: (conversationId: string) => {
-      set((state) => {
-        const newMap = new Map(state.suggestedFollowUps)
-        newMap.delete(conversationId)
-        return { suggestedFollowUps: newMap }
-      })
-    },
-
-    getSuggestedFollowUp: (conversationId: string) => {
-      return get().suggestedFollowUps.get(conversationId) || []
-    },
 
     /**
      * Emergency draft persistence for beforeunload.

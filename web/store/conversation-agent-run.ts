@@ -92,7 +92,6 @@ type StoreGet = () => {
     | { ok: true; title: string; changed: boolean }
     | { ok: false; reason: string }
   >
-  setSuggestedFollowUp(conversationId: string, suggestions: string[]): void
 }
 
 type StoreSet = (updater: (state: AgentRunStoreDraft) => void) => void
@@ -1602,7 +1601,8 @@ async function runAgentBody(
                       : undefined,
                   })
                   if (suggestions.length > 0) {
-                    get().setSuggestedFollowUp(conversationId, suggestions)
+                    const { useConversationRuntimeStore: rt } = await import('@/store/conversation-runtime.store')
+                    rt.getState().setSuggestedFollowUp(conversationId, suggestions)
                   }
                 } catch (err) {
                   if (process.env.NODE_ENV !== 'production') console.error('[conversation.store] Failed to generate follow-up:', err)

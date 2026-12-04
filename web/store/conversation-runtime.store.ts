@@ -242,6 +242,8 @@ export interface ConversationRuntimeState {
   // ─── Follow-up suggestion actions ───
   setSuggestedFollowUp: (convId: string, suggestions: string[]) => void
   clearSuggestedFollowUp: (convId: string) => void
+  /** Bulk-clear every suggestion (conversation list reload wipes ephemeral UI state). */
+  clearSuggestedFollowUpsForLoad: () => void
   getSuggestedFollowUp: (convId: string) => string[]
 
   // ─── Mount tracking ───
@@ -404,6 +406,12 @@ export const useConversationRuntimeStore = create<ConversationRuntimeState>()(
     clearSuggestedFollowUp: (convId: string) => {
       set((state) => {
         state.suggestedFollowUps.delete(convId)
+      })
+    },
+
+    clearSuggestedFollowUpsForLoad: () => {
+      set((state) => {
+        state.suggestedFollowUps.clear()
       })
     },
 
