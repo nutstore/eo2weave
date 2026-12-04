@@ -129,6 +129,8 @@ export interface ExecutePiCoreLoopResult {
   allMessages: Message[]
   shouldStopForElicitation: boolean
   reachedMaxIterations: boolean
+  /** The loop exited via the soft-interrupt (queued messages / subagent returns). */
+  yielded: boolean
   convertCallCount: number
   lastSummaryConvertCall: number
 }
@@ -164,6 +166,7 @@ export async function executePiCoreLoop(
     return {
       allMessages: input.initialMessages,
       shouldStopForElicitation: false,
+      yielded: false,
       reachedMaxIterations: false,
       convertCallCount: input.convertCallCount,
       lastSummaryConvertCall: input.lastSummaryConvertCall,
@@ -173,6 +176,7 @@ export async function executePiCoreLoop(
   let allMessages = input.initialMessages
   const messageState = { allMessages }
   let shouldStopForElicitation = false
+  let yielded = false
   let reachedMaxIterations = false
   let compressionBaseline: CompressionBaselineState | null = input.initialCompressionBaseline ?? null
   let convertCallCount = input.convertCallCount
@@ -465,6 +469,7 @@ export async function executePiCoreLoop(
   })
   allMessages = processed.allMessages
   reachedMaxIterations = processed.reachedMaxIterations
+  yielded = processed.yielded
 
   if (
     !input.signal?.aborted &&
@@ -480,6 +485,7 @@ export async function executePiCoreLoop(
     compressionBaseline,
     shouldStopForElicitation,
     reachedMaxIterations,
+    yielded,
     convertCallCount,
     lastSummaryConvertCall,
   }

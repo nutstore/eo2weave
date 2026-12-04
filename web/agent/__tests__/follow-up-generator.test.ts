@@ -8,23 +8,64 @@ vi.mock('../llm/provider-factory', () => ({
   createLLMProvider: createLLMProviderMock,
 }))
 
-import { generateFollowUp } from '../follow-up-generator'
+import { generateFollowUp, cleanSuggestionLine, FOLLOW_UP_SUGGESTION_COUNT } from '../follow-up-generator'
+
+const baseConfig = {
+  apiKey: 'test-key',
+  providerType: 'glm' as const,
+  baseUrl: 'https://api.example.com/v1',
+  model: 'test-model',
+}
 
 describe('follow-up-generator', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    createLLMProviderMock.mockReturnValue({ chat: chatMock })
+  })
+
+  it('generates up to 3 chips from a multi-line response using the conversation model', async () => {
     chatMock.mockResolvedValue({
-      choices: [{ message: { content: '继续' } }],
+      choices: [{ message: { content: '继续写下一章\n解释一下这段代码\n换个更简单的说法' } }],
     })
-    createLLMProviderMock.mockReturnValue({
-      chat: chatMock,
+    const suggestions = await generateFollowUp([
+      createUserMessage('Explain storage'),
+      createAssistantMessage('Use SQLite'),
+    ], baseConfig)
+    expect(suggestions).toEqual(['继续写下一章', '解释一下这段代码', '换个更简单的说法'])
+    // Same model the conversation ran on — no flash table
+    expect(createLLMProviderMock).toHaveBeenCalledWith(
+      expect.objectContaining({ model: 'test-model', baseUrl: 'https://api.example.com/v1' })
+    )
+    // No maxTokens cap (reasoning models burn <think> tokens first)
+    expect(chatMock.mock.calls[0][0]).not.toHaveProperty('maxTokens')
+  })
+
+  it('caps results at FOLLOW_UP_SUGGESTION_COUNT and dedupes', async () => {
+    chatMock.mockResolvedValue({
+      choices: [{ message: { content: 'A\nA\nB\nC\nD' } }],
     })
+    const suggestions = await generateFollowUp([
+      createUserMessage('hi'),
+      createAssistantMessage('hello'),
+    ], baseConfig)
+    expect(suggestions).toEqual(['A', 'B', 'C'])
+    expect(suggestions.length).toBeLessThanOrEqual(FOLLOW_UP_SUGGESTION_COUNT)
+  })
+
+  it('strips think blocks, numbering and prefixes per line', () => {
+    expect(cleanSuggestionLine('<think>reasoning</think>继续吗')).toBe('继续吗')
+    expect(cleanSuggestionLine('<think>truncated open block that never closes')).toBe('')
+    expect(cleanSuggestionLine('1. 解释一下')).toBe('解释一下')
+    expect(cleanSuggestionLine('- 举个例子')).toBe('举个例子')
+    expect(cleanSuggestionLine('Q: why?')).toBe('why')
+    expect(cleanSuggestionLine('深入一点。')).toBe('深入一点')
   })
 
   it('uses real dialogue despite trailing internal records and unordered IDs', async () => {
+    chatMock.mockResolvedValue({ choices: [{ message: { content: '继续' } }] })
     const question = { ...createUserMessage('Explain storage'), id: 'z-question' }
     const answer = { ...createAssistantMessage('Use SQLite'), id: 'a-answer' }
-    await generateFollowUp([
+    const suggestions = await generateFollowUp([
       question,
       { ...createUserMessage('private runtime state'), kind: 'context_update' },
       { ...createUserMessage('internal task'), delegationNote: { fromAgentId: 'a', task: 'task' } },
@@ -33,7 +74,8 @@ describe('follow-up-generator', () => {
       { ...createAssistantMessage('private changes'), kind: 'run_changes' },
       { ...createUserMessage('private memory'), kind: 'context_summary' },
       { ...createUserMessage('private final state'), kind: 'context_update' },
-    ], 'glm', 'test-key')
+    ], baseConfig)
+    expect(suggestions).toEqual(['继续'])
     const request = chatMock.mock.calls[0][0]
     expect(request.messages.slice(0, 2)).toEqual([
       { role: 'user', content: 'Explain storage' },
@@ -48,34 +90,15 @@ describe('follow-up-generator', () => {
     expect(await generateFollowUp([
       { ...createUserMessage('state'), kind: 'context_update' },
       createAssistantMessage('answer'),
-    ], 'glm', 'test-key')).toBeNull()
+    ], baseConfig)).toEqual([])
     expect(createLLMProviderMock).not.toHaveBeenCalled()
   })
 
-  it('uses glm-4.7-flash for glm provider', async () => {
-    const messages = [createUserMessage('你好'), createAssistantMessage('你好，有什么可以帮你？')]
-
-    await generateFollowUp(messages, 'glm', 'test-key')
-
-    expect(createLLMProviderMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        providerType: 'glm',
-        model: 'glm-4.7-flash',
-      })
-    )
-  })
-
-  it('uses glm-4.7-flash for glm-coding provider', async () => {
-    const messages = [createUserMessage('帮我写代码'), createAssistantMessage('好的，我来帮你。')]
-
-    await generateFollowUp(messages, 'glm-coding', 'test-key')
-
-    expect(createLLMProviderMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        providerType: 'glm-coding',
-        model: 'glm-4.7-flash',
-      })
-    )
+  it('returns [] when the provider call fails (decorative, never throws)', async () => {
+    chatMock.mockRejectedValue(new Error('boom'))
+    expect(await generateFollowUp([
+      createUserMessage('hi'),
+      createAssistantMessage('hello'),
+    ], baseConfig)).toEqual([])
   })
 })
-

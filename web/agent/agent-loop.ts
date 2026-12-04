@@ -26,7 +26,7 @@ import { executePiCoreLoop } from './loop/pi-core-runner'
 import { abortReasonMessage, createAgentAbortReason, AgentAbortReasonName } from '@/lib/agent-abort'
 import { compressHistory } from './loop/compression-runner'
 import { estimateCompressionTokens } from './loop/compression-history'
-import type { AgentCallbacks, AgentLoopConfig } from './loop/types'
+import type { AgentCallbacks, AgentLoopConfig, LoopEndReason } from './loop/types'
 import { generateId } from './message-types'
 import { ensureToolCallResults } from './loop/tool-call-results'
 
@@ -177,8 +177,10 @@ export class AgentLoop {
     if (!signal) return messages
 
     let allMessages = messages
-    let shouldStopForElicitation = false
     let reachedMaxIterations = false
+    let shouldStopForElicitation = false
+    let yielded = false
+    let endReason: LoopEndReason | undefined
     try {
       const result = await executePiCoreLoop({
         signal,
@@ -250,6 +252,7 @@ export class AgentLoop {
       allMessages = result.allMessages
       shouldStopForElicitation = result.shouldStopForElicitation
       reachedMaxIterations = result.reachedMaxIterations
+    yielded = result.yielded
     } catch (error) {
       if (signal.aborted) {
         console.warn('[#LoopStop] aborted_during_pi_core_run', {
@@ -257,7 +260,7 @@ export class AgentLoop {
           messagesCount: allMessages.length,
         })
         const patched = ensureToolCallResults(allMessages)
-        callbacks?.onComplete?.(patched)
+        callbacks?.onComplete?.(patched, endReason ?? 'aborted')
         return patched
       }
       console.error('[#LoopStop] pi_core_run_error', {
@@ -271,7 +274,7 @@ export class AgentLoop {
         messagesCount: allMessages.length,
       })
       const patched = ensureToolCallResults(allMessages)
-      callbacks?.onComplete?.(patched)
+      callbacks?.onComplete?.(patched, 'elicitation')
       return patched
     }
 
@@ -286,6 +289,19 @@ export class AgentLoop {
       callbacks?.onIterationLimitReached?.(this.maxIterations)
     }
 
+    // Classify WHY the loop ended so consumers can react to the cause, not
+    // just the fact (yielded / iteration-limit runs still fall through to
+    // onComplete and must NOT look like natural completions downstream).
+    if (signal.aborted) {
+      endReason = 'aborted'
+    } else if (reachedMaxIterations) {
+      endReason = 'max_iterations'
+    } else if (yielded) {
+      endReason = 'yielded'
+    } else {
+      endReason = 'completed'
+    }
+
     if (this.onLoopComplete) {
       try {
         await this.onLoopComplete()
@@ -295,7 +311,7 @@ export class AgentLoop {
     }
 
     const finalMessages = ensureToolCallResults(allMessages)
-    callbacks?.onComplete?.(finalMessages)
+    callbacks?.onComplete?.(finalMessages, endReason)
     console.info('[#LoopStop] completed_normally', {
       messagesCount: finalMessages.length,
     })
@@ -338,7 +354,7 @@ export class AgentLoop {
         }),
       })
       if (!compressed) {
-        callbacks?.onComplete?.(messages)
+        callbacks?.onComplete?.(messages, 'compact')
         return messages
       }
       if (estimateCompressionTokens(compressed.messages) > available) {
@@ -368,11 +384,11 @@ export class AgentLoop {
         try { await this.onLoopComplete() } catch { /* ignore: best-effort notification, never fail the loop */ }
       }
 
-      callbacks?.onComplete?.(resultMessages)
+      callbacks?.onComplete?.(resultMessages, 'compact')
       return resultMessages
     } catch (error) {
       if (signal.aborted) {
-        callbacks?.onComplete?.(messages)
+        callbacks?.onComplete?.(messages, 'aborted')
         return messages
       }
       const err = error instanceof Error ? error : new Error(String(error))
@@ -432,7 +448,7 @@ export class AgentLoop {
           reason: abortReasonMessage(signal.reason) ?? 'signal_aborted_outer',
           messagesCount: messages.length,
         })
-        callbacks?.onComplete?.(messages)
+        callbacks?.onComplete?.(messages, 'aborted')
         return messages
       }
       const err = error instanceof Error ? error : new Error(String(error))

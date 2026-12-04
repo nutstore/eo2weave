@@ -220,7 +220,7 @@ export interface ConversationState extends ConversationLoadState {
   // the same reason — they are RAF-batched writers, not serializable state.
 
   // Follow-up suggestions (not persisted) - per conversation
-  suggestedFollowUps: Map<string, string>
+  suggestedFollowUps: Map<string, string[]>
 
   // Track run IDs that were cancelled by user (not persisted)
   // Used to suppress follow-up generation for cancelled runs
@@ -367,9 +367,9 @@ export interface ConversationState extends ConversationLoadState {
   collectAssets: (conversationId: string, assets: import('@/types/asset').AssetMeta[]) => void
 
   // Follow-up suggestion actions
-  setSuggestedFollowUp: (conversationId: string, suggestion: string) => void
+  setSuggestedFollowUp: (conversationId: string, suggestions: string[]) => void
   clearSuggestedFollowUp: (conversationId: string) => void
-  getSuggestedFollowUp: (conversationId: string) => string
+  getSuggestedFollowUp: (conversationId: string) => string[]
 
   // Branch conversation (fork)
   branchConversation: (sourceConversationId: string, upToMessageId: string) => Promise<Conversation>
@@ -2470,9 +2470,9 @@ export const useConversationStoreSQLite = create<ConversationState>()(
       })
     },
 
-    setSuggestedFollowUp: (conversationId: string, suggestion: string) => {
+    setSuggestedFollowUp: (conversationId: string, suggestions: string[]) => {
       set((state) => ({
-        suggestedFollowUps: new Map(state.suggestedFollowUps).set(conversationId, suggestion),
+        suggestedFollowUps: new Map(state.suggestedFollowUps).set(conversationId, suggestions),
       }))
     },
 
@@ -2485,7 +2485,7 @@ export const useConversationStoreSQLite = create<ConversationState>()(
     },
 
     getSuggestedFollowUp: (conversationId: string) => {
-      return get().suggestedFollowUps.get(conversationId) || ''
+      return get().suggestedFollowUps.get(conversationId) || []
     },
 
     /**

@@ -63,7 +63,7 @@ export interface ConversationLoadState {
   loadFailedConversationId: string | null
   loadFailedWorkspaceId: string | null
   /** Follow-up suggestions (not persisted) - per conversation. */
-  suggestedFollowUps: Map<string, string>
+  suggestedFollowUps: Map<string, string[]>
   /** Run IDs cancelled by the user (not persisted). */
   cancelledRunIds: Set<string>
 }

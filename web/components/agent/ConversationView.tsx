@@ -153,12 +153,45 @@ export function ConversationView({
     allAgents, activeAgentId, setActiveAgent, createAgent, deleteAgent, mentionAgents,
     convId, activeMessages, sendScrollRequest,
     conversationError, dismissedError, activeContextWindowUsage,
-    isProcessing, status, suggestedFollowUp, toolResults,
+    isProcessing, status, suggestedFollowUps, toolResults,
     hasApiKey, enableThinking, thinkingLevel, setEnableThinking, setThinkingLevel,
     agentMode, setAgentMode,
     sendMessage, handleSend, handleCancel,
     handleDeleteAgentLoop, handleEditAndResend, handleRegenerate,
   } = logic
+  // Follow-up chips slide-in: suggestions appear ~1.2s after a turn finishes
+  // (readable-answer-first), reset per conversation so switching tabs never
+  // replays the animation for stale suggestions.
+  const [chipsVisible, setChipsVisible] = useState(false)
+  const chipsConvRef = useRef<string | null>(null)
+  const chipsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(() => {
+    if (chipsTimerRef.current) {
+      clearTimeout(chipsTimerRef.current)
+      chipsTimerRef.current = null
+    }
+    const convChanged = chipsConvRef.current !== (convId ?? null)
+    chipsConvRef.current = convId ?? null
+    // New suggestions arrived for THIS conversation (or it just went idle with
+    // pending suggestions): restart the reveal delay.
+    if (convChanged) {
+      setChipsVisible(false)
+    }
+    if (suggestedFollowUps && suggestedFollowUps.length > 0 && status === 'idle') {
+      chipsTimerRef.current = setTimeout(() => setChipsVisible(true), 1200)
+      return () => {
+        if (chipsTimerRef.current) {
+          clearTimeout(chipsTimerRef.current)
+          chipsTimerRef.current = null
+        }
+      }
+    }
+    setChipsVisible(false)
+    return undefined
+  }, [suggestedFollowUps, status, convId])
+  useEffect(() => () => {
+    if (chipsTimerRef.current) clearTimeout(chipsTimerRef.current)
+  }, [])
   const lastActiveMessage = activeMessages.at(-1)
   const hasPersistedRetryError =
     !isProcessing && (lastActiveMessage?.kind === 'empty' || lastActiveMessage?.kind === 'error')
@@ -536,12 +569,35 @@ export function ConversationView({
               onClaimed={() => requestAnimationFrame(() => richInputRef.current?.focus())}
             />
             <div className="relative">
+              {chipsVisible && suggestedFollowUps && suggestedFollowUps.length > 0 && (
+                <div className="chips-slide-in mx-auto mb-2 flex max-w-3xl flex-wrap gap-2 px-1">
+                  {suggestedFollowUps.map((suggestion) => (
+                    <button
+                      key={suggestion}
+                      type="button"
+                      aria-label={suggestion}
+                      onClick={() => {
+                        // Click = send immediately (Doubao/ChatGPT pattern).
+                        // Chips share the composer's send path; clear them
+                        // optimistically so double-clicks cannot double-send.
+                        setChipsVisible(false)
+                        void sendMessage(suggestion, {
+                          agentOverrideId: null,
+                          onInputRejected: (text) => setInput(text),
+                        })
+                      }}
+                      className="max-w-full truncate rounded-full border border-neutral-200 bg-neutral-50 px-3.5 py-1.5 text-left text-sm text-neutral-700 transition-colors hover:border-neutral-300 hover:bg-neutral-100 active:scale-[0.98] dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-200 dark:hover:border-neutral-600 dark:hover:bg-neutral-700"
+                    >
+                      {suggestion}
+                    </button>
+                  ))}
+                </div>
+              )}
               <AgentRichInput
                 ref={richInputRef}
                 key={convId ?? 'new'}
                 placeholder={
-                  suggestedFollowUp ||
-                  (isProcessing
+                  isProcessing
                     ? t('conversation.input.placeholderQueuing')
                     : hasUsableModel
                       ? (isDirect
@@ -549,7 +605,7 @@ export function ConversationView({
                           : t('conversation.input.placeholder'))
                       : hasApiKey
                         ? t('conversation.input.placeholderNoModel')
-                        : t('conversation.input.placeholderNoKey'))
+                        : t('conversation.input.placeholderNoKey')
                 }
                 ariaLabel={t('conversation.input.ariaLabel')}
                 disabled={!hasSelectableModel || disabled}
@@ -577,7 +633,7 @@ export function ConversationView({
                   // send stays disabled (#82) — the expired-credential case
                   // keeps the input editable but still blocks sending (the
                   // send path toasts the re-auth prompt).
-                  isSendDisabled: (!hasInput && !suggestedFollowUp && pendingAssetCount === 0) || !hasUsableModel || disabled,
+                  isSendDisabled: (!hasInput && pendingAssetCount === 0) || !hasUsableModel || disabled,
                   onSend: handleSendAndFocus,
                   onCancel: handleCancel,
                   sendTitle: t('conversation.buttons.send'),

@@ -34,7 +34,7 @@ const { useConversationStoreMock } = vi.hoisted(() => {
     runAgent: vi.fn(),
     cancelAgent: vi.fn(),
     isConversationRunning: vi.fn(() => false),
-    getSuggestedFollowUp: vi.fn(() => ''),
+    suggestedFollowUps: new Map(),
     clearSuggestedFollowUp: vi.fn(),
     mountConversation: vi.fn(),
     unmountConversation: vi.fn(),

@@ -92,6 +92,7 @@ vi.mock('@/store/conversation-runtime.store', () => {
   const state = {
     runtimes: new Map(),
     pendingMessageQueues: new Map(),
+    suggestedFollowUps: new Map(),
     isConversationRunning: vi.fn(() => false),
     getSuggestedFollowUp: vi.fn(() => ''),
     clearSuggestedFollowUp: vi.fn(),

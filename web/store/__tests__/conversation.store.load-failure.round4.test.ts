@@ -164,7 +164,7 @@ vi.mock('@/agent/tool-registry', () => ({
 }))
 
 vi.mock('@/agent/follow-up-generator', () => ({
-  generateFollowUp: vi.fn(() => Promise.resolve('')),
+  generateFollowUp: vi.fn(() => Promise.resolve([])),
 }))
 
 vi.mock('@mcp/elicitation-handler.tsx', () => ({
