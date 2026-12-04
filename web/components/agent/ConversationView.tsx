@@ -172,12 +172,15 @@ export function ConversationView({
     }
     const convChanged = chipsConvRef.current !== (convId ?? null)
     chipsConvRef.current = convId ?? null
-    // New suggestions arrived for THIS conversation (or it just went idle with
-    // pending suggestions): restart the reveal delay.
-    if (convChanged) {
-      setChipsVisible(false)
-    }
     if (suggestedFollowUps && suggestedFollowUps.length > 0 && status === 'idle') {
+      // Suggestions already sitting on this conversation when the view mounts
+      // (e.g. switching back to it): show immediately. The 1.2s reveal delay
+      // exists only for FRESH suggestions landing right after a turn, so the
+      // user can read the answer first — pre-existing ones don't need it.
+      if (convChanged) {
+        setChipsVisible(true)
+        return undefined
+      }
       chipsTimerRef.current = setTimeout(() => setChipsVisible(true), 1200)
       return () => {
         if (chipsTimerRef.current) {
