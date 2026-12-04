@@ -912,7 +912,14 @@ async function runAgentBody(
         // increasing stamp lets an in-flight generation discard itself when a
         // newer turn starts (otherwise a slow stale result would overwrite the
         // fresh suggestions of the turn that replaced it).
+        // Old chips must also not survive into the new turn: clearing only at
+        // the write site leaves the previous turn's suggestions in the runtime
+        // map while this run streams, and ConversationView re-accepts them when
+        // the conversation returns to idle (Sourcery PR #416). The in-flight
+        // generation of THIS turn still owns the claim and rewrites fresh
+        // suggestions afterwards.
         followUpGenerationSeq += 1
+        useConversationRuntimeStore.getState().clearSuggestedFollowUp(conversationId)
         const effectiveConfig = settingsState.getEffectiveProviderConfig(providerType)
         const providerConfig =
           isCustomProviderType(providerType)
@@ -1600,10 +1607,17 @@ async function runAgentBody(
                   // disabled follow-up suggestions for Nutstore AI users.
                   const { resolveDispatchApiKey } =
                     await import('@/agent/providers/gateway-dispatch-key')
-                  const credential = await resolveDispatchApiKey(
-                    providerConfig.apiKeyProviderKey,
-                    () => apiKeyRepo.load(providerConfig.apiKeyProviderKey)
-                  )
+                  const { isCustomProviderType: isCustom } =
+                    await import('@/agent/providers/types')
+                  const credential = isCustom(providerType)
+                    // Custom providers may run keyless (e.g. local Ollama): the
+                    // conversation itself accepted the missing key above, so
+                    // the follow-up must not gate on it — pass an empty key.
+                    ? { ok: true as const, apiKey: (await apiKeyRepo.load(providerConfig.apiKeyProviderKey)) ?? '' }
+                    : await resolveDispatchApiKey(
+                        providerConfig.apiKeyProviderKey,
+                        () => apiKeyRepo.load(providerConfig.apiKeyProviderKey)
+                      )
                   if (!credential.ok) {
                     if (process.env.NODE_ENV !== 'production') {
                       console.warn('[conversation.store] follow-up skipped: no usable credential,', credential.kind)
@@ -1622,14 +1636,21 @@ async function runAgentBody(
                   if (suggestions.length > 0) {
                     // Discard a stale result: if another turn started while this
                     // generation was in flight, its (fresh) claim owns the slot.
+                    // Recheck AFTER the awaited LLM call and immediately before
+                    // the write — the seq check above sits before the runtime
+                    // import and can be observed before an even newer turn
+                    // bumps the stamp (Sourcery PR #416).
                     if (followUpGenerationSeq !== capturedSeq) {
                       if (process.env.NODE_ENV !== 'production') {
                         console.warn('[conversation.store] follow-up discarded: a newer turn superseded it')
                       }
                       return
                     }
-                    const { useConversationRuntimeStore: rt } = await import('@/store/conversation-runtime.store')
-                    rt.getState().setSuggestedFollowUp(conversationId, suggestions)
+                    const rt = useConversationRuntimeStore.getState()
+                    // A cleared/deleted conversation must not regain chips from
+                    // an in-flight generation of the old context.
+                    if (!get().conversations.some((c) => c.id === conversationId)) return
+                    rt.setSuggestedFollowUp(conversationId, suggestions)
                   }
                 } catch (err) {
                   if (process.env.NODE_ENV !== 'production') console.error('[conversation.store] Failed to generate follow-up:', err)

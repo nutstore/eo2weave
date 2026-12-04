@@ -474,6 +474,20 @@ describe('llm-gateway dispatch credential gate (issue #172)', () => {
     expect(agentLoopConstructed).toHaveBeenCalled()
   })
 
+  it('a new run clears stale chips immediately, not only at write time (PR #416)', async () => {
+    resolveCredentialMock.mockResolvedValue({ ok: true, accessToken: 'validated-token' })
+    const store = useConversationStore.getState()
+    const conv = store.createNew('chips-clear')
+    store.addMessage(conv.id, createUserMessage('hello'))
+    useConversationRuntimeStore.getState().setSuggestedFollowUp(conv.id, ['stale chip'])
+
+    await useConversationStore.getState().runAgent(conv.id, 'llm-gateway' as never, 'gateway-model', 1024, null)
+
+    // Old chips must not sit in the runtime map while the new turn streams —
+    // ConversationView re-accepts them the moment status returns to idle.
+    expect(useConversationRuntimeStore.getState().getSuggestedFollowUp(conv.id)).toEqual([])
+  })
+
 })
 
 // These exercise the actual store dispatch, including Promise<void> early exits.
