@@ -3,7 +3,7 @@
  *
  * Responsibilities:
  * - Manage every slash command (builtin + skill + future extensions)
- * - Expose get/filter APIs for the UI layer to consume
+ * - Expose registration and search APIs for the UI layer to consume
  * - No dependency on TipTap / React / any UI framework
  *
  * Registrants:
