@@ -514,13 +514,14 @@ export function ConversationView({
             {/* Pending changes: one line; details open in the right diff pane */}
             <PendingChangesStrip />
             {/* Proactive low-balance warning (prototype: 即将用尽 card).
-                Self-queries rate-limits at mount, on tab-visible edges and
-                when an agent turn finishes; hidden at 0 credit — the failed
-                request surfaces the post-failure card instead. Dismissal is
-                session-scoped (module store): closing it hides the card
-                across conversation switches until a page reload or until
-                the balance recovers/zeroes. */}
-            <CreditShortageBanner t={t} isProcessing={isProcessing} />
+                Self-queries rate-limits at mount, on tab-visible edges, on
+                credential changes and when any agent run finishes (also
+                runs in switched-out conversations); hidden at 0 credit —
+                the failed request surfaces the post-failure card instead.
+                Dismissal is session-scoped (module store): closing it
+                hides the card across conversation switches until a page
+                reload or until the balance recovers/zeroes. */}
+            <CreditShortageBanner t={t} />
             {/* Monthly credit claim prompt (prototype: 签到领积分 card above
                 the composer). Self-gates on the gateway's monthly_claim hint;
                 renders nothing when not claimable. */}

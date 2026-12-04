@@ -50,6 +50,40 @@ const gatewayMock = vi.hoisted(() => ({
 
 vi.mock('@/agent/providers/llm-gateway-provider', () => gatewayMock)
 
+const runtimeState = vi.hoisted(() => {
+  const listeners = new Set<() => void>()
+  return {
+    /** conversationId → running (mirrors conversation-runtime.store). */
+    running: new Map<string, boolean>(),
+    getRunningConversations: (): string[] => {
+      const out: string[] = []
+      runtimeState.running.forEach((isRunning, id) => {
+        if (isRunning) out.push(id)
+      })
+      return out
+    },
+    subscribe: (listener: () => void) => {
+      listeners.add(listener)
+      return () => {
+        listeners.delete(listener)
+      }
+    },
+    /** Test helper: mutate + notify, like the immer store's set() does. */
+    setRunning: (convId: string, isRunning: boolean) => {
+      runtimeState.running.set(convId, isRunning)
+      listeners.forEach((l) => l())
+    },
+  }
+})
+
+vi.mock('@/store/conversation-runtime.store', () => ({
+  useConversationRuntimeStore: Object.assign(
+    (selector?: (state: typeof runtimeState) => unknown) =>
+      selector ? selector(runtimeState) : runtimeState,
+    { getState: () => runtimeState, subscribe: runtimeState.subscribe },
+  ),
+}))
+
 const registryState = vi.hoisted(() => {
   const listeners = new Set<(state: { kind: string }) => void>()
   let revision = 0
@@ -78,7 +112,6 @@ vi.mock('@/agent/providers/credential-state', () => ({
 
 import {
   CreditShortageBanner,
-  dismissCreditShortageNotice,
   resetCreditShortageNotice,
 } from '../CreditShortageBanner'
 
@@ -194,18 +227,25 @@ describe('CreditShortageBanner', () => {
 
   it('re-queries when the agent turn finishes (running→idle edge)', async () => {
     gatewayMock.fetchGatewayRateLimits.mockResolvedValue({ available_credit: 450 })
-    const { rerender } = render(<CreditShortageBanner t={t} isProcessing={true} />)
+    const view = render(<CreditShortageBanner t={t} />)
     await waitFor(() => {
       expect(gatewayMock.fetchGatewayRateLimits).toHaveBeenCalledTimes(1)
     })
 
+    // A run in ANOTHER conversation (this surface never sees its local
+    // isProcessing edge) crosses the threshold when it finishes.
     gatewayMock.fetchGatewayRateLimits.mockResolvedValueOnce({ available_credit: 12 })
-    rerender(<CreditShortageBanner t={t} isProcessing={false} />)
+    await act(async () => {
+      runtimeState.setRunning('conv-background', true)
+      runtimeState.setRunning('conv-background', false)
+    })
 
     await waitFor(() => {
       expect(gatewayMock.fetchGatewayRateLimits).toHaveBeenCalledTimes(2)
     })
     expect(await screen.findByText('Nutstore AI credits are running low')).toBeTruthy()
+
+    view.unmount()
   })
 
   it('discards a response that belongs to a replaced credential session', async () => {
@@ -281,10 +321,8 @@ describe('CreditShortageBanner', () => {
     const first = await renderBanner()
     expect(screen.getByText('Nutstore AI credits are running low')).toBeTruthy()
 
-    // The card's × / CTA both land here.
-    act(() => {
-      dismissCreditShortageNotice()
-    })
+    // Through the UI: broken × wiring must fail this test.
+    await userEvent.click(screen.getByRole('button', { name: 'Dismiss the notice' }))
     expect(screen.queryByText('Nutstore AI credits are running low')).toBeNull()
 
     act(() => {
@@ -309,10 +347,8 @@ describe('CreditShortageBanner', () => {
     const first = await renderBanner()
     expect(screen.getByText('Nutstore AI credits are running low')).toBeTruthy()
 
-    // Close for the session (no reopen button appears).
-    act(() => {
-      dismissCreditShortageNotice()
-    })
+    // Close for the session via the × button (no reopen button appears).
+    await userEvent.click(screen.getByRole('button', { name: 'Dismiss the notice' }))
     expect(screen.queryByText('Nutstore AI credits are running low')).toBeNull()
 
     // New episode: a visibility re-query reports recovery (450) — the

@@ -80,6 +80,7 @@ vi.mock('@/store/conversation-runtime.store', () => {
       mountConversation: vi.fn(),
       unmountConversation: vi.fn(),
       getQueueDepth: vi.fn(() => 0),
+      getRunningConversations: vi.fn(() => [] as string[]),
       removeQueuedMessage: vi.fn(),
       updateQueuedMessage: vi.fn(),
       moveQueuedMessage: vi.fn(),

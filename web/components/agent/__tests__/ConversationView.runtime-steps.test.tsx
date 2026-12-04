@@ -117,6 +117,7 @@ const {
     pendingMessageQueues: new Map(),
     isConversationRunning: vi.fn(() => true),
     getQueueDepth: vi.fn(() => 0),
+    getRunningConversations: vi.fn(() => [] as string[]),
     getSuggestedFollowUp: vi.fn(() => ''),
     clearSuggestedFollowUp: vi.fn(),
     mountConversation: vi.fn(),

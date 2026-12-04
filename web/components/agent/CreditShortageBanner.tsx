@@ -35,6 +35,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useSettingsStore } from '@/store/settings.store'
 import { useWorkspacePreferencesStore } from '@/store/workspace-preferences.store'
+import { useConversationRuntimeStore } from '@/store/conversation-runtime.store'
 import { credentialRegistry } from '@/agent/providers/credential-state'
 import { ErrorActionCard, AlertGlyph } from './ErrorActionCard'
 import {
@@ -50,12 +51,6 @@ const LOW_CREDIT_THRESHOLD = 50
 export interface CreditShortageBannerProps {
   /** i18n translator from the host surface. */
   t: (key: string, params?: Record<string, string | number>) => string
-  /**
-   * True while an agent loop is running. The balance is re-queried on the
-   * running→idle edge — a turn can burn tens of credits, and that is the
-   * natural moment the user's balance may have crossed the threshold.
-   */
-  isProcessing?: boolean
 }
 
 // ── Session-scoped dismissal store ────────────────────────────────────
@@ -110,7 +105,7 @@ function useGatewayCredentialRevision(): number {
   )
 }
 
-export function CreditShortageBanner({ t, isProcessing }: CreditShortageBannerProps) {
+export function CreditShortageBanner({ t }: CreditShortageBannerProps) {
   const [balance, setBalance] = useState<number | null>(null)
   const noticeDismissed = useCreditShortageNoticeDismissed()
 
@@ -189,18 +184,26 @@ export function CreditShortageBanner({ t, isProcessing }: CreditShortageBannerPr
     return () => document.removeEventListener('visibilitychange', onVisible)
   }, [requeryOnEdge])
 
-  // Re-query when an agent loop finishes: a turn can burn tens of credits,
-  // so the running→idle edge is the natural checkpoint for "did this turn
-  // drop me into (or through) the warning band". Watch the EDGE, not the
-  // value — querying while isProcessing is still true would race the next
-  // billable request; skipping true→true keeps this to one query per turn.
-  const prevProcessingRef = useRef(isProcessing ?? false)
+  // Re-query when ANY agent run finishes — not just the mounted
+  // conversation's. ConversationView remounts per conversation
+  // (key={activeConversationId}), so a run finishing in a switched-out
+  // conversation produces no local isProcessing edge for this surface;
+  // watching the runtime store's running set catches it (and covers the
+  // WelcomeScreen, which has no conversation at all). A turn can burn tens
+  // of credits, so the running→idle edge is the natural checkpoint for
+  // "did this turn drop me into the warning band".
   useEffect(() => {
-    const now = isProcessing ?? false
-    const was = prevProcessingRef.current
-    prevProcessingRef.current = now
-    if (was && !now) requeryOnEdge()
-  }, [isProcessing, requeryOnEdge])
+    let prev = new Set(useConversationRuntimeStore.getState().getRunningConversations())
+    return useConversationRuntimeStore.subscribe(() => {
+      const now = new Set(useConversationRuntimeStore.getState().getRunningConversations())
+      let finished = false
+      prev.forEach((id) => {
+        if (!now.has(id)) finished = true
+      })
+      prev = now
+      if (finished) requeryOnEdge()
+    })
+  }, [requeryOnEdge])
 
   const show = balance !== null && balance > 0 && balance <= LOW_CREDIT_THRESHOLD
 

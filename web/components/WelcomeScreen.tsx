@@ -700,9 +700,9 @@ export function WelcomeScreen({ onStartConversation, onOpenSettings }: WelcomeSc
               <ActiveTabIndicator />
               {/* Proactive low-balance warning (prototype: 即将用尽 card).
                   Self-queries rate-limits; hidden at 0 credit — the failed
-                  request surfaces the post-failure card instead. No agent
-                  loop on this surface, so no turn-edge re-query. Dismissal
-                  is session-scoped (shared with ConversationView). */}
+                  request surfaces the post-failure card instead. Re-queries
+                  on credential/tab edges and when any agent run finishes.
+                  Dismissal is session-scoped (shared with ConversationView). */}
               <CreditShortageBanner t={t} />
               {/* Monthly credit claim prompt (prototype: the "ready to chat"
                   stage shows the claim card above the input). Self-gates on
