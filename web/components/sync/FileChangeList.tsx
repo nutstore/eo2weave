@@ -10,7 +10,7 @@
 import React from 'react'
 import { type ChangeDetectionResult, type FileChange, type ChangeType } from '@/opfs/types/opfs-types'
 import { useT } from '@/i18n'
-import { formatBytes } from '@/lib/utils'
+import { formatFileSize } from '@/utils/change-helpers'
 
 interface FileChangeListProps {
   /** Change detection result from workspace store */
@@ -33,15 +33,6 @@ function getChangeTypeStyle(type: ChangeType, t: (key: string) => string): { ico
     case 'delete':
       return { icon: '×', color: 'text-red-600', label: t('settings.syncPanel.fileChangeList.deleted') }
   }
-}
-
-/**
- * Format file size for display, preserving the legacy '-' fallback
- * for missing values that the canonical formatter does not provide.
- */
-function formatFileSize(bytes?: number): string {
-  if (!bytes) return '-'
-  return formatBytes(bytes)
 }
 
 /**
