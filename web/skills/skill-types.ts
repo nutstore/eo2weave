@@ -88,9 +88,6 @@ export interface StoredSkill extends Skill {
   rawContent: string
 }
 
-/** SQLite schema version for skills table ( incremented when schema changes ) */
-export const SKILLS_SCHEMA_VERSION = 2
-
 // ============================================================================
 // On-Demand Loading Types
 // ============================================================================

@@ -5,8 +5,6 @@
  * Shared between PendingSyncPanel and PendingFileList components
  */
 
-import React from 'react'
-import { Plus, Pencil, Trash2 } from 'lucide-react'
 import type { ChangeType } from '@/opfs/types/opfs-types'
 import { formatBytes } from '@/lib/utils'
 
@@ -31,20 +29,6 @@ export function getChangeTypeInfo(type: ChangeType): ChangeTypeInfo {
       return { color: 'text-warning', bg: 'bg-warning/10', label: 'M' }
     case 'delete':
       return { color: 'text-danger', bg: 'bg-danger/10', label: 'D' }
-  }
-}
-
-/**
- * Change type icon component (using lucide-react)
- */
-export function ChangeTypeIcon({ type, className = 'w-3.5 h-3.5' }: { type: ChangeType; className?: string }): React.ReactNode {
-  switch (type) {
-    case 'add':
-      return <Plus className={className} />
-    case 'modify':
-      return <Pencil className={className} />
-    case 'delete':
-      return <Trash2 className={className} />
   }
 }
 

@@ -201,16 +201,3 @@ export function StorageLoading({
     </div>
   )
 }
-
-/**
- * Compact inline loading indicator
- */
-export function StorageLoadingInline({ message }: { message?: string }) {
-  const t = useT()
-  return (
-    <div className="flex items-center gap-3 text-secondary">
-      <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary-600 border-t-transparent" />
-      <span className="text-sm">{message || t('common.loading')}</span>
-    </div>
-  )
-}

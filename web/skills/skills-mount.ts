@@ -13,9 +13,6 @@
  *   /mnt_skills/ ↔ opfs-root/.skills/
  */
 
-/** Mount point for skills in Pyodide */
-export const SKILLS_MOUNT_POINT = '/mnt_skills'
-
 /**
  * Get the OPFS directory handle for .skills root.
  * Creates it if it doesn't exist.
