@@ -1111,7 +1111,12 @@ export async function migrateUserSkillsFromSQLite(): Promise<{
     legacySkills = await repo.findBySource('user')
   } catch (e) {
     // SQLite not ready or table missing — nothing to migrate
-    errors.push(`findBySource failed: ${e instanceof Error ? e.message : String(e)}`)
+    const message = e instanceof Error ? e.message : String(e)
+    errors.push(`findBySource failed: ${message}`)
+    // A failed query must stay visible in production (the DEV gate covers
+    // routine progress logs only) — otherwise user skills silently stay
+    // stuck in SQLite without an operator-visible diagnostic.
+    console.warn('[UserSkillsScanner] Skill migration query failed:', message)
     return { migrated, pruned, errors }
   }
 
