@@ -194,7 +194,13 @@ export const Icon = forwardRef<SVGSVGElement, IconProps>(function Icon(
       strokeWidth={strokeWidth}
       className={className}
       data-icon={name}
-      fill={filled ? 'currentColor' : undefined}
+      // Only spread the `fill` prop when it is actually wanted. Passing
+      // `fill={undefined}` is NOT a no-op here: HugeiconsIcon merges its props
+      // as `{...defaultAttributes, ...rest}`, and `defaultAttributes` carries
+      // `fill: 'none'`. An explicit `fill: undefined` in `rest` OVERWRITES that
+      // `'none'`, React then omits the attribute, and the SVG falls back to the
+      // SVG default fill (black) — every icon renders as a solid black block.
+      {...(filled ? { fill: 'currentColor' } : {})}
       aria-hidden={label ? undefined : true}
       aria-label={label}
       role={label ? 'img' : undefined}
