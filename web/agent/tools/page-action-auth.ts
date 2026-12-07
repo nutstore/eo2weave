@@ -140,16 +140,3 @@ export function resolveReadAuthorization(): AuthResolution {
   return { decision: 'allow', reason: 'READ_ALWAYS_ALLOWED' }
 }
 
-/**
- * Convenience: should the given tool name be treated as a write tool?
- * Used by the registry to decide which resolver to call.
- */
-export function isPageActionWriteTool(toolName: string): boolean {
-  return (
-    toolName === 'page_click' ||
-    toolName === 'page_fill' ||
-    toolName === 'page_type' ||
-    toolName === 'page_scroll' ||
-    toolName === 'page_evaluate'
-  )
-}

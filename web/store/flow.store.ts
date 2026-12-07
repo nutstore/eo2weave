@@ -383,13 +383,3 @@ export function getActiveRunAbortController(): AbortController | null {
 export function setActiveRunAbortController(controller: AbortController | null): void {
   activeRunAbortController = controller
 }
-
-// ---------------------------------------------------------------------------
-// Selector hooks
-// ---------------------------------------------------------------------------
-
-export const useActiveFlowInstance = () =>
-  useFlowStore((s) => s.activeInstance)
-
-export const useFlowTemplates = () =>
-  useFlowStore((s) => s.templates)

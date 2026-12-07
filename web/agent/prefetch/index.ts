@@ -86,14 +86,6 @@ export function getPrefetchStatistics() {
 }
 
 /**
- * Check if a file is prefetched
- */
-export function isFilePrefetched(path: string): boolean {
-  const cache = getPrefetchCache()
-  return cache.isCached(path)
-}
-
-/**
  * Get prefetch status for a file
  */
 export function getPrefetchStatus(path: string) {

@@ -619,42 +619,6 @@ export async function capturePageUrl(): Promise<string | null> {
 }
 
 /**
- * Decide whether the latest user message needs a fresh page-context snapshot
- * attached. Optimization to avoid re-pulling (and re-sending) context on every
- * message when the user is still on the same page.
- *
- * Rules (only the LAST user message with a pageContext is considered):
- *   - No prior message carries a pageContext → must refresh (first send, or
- *     context was dropped by compression) → returns `true`.
- *   - The last pageContext-bearing message's URL differs from the current
- *     upstream URL → user navigated → returns `true`.
- *   - URL unchanged → context is still valid → returns `false` (skip capture).
- *
- * `currentUrl` is the fresh URL just read via capturePageUrl().
- */
-export function shouldRefreshPageContext(
-  messages: { role: string; pageContext?: PageContextSnapshot | null }[],
-  currentUrl: string | null,
-): boolean {
-  // Walk backwards to find the most recent message that carries a pageContext.
-  for (let i = messages.length - 1; i >= 0; i--) {
-    const msg = messages[i]
-    if (msg.role !== 'user') continue
-    if (!msg.pageContext) continue
-    // Found the most recent page-context snapshot.
-    const lastUrl = msg.pageContext.url
-    // No URL recorded (legacy/odd snapshot) → refresh to be safe.
-    if (typeof lastUrl !== 'string' || !lastUrl) return true
-    // Couldn't read the current URL (extension hiccup) → refresh to be safe.
-    if (!currentUrl) return true
-    // Same URL → context still valid, skip the pull.
-    return lastUrl !== currentUrl
-  }
-  // No pageContext-bearing message at all → must capture.
-  return true
-}
-
-/**
  * Render a page-context snapshot into a markdown block suitable for appending
  * to a user message (mirrors the old system-prompt block). Returns an empty
  * string when the snapshot is null (non-side-panel mode).

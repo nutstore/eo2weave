@@ -348,21 +348,6 @@ export const TOOL_DISCOVERIES: ToolDiscovery[] = [
 //=============================================================================
 
 /**
- * Check if user is asking about capabilities
- */
-export function shouldShowToolDiscovery(userMessage: string): boolean {
-  const lowerMessage = userMessage.toLowerCase()
-
-  for (const discovery of TOOL_DISCOVERIES) {
-    if (discovery.trigger.some((t) => lowerMessage.includes(t))) {
-      return true
-    }
-  }
-
-  return false
-}
-
-/**
  * Get appropriate tool discovery message
  */
 export function getToolDiscoveryMessage(userMessage: string): string | null {

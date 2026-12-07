@@ -338,32 +338,10 @@ export async function detectChangesInWorker(
 }
 
 /**
- * Scan and compare using worker (single operation)
- */
-export async function scanAndCompareInWorker(
-  filesDirHandle: FileSystemDirectoryHandle,
-  before: Map<string, FileScanItem>,
-  onProgress?: DiffWorkerProgressCallback
-): Promise<{ files: Map<string, FileScanItem>; changes: ChangeDetectionResult }> {
-  const manager = getDiffWorkerManager()
-  return manager.scanAndCompare(filesDirHandle, before, onProgress)
-}
-
-/**
  * Abort any ongoing diff operation
  */
 export function abortDiffOperation() {
   if (managerInstance) {
     managerInstance.abort()
-  }
-}
-
-/**
- * Terminate the diff worker
- */
-export function terminateDiffWorker() {
-  if (managerInstance) {
-    managerInstance.terminate()
-    managerInstance = null
   }
 }

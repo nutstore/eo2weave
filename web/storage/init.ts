@@ -67,20 +67,6 @@ export const RESET_REQUIRES_TAB_CLOSURE = 'RESET_REQUIRES_TAB_CLOSURE'
 //=============================================================================
 
 /**
- * Check if OPFS (Origin Private File System) is available
- */
-export function isOPFSAvailable(): boolean {
-  return 'opfs' in navigator && 'getDirectory' in (navigator as any).opfs
-}
-
-/**
- * Check if SharedArrayBuffer is available (required for SQLite WASM OPFS VFS)
- */
-export function isSharedArrayBufferAvailable(): boolean {
-  return typeof SharedArrayBuffer !== 'undefined'
-}
-
-/**
  * Check if SQLite WASM can run with OPFS VFS
  */
 export function canUseOPFSVFS(): boolean {

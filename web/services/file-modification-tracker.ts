@@ -171,18 +171,3 @@ export async function getModificationTracker(): Promise<ModificationTrackerClass
   return trackerInstance
 }
 
-/**
- * React hook for file modification status
- */
-export async function useFileStatus(path: string): Promise<FileStatus> {
-  const tracker = await getModificationTracker()
-  return tracker.getFileStatus(path)
-}
-
-/**
- * React hook for all pending changes
- */
-export async function usePendingChanges(): Promise<PendingChange[]> {
-  const tracker = await getModificationTracker()
-  return tracker.getPendingChanges()
-}

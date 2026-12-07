@@ -145,23 +145,6 @@ export function getRetryHandler(): RetryHandler {
 //=============================================================================
 
 /**
- * Execute a function with automatic retry
- */
-export async function withRetry<T>(
-  fn: RetryableFunction<T>,
-  config?: Partial<RetryConfig>
-): Promise<T> {
-  const handler = getRetryHandler()
-  const result = await handler.execute(fn, config)
-
-  if (!result.success) {
-    throw result.error
-  }
-
-  return result.data!
-}
-
-/**
  * Execute a function with intelligent auto-retry
  */
 export async function withAutoRetry<T>(fn: RetryableFunction<T>): Promise<T> {

@@ -117,18 +117,6 @@ async function getWorker(): Promise<any> {
   }
 }
 
-/**
- * Terminate the Tesseract worker and release resources.
- * Called when the app unmounts or after extended idle period.
- */
-export async function terminateOcrWorker(): Promise<void> {
-  if (workerInstance) {
-    await workerInstance.terminate()
-    workerInstance = null
-    workerInitPromise = null
-  }
-}
-
 // ── Core OCR ──
 
 /**

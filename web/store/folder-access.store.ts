@@ -1585,36 +1585,6 @@ export const useFolderAccessStore = create<FolderAccessStore>()(
   }))
 )
 
-// ============================================================================
-// Convenience hook
-// ============================================================================
-
-/**
- * Convenience hook: get the current project's folder access state
- */
-export function useCurrentFolderAccess() {
-  const store = useFolderAccessStore()
-  const { activeProjectId, records } = store
-
-  const record = activeProjectId ? records[activeProjectId] : null
-
-  return {
-    ...store,
-    record,
-    projectId: activeProjectId,
-    isReady: record?.status === 'ready',
-    isIdle: record?.status === 'idle',
-    isNeedsActivation: record?.status === 'needs_user_activation',
-    isChecking: record?.status === 'checking',
-    isRequesting: record?.status === 'requesting',
-    isReleasing: record?.status === 'releasing',
-    hasError: record?.status === 'error',
-    folderName: record?.folderName ?? null,
-    handle: record?.handle ?? null,
-    error: record?.error,
-  }
-}
-
 /**
  * Background hydration for the non-blocking activation path.
  *

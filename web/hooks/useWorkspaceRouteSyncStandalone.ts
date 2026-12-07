@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation'
 import { useProjectStore } from '@/store/project.store'
 import { useConversationContextStore } from '@/store/conversation-context.store'
 import { useConversationStore } from '@/store/conversation.store'
-import { chatPath } from '@/lib/route-paths'
 
 /** Bounded wait for switchWorkspace (see Step 2 below for why). */
 const SWITCH_WAIT_TIMEOUT_MS = 30_000
@@ -310,12 +309,4 @@ export function useWorkspaceRouteSyncStandalone(chatId: string) {
       // late completion).
     }
   }, [chatId, router, initialized, projectLoading, conversationsLoaded, loadFromDB])
-}
-
-/**
- * Resolve the canonical URL for a standalone chat id (used by list rows and
- * creation handlers so every entry shares one URL builder).
- */
-export function standaloneChatHref(chatId: string): string {
-  return chatPath(chatId)
 }

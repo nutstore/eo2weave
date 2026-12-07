@@ -314,21 +314,6 @@ export function checkContentSizeLimit(
 }
 
 /**
- * Generate a hint for large files when the read was truncated.
- */
-export function largeFileHint(fileSize: number): string {
-  return (
-    `This file is large (${fileSize.toLocaleString()} bytes). ` +
-    'Consider reading only the section you need with start_line and line_count ' +
-    'to keep context usage efficient.'
-  )
-}
-
-//=============================================================================
-// Reset (for testing or session cleanup)
-//=============================================================================
-
-/**
  * Clear loop guard state for a specific context.
  * Call when an agent session ends or resets.
  */

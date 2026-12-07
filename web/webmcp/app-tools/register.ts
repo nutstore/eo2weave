@@ -19,10 +19,6 @@ import { buildToolExecutors, initAppToolDeps } from './handlers'
 let registered = false
 let registerPromise: Promise<void> | null = null
 
-export function isAppToolsRegistered(): boolean {
-  return registered
-}
-
 export async function registerAppTools(): Promise<void> {
   if (registered) return
   if (registerPromise) return registerPromise
