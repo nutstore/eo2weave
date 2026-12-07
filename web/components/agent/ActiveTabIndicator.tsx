@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { Loader2, BookOpen } from 'lucide-react'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@creatorweave/ui'
 import { isSidePanelMode } from '@/agent/workspace-assistant-context'
 import { useT } from '@/i18n'
 
@@ -163,40 +164,49 @@ export function ActiveTabIndicator({
             chip. It stays inside the bubble so the page title and the action
             on that page read as one unit. */}
         {onSummarize && display !== null && (
-          <button
-            type="button"
-            onClick={() => onSummarize({ title: info?.title ?? null, selectedText: info?.selectedText ?? null })}
-            disabled={summarizing}
-            aria-label={t('conversation.contextBar.summarizePage')}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              flex: '0 0 auto',
-              width: 18,
-              height: 18,
-              marginLeft: 3,
-              padding: 0,
-              border: 0,
-              borderRadius: 5,
-              background: 'transparent',
-              color: '#0f766e',
-              cursor: summarizing ? 'default' : 'pointer',
-              opacity: summarizing ? 0.6 : 1,
-            }}
-            onMouseEnter={(event) => {
-              if (!summarizing) event.currentTarget.style.background = '#ccfbf1'
-            }}
-            onMouseLeave={(event) => {
-              event.currentTarget.style.background = 'transparent'
-            }}
-          >
-            <BookOpen
-              style={{ width: 12, height: 12 }}
-              className={summarizing ? 'animate-pulse' : undefined}
-              aria-hidden="true"
-            />
-          </button>
+          <TooltipProvider delayDuration={300}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  onClick={() => onSummarize({ title: info?.title ?? null, selectedText: info?.selectedText ?? null })}
+                  disabled={summarizing}
+                  aria-label={t('conversation.contextBar.summarizePage')}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flex: '0 0 auto',
+                    width: 18,
+                    height: 18,
+                    marginLeft: 3,
+                    padding: 0,
+                    border: 0,
+                    borderRadius: 5,
+                    background: 'transparent',
+                    color: '#0f766e',
+                    cursor: summarizing ? 'default' : 'pointer',
+                    opacity: summarizing ? 0.6 : 1,
+                  }}
+                  onMouseEnter={(event) => {
+                    if (!summarizing) event.currentTarget.style.background = '#ccfbf1'
+                  }}
+                  onMouseLeave={(event) => {
+                    event.currentTarget.style.background = 'transparent'
+                  }}
+                >
+                  <BookOpen
+                    style={{ width: 12, height: 12 }}
+                    className={summarizing ? 'animate-pulse' : undefined}
+                    aria-hidden="true"
+                  />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="top" sideOffset={6}>
+                {t('conversation.contextBar.summarizePage')}
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
         )}
         {/* Tail: rotated square matching the bubble fill + border, tucked
             into the bottom-left edge. Only meaningful when the chip sits on

@@ -52,6 +52,22 @@ describe('ActiveTabIndicator summarize action', () => {
     })
   })
 
+  it('labels the summarize button with a tooltip, not just an aria-label', async () => {
+    installBridge({ url: 'https://example.com/a', title: '示例文章', selectedText: '' })
+    const { ActiveTabIndicator } = await import('../ActiveTabIndicator')
+
+    render(<ActiveTabIndicator onSummarize={vi.fn()} />)
+    await waitFor(() => expect(screen.getByText('示例文章')).toBeTruthy())
+
+    const button = screen.getByRole('button', { name: 'conversation.contextBar.summarizePage' })
+    await userEvent.hover(button)
+
+    // The visible hint must exist — an aria-label alone gives a sighted user
+    // no way to discover what the icon does.
+    const hints = await screen.findAllByText('conversation.contextBar.summarizePage')
+    expect(hints.length).toBeGreaterThan(0)
+  })
+
   it('hides the button when no summarize handler is wired', async () => {
     installBridge({ url: 'https://example.com/a', title: '示例文章', selectedText: '' })
     const { ActiveTabIndicator } = await import('../ActiveTabIndicator')
