@@ -19,6 +19,9 @@ import { zip, type AsyncZippable } from 'fflate'
 import { parseProjectSkillId } from './project-skill-live-reader'
 import { getRuntimeDirectoryHandle } from '@/native-fs'
 
+
+const DEV = process.env.NODE_ENV !== 'production'
+
 /** OPFS root directory name for all skills */
 const SKILLS_ROOT = '.skills'
 /** Subdirectory under SKILLS_ROOT for user skills */
@@ -151,9 +154,11 @@ export async function exportUserSkillAsZip(
 
   triggerDownload(blob, filename)
 
+  if (DEV) {
   console.log(
     `[SkillExport] Exported user skill "${dirName}": ${Object.keys(files).length} files, ${zipped.byteLength} bytes → ${filename}`
   )
+  }
 
   return filename
 }
@@ -216,9 +221,11 @@ export async function exportProjectSkillAsZip(
 
   triggerDownload(blob, filename)
 
+  if (DEV) {
   console.log(
     `[SkillExport] Exported project skill "${dirName}": ${Object.keys(files).length} files, ${zipped.byteLength} bytes → ${filename}`
   )
+  }
 
   return filename
 }

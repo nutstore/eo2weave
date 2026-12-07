@@ -29,6 +29,9 @@ import {
   registerSkillCommands,
 } from './slash-command-registry'
 
+
+const DEV = process.env.NODE_ENV !== 'production'
+
 export class SkillManager {
   private _initialized = false
   private cachedPersistentSkills: Skill[] = []
@@ -84,6 +87,7 @@ export class SkillManager {
       try {
         const { initializeSkillsSystem } = await import('./skills-system-init')
         const result = await initializeSkillsSystem()
+        if (DEV) {
         console.log(
           '[SkillManager] Skills system init:',
           result.registryOk ? 'registry OK' : 'registry FAILED',
@@ -92,6 +96,7 @@ export class SkillManager {
             : 'no materialize',
           result.healthy ? 'healthy' : 'UNHEALTHY'
         )
+        }
       } catch (error) {
         console.warn('[SkillManager] Skills system init failed (non-fatal):', error)
       }
@@ -122,11 +127,15 @@ export class SkillManager {
           bundledSkillIds.push(skill.id)
           const existing = await storage.getSkillById(skill.id)
           if (!existing) {
+            if (DEV) {
             console.log('[SkillManager] Saving bundled skill:', skill.id)
+            }
             await storage.saveSkill(skill, skillMd)
           } else if (existing.version !== skill.version) {
             // Builtin skill version changed — update instruction in SQLite
+            if (DEV) {
             console.log(`[SkillManager] Updating bundled skill: ${skill.id} (${existing.version} → ${skill.version})`)
+            }
             await storage.saveSkill(skill, skillMd)
           }
         }
@@ -141,7 +150,9 @@ export class SkillManager {
       const allSkills = await storage.getAllSkills()
       for (const skill of allSkills) {
         if (skill.source === 'builtin' && !validBuiltinIds.has(skill.id)) {
+          if (DEV) {
           console.log('[SkillManager] Pruning stale builtin skill:', skill.id)
+          }
           await storage.deleteSkill(skill.id)
         }
       }
@@ -154,6 +165,8 @@ export class SkillManager {
       // picked up by the OPFS scan.
       try {
         const result = await migrateUserSkillsFromSQLite()
+        // Migration warnings are owned by the scanner boundary (query failures
+        // and per-skill errors are warned there); avoid duplicating them here.
         if (result.migrated.length > 0 || result.pruned.length > 0) {
           // Re-sync cachedPersistentSkills — migrated skills are now removed
           // from SQLite and should not linger in the persistent cache.
@@ -177,11 +190,13 @@ export class SkillManager {
       // Sync all skills (builtin + user + project) as slash commands
       this.syncSlashCommands()
 
+      if (DEV) {
       console.log(
         '[SkillManager] _doInitialize: complete, cached',
         this.getSkills().length,
         'skills'
       )
+      }
       this._initialized = true
     } catch (error) {
       console.error('[SkillManager] Initialization failed:', error)
@@ -476,12 +491,14 @@ export class SkillManager {
         console.warn('[SkillManager] User skills scan errors:', result.errors)
       }
       if (result.skills.length > 0) {
+        if (DEV) {
         console.log(
           '[SkillManager] Loaded',
           result.skills.length,
           'user skill(s):',
           result.skills.map((s) => s.name)
         )
+        }
       }
       // Keep slash commands in sync
       this.syncSlashCommands()
@@ -542,10 +559,12 @@ export class SkillManager {
       // Re-register from combined cache (builtin + user + project)
       const skills = this.getSkills()
       const skillNames = skills.map((s) => s.name)
+      if (DEV) {
       console.log(
         `[SkillManager] syncSlashCommands: ${skills.length} skills → slash commands`,
         skillNames
       )
+      }
       if (skills.length > 0) {
         registerSkillCommands(
           skills.map((skill) => ({
