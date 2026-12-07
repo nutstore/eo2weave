@@ -165,12 +165,8 @@ export class SkillManager {
       // picked up by the OPFS scan.
       try {
         const result = await migrateUserSkillsFromSQLite()
-        if (result.errors.length > 0) {
-          // The scanner warns per-item internally, but this call site is the
-          // aggregation point — surface the errors here too so the migration
-          // outcome is visible in the SkillManager init log context.
-          console.warn('[SkillManager] User skill migration errors:', result.errors)
-        }
+        // Migration warnings are owned by the scanner boundary (query failures
+        // and per-skill errors are warned there); avoid duplicating them here.
         if (result.migrated.length > 0 || result.pruned.length > 0) {
           // Re-sync cachedPersistentSkills — migrated skills are now removed
           // from SQLite and should not linger in the persistent cache.
