@@ -158,6 +158,25 @@ const cacheMock = vi.hoisted(() => ({
 
 vi.mock('@/agent/providers/gateway-rate-limits-cache', () => cacheMock)
 
+/**
+ * `'submit-then-invalidate'` when the claim settled before the cache was
+ * dropped, `'invalidate-then-submit'` when it was dropped too early, and
+ * `'incomplete'` if one of the two never ran.
+ *
+ * Uses vitest's own `invocationCallOrder`, a global monotonic counter across
+ * all mocks — no hand-maintained bookkeeping to get out of sync.
+ */
+function invalidationOrder(): string {
+  const submit = gatewayMock.submitMonthlyClaim.mock.invocationCallOrder
+  const invalidate = cacheMock.invalidateGatewayRateLimits.mock.invocationCallOrder
+  if (submit.length === 0 || invalidate.length === 0) return 'incomplete'
+  // Compare the LAST submit against the FIRST invalidate: a retry path submits
+  // twice, and the invalidation must follow the successful one.
+  return submit[submit.length - 1] < invalidate[0]
+    ? 'submit-then-invalidate'
+    : 'invalidate-then-submit'
+}
+
 vi.mock('@/agent/providers/types', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/agent/providers/types')>()
   return {
@@ -807,6 +826,12 @@ describe('LLMGatewayCard monthly claim → shared cache invalidation', () => {
 
     await screen.findByText('Claimed 100 credits')
     expect(cacheMock.invalidateGatewayRateLimits).toHaveBeenCalledTimes(1)
+
+    // ORDER matters, not just the call. Invalidating BEFORE the submit resolves
+    // would drop the cache and then let the still-in-flight pre-claim request
+    // repopulate it, leaving the mounted banners stale after the claim. Assert
+    // the invalidation happened only after the submission settled.
+    expect(invalidationOrder()).toBe('submit-then-invalidate')
   })
 
   it('invalidates the shared cache after the expired-month retry claim', async () => {
@@ -831,5 +856,9 @@ describe('LLMGatewayCard monthly claim → shared cache invalidation', () => {
     await screen.findByText('Claimed 100 credits')
     expect(gatewayMock.submitMonthlyClaim).toHaveBeenCalledTimes(2)
     expect(cacheMock.invalidateGatewayRateLimits).toHaveBeenCalledTimes(1)
+
+    // Same ordering contract as the happy path: the invalidation must follow the
+    // SUCCESSFUL (second) submit, not the failed rollover attempt.
+    expect(invalidationOrder()).toBe('submit-then-invalidate')
   })
 })
