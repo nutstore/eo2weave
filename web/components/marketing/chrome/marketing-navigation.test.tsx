@@ -28,10 +28,14 @@ function clickWithoutNavigation(element: HTMLElement, init?: MouseEventInit) {
 }
 
 describe('marketing navigation', () => {
+  // The CTA label is browser-aware ("Add to Chrome" / "Add to Edge"), so the
+  // assertions read the copy instead of hard-coding one wording.
+  const cn = chromeCopy.cn.header
+
   it('opens the experience after choosing Chrome Web Store', () => {
     vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 Chrome/130.0 Safari/537.36')
-    render(<ExtensionMenu variant="hero" copy={chromeCopy.cn.header} />)
-    fireEvent.click(screen.getByText('安装浏览器插件'))
+    render(<ExtensionMenu variant="hero" copy={cn} />)
+    fireEvent.click(screen.getByText(cn.installChrome))
     clickWithoutNavigation(screen.getByText('Chrome 应用商店'))
     expect(screen.getByText('Chrome 应用商店')).toBeTruthy()
     vi.runOnlyPendingTimers()
@@ -40,8 +44,8 @@ describe('marketing navigation', () => {
 
   it('does not change the current page for a modified store click', () => {
     vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 Chrome/130.0 Safari/537.36 Edg/130.0')
-    render(<ExtensionMenu variant="hero" copy={chromeCopy.cn.header} />)
-    clickWithoutNavigation(screen.getByText('安装浏览器插件'), { ctrlKey: true })
+    render(<ExtensionMenu variant="hero" copy={cn} />)
+    clickWithoutNavigation(screen.getByText(cn.installEdge), { ctrlKey: true })
     vi.runOnlyPendingTimers()
     expect(mocks.push).not.toHaveBeenCalled()
   })
@@ -49,7 +53,7 @@ describe('marketing navigation', () => {
   it('does not open the store while extension detection is still running', () => {
     vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 Chrome/130.0 Safari/537.36 Edg/130.0')
     mocks.status = 'checking'
-    render(<ExtensionMenu variant="hero" copy={chromeCopy.cn.header} />)
+    render(<ExtensionMenu variant="hero" copy={cn} />)
     clickWithoutNavigation(screen.getByText('正在检测…'))
     vi.runOnlyPendingTimers()
     expect(mocks.push).not.toHaveBeenCalled()
@@ -57,13 +61,13 @@ describe('marketing navigation', () => {
 
   it('opens the experience after selecting the Edge store, but not after opening the app', () => {
     vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 Chrome/130.0 Safari/537.36 Edg/130.0')
-    const view = render(<ExtensionMenu variant="hero" copy={chromeCopy.cn.header} />)
-    clickWithoutNavigation(screen.getByText('安装浏览器插件'))
+    const view = render(<ExtensionMenu variant="hero" copy={cn} />)
+    clickWithoutNavigation(screen.getByText(cn.installEdge))
     vi.runOnlyPendingTimers()
     expect(mocks.push).toHaveBeenCalledWith('/experience?from=store')
     mocks.push.mockClear()
     mocks.status = 'connected'
-    view.rerender(<ExtensionMenu variant="hero" copy={chromeCopy.cn.header} />)
+    view.rerender(<ExtensionMenu variant="hero" copy={cn} />)
     clickWithoutNavigation(screen.getByText('立即使用'))
     vi.runOnlyPendingTimers()
     expect(mocks.push).not.toHaveBeenCalled()
@@ -71,8 +75,8 @@ describe('marketing navigation', () => {
 
   it('offers the offline package and routes a plain click to the install guide', () => {
     vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 Chrome/130.0 Safari/537.36')
-    render(<ExtensionMenu variant="hero" copy={chromeCopy.cn.header} />)
-    fireEvent.click(screen.getByText('安装浏览器插件'))
+    render(<ExtensionMenu variant="hero" copy={cn} />)
+    fireEvent.click(screen.getByText(cn.installChrome))
     const offline = screen.getByText('离线安装包').closest('a')!
     // Modified clicks must keep downloading the archive directly.
     expect(offline.getAttribute('href')).toBe('/chrome-extension.zip')
@@ -85,8 +89,8 @@ describe('marketing navigation', () => {
     vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 Chrome/130.0 Safari/537.36')
     const { container } = render(
       <>
-        <ExtensionMenu variant="hero" copy={chromeCopy.cn.header} />
-        <ExtensionMenu variant="header" copy={chromeCopy.cn.header} />
+        <ExtensionMenu variant="hero" copy={cn} />
+        <ExtensionMenu variant="header" copy={cn} />
       </>
     )
     const openControls = () =>
@@ -94,7 +98,7 @@ describe('marketing navigation', () => {
         node.classList.contains('is-open')
       )
 
-    const triggers = screen.getAllByText('安装浏览器插件')
+    const triggers = screen.getAllByText(cn.installChrome)
     fireEvent.click(triggers[0])
     expect(openControls()).toHaveLength(1)
     fireEvent.click(triggers[1])
@@ -115,10 +119,28 @@ describe('marketing navigation', () => {
 
   it('links Edge users to the Edge store with the correct icon', () => {
     vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 Chrome/130.0 Safari/537.36 Edg/130.0')
-    render(<ExtensionMenu variant="hero" copy={chromeCopy.cn.header} />)
-    const link = screen.getByText('安装浏览器插件').closest('a')!
+    render(<ExtensionMenu variant="hero" copy={cn} />)
+    const link = screen.getByText(cn.installEdge).closest('a')!
     expect(link.href).toContain('microsoftedge.microsoft.com/addons/')
     expect(link.querySelector('img')?.getAttribute('src')).toBe('/marketing/assets/microsoft-edge.svg')
+  })
+
+  it('names the browser in the CTA, and stays generic for unknown browsers', () => {
+    // The UA is read once on mount, so each case needs its own render.
+    const labelFor = (ua: string) => {
+      vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(ua)
+      const view = render(<ExtensionMenu variant="hero" copy={cn} />)
+      const label = view.container.querySelector('[data-extension-label]')?.textContent
+      cleanup()
+      return label
+    }
+
+    expect(labelFor('Mozilla/5.0 Chrome/130.0 Safari/537.36')).toBe(cn.installChrome)
+    expect(labelFor('Mozilla/5.0 Chrome/130.0 Safari/537.36 Edg/130.0')).toBe(cn.installEdge)
+    // Firefox/Safari cannot install from either store, so no browser is named.
+    expect(labelFor('Mozilla/5.0 (X11; Linux x86_64; rv:130.0) Gecko/20100101 Firefox/130.0')).toBe(
+      cn.install
+    )
   })
 
   it.each([['cn', DownloadCn], ['global', DownloadGlobal]] as const)('opens the experience from the %s download page Edge link', (_region, Page) => {

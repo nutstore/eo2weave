@@ -14,8 +14,8 @@ export function HomeGlobalMarkup() {
 </h1>
 <p className="description">EO2Weave is an AI workspace in your browser, with no desktop app required. Choose an AI model in the sidebar and let EO2Weave work with websites and local files, within the permissions you grant, to help complete complex tasks.</p>
 <div className="actions">
+<a className="button secondary" href="/projects" data-extension-not-detected target="_blank" rel="noopener noreferrer">Use online</a>
 <ExtensionMenu variant="hero" copy={chromeCopy.global.header} />
-<a className="button primary" href="/projects" data-extension-not-detected target="_blank" rel="noopener noreferrer">Use online</a>
 </div>
 <p className="extension-entry-note" data-extension-not-detected>The extension adds a browser sidebar, WebMCP, and web search.</p>
 </div>
@@ -1111,8 +1111,8 @@ export function HomeGlobalMarkup() {
 <p data-extension-not-detected>Install the browser extension to use EO2Weave on supported sites, or use it online.</p>
 <p data-extension-connected hidden>Your browser extension is ready. Open EO2Weave to get started.</p>
 <div className="closing-actions">
-<ExtensionMenu variant="hero" copy={chromeCopy.global.header} />
 <a className="button secondary" id="web-app" data-extension-not-detected href="https://weave.eo2suite.com/projects" target="_blank" rel="noopener noreferrer">Use online</a>
+<ExtensionMenu variant="hero" copy={chromeCopy.global.header} />
 </div>
 </div>
 </div>
