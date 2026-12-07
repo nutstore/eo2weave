@@ -80,6 +80,14 @@ export async function initializeSkillsSystem(): Promise<SkillsSystemInitResult> 
         `${materializeResult.durationMs.toFixed(0)}ms`
     )
     }
+    // Partial failures must stay visible in production too (DEV gating is for
+    // routine progress logs only) — otherwise skills silently go missing.
+    if (materializeResult.errors.length > 0) {
+      console.warn(
+        '[Skills System] Materialization had errors:',
+        materializeResult.errors.map((e) => `${e.skill}: ${e.error}`)
+      )
+    }
   } catch (error) {
     console.error('[Skills System] Materialize failed:', error)
   }

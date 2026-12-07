@@ -1202,6 +1202,11 @@ export async function migrateUserSkillsFromSQLite(): Promise<{
     `[UserSkillsScanner] Migration complete: ${migrated.length} migrated, ${pruned.length} pruned, ${errors.length} errors`
   )
   }
+  // Per-skill migration failures are diagnostics, not progress logs — surface
+  // them in production too, otherwise migrated skills silently go missing.
+  if (errors.length > 0) {
+    console.warn('[UserSkillsScanner] Migration had errors:', errors)
+  }
 
   return { migrated, pruned, errors }
 }
