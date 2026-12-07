@@ -82,6 +82,9 @@ const gatewayMock = vi.hoisted(() => ({
   fetchGatewayRateLimits: vi.fn(async () => {
     throw new Error('Nutstore AI login has expired. Please log in again.')
   }),
+  submitMonthlyClaim: vi.fn(async () => {
+    throw new Error('unexpected claim in test')
+  }),
 }))
 
 const realGatewayRegistration = vi.hoisted(() => ({
@@ -132,6 +135,7 @@ vi.mock('@/agent/providers/llm-gateway-provider', async (importOriginal) => {
   updateGatewayModels: gatewayMock.updateGatewayModels,
   isLLMGatewayConfigured: () => true,
   fetchGatewayRateLimits: gatewayMock.fetchGatewayRateLimits,
+  submitMonthlyClaim: gatewayMock.submitMonthlyClaim,
   // The card re-registers a fetched catalog with the gateway provider via a
   // DYNAMIC import of this module (finding: "unusable model catalog").
   registerGatewayModels: gatewayMock.registerGatewayModels,
@@ -142,6 +146,36 @@ vi.mock('@/agent/providers/llm-gateway-provider', async (importOriginal) => {
   clearGatewayCatalogForReauth: vi.fn(),
   }
 })
+
+/**
+ * The claim flows must drop the SHARED composer reading after a successful
+ * claim (separate spy — if this mock forwarded to the provider spy the two
+ * paths would be indistinguishable, the same trap the banner tests hit).
+ */
+const cacheMock = vi.hoisted(() => ({
+  invalidateGatewayRateLimits: vi.fn(),
+}))
+
+vi.mock('@/agent/providers/gateway-rate-limits-cache', () => cacheMock)
+
+/**
+ * `'submit-then-invalidate'` when the claim settled before the cache was
+ * dropped, `'invalidate-then-submit'` when it was dropped too early, and
+ * `'incomplete'` if one of the two never ran.
+ *
+ * Uses vitest's own `invocationCallOrder`, a global monotonic counter across
+ * all mocks — no hand-maintained bookkeeping to get out of sync.
+ */
+function invalidationOrder(): string {
+  const submit = gatewayMock.submitMonthlyClaim.mock.invocationCallOrder
+  const invalidate = cacheMock.invalidateGatewayRateLimits.mock.invocationCallOrder
+  if (submit.length === 0 || invalidate.length === 0) return 'incomplete'
+  // Compare the LAST submit against the FIRST invalidate: a retry path submits
+  // twice, and the invalidation must follow the successful one.
+  return submit[submit.length - 1] < invalidate[0]
+    ? 'submit-then-invalidate'
+    : 'invalidate-then-submit'
+}
 
 vi.mock('@/agent/providers/types', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/agent/providers/types')>()
@@ -753,5 +787,78 @@ describe('LLMGatewayCard credit panel (console-style summary)', () => {
     }))
 
     expect(screen.queryByText('Other credits')).toBeNull()
+  })
+})
+
+/**
+ * The settings claim flow and the composer banners share one reading of
+ * /v1/rate-limits (the composer goes through gateway-rate-limits-cache). A
+ * claim made HERE changes the balance just as much as one made in the
+ * composer, so the shared cache must be invalidated — otherwise a mounted
+ * CreditShortageBanner keeps showing the pre-claim low-balance warning and a
+ * mounted claim prompt stays actionable until an unrelated edge re-queries.
+ */
+describe('LLMGatewayCard monthly claim → shared cache invalidation', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    unregisterDynamicProvider('llm-gateway')
+    registerDynamicProvider('llm-gateway',
+      { baseURL: 'https://ai.jianguoyun.com/v1', modelName: 'glm-5.2', headers: {} },
+      { category: 'chinese', displayName: 'Nutstore AI', models: [{ id: 'glm-5.2', name: 'GLM', capabilities: ['code'], contextWindow: 200_000 }], catalogStatus: 'ready' },
+    )
+    gatewayMock.hasStoredTokens.mockReturnValue(true)
+    gatewayMock.hasStoredSession.mockImplementation(async () => true)
+    gatewayMock.getGatewayCredentialStatus.mockReturnValue('valid')
+    settingsState.modelCredentialStatus = 'valid'
+    useI18nStore.setState({ locale: 'en-US' })
+  })
+
+  it('invalidates the shared cache after a successful claim', async () => {
+    gatewayMock.submitMonthlyClaim.mockResolvedValueOnce({
+      receipt: { claim_month: '2026-12', credited_credit: 100 },
+    } as never)
+    await renderCardWithRateLimits(rateLimitsPayload({
+      monthly_claim: { claim_month: '2026-12', status: 'not_claimed', claimable_credit: 100 },
+    }))
+
+    expect(cacheMock.invalidateGatewayRateLimits).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Claim now' }))
+
+    await screen.findByText('Claimed 100 credits')
+    expect(cacheMock.invalidateGatewayRateLimits).toHaveBeenCalledTimes(1)
+
+    // ORDER matters, not just the call. Invalidating BEFORE the submit resolves
+    // would drop the cache and then let the still-in-flight pre-claim request
+    // repopulate it, leaving the mounted banners stale after the claim. Assert
+    // the invalidation happened only after the submission settled.
+    expect(invalidationOrder()).toBe('submit-then-invalidate')
+  })
+
+  it('invalidates the shared cache after the expired-month retry claim', async () => {
+    await renderCardWithRateLimits(rateLimitsPayload({
+      monthly_claim: { claim_month: '2026-11', status: 'not_claimed', claimable_credit: 100 },
+    }))
+
+    // First submit hits the month rollover; the card re-reads (new month) and
+    // the retry succeeds.
+    gatewayMock.submitMonthlyClaim.mockResolvedValueOnce({
+      kind: 'expired',
+    } as never)
+    gatewayMock.fetchGatewayRateLimits.mockResolvedValueOnce(rateLimitsPayload({
+      monthly_claim: { claim_month: '2026-12', status: 'not_claimed', claimable_credit: 100 },
+    }))
+    gatewayMock.submitMonthlyClaim.mockResolvedValueOnce({
+      receipt: { claim_month: '2026-12', credited_credit: 100 },
+    } as never)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Claim now' }))
+
+    await screen.findByText('Claimed 100 credits')
+    expect(gatewayMock.submitMonthlyClaim).toHaveBeenCalledTimes(2)
+    expect(cacheMock.invalidateGatewayRateLimits).toHaveBeenCalledTimes(1)
+
+    // Same ordering contract as the happy path: the invalidation must follow the
+    // SUCCESSFUL (second) submit, not the failed rollover attempt.
+    expect(invalidationOrder()).toBe('submit-then-invalidate')
   })
 })

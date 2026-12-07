@@ -54,6 +54,7 @@ import {
 import {
   getGatewayRateLimits,
   invalidateGatewayRateLimits,
+  onGatewayRateLimitsInvalidated,
 } from '@/agent/providers/gateway-rate-limits-cache'
 
 export interface MonthlyClaimBannerProps {
@@ -177,6 +178,23 @@ export function MonthlyClaimBanner({ t, onClaimed, dismissed, onDismiss, onReope
       queryInFlightRef.current = false
     })
   }, [modelCredentialStatus, queryHint])
+
+  // Re-read when the shared reading is invalidated without a replacement —
+  // notably after a claim made in SETTINGS. This banner holds its own copy of
+  // the claim hint and only queries on mount and on credential changes, so
+  // without this it keeps rendering an actionable "claim" prompt after the
+  // claim already happened elsewhere; clicking it then fails. The credit
+  // banner has the same subscription (see CreditShortageBanner).
+  useEffect(() => {
+    return onGatewayRateLimitsInvalidated(() => {
+      if (!isLLMGatewayConfigured() || !hasStoredTokens()) return
+      if (queryInFlightRef.current) return
+      queryInFlightRef.current = true
+      void queryHint().finally(() => {
+        queryInFlightRef.current = false
+      })
+    })
+  }, [queryHint])
 
   const handleSubmit = useCallback(async () => {
     if (!claim || submitting) return
