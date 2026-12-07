@@ -56,6 +56,7 @@ import { getNutstoreAIConsoleJumpURL, getNutstoreAIConsoleURL } from '@/lib/jian
 import { buildAuthorizationUrl } from '@/agent/providers/llm-gateway-auth'
 import { BrandInput, BrandButton, BrandDialog, BrandDialogContent, BrandDialogHeader, BrandDialogBody, BrandDialogFooter, BrandDialogTitle, BrandDialogClose } from '@creatorweave/ui'
 import { LLM_GATEWAY_PROVIDER_TYPE, getLLMGatewayBaseURL, getLLMGatewayClientId, isLLMGatewayConfigured, fetchGatewayRateLimits, submitMonthlyClaim, type RateLimitsResponse, type MonthlyClaimResponse } from '@/agent/providers/llm-gateway-provider'
+import { invalidateGatewayRateLimits } from '@/agent/providers/gateway-rate-limits-cache'
 import { performDeviceCodeFlow, persistDeviceLoginTokens, logoutGateway as logoutGatewayAuth, getValidAccessToken, getGatewayAuthSessionGeneration, hasStoredTokens, hasStoredSession, LLM_GATEWAY_REFRESH_TOKEN_KEY_ID } from '@/agent/providers/llm-gateway-auth'
 import { withGatewayCredentialLock } from '@/agent/providers/gateway-credential-lock'
 import { applyGatewayLoginTokens, MODEL_DISCOVERY_TIMEOUT_MS } from '@/lib/gateway-login'
@@ -1478,6 +1479,10 @@ function MonthlyClaimPrompt({ claim, onClaimed, t }: {
       const result = await submitMonthlyClaim(month)
       if (Object.prototype.hasOwnProperty.call(result, 'receipt')) {
         setClaimedResult(result as MonthlyClaimResponse)
+        // The balance just changed: drop the shared composer reading so the
+        // mounted banners (credit warning, claim prompt) do not keep acting on
+        // the pre-claim number.
+        invalidateGatewayRateLimits()
         onClaimed()
         return
       }
@@ -1491,6 +1496,7 @@ function MonthlyClaimPrompt({ claim, onClaimed, t }: {
           const retry = await submitMonthlyClaim(freshClaim.claim_month)
           if (Object.prototype.hasOwnProperty.call(retry, 'receipt')) {
             setClaimedResult(retry as MonthlyClaimResponse)
+            invalidateGatewayRateLimits()
             onClaimed()
             return
           }
