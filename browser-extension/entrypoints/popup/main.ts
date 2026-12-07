@@ -15,9 +15,49 @@ function localizeStaticContent(): void {
   document.querySelectorAll<HTMLElement>('[data-i18n-title]').forEach(function (element) {
     element.title = t(element.dataset.i18nTitle || '');
   });
+  // aria-label / data-tip carry no text node, so they need their own passes.
+  // The icon buttons rely on data-tip for their CSS tooltip (::after content).
+  document.querySelectorAll<HTMLElement>('[data-i18n-aria-label]').forEach(function (element) {
+    element.setAttribute('aria-label', t(element.dataset.i18nAriaLabel || ''));
+  });
+  document.querySelectorAll<HTMLElement>('[data-i18n-tip]').forEach(function (element) {
+    element.setAttribute('data-tip', t(element.dataset.i18nTip || ''));
+  });
 }
 
 localizeStaticContent();
+
+// Brand logo: the icon ships in public/ and is referenced through
+// runtime.getURL so the path stays correct in both dev and packaged builds.
+(function () {
+  var logo = document.getElementById('brandLogo') as HTMLImageElement | null;
+  if (!logo) return;
+  try { logo.src = chrome.runtime.getURL('/icon-32.png'); } catch {}
+})();
+
+// Brand name: localized via extensionName (怡氧®AI in zh_CN, EO2Weave in en).
+// Built as DOM nodes rather than textContent so the ® keeps the superscript
+// treatment the design uses — a plain string would render it full-size.
+(function () {
+  var el = document.getElementById('brandName');
+  if (!el) return;
+  var name = t('extensionName') || 'EO2Weave';
+  el.textContent = '';
+  var sup = name.indexOf('®');
+  if (sup === -1) {
+    el.textContent = name;
+  } else {
+    el.appendChild(document.createTextNode(name.slice(0, sup)));
+    var mark = document.createElement('sup');
+    mark.textContent = '®';
+    el.appendChild(mark);
+    el.appendChild(document.createTextNode(name.slice(sup + 1)));
+  }
+  // Screen readers should hear the product name without the mark.
+  el.setAttribute('aria-label', name.replace('®', ''));
+  var root = document.getElementById('popupRoot');
+  if (root) root.setAttribute('aria-label', name.replace('®', ''));
+})();
 try { document.getElementById('version')!.textContent = 'v' + chrome.runtime.getManifest().version; } catch {}
 
 // Show build mode badge — DEV builds only.
@@ -172,8 +212,7 @@ function renderCapline(): void {
   var text = document.getElementById('capText');
   var toolsRow = document.getElementById('capToolsRow');
   var toolsText = document.getElementById('capToolsText');
-  var mgr = document.getElementById('mgrToggle');
-  if (!dot || !text || !mgr || !toolsRow || !toolsText) return;
+  if (!dot || !text || !toolsRow || !toolsText) return;
 
   var base = '';
   var dotCls = 'cap-dot ok';
@@ -193,22 +232,65 @@ function renderCapline(): void {
     toolsText.textContent = chrome.i18n.getMessage('capTools', [String(capState.tools.hosts)]) || String(capState.tools.hosts);
     toolsText.title = chrome.i18n.getMessage('webmcpFoundSummary', [String(capState.tools.hosts), String(capState.tools.total)]) || '';
     toolsRow.style.display = '';
-    mgr.style.display = '';
-    mgr.textContent = capExpanded ? t('hideTools') : t('manageTools');
   } else {
     toolsRow.style.display = 'none';
-    mgr.style.display = 'none';
   }
 }
 
-(function () {
-  var mgr = document.getElementById('mgrToggle');
-  var box = document.getElementById('webmcpBox')!;
-  if (!mgr || !box) return;
-  mgr.addEventListener('click', function () {
+// Card header is the single expand affordance (the design has no separate
+// "manage" link). Expanding also dismisses the help note so the two
+// overlays never fight for the same space.
+var runtimeToggleEl = document.getElementById('runtimeToggle');
+var runtimeHeadingEl = document.querySelector('.runtime-heading');
+
+function applyToolListState(): void {
+  var box = document.getElementById('webmcpBox');
+  if (!box) return;
+  var guide = document.getElementById('webmcpGuide');
+  // Two independent reasons for the body to be visible:
+  //   1. the user expanded a populated tool list, or
+  //   2. the zero-tools guide is showing (renderNoTools owns that decision).
+  // Without case 2 this function would immediately re-hide the guide that
+  // renderNoTools just revealed.
+  var guideVisible = !!guide && guide.style.display !== 'none' && guide.childElementCount > 0;
+  box.hidden = !((capExpanded && capState.tools) || guideVisible);
+  if (runtimeToggleEl) {
+    runtimeToggleEl.setAttribute('aria-expanded', String(capExpanded));
+    // Hide the chevron when the card has nothing to expand.
+    runtimeToggleEl.hidden = !capState.tools;
+  }
+  if (runtimeHeadingEl) {
+    runtimeHeadingEl.classList.toggle('is-empty', !capState.tools);
+  }
+  if (capExpanded) dismissHelp();
+}
+
+function dismissHelp(): void {
+  var wrap = document.querySelector('.help-wrap');
+  if (wrap) wrap.classList.add('is-dismissed');
+}
+
+if (runtimeToggleEl) {
+  runtimeToggleEl.addEventListener('click', function () {
     capExpanded = !capExpanded;
-    box.style.display = capExpanded && capState.tools ? '' : 'none';
+    applyToolListState();
     renderCapline();
+  });
+}
+
+// The help note dismisses on any click outside the card, and re-arms when the
+// pointer re-enters the help affordance (matches the design prototype).
+(function () {
+  var wrap = document.querySelector('.help-wrap');
+  if (!wrap) return;
+  wrap.addEventListener('mouseenter', function () { wrap.classList.remove('is-dismissed'); });
+  wrap.addEventListener('focusin', function () { wrap.classList.remove('is-dismissed'); });
+  document.addEventListener('click', function (event) {
+    var target = event.target as Element | null;
+    if (!target || !target.closest('.runtime')) dismissHelp();
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') dismissHelp();
   });
 })();
 
@@ -229,15 +311,16 @@ function renderCapline(): void {
 
   function renderIdle() {
     if (guide) guide.style.display = 'none';
-    box.style.display = 'none';
+    box.hidden = true;
   }
 
   function renderEmpty() {
     if (guide) guide.style.display = 'none';
-    box.style.display = 'none';
+    box.hidden = true;
     capState.tools = null;
     capState.note = '';
     renderCapline();
+    applyToolListState();
   }
 
   // Zero-tools state: show a guide instead of hiding the section entirely.
@@ -256,13 +339,15 @@ function renderCapline(): void {
     renderCapline();
     if (!guide) {
       // No guide container (stale HTML?) → keep the old hide behavior.
-      box.style.display = 'none';
+      box.hidden = true;
+      applyToolListState();
       return;
     }
-    // renderIdle() hides the whole card at popup boot — un-hide it here.
-    // (Bugfix: only revealing the inner guide left the outer box hidden.)
-    box.style.display = '';
+    // The guide is the card's body in the zero-tools state, so the card must
+    // be visible even though capExpanded is false and capState.tools is null.
+    box.hidden = false;
     guide.style.display = '';
+    applyToolListState();
     if (guide.dataset.built !== '1') {
       guide.dataset.built = '1';
       buildGuide();
@@ -349,10 +434,11 @@ function renderCapline(): void {
 
   function renderError(detail: string) {
     if (guide) guide.style.display = 'none';
-    box.style.display = 'none';
+    box.hidden = true;
     capState.tools = null;
     capState.note = (chrome.i18n.getMessage('webmcpDiscoverError') || 'webmcpDiscoverError') + ': ' + detail;
     renderCapline();
+    applyToolListState();
   }
 
   function cssEscape(value: string): string {
@@ -433,7 +519,8 @@ function renderCapline(): void {
       return;
     }
     if (guide) guide.style.display = 'none';
-    box.style.display = capExpanded ? '' : 'none';
+    // capState.tools is set below, so defer the visibility decision to
+    // applyToolListState() (called after renderCapline()).
     // Group by hostname for display. Authorization remains host-level.
     var byHost: Record<string, {
       count: number;
@@ -465,9 +552,10 @@ function renderCapline(): void {
     // substitution parser ("$HOSTS" rendered as "OSTS").
     summary.textContent = chrome.i18n.getMessage('webmcpFoundSummary', [String(hosts.length), String(totalTools)])
       || (hosts.length + ' site(s), ' + totalTools + ' tool(s)');
-    // Fold the counts into the capability line and refresh the manage toggle.
+    // Fold the counts into the capability line and refresh the card state.
     capState.tools = { hosts: hosts.length, total: totalTools };
     renderCapline();
+    applyToolListState();
 
     list.textContent = '';
     hosts.sort().forEach(function (host) {
@@ -631,6 +719,37 @@ function renderCapline(): void {
   });
 })();
 
+// ── Authorization panel layout ──
+// The panel's shape is a function of ONE fact — is the user authorized?
+//   unauthorized : status + hint, no usage bars, no "Show more", login
+//                  buttons always visible (otherwise there is no way in)
+//   authorized   : status, usage bars, "Show more" toggle, login buttons
+//                  folded away until the user expands the details
+// Defined at module scope because both setCodexStatus() (inside the Codex
+// IIFE) and the disclosure toggle (outside it) drive the same layout.
+function applyAuthLayout(authorized: boolean): void {
+  var statusHint = document.getElementById('codexStatusHint');
+  var authMoreToggle = document.getElementById('authMoreToggle');
+  var authMore = document.getElementById('authMore');
+  var authActions = document.getElementById('authActions');
+  var codexUsageEl = document.getElementById('codexUsage');
+
+  if (statusHint) statusHint.hidden = authorized;
+  // Usage is only ever painted by loadUsageData(), which runs after a
+  // successful authorization — so an unauthorized user must not see the box
+  // even if a stale snapshot is still in the DOM.
+  if (codexUsageEl && !authorized) codexUsageEl.style.display = 'none';
+  if (authMoreToggle) authMoreToggle.hidden = !authorized;
+
+  var detailsOpen =
+    authorized && !!authMoreToggle && authMoreToggle.getAttribute('aria-expanded') === 'true';
+  if (authMore) authMore.hidden = !detailsOpen;
+  if (authActions) authActions.hidden = authorized && !detailsOpen;
+
+  var panel = document.getElementById('settingsContent');
+  if (panel) panel.classList.toggle('is-linked', authorized);
+}
+
 (function () {
   // Whole IIFE is folded away in store builds (CW_CODEX_OAUTH=0) via the
   // __CW_CODEX_OAUTH__ block guard; markup/CSS/locales are also stripped at
@@ -692,6 +811,7 @@ function renderCapline(): void {
       statusDot.style.background = colors[state] || '#d1d5db';
     }
     if (statusText) statusText.textContent = text;
+    applyAuthLayout(state === 'authorized');
   }
 
   // Check current auth status from background on popup open
@@ -1163,12 +1283,65 @@ function renderCapline(): void {
   } // end if (__CW_CODEX_OAUTH__)
 })();
 
-document.getElementById('openDocs')!.addEventListener('click', function () {
+// Icon buttons are anchors (so they get link semantics) but must never
+// navigate the popup itself — preventDefault keeps the document in place
+// while chrome.tabs.create opens the real destination.
+document.getElementById('openDocs')!.addEventListener('click', function (event) {
+  event.preventDefault();
   chrome.tabs.create({ url: 'https://github.com/nutstore/creatorweave/blob/main/browser-extension/README.md' });
 });
-document.getElementById('openGithub')!.addEventListener('click', function () {
+document.getElementById('openGithub')!.addEventListener('click', function (event) {
+  event.preventDefault();
   chrome.tabs.create({ url: 'https://github.com/nutstore/creatorweave' });
 });
+
+// ── AI authorization panel ──
+// Collapsed by default: an unauthenticated user sees only the primary action.
+// The brand-row key icon toggles it; opening it collapses the tool list so the
+// two panels never stack into a wall of controls.
+(function () {
+  var toggle = document.getElementById('advancedToggle');
+  var panel = document.getElementById('settingsContent');
+  if (!toggle || !panel) return;
+
+  function applyAuthPanelState(open: boolean): void {
+    panel!.hidden = !open;
+    toggle!.setAttribute('aria-expanded', String(open));
+    if (open) {
+      dismissHelp();
+      if (capExpanded) {
+        capExpanded = false;
+        applyToolListState();
+        renderCapline();
+      }
+    }
+  }
+
+  toggle.addEventListener('click', function () {
+    applyAuthPanelState(panel!.hidden);
+  });
+
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && !panel!.hidden) applyAuthPanelState(false);
+  });
+})();
+
+// ── Usage details disclosure ──
+// Only the toggle's own state lives here; which elements are visible is
+// decided by applyAuthLayout() in the Codex block, so the authorized /
+// unauthorized layouts can never drift apart.
+(function () {
+  var toggle = document.getElementById('authMoreToggle');
+  if (!toggle) return;
+
+  toggle.addEventListener('click', function () {
+    var open = toggle!.getAttribute('aria-expanded') !== 'true';
+    toggle!.setAttribute('aria-expanded', String(open));
+    var label = toggle!.querySelector('span');
+    if (label) label.textContent = open ? t('showLess') : t('showMore');
+    applyAuthLayout(true);
+  });
+})();
 
 // ── WebMCP packages entry → the merged packages management page ──
 // One page manages every source (issue #193): built-in packages, registry

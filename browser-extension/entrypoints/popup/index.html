@@ -8,533 +8,617 @@
        per-mode default_title set in wxt.config.ts (dev vs prod naming).
        Omitting it lets the manifest config control the tooltip. -->
   <style>
+    /* ── Design tokens ──────────────────────────────────────────────────
+       Mirrors the product design system: near-black ink, neutral grays for
+       secondary text, a single teal brand color, hairline borders. The
+       design's D-DIN Pro webfont is not shipped with the extension, so the
+       stack falls back to the platform UI font (Latin glyphs stay close). */
+    :root {
+      --ink: #252b28;
+      --text: #4b4b4b;
+      --muted: #858585;
+      --line: #e5e9e6;
+      --brand: #1b7469;
+      --brand-strong: #155f56;
+      --soft: #f5f6f5;
+    }
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    /* Slim scrollbars — the narrow 360px popup makes the default chunky
-       scrollbar especially obtrusive. Neutral gray, matches the card borders. */
+    /* Slim, hover-revealed scrollbars: the popup is a narrow column and a
+       permanently visible scrollbar crowds the content. */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb {
-      background: #cbd5e1;
-      border-radius: 999px;
-    }
-    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    ::-webkit-scrollbar-thumb { background: transparent; border-radius: 6px; }
+    body:hover ::-webkit-scrollbar-thumb { background: #b6bdb8; }
     body {
-      width: 360px;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: #fafaf8;
-      color: #171717;
-      display: flex;
-      flex-direction: column;
-    }
-    .header {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 14px 16px 12px;
-      background: #0d9488;
-      color: #fff;
-    }
-    .title-wrap {
-      flex: 1;
-      min-width: 0;
-    }
-    .title {
-      font-size: 15px;
-      line-height: 1.2;
-    }
-    .subtitle {
-      margin-top: 2px;
-      font-size: 11px;
-      opacity: 0.92;
-    }
-    .build-mode {
-      font-size: 10px;
-      padding: 2px 6px;
-      border-radius: 999px;
-      border: 1px solid rgba(255,255,255,0.28);
-      background: rgba(255,255,255,0.12);
-    }
-    .build-mode.dev { color: #fef3c7; }
-    .build-mode.prod { color: #dcfce7; }
-    .main {
-      padding: 14px 16px 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    /* L1 primary action: the single dominant button of the popup.
-       Solid teal resting fill with tinted whisper-shadow — matches the
-       popup logo gradient (`#14B8A6 → #0d7377`) at its mid-stop, so the
-       chrome and the action feel like one surface. */
-    .cta {
-      width: 100%;
-      border: none;
-      border-radius: 8px;
-      background: #0d9488;
-      color: #fff;
-      padding: 12px;
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-      letter-spacing: 0.3px;
-      box-shadow: 0 1px 3px rgba(13, 148, 136, 0.3);
-      transition: background-color 0.12s, box-shadow 0.12s, transform 0.12s;
-    }
-    .cta:hover { background: #0b7a7a; box-shadow: 0 1px 4px rgba(13, 148, 136, 0.5); }
-    .cta:active { transform: scale(0.98); }
-    .cta-hint {
-      font-size: 10.5px;
-      color: #585858;
-      /* left-aligned to match the rest of the popup's body type; the
-         long instructional sentence (3 actions in one line) reads 30%
-         faster when not re-centered per line in the narrow 360px column. */
-      margin-top: 6px;
-    }
-    /* L2 capability line: quiet status block. Two structured rows —
-       row 1 search status, row 2 (only when tools exist) tool count +
-       manage toggle right-aligned. Prevents the mid-sentence wrap a
-       single long line produced at 360px. */
-    .capline {
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-      font-size: 11px;
-      color: #585858;
+      width: 400px;
+      max-height: 560px;
+      overflow-y: auto;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
+        'Microsoft YaHei', Roboto, sans-serif;
       background: #fff;
-      border: 1px solid #e5e5e5;
-      border-radius: 8px;
-      padding: 7px 10px;
+      color: var(--ink);
+      font-size: 14px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
     }
-    .cap-row {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      min-width: 0;
+    button, input { font: inherit; }
+    button, a { color: inherit; }
+    button { border: 0; background: none; cursor: pointer; }
+    a { text-decoration: none; }
+    button:focus-visible, a:focus-visible, input:focus-visible {
+      outline: 2px solid #9ba8a0;
+      outline-offset: 3px;
     }
-    .cap-row > span {
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+    [hidden] { display: none !important; }
+    svg {
+      flex: none; width: 18px; height: 18px;
+      fill: none; stroke: currentColor; stroke-width: 1.65;
+      stroke-linecap: round; stroke-linejoin: round;
     }
+    .svg-definitions { position: absolute; width: 0; height: 0; overflow: hidden; }
+    /* Filled marks (brand logos) must not inherit the stroke-only treatment. */
+    svg.icon-fill { fill: currentColor; stroke: none; }
+
+    .popup { position: relative; padding: 20px 13px 14px; background: #fff; }
+
+    /* ── Brand row ───────────────────────────────────────────────────── */
+    .brand {
+      display: flex; align-items: center; gap: 7px;
+      margin-bottom: 19px; font-size: 16px; font-weight: 600;
+    }
+    .brand img { width: 22px; height: 22px; }
+    .brand-name { white-space: nowrap; letter-spacing: 0; }
+    .brand-name sup {
+      margin: 0 1px; font-size: .5em; line-height: 0;
+      vertical-align: super; font-weight: 400;
+    }
+    .brand-actions { display: flex; align-items: center; gap: 3px; margin-left: auto; }
+    .brand-actions [aria-expanded="true"] { background: var(--soft); color: var(--text); }
+    .icon-button {
+      position: relative; display: grid; place-items: center;
+      width: 32px; height: 32px; border-radius: 6px;
+      background: none; color: #929a94;
+    }
+    .icon-button svg { width: 18px; height: 18px; }
+    .icon-button:hover { background: #f0f3f0; color: var(--text); }
+    /* Icon tooltips are pure CSS (content: attr(data-tip)) — no JS state to
+       keep in sync, and they never outlive the hovered element. */
+    .tooltip::after {
+      position: absolute; right: 0; top: calc(100% + 3px); z-index: 5;
+      display: none; padding: 6px 8px; border-radius: 6px;
+      background: #303633; color: #fff; content: attr(data-tip);
+      font-size: 11px; white-space: nowrap;
+    }
+    .tooltip:hover::after, .tooltip:focus-visible::after { display: block; }
+
+    /* ── Primary action ──────────────────────────────────────────────── */
+    .launch {
+      display: flex; align-items: center; justify-content: center; gap: 7px;
+      width: 100%; height: 40px; padding: 0 12px;
+      border: 1px solid #196b60; border-radius: 8px;
+      background: var(--brand); color: #fff;
+      transition: background .15s;
+    }
+    .launch:hover { background: var(--brand-strong); }
+    .launch svg { width: 18px; height: 18px; }
+    .launch strong { font-size: 16px; font-weight: 600; }
+    .launch-caption {
+      margin: 12px 0 22px; color: var(--muted);
+      font-size: 14px; line-height: 1.7; text-align: center;
+    }
+    /* Capability status: real runtime state (search / page-read availability),
+       kept as one quiet line under the primary action. The design mock omits
+       it, but hiding it would leave users guessing why page tools are inert. */
+    .capline {
+      display: flex; flex-direction: column; gap: 2px;
+      margin: -12px 0 16px; color: var(--muted); font-size: 12px; line-height: 1.6;
+    }
+    .capline .cap-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
     .capline .cap-dot { font-size: 9px; flex: 0 0 auto; }
     .capline .cap-dot.ok { color: #2d8a4e; }
     .capline .cap-dot.warn { color: #b86e0d; }
     .capline .cap-tools-row { padding-left: 15px; }
-    .capline .mgr {
-      margin-left: auto;
-      color: #0f766e;
-      cursor: pointer;
-      white-space: nowrap;
-      flex: 0 0 auto;
-      user-select: none;
+    .capline .mgr { color: var(--muted); }
+    .capline .mgr:hover { color: var(--text); text-decoration: underline; }
+
+    /* ── Site-tools card ─────────────────────────────────────────────── */
+    .runtime { border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+    .runtime-heading {
+      position: relative; display: flex; align-items: center; gap: 9px;
+      min-height: 60px; padding: 12px 13px;
     }
-    .capline .mgr:hover { text-decoration: underline; }
-    code {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      background: #f0f0f0;
-      border-radius: 4px;
-      padding: 1px 4px;
-      font-size: 11px;
+    /* Full-bleed overlay button: the whole header row is the expand target,
+       while the copy above stays non-interactive (pointer-events: none) so
+       selecting text never triggers a toggle. */
+    .runtime-toggle {
+      position: absolute; z-index: 1; inset: 0;
+      display: flex; align-items: center; justify-content: flex-end;
+      width: 100%; padding: 0 13px; border-radius: 9px; background: none;
     }
-    .codex-box {
-      background: #fff;
-      border: 1px solid #e5e5e5;
-      border-radius: 8px;
-      padding: 12px;
+    .runtime-toggle .chevron {
+      width: 15px; height: 15px; color: #9b9f9c;
+      transform: rotate(90deg); transition: transform .15s;
     }
-    .codex-btn {
-      width: 100%;
-      border: none;
-      border-radius: 8px;
-      background: #0f766e;
-      color: #fff;
-      padding: 9px 12px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      margin-top: 8px;
+    .runtime-toggle[aria-expanded="true"] .chevron { transform: rotate(-90deg); }
+    .runtime-copy { flex: 1; min-width: 0; padding-right: 16px; pointer-events: none; }
+    .runtime-heading.is-empty .runtime-copy { padding-right: 0; }
+    .runtime-title-row { display: flex; align-items: center; gap: 2px; min-height: 20px; }
+    .runtime-title-row strong {
+      font-size: 14px; font-weight: 600; line-height: 22px; color: var(--ink);
     }
-    .codex-btn.secondary {
-      background: #e2e8f0;
-      color: #334155;
-    }
-    .codex-log {
-      margin-top: 10px;
-      white-space: pre-wrap;
-      font-size: 11px;
-      line-height: 1.5;
-      color: #475569;
-      max-height: 120px;
-      overflow: auto;
-    }
-    .reset-credit-box {
-      display: none;
-      margin-bottom: 10px;
-      padding: 8px 10px;
-      background: #fffbeb;
-      border: 1px solid #fde68a;
-      border-radius: 8px;
-    }
-    .reset-credit-summary {
-      justify-content: space-between;
-      gap: 8px;
-      font-size: 11px;
-      color: #92400e;
-    }
-    .reset-credit-meta {
-      margin-top: 4px;
-      font-size: 10px;
-      color: #a16207;
-    }
-    .reset-credit-btn {
-      width: auto;
-      margin-top: 8px;
-      padding: 6px 9px;
-      background: #c9922e;
-      font-size: 11px;
-    }
-    /* Usage refresh: icon button beside "updated at". 24px square keeps a
-       comfortable touch target while staying visually quiet. */
-    #usageRefreshBtn {
-      width: 24px;
-      height: 24px;
-      padding: 0;
-      font-size: 15px;
-      line-height: 1;
-      border: none;
-      border-radius: 6px;
-      background: transparent;
-      color: #6b7280;
-      cursor: pointer;
-      transition: all 0.15s;
-    }
-    #usageRefreshBtn:hover {
-      background: #f0fdfa;
-      color: #0d9488;
-    }
-    #usageRefreshBtn:active {
-      transform: scale(0.92);
-    }
-    /* Focus rings — match the popup's brand teal (logo mid-stop). Mouse
-       click stays clean; only keyboard navigation reveals the ring. */
-    .cta:focus-visible,
-    .footer-link:focus-visible,
-    .codex-btn:focus-visible,
-    #copyCodeBtn:focus-visible,
-    #usageRefreshBtn:focus-visible,
-    .capline .mgr:focus-visible,
-    .webmcp-toggle:focus-visible,
-    .webmcp-host-left:focus-visible {
-      outline: 2px solid #0d9488;
-      outline-offset: 2px;
+    #webmcpSummary { margin: 2px 0 0; font-size: 14px; line-height: 21px; color: var(--muted); }
+    #webmcpSummary.is-ready::before {
+      content: ""; display: inline-block; width: 6px; height: 6px;
+      margin-right: 6px; border-radius: 50%; background: #399378; vertical-align: 2px;
     }
 
-    a { color: #0d9488; text-decoration: none; }
-    a:hover { text-decoration: underline; }
-    .footer {
-      display: flex;
-      gap: 8px;
-      margin-top: 4px;
+    /* Help affordance inside the card header: hover/focus reveals a note. */
+    .help-wrap {
+      position: relative; z-index: 2; display: inline-flex;
+      align-items: center; pointer-events: auto;
     }
-    .footer-link {
-      flex: 1;
-      border: 1px solid #e5e5e5;
-      background: #fff;
-      color: #585858;
-      border-radius: 8px;
-      padding: 8px 12px;
-      font-size: 12px;
-      cursor: pointer;
-      transition: background-color 0.15s, border-color 0.15s;
+    .help-button {
+      display: grid; place-items: center; width: 20px; height: 22px;
+      padding: 0; border-radius: 5px; background: none;
+      color: #9a9f9b; cursor: help;
     }
-    .footer-link:hover {
-      background: #fafaf8;
-      border-color: #d4d4d4;
+    .help-button svg { width: 15px; height: 15px; transform: translateY(-1px); }
+    .help-button:hover { background: #f0f2f0; color: var(--text); }
+    .help-popover {
+      position: absolute; z-index: 8; bottom: calc(100% + 8px); left: -132px;
+      display: block; width: 260px; margin: 0; padding: 12px 14px;
+      border: 1px solid var(--line); border-radius: 9px;
+      background: #fff; color: var(--text);
+      box-shadow: 0 6px 24px #202b231c;
+      font-size: 14px; font-weight: 400; line-height: 1.7;
+      opacity: 0; visibility: hidden; pointer-events: none;
+      transition: opacity .12s ease, visibility .12s ease;
     }
-    /* WebMCP discovered tools (mirrors the web app's Settings → WebMCP host list) */
-    .webmcp-box {
-      background: #fff;
-      border: 1px solid #e5e5e5;
-      border-radius: 8px;
-      padding: 10px 12px;
+    .help-description { display: block; }
+    .help-popover::after {
+      position: absolute; bottom: -5px; left: 137px; width: 8px; height: 8px;
+      border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
+      background: #fff; transform: rotate(45deg); content: '';
     }
-    /* Cap the host list height: many discovered sites would otherwise stretch
-       the popup past Chrome's 600px max, triggering an ugly page-level
-       scrollbar on the 360px-wide edge. Scroll inside the box instead. */
-    .webmcp-list-scroll {
-      max-height: 264px;
-      overflow-y: auto;
-      /* keep the inner scroll from chaining to the popup body */
-      overscroll-behavior: contain;
+    /* Invisible hover bridge so the pointer can travel from the button to the
+       popover without crossing dead space (which would dismiss it). */
+    .help-wrap::before {
+      position: absolute; left: -132px; bottom: 100%; display: none;
+      width: 260px; height: 10px; content: '';
     }
-    .webmcp-summary {
-      font-size: 11px;
-      font-weight: 600;
-      color: #0d9488;
-      margin-bottom: 8px;
+    .help-wrap:not(.is-dismissed):hover::before,
+    .help-wrap:not(.is-dismissed):focus-within::before { display: block; }
+    .help-wrap:not(.is-dismissed):hover .help-popover,
+    .help-wrap:not(.is-dismissed):focus-within .help-popover {
+      opacity: 1; visibility: visible; pointer-events: auto;
     }
-    /* Zero-tools setup guide (rendered inside webmcpBox when discovery
-       finds nothing): explains the browser-side WebMCP switch, its
-       Chromium version window, and opens chrome://flags in one click. */
-    .webmcp-guide-text {
-      font-size: 11px;
-      line-height: 1.55;
-      color: #525252;
+    .help-learn-link {
+      display: inline-flex; align-items: center; gap: 3px; margin-bottom: 5px;
+      color: var(--brand); font-size: 14px; font-weight: 700; line-height: 20px;
+      text-decoration: underline; text-underline-offset: 3px;
     }
-    .webmcp-guide-btn {
-      margin-top: 7px;
-      padding: 5px 10px;
-      font-size: 11px;
-      font-weight: 500;
-      border-radius: 6px;
-      border: 1px solid #d4d4d4;
-      background: #fafaf8;
-      color: #171717;
-      cursor: pointer;
-      transition: background-color 0.15s, border-color 0.15s;
+    .help-learn-link svg { width: 14px; height: 14px; }
+
+    /* Expanded tool list. The design scrolls the page, not the list, so the
+       list itself is a plain block (no nested scroll trap in a 400px popup). */
+    .runtime-content { padding: 10px 12px; border-top: 1px solid var(--line); }
+    .site-group + .site-group {
+      margin-top: 14px; padding-top: 14px; border-top: 1px solid #dce1de;
     }
-    .webmcp-guide-btn:hover {
-      background: #efefec;
-      border-color: #bdbdbd;
+    .site-heading, .page-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .site-heading { min-height: 22px; }
+    .site-domain {
+      min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      color: var(--ink); font-size: 14px; font-weight: 600;
     }
-    .webmcp-guide-ver {
-      margin-top: 6px;
-      font-size: 10px;
-      color: #a3a3a3;
-      line-height: 1.5;
+    .site-heading .webmcp-toggle, .site-heading .switch { margin-left: auto; }
+    .site-pages { margin: 12px 0 0; padding-left: 14px; }
+    .page-row { min-height: 32px; gap: 8px; }
+    .page-row + .page-row { margin-top: 12px; }
+    .tool-badge {
+      flex: none; padding: 0 5px;
+      border: 1px solid #e7eae7; border-radius: 7px;
+      background: #f6f7f6; color: var(--muted);
+      font-size: 12px; line-height: 16px;
     }
-    /* Host card: header row + tool preview */
-    .webmcp-host {
-      padding: 4px 0;
+    .page-copy { flex: 1; min-width: 0; }
+    .page-title {
+      display: flex; align-items: center; justify-content: flex-start;
+      gap: 6px; min-width: 0;
     }
-    .webmcp-host.disabled-host {
-      opacity: 0.55;
+    .page-title strong {
+      flex: 0 1 auto; min-width: 0; max-width: calc(100% - 30px);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      color: var(--text); font-size: 14px; font-weight: 500; line-height: 20px;
     }
-    .webmcp-host-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
+    .page-copy small {
+      display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+      margin-top: 3px; color: var(--muted); font-size: 12px; line-height: 17px;
     }
+    /* Legacy host rows (main.ts renderList) reuse the same visual language. */
+    .webmcp-host { padding: 10px 0; }
+    .webmcp-host + .webmcp-host { border-top: 1px solid #eef0ed; }
+    .webmcp-host.disabled-host { opacity: .55; }
+    .webmcp-host-head { display: flex; align-items: center; gap: 8px; }
     .webmcp-host-left {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      min-width: 0;
-      flex: 1;
-      border-radius: 6px;
-      padding: 6px 8px;
-      cursor: pointer;
-      transition: background 0.12s;
-    }
-    .webmcp-host-left:hover {
-      background: #f0fdfa;
+      display: flex; align-items: center; gap: 6px;
+      min-width: 0; flex: 1; cursor: pointer;
     }
     .webmcp-host-name {
-      font-size: 12px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      color: #334155;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .webmcp-host.disabled-host .webmcp-host-name {
-      text-decoration: line-through;
-      text-decoration-color: #94a3b8;
+      min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      color: var(--ink); font-size: 14px; font-weight: 600;
     }
     .webmcp-host-count {
-      flex: 0 0 auto;
-      font-size: 10px;
-      font-weight: 600;
-      color: #0d9488;
-      background: #f4f8f7;
-      border: 1px solid #d5e8e5;
-      border-radius: 999px;
-      padding: 1px 7px;
-    }
-    .webmcp-host.disabled-host .webmcp-host-count {
-      color: #585858;
-      background: #f8f7f5;
-      border-color: #e5e5e5;
-    }
-    /* Per-host authorization switch (mirrors web app's WebMCPHostList) */
-    .webmcp-toggle {
-      position: relative;
-      width: 30px;
-      height: 17px;
-      flex: 0 0 auto;
-      appearance: none;
-      -webkit-appearance: none;
-      background: #cbd5e1;
-      border-radius: 999px;
-      cursor: pointer;
-      transition: background 0.15s;
-      margin: 0;
-      padding: 0;
-      border: none;
-      outline: none;
-    }
-    .webmcp-toggle::-webkit-slider-thumb {
-      appearance: none;
-      -webkit-appearance: none;
-    }
-    .webmcp-toggle:checked {
-      background: #0d9488;
-    }
-    .webmcp-toggle::after {
-      content: '';
-      position: absolute;
-      top: 2px;
-      left: 2px;
-      width: 13px;
-      height: 13px;
-      border-radius: 999px;
-      background: #fff;
-      box-shadow: 0 1px 2px rgba(0,0,0,0.25);
-      transition: transform 0.15s;
-    }
-    .webmcp-toggle:checked::after {
-      transform: translateX(13px);
-    }
-    .webmcp-toggle:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
+      flex: none; padding: 0 5px; border: 1px solid #e7eae7; border-radius: 7px;
+      background: #f6f7f6; color: var(--muted); font-size: 12px; line-height: 16px;
     }
     .webmcp-tool-preview {
-      font-size: 10px;
-      color: #94a3b8;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      color: var(--muted); font-size: 12px; line-height: 17px;
     }
-    /* Supported Sites entry — opens the recipes management page */
-    .sites-entry {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      width: 100%;
-      background: #fff;
-      border: 1px solid #e5e5e5;
-      border-radius: 8px;
-      padding: 9px 12px;
-      cursor: pointer;
-      font: inherit;
-      text-align: left;
-      transition: background-color 0.15s, border-color 0.15s;
+    .site-group.is-off .site-domain,
+    .site-group.is-off .site-heading .tool-badge,
+    .site-group.is-off .page-copy,
+    .page-row.is-off .page-copy { opacity: .45; }
+
+    /* Switch: a real checkbox restyled as a track + knob. Keeping the native
+       input means keyboard/AT semantics (and main.ts's change handler) work
+       without reimplementation. */
+    .webmcp-toggle {
+      position: relative; display: flex; flex: none; align-items: center;
+      width: 29px; height: 17px; padding: 2px; margin: 0;
+      border-radius: 12px; background: #ccd3ce;
+      appearance: none; -webkit-appearance: none;
+      cursor: pointer; transition: background .15s;
     }
-    .sites-entry:hover { background: #fafaf8; border-color: #d4d4d4; }
-    .sites-entry:focus-visible { outline: 2px solid #0d9488; outline-offset: 2px; }
-    .sites-icon { font-size: 16px; flex: 0 0 auto; }
-    .sites-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-    .sites-title { font-size: 12px; font-weight: 600; color: #171717; }
-    .sites-subtitle { font-size: 10.5px; color: #737373; }
-    .sites-chevron { color: #a3a3a3; font-size: 16px; flex: 0 0 auto; }
+    .webmcp-toggle::after {
+      content: ''; width: 13px; height: 13px; flex: none;
+      border-radius: 50%; background: #fff;
+      box-shadow: 0 1px 2px #00000010; transition: transform .15s;
+    }
+    .webmcp-toggle:checked { background: #48a38e; }
+    .webmcp-toggle:checked::after { transform: translateX(12px); }
+    .webmcp-toggle:disabled { opacity: .4; cursor: default; }
+
+    /* Zero-tools guide (built by main.ts renderNoTools → buildGuide). */
+    .webmcp-guide-text { color: var(--text); font-size: 14px; line-height: 1.7; }
+    .webmcp-guide-btn {
+      margin-top: 10px; padding: 6px 12px;
+      border: 1px solid #dce4df; border-radius: 6px;
+      background: #fff; color: var(--text); font-size: 12px;
+    }
+    .webmcp-guide-btn:hover { background: var(--soft); }
+    .webmcp-guide-ver { margin-top: 8px; color: var(--muted); font-size: 12px; }
+
+    /* ── Discover row ────────────────────────────────────────────────── */
+    .discover-row { display: flex; justify-content: flex-end; padding: 11px 0 2px; }
+    .discover-link {
+      display: inline-flex; align-items: center; gap: 4px; min-height: 24px;
+      color: var(--muted); font-size: 14px;
+    }
+    .discover-link svg { width: 14px; height: 14px; }
+    .discover-link:hover { color: var(--text); }
+    .discover-count { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    /* ── AI authorization panel ──────────────────────────────────────── */
+    .settings-content {
+      display: block; margin: 8px 0 0; padding: 14px;
+      border: 1px solid var(--line); border-radius: 10px; background: #fff;
+    }
+    .auth-status {
+      display: flex; align-items: center; gap: 6px;
+      margin-bottom: 12px;
+      color: var(--text); font-size: 14px;
+    }
+    .auth-dot {
+      width: 6px; height: 6px; flex: none;
+      border-radius: 50%; background: #c5cbc8;
+    }
+    .auth-status strong { color: var(--ink); font-size: 14px; font-weight: 600; }
+    .auth-status-hint { color: var(--muted); }
+
+    .codex-box { margin-top: 12px; }
+    .auth-usage { margin-top: 13px; }
+    .usage-heading, .usage-update {
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .usage-heading strong { font-size: 14px; }
+    .plan-badge {
+      padding: 1px 7px; border-radius: 5px;
+      background: #f0f3f1; color: var(--text); font-size: 12px;
+    }
+    .usage-row {
+      display: flex; align-items: center; gap: 8px; margin-top: 10px;
+      color: var(--text); font-size: 12px;
+    }
+    .usage-row strong { width: 22px; }
+    .usage-row > span:last-child { white-space: nowrap; }
+    .usage-bar {
+      height: 5px; flex: 1; overflow: hidden;
+      border-radius: 5px; background: #ebefec;
+    }
+    .usage-bar i { display: block; height: 100%; border-radius: 5px; background: #48a38e; }
+    .usage-reset { margin: 3px 0 0 30px; color: var(--muted); font-size: 12px; }
+    .usage-meta { margin: 10px 0 4px; color: var(--text); font-size: 12px; line-height: 1.8; }
+    .usage-update { color: var(--muted); font-size: 12px; }
+    .usage-update button { background: none; color: var(--text); font-size: 18px; }
+
+    .reset-credit-box {
+      margin-top: 10px; padding: 10px;
+      border: 1px solid var(--line); border-radius: 7px; background: #f7f8f7;
+    }
+    .reset-credit-summary {
+      display: flex; align-items: center; justify-content: space-between;
+      color: var(--text); font-size: 12px;
+    }
+    .reset-credit-meta { margin-top: 3px; color: var(--muted); font-size: 12px; }
+    .reset-credit-btn {
+      margin-top: 8px; padding: 5px 9px;
+      border: 1px solid #dce4df; border-radius: 6px;
+      background: #fff; color: var(--text); font-size: 12px;
+    }
+    .reset-credit-btn:disabled { opacity: .5; cursor: default; }
+
+    .auth-actions { display: flex; gap: 7px; margin-top: 12px; }
+    .auth-more-toggle {
+      display: flex; align-items: center; justify-content: center; gap: 4px;
+      width: 100%; margin-top: 10px; padding: 5px;
+      background: none; color: var(--muted); font-size: 12px; line-height: 16px;
+    }
+    .auth-more-toggle:hover { color: var(--text); }
+    .auth-more-toggle svg {
+      width: 12px; height: 12px;
+      transform: rotate(90deg); transition: transform .15s;
+    }
+    .auth-more-toggle[aria-expanded="true"] svg { transform: rotate(-90deg); }
+    .codex-btn {
+      height: 34px; flex: 1; min-width: 0; padding: 0 10px;
+      border: 1px solid #e0e6e1; border-radius: 7px;
+      background: #eef2ee; color: var(--text);
+      font-size: 12px; font-weight: 500;
+    }
+    .codex-btn:hover { background: #e5ebe5; }
+    .codex-btn.secondary { background: #fff; color: var(--muted); }
+    .codex-btn.secondary:hover { background: #ecefec; }
+    .codex-log {
+      margin-top: 10px; max-height: 120px; overflow-y: auto;
+      color: var(--muted); font-size: 11px; line-height: 1.7;
+      white-space: pre-wrap; word-break: break-word;
+    }
+
+    /* ── Standalone capability panels (e.g. the Agent bridge) ─────────── */
+    .panel {
+      margin-top: 12px; padding: 14px;
+      border: 1px solid var(--line); border-radius: 10px; background: #fff;
+    }
+    .panel-head { display: flex; align-items: center; gap: 8px; }
+    .panel-title {
+      flex: 1; min-width: 0; cursor: pointer;
+      color: var(--ink); font-size: 14px; font-weight: 600;
+    }
+    .panel-title:focus-visible { outline: 2px solid #9ba8a0; outline-offset: 3px; }
+    .panel-status { margin-top: 4px; color: var(--muted); font-size: 12px; }
+    .panel-hint { margin-bottom: 3px; color: var(--muted); font-size: 12px; }
+    .panel-cmd {
+      display: block; margin-bottom: 4px; padding: 5px 7px;
+      border: 1px solid var(--line); border-radius: 6px; background: var(--soft);
+      color: var(--text); font-size: 11px;
+      white-space: nowrap; overflow-x: auto; cursor: pointer;
+    }
+    .panel-cmd:hover { background: #eef1ef; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::after { transition: none !important; }
+    }
   </style>
 </head>
 <body>
-  <header class="header">
-    <div class="title-wrap">
-      <div class="title" data-i18n="extensionName">EO2Weave</div>
-      <div class="subtitle" data-i18n="popupSubtitle">浏览器里的 AI 工作台</div>
-    </div>
-    <div id="buildMode" class="build-mode" hidden></div>
-  </header>
+  <!-- Icon sprite: inline symbols keep the popup a single self-contained
+       document (no extra requests, no CSP surprises in an extension page). -->
+  <svg class="svg-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+    <symbol id="i-sidebar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M15 4v16M18 9h.01M18 12h.01"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 .5c0 2-2.5 2-2.5 4M12 17h.01"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 5v15M3 4.5c3-1 6-.5 9 1.5 3-2 6-2.5 9-1.5v14c-3-1-6-.5-9 1.5-3-2-6-2.5-9-1.5Z"/></symbol>
+    <symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.5 1.5-4.5-2.5-6-3m12 6v-3.9a3.4 3.4 0 0 0-.9-2.7c3-.3 6.1-1.5 6.1-6.8A5.3 5.3 0 0 0 18.7 5a4.9 4.9 0 0 0-.1-3.6s-1.2-.4-3.8 1.4a13.2 13.2 0 0 0-7 0C5.2 1 4 1.4 4 1.4A4.9 4.9 0 0 0 3.9 5a5.3 5.3 0 0 0-1.5 3.7c0 5.3 3.2 6.5 6.2 6.8a3.4 3.4 0 0 0-.9 2.7V22" transform="translate(1 0) scale(.93)"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+    <!-- ChatGPT mark: a filled glyph, so it opts out of the inherited
+         stroke-only SVG styling via .icon-fill. -->
+    <symbol id="i-chatgpt" viewBox="0 0 24 24"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></symbol>
+  </defs></svg>
 
-  <main class="main">
-    <button id="openWorkbenchBtn" class="cta" data-i18n="openSidePanel">打开侧边栏</button>
-    <div class="cta-hint" data-i18n="openWorkbenchHint">在侧边栏中与 AI 对话、搜索网页、操作页面</div>
-    <!-- WebMCP packages entry → the merged packages management page
-         (built-in / registry / mine, issue #193). -->
-    <button id="sitePackagesBtn" class="sites-entry" type="button">
-      <span class="sites-icon">📦</span>
-      <span class="sites-text">
-        <span class="sites-title" data-i18n="webmcpPackagesManagement">WebMCP packages</span>
-        <span class="sites-subtitle" id="sitePackagesSubtitle">—</span>
-      </span>
-      <span class="sites-chevron">›</span>
+  <main class="popup" id="popupRoot">
+    <div class="brand">
+      <img id="brandLogo" alt="" src="" />
+      <!-- Brand name is localized via extensionName (怡氧®AI / EO2Weave) and
+           rendered by main.ts so the ® keeps its superscript treatment. -->
+      <span class="brand-name" id="brandName"></span>
+      <div class="brand-actions">
+        <!-- AI authorization: opens the panel below. Collapsed by default so
+             an unauthenticated user sees only the primary action. -->
+        <button id="advancedToggle" class="icon-button tooltip" type="button"
+                aria-label="AI authorization" data-i18n-aria-label="aiAuthorization"
+                data-tip="AI authorization" data-i18n-tip="aiAuthorization"
+                aria-expanded="false" aria-controls="settingsContent">
+          <svg class="icon-fill" aria-hidden="true"><use href="#i-chatgpt"/></svg>
+        </button>
+        <a id="openDocs" class="icon-button tooltip" href="#" role="button"
+           aria-label="Documentation" data-i18n-aria-label="documentation"
+           data-tip="Documentation" data-i18n-tip="documentation">
+          <svg aria-hidden="true"><use href="#i-book"/></svg>
+        </a>
+        <a id="openGithub" class="icon-button tooltip" href="#" role="button"
+           aria-label="GitHub" data-tip="GitHub">
+          <svg aria-hidden="true"><use href="#i-github"/></svg>
+        </a>
+      </div>
+    </div>
+
+    <button id="openWorkbenchBtn" class="launch" type="button">
+      <svg aria-hidden="true"><use href="#i-sidebar"/></svg>
+      <strong data-i18n="openSidePanel">Open side panel</strong>
     </button>
+    <p class="launch-caption" data-i18n="openWorkbenchHint">Chat with AI, search the web, and act on pages in the side panel</p>
+
+    <!-- Runtime capability status (search / page-read availability). -->
     <div class="capline" id="capline">
       <div class="cap-row">
         <span class="cap-dot ok" id="capDot">●</span>
-        <span id="capText" data-i18n="checking">检测中…</span>
+        <span id="capText" data-i18n="checking">Checking…</span>
       </div>
       <div class="cap-row cap-tools-row" id="capToolsRow" style="display:none">
         <span id="capToolsText"></span>
-        <span class="mgr" id="mgrToggle" style="display:none">管理 ▾</span>
       </div>
     </div>
-    <div id="webmcpBox" class="webmcp-box" style="display:none">
-      <div id="webmcpSummary" class="webmcp-summary">Scanning tabs…</div>
-      <!-- Zero-tools setup guide: how to enable the browser-side WebMCP
-           switch (built by popup/main.ts renderNoTools → buildGuide). -->
-      <div id="webmcpGuide" style="display:none"></div>
-      <div id="webmcpList" class="webmcp-list-scroll"></div>
-    </div>
-    <!-- External agent MCP bridge — exposes WebMCP tools to out-of-browser
-         MCP clients (Codex, Claude Code, Cursor, …) via the native host daemon
-         (loopback TCP + --mcp-stdio helper). -->
-    <div id="webmcpBridgeBox" class="webmcp-box" style="display:none">
-      <div class="webmcp-host-head">
-        <div class="webmcp-host-left" id="bridgeInfoRow" role="button" tabindex="0">
-          <span class="webmcp-host-name" data-i18n="bridgeTitle">Agent 桥接（MCP）</span>
-        </div>
-        <input type="checkbox" class="webmcp-toggle" id="bridgeToggle" aria-label="Toggle external agent MCP bridge" />
-      </div>
-      <div id="bridgeStatusText" style="font-size:10.5px;color:#737373;margin-top:4px;">…</div>
-      <div id="bridgeCmdBox" style="display:none;margin-top:8px;">
-        <div style="font-size:10px;color:#737373;margin-bottom:3px;" data-i18n="bridgeMcpCmdTitle">MCP 客户端接入命令（点击复制）</div>
-        <code id="bridgeCmdCodex" title="Codex CLI" style="display:block;white-space:nowrap;overflow-x:auto;padding:5px 7px;cursor:pointer;font-size:10px;margin-bottom:4px;">…</code>
-        <code id="bridgeCmdClaude" title="Claude Code" style="display:block;white-space:nowrap;overflow-x:auto;padding:5px 7px;cursor:pointer;font-size:10px;">…</code>
-      </div>
-    </div>
-    <div class="codex-box">
-      <div id="codexStatus" style="margin-bottom: 8px; font-size: 12px; color: #6b7280;">
-        <span id="codexStatusDot" style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#d1d5db;vertical-align:middle;margin-right:6px;"></span>
-        <span id="codexStatusText" data-i18n="checkingAuthStatus">Checking auth status…</span>
-      </div>
 
-      <div id="codexUsage" style="display:none; margin-bottom: 10px;">
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
-          <div style="font-size: 11px; font-weight: 600; color: #374151;" data-i18n="codexUsage">Codex Usage</div>
-          <span id="usagePlan" style="font-size:10px;padding:1px 6px;border-radius:4px;background:#f0fdfa;color:#0d9488;font-weight:500;"></span>
-        </div>
-        <div id="usagePrimary" style="margin-bottom: 6px;"></div>
-        <div id="usageSecondary" style="margin-bottom: 4px;"></div>
-        <div id="usageSpend" style="display:none;font-size:10px;color:#6b7280;margin-bottom:2px;"></div>
-        <div id="usageModels" style="display:none;font-size:10px;color:#6b7280;margin-bottom:2px;"></div>
-        <div style="display:flex;align-items:center;justify-content:space-between;">
-          <div id="usageUpdated" style="font-size: 10px; color: #9ca3af;"></div>
-          <button id="usageRefreshBtn" title="Refresh usage" aria-label="Refresh usage" data-i18n-title="refreshUsageTitle">⟳</button>
+    <!-- Site tools card: header is the expand target, list is filled by
+         main.ts (renderList / renderNoTools). -->
+    <section class="runtime" aria-labelledby="runtimeTitle">
+      <div class="runtime-heading">
+        <button id="runtimeToggle" class="runtime-toggle" type="button"
+                aria-label="Expand site tool list" data-i18n-aria-label="expandToolList"
+                aria-expanded="false" aria-controls="webmcpBox">
+          <svg class="chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
+        </button>
+        <div class="runtime-copy">
+          <div class="runtime-title-row">
+            <strong id="runtimeTitle" data-i18n="siteToolsTitle">Site tools · WebMCP</strong>
+            <span class="help-wrap">
+              <button id="helpToggle" class="help-button" type="button"
+                      aria-label="What is WebMCP" data-i18n-aria-label="whatIsWebmcp"
+                      aria-describedby="helpDescription">
+                <svg aria-hidden="true"><use href="#i-help"/></svg>
+              </button>
+              <span class="help-popover" role="note">
+                <a class="help-learn-link" href="https://weave.eo2suite.cn/webmcp"
+                   target="_blank" rel="noopener noreferrer">
+                  <span data-i18n="whatIsWebmcp">What is WebMCP?</span>
+                  <svg aria-hidden="true"><use href="#i-external"/></svg>
+                </a>
+                <span id="helpDescription" class="help-description" data-i18n="webmcpHelpDescription">Site tools let EO2Weave act on websites to complete tasks. Turn a switch off at any time to revoke access.</span>
+              </span>
+            </span>
+          </div>
+          <p id="webmcpSummary" aria-live="polite">Scanning tabs…</p>
         </div>
       </div>
-
-      <div id="resetCreditBox" class="reset-credit-box">
-        <div class="reset-credit-summary">
-          <span data-i18n="resetCreditsAvailable">手动重置额度</span>
-          <strong id="resetCreditCount"></strong>
-        </div>
-        <div id="resetCreditMeta" class="reset-credit-meta"></div>
-        <button id="resetCreditBtn" class="codex-btn reset-credit-btn" data-i18n="useResetCredit">使用一次重置</button>
+      <div id="webmcpBox" class="runtime-content" role="region"
+           aria-label="Site tool list" tabindex="0" hidden>
+        <div id="webmcpGuide" style="display:none"></div>
+        <div id="webmcpList" class="webmcp-list-scroll"></div>
       </div>
+    </section>
 
-      <div id="deviceCodeBox" style="display:none; margin-bottom: 10px; padding: 8px 10px; background: #f4f8f7; border: 1px solid #d5e8e5; border-radius: 8px;">
-        <div style="font-size: 10px; color: #6b7280; margin-bottom: 4px;" data-i18n="deviceCode">Device Code</div>
-        <div style="display: flex; align-items: center; gap: 8px;">
-          <code id="deviceCodeText" style="flex: 1; font-size: 14px; font-weight: 700; letter-spacing: 1px; color: #2d4745; font-family: 'SF Mono', 'Fira Code', monospace;"></code>
-          <button id="copyCodeBtn" style="border: none; background: none; cursor: pointer; padding: 2px 6px; color: #6b7280; font-size: 11px; border-radius: 4px; transition: all 0.15s;" data-i18n-title="copyCode">📋</button>
-        </div>
-        <div id="deviceCodeLink" style="font-size: 10px; margin-top: 4px;"></div>
-      </div>
-
-      <button id="codexLoginBtn" class="codex-btn" data-i18n="startDeviceCodeLogin">Start Device Code Login</button>
-      <button id="codexResetBtn" class="codex-btn secondary" data-i18n="resetLogin">重新开始（清除状态）</button>
-      <div id="codexLog" class="codex-log"></div>
+    <div class="discover-row">
+      <button id="sitePackagesBtn" class="discover-link" type="button">
+        <span data-i18n="webmcpPackagesTitle">Site tool packages</span>
+        <span class="discover-count" id="sitePackagesSubtitle">—</span>
+        <svg aria-hidden="true"><use href="#i-external"/></svg>
+      </button>
     </div>
 
-    <footer class="footer">
-      <button id="openDocs" class="footer-link" data-i18n="documentation">使用文档</button>
-      <button id="openGithub" class="footer-link" data-i18n="github">GitHub</button>
-    </footer>
+    <!-- AI authorization panel. Collapsed by default; the brand-row key icon
+         toggles it. Also hosts the Agent bridge (MCP) block, which the design
+         mock omits but which must stay reachable. -->
+    <section id="settingsContent" class="settings-content" aria-label="AI authorization" hidden>
+      <!-- Auth status is rendered by setCodexStatus() in main.ts — the dot
+           color and the text both come from the live background probe.
+           Do not add a second static status line here. -->
+      <div id="codexStatus" class="auth-status">
+        <span id="codexStatusDot" class="auth-dot"></span>
+        <strong id="codexStatusText" data-i18n="checkingAuthStatus">Checking auth status…</strong>
+        <span id="codexStatusHint" class="auth-status-hint" data-i18n="notAuthorizedHint">Click the button below to start.</span>
+      </div>
+
+      <div class="codex-box">
+        <!-- Quota bars only: the design keeps the two windows visible and
+             puts everything else behind "Show more". -->
+        <div id="codexUsage" style="display:none">
+          <div class="auth-usage">
+            <div class="usage-heading">
+              <strong data-i18n="codexUsage">Codex usage</strong>
+              <span id="usagePlan" class="plan-badge"></span>
+            </div>
+            <div id="usagePrimary" style="margin-top:10px"></div>
+            <div id="usageSecondary" style="margin-top:10px"></div>
+          </div>
+        </div>
+
+        <!-- "Show more" exists only for an authorized user; an unauthorized
+             one goes straight from the hint to the login buttons. -->
+        <button id="authMoreToggle" class="auth-more-toggle" type="button"
+                aria-expanded="false" aria-controls="authMore" hidden>
+          <span data-i18n="showMore">Show more</span>
+          <svg aria-hidden="true"><use href="#i-chevron"/></svg>
+        </button>
+
+        <div id="authMore" hidden>
+          <div id="usageSpend" style="display:none;color:var(--muted);font-size:12px"></div>
+          <div id="usageModels" style="display:none;color:var(--muted);font-size:12px"></div>
+          <div class="usage-update" style="margin-top:8px">
+            <div id="usageUpdated"></div>
+            <button id="usageRefreshBtn" type="button"
+                    aria-label="Refresh usage" data-i18n-aria-label="refreshUsageTitle"
+                    title="Refresh usage" data-i18n-title="refreshUsageTitle">↻</button>
+          </div>
+
+          <div id="resetCreditBox" class="reset-credit-box">
+            <div class="reset-credit-summary">
+              <span data-i18n="resetCreditsAvailable">Manual reset credits</span>
+              <strong id="resetCreditCount"></strong>
+            </div>
+            <div id="resetCreditMeta" class="reset-credit-meta"></div>
+            <button id="resetCreditBtn" class="reset-credit-btn" type="button"
+                    data-i18n="useResetCredit">Use one reset</button>
+          </div>
+        </div>
+
+        <div id="deviceCodeBox" style="display:none;margin-top:10px;padding:8px 10px;background:#f4f8f7;border:1px solid #d5e8e5;border-radius:8px">
+          <div style="font-size:12px;color:var(--muted);margin-bottom:4px" data-i18n="deviceCode">Device code</div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <code id="deviceCodeText" style="flex:1;font-size:14px;font-weight:700;letter-spacing:1px;color:#2d4745;font-family:'SF Mono','Fira Code',monospace"></code>
+            <button id="copyCodeBtn" type="button"
+                    style="padding:2px 6px;border-radius:4px;background:none;color:var(--muted);font-size:11px"
+                    title="Copy code" data-i18n-title="copyCode">📋</button>
+          </div>
+          <div id="deviceCodeLink" style="font-size:12px;margin-top:4px"></div>
+        </div>
+
+        <!-- Login actions: always visible while unauthorized (otherwise there
+             is no way to sign in), folded away once authorized. -->
+        <div id="authActions" class="auth-actions">
+          <button id="codexLoginBtn" class="codex-btn" type="button"
+                  data-i18n="startDeviceCodeLogin">Start device code login</button>
+          <button id="codexResetBtn" class="codex-btn secondary" type="button"
+                  data-i18n="resetLogin">Restart (clear state)</button>
+        </div>
+        <div id="codexLog" class="codex-log"></div>
+      </div>
+    </section>
+
+    <!-- Agent bridge (MCP): exposes WebMCP tools to out-of-browser MCP clients
+         (Codex, Claude Code, Cursor, …) via the native host daemon.
+         Deliberately OUTSIDE the authorization panel: it is a separate
+         capability, not part of the Codex login flow. Hidden until the native
+         host answers a ping, so machines without it never see the card. -->
+    <section id="webmcpBridgeBox" class="panel" style="display:none"
+             aria-labelledby="bridgeTitle">
+      <div class="panel-head">
+        <div class="panel-title" id="bridgeInfoRow" role="button" tabindex="0">
+          <span id="bridgeTitle" data-i18n="bridgeTitle">Agent bridge (MCP)</span>
+        </div>
+        <input type="checkbox" class="webmcp-toggle" id="bridgeToggle"
+               aria-label="Toggle external agent MCP bridge" />
+      </div>
+      <div id="bridgeStatusText" class="panel-status">…</div>
+      <div id="bridgeCmdBox" style="display:none;margin-top:8px">
+        <div class="panel-hint" data-i18n="bridgeMcpCmdTitle">MCP client setup commands (click to copy)</div>
+        <code id="bridgeCmdCodex" class="panel-cmd" title="Codex CLI">…</code>
+        <code id="bridgeCmdClaude" class="panel-cmd" title="Claude Code">…</code>
+      </div>
+    </section>
+
+    <div id="buildMode" class="build-mode" hidden></div>
   </main>
 
   <script type="module" src="./main.ts"></script>
