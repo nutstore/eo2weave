@@ -164,10 +164,17 @@ export async function initStorage(options: InitStorageOptions = {}): Promise<Ini
       try {
         if ('storage' in navigator && 'persist' in navigator.storage) {
           const persisted = await navigator.storage.persist()
-          if (DEV) {
-          console.log(
-            `[Storage] navigator.storage.persist() → ${persisted ? 'GRANTED ✅' : 'DENIED ❌ (will retry on user interaction)'}`
-          )
+          if (persisted) {
+            // Routine grant message — DEV-only noise.
+            if (DEV) {
+              console.log('[Storage] navigator.storage.persist() → GRANTED ✅')
+            }
+          } else {
+            // Denied: OPFS data stays eligible for browser eviction under
+            // storage pressure — this must stay visible in production too.
+            console.warn(
+              '[Storage] navigator.storage.persist() → DENIED ❌ (OPFS data eligible for eviction; will retry on user interaction)'
+            )
           }
         }
       } catch (persistError) {
