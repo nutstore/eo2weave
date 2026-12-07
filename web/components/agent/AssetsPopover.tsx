@@ -182,10 +182,22 @@ interface AssetsPopoverProps {
   convId: string | undefined
   /** Open the shared FilePreview drawer with a pre-loaded blob */
   onPreviewAsset?: (fileName: string, blob: Blob) => void
+  /**
+   * `floating` (default) keeps the original bottom-left pill pinned to the
+   * message area. `inline` renders a plain row button with the panel anchored
+   * to it, for the composer's action row.
+   */
+  variant?: 'floating' | 'inline'
 }
 
-export const AssetsPopover = memo(function AssetsPopover({ convId, onPreviewAsset }: AssetsPopoverProps) {
+export const AssetsPopover = memo(function AssetsPopover({
+  convId,
+  onPreviewAsset,
+  variant = 'floating',
+}: AssetsPopoverProps) {
+  const inline = variant === 'inline'
   const t = useT()
+  const triggerLabel = t('assets.title', { defaultValue: 'Assets' })
   const [open, setOpen] = useState(false)
   const panelRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -267,23 +279,38 @@ export const AssetsPopover = memo(function AssetsPopover({ convId, onPreviewAsse
   }, [refresh])
 
 
-  return (
+  // Inline mode needs a positioned box for the panel to anchor to. Floating
+  // mode must stay wrapper-free: `display:contents` would break the absolute
+  // positioning the pill relies on.
+  const content = (
     <>
       {/* Trigger button */}
       <button
         ref={triggerRef}
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className={`absolute bottom-3 left-4 z-20 rounded-full p-1.5 shadow-sm backdrop-blur-sm transition-all ${
-          open
-            ? 'bg-primary-600/90 text-white hover:bg-primary-700/90'
-            : 'bg-neutral-800/60 text-white hover:bg-neutral-700/70 dark:bg-neutral-200/60 dark:text-neutral-900 dark:hover:bg-neutral-200/80'
-        } ${items.length > 0 && !open ? 'ring-1 ring-white/20 dark:ring-neutral-400/30' : ''}`}
-        title={t('assets.title', { defaultValue: 'Assets' })}
+        aria-expanded={open}
+        className={
+          inline
+            ? 'relative grid h-7 w-7 place-items-center rounded-md text-neutral-500 transition-colors hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-neutral-800'
+            : `absolute bottom-3 left-4 z-20 rounded-full p-1.5 shadow-sm backdrop-blur-sm transition-all ${
+                open
+                  ? 'bg-primary-600/90 text-white hover:bg-primary-700/90'
+                  : 'bg-neutral-800/60 text-white hover:bg-neutral-700/70 dark:bg-neutral-200/60 dark:text-neutral-900 dark:hover:bg-neutral-200/80'
+              } ${items.length > 0 && !open ? 'ring-1 ring-white/20 dark:ring-neutral-400/30' : ''}`
+        }
+        title={triggerLabel}
+        aria-label={triggerLabel}
       >
-        <Paperclip className="h-3.5 w-3.5" />
+        <Paperclip className={inline ? 'h-4 w-4' : 'h-3.5 w-3.5'} />
         {items.length > 0 && !open && (
-          <span className="absolute -top-1 -right-1 flex h-3.5 min-w-[14px] items-center justify-center rounded-full bg-primary-500 px-0.5 text-[8px] font-bold leading-none text-white">
+          <span
+            className={
+              inline
+                ? 'absolute -right-0.5 -top-0.5 min-w-[14px] rounded-full bg-primary-500 px-1 text-center text-[10px] leading-[14px] text-white'
+                : 'absolute -top-1 -right-1 flex h-3.5 min-w-[14px] items-center justify-center rounded-full bg-primary-500 px-0.5 text-[8px] font-bold leading-none text-white'
+            }
+          >
             {items.length > 99 ? '99+' : items.length}
           </span>
         )}
@@ -293,12 +320,16 @@ export const AssetsPopover = memo(function AssetsPopover({ convId, onPreviewAsse
       {open && (
         <div
           ref={panelRef}
-          className="absolute bottom-20 left-4 z-30 w-80 max-h-72 flex flex-col rounded-xl border border-neutral-200 bg-white shadow-2xl dark:border-neutral-700 dark:bg-neutral-800"
+          className={
+            inline
+              ? 'absolute bottom-full right-0 z-30 mb-1 flex max-h-[min(18rem,60vh)] w-80 flex-col rounded-xl border border-neutral-200 bg-white shadow-2xl dark:border-neutral-700 dark:bg-neutral-800'
+              : 'absolute bottom-20 left-4 z-30 w-80 max-h-72 flex flex-col rounded-xl border border-neutral-200 bg-white shadow-2xl dark:border-neutral-700 dark:bg-neutral-800'
+          }
         >
           {/* Header */}
           <div className="flex items-center justify-between border-b border-neutral-100 dark:border-neutral-700 px-3 py-2">
-            <span className="text-xs font-semibold uppercase tracking-wider text-secondary">
-              {t('assets.title', { defaultValue: 'Assets' })}
+            <span className="text-xs font-semibold tracking-wider text-secondary">
+              {triggerLabel}
             </span>
             <div className="flex items-center gap-1">
               {confirmClear ? (
@@ -384,4 +415,6 @@ export const AssetsPopover = memo(function AssetsPopover({ convId, onPreviewAsse
       )}
     </>
   )
+
+  return inline ? <div className="relative">{content}</div> : content
 })

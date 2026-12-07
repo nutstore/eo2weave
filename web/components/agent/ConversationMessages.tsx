@@ -206,6 +206,9 @@ type ConversationFooterProps = {
   onPreviewAsset?: (name: string, blob: Blob) => void
   messagesEndRef: React.RefObject<HTMLDivElement>
   t: ReturnType<typeof useT>
+  /** Follow-up suggestions for the last turn (rendered above the draft bubble). */
+  suggestedFollowUps?: string[]
+  onPickFollowUp?: (suggestion: string) => void
 }
 
 function ConversationFooterInner({
@@ -219,9 +222,32 @@ function ConversationFooterInner({
   onPreviewAsset,
   messagesEndRef,
   t,
+  suggestedFollowUps,
+  onPickFollowUp,
 }: ConversationFooterProps) {
   return (
     <>
+      {/* Follow-up suggestions for the turn that just finished. Placed here so
+          they sit directly under that answer and scroll away with it, instead
+          of permanently stacking above the composer. Indented by pl-11 (avatar
+          w-8 + gap-3 = 44px) so the chips line up with the answer's content
+          column rather than the avatar edge. */}
+      {suggestedFollowUps && suggestedFollowUps.length > 0 && onPickFollowUp && (
+        <div className="chips-slide-in flex flex-wrap gap-2 pl-11">
+          {suggestedFollowUps.map((suggestion) => (
+            <button
+              key={suggestion}
+              type="button"
+              aria-label={suggestion}
+              onClick={() => onPickFollowUp(suggestion)}
+              className="max-w-full truncate rounded-full border border-neutral-200 bg-neutral-50 px-3.5 py-1.5 text-left text-sm text-neutral-700 transition-colors hover:border-neutral-300 hover:bg-neutral-100 active:scale-[0.98] dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-200 dark:hover:border-neutral-600 dark:hover:bg-neutral-700"
+            >
+              {suggestion}
+            </button>
+          ))}
+        </div>
+      )}
+
       {/* Draft assistant turn */}
       {shouldRenderDraftAssistant && (
         <AssistantTurnBubble
@@ -321,6 +347,15 @@ type ConversationMessagesProps = {
    * button's visibility tracks Virtuoso instead of native DOM geometry.
    */
   virtualAtBottomHub?: VirtualAtBottomHub | null
+  /**
+   * Follow-up suggestions for the last turn. Rendered in the footer, right
+   * after the answer they follow up on — they belong to that turn, not to the
+   * composer, so they scroll away with it instead of permanently occupying
+   * space above the input.
+   */
+  suggestedFollowUps?: string[]
+  /** Fires when the user picks a suggestion (sends it immediately). */
+  onPickFollowUp?: (suggestion: string) => void
 }
 
 export interface ConversationMessagesHandle {
@@ -406,6 +441,8 @@ export const ConversationMessages = memo(forwardRef(function ConversationMessage
   onSearchFiles,
   onPreviewAsset,
   virtualAtBottomHub,
+  suggestedFollowUps,
+  onPickFollowUp,
 }: ConversationMessagesProps, ref: React.Ref<ConversationMessagesHandle | null>) {
   const t = useT()
 
@@ -972,6 +1009,8 @@ export const ConversationMessages = memo(forwardRef(function ConversationMessage
       onPreviewAsset={onPreviewAsset}
       messagesEndRef={messagesEndRef}
       t={t}
+      suggestedFollowUps={suggestedFollowUps}
+      onPickFollowUp={onPickFollowUp}
     />
   )
 

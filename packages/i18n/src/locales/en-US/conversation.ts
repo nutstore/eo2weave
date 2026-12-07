@@ -97,6 +97,14 @@ export const conversation = {
       onlineStatus: "Always Online",
       smartConversation: "Smart Conversation",
     },
+    // Action row above the composer
+    contextBar: {
+      summarizePage: "Summarize page",
+      backgroundTasks: "Background processes",
+      files: "Conversation files",
+      filesWithCount: "Conversation files, {count} items",
+      newConversation: "New conversation",
+    },
     // Input
     input: {
       placeholder: "Type a message... (Shift+Enter for new line)",

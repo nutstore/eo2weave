@@ -97,6 +97,14 @@ export const conversation = {
       onlineStatus: "随时在线",
       smartConversation: "智能对话",
     },
+    // 输入框上方的操作条
+    contextBar: {
+      summarizePage: "总结网页",
+      backgroundTasks: "后台进程",
+      files: "资源文件",
+      filesWithCount: "资源文件，{count} 个",
+      newConversation: "新建对话",
+    },
     // 输入框
     input: {
       placeholder: "输入消息... (Shift+Enter 换行)",

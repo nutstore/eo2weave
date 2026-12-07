@@ -48,8 +48,8 @@ import { PendingChangesStrip } from './PendingChangesStrip'
 import { ScrollToBottomButton } from '@/components/agent/ScrollToBottomButton'
 import type { VirtualAtBottomHub } from '@/components/agent/ScrollToBottomButton'
 import { MessageNavBar } from './MessageNavBar'
-import { AssetsPopover } from './AssetsPopover'
-import { ProcessesPopover } from './ProcessesPopover'
+import { ComposerContextBar } from './ComposerContextBar'
+import { buildSummarizePagePrompt } from './summarize-page-prompt'
 import { ConversationActionContext } from './ConversationActionContext'
 import { supportsImageInput } from '@/agent/llm/pi-ai-model-resolver'
 import { captureTab, isPageActionAvailable } from '@/agent/tools/page-action-bridge'
@@ -77,6 +77,8 @@ interface ConversationViewProps {
   disabled?: boolean
   /** Open the file preview drawer with a pre-loaded blob (from AssetsPopover) */
   onPreviewAsset?: (fileName: string, blob: Blob) => void
+  /** Start a new conversation — surfaced in the composer's action row. */
+  onNewConversation?: () => void
 }
 
 /**
@@ -92,6 +94,7 @@ export function ConversationView({
   onInitialMessageConsumed,
   disabled = false,
   onPreviewAsset,
+  onNewConversation,
 }: ConversationViewProps) {
   const t = useT()
   const diskWritePolicy = useWorkspacePreferencesStore((s) => s.diskWritePolicy)
@@ -177,7 +180,19 @@ export function ConversationView({
         setChipsVisible(true)
         return undefined
       }
-      chipsTimerRef.current = setTimeout(() => setChipsVisible(true), 1200)
+      chipsTimerRef.current = setTimeout(() => {
+        setChipsVisible(true)
+        // The chips live in the scroll area now, so revealing them grows the
+        // content below the last turn. If the user was already at the bottom,
+        // keep them there — otherwise the chips appear just off-screen and the
+        // feature looks broken. When the user has scrolled up to read history,
+        // leave their position alone.
+        if (isUserAtBottomRef?.current) {
+          requestAnimationFrame(() => {
+            conversationMessagesRef.current?.scrollToLastTurn('smooth')
+          })
+        }
+      }, 1200)
       return () => {
         if (chipsTimerRef.current) {
           clearTimeout(chipsTimerRef.current)
@@ -405,6 +420,32 @@ export function ConversationView({
     richInputRef.current?.setText(text)
   }, [])
 
+  // ── Follow-up chips: click = send immediately (Doubao/ChatGPT pattern) ──
+  // Chips share the composer's send path; clear them optimistically so
+  // double-clicks cannot double-send.
+  const handlePickFollowUp = useCallback(
+    (suggestion: string) => {
+      setChipsVisible(false)
+      void sendMessage(suggestion, {
+        agentOverrideId: null,
+        onInputRejected: (text) => setInput(text),
+      })
+    },
+    [sendMessage, setInput],
+  )
+
+  // ── Summarize the page the side panel is following ──
+  // Sends a prompt instead of prefilling: the button sits in the composer's
+  // action row, so a click means "do it", not "start editing this". The page
+  // body is deliberately NOT inlined — the agent reads it with
+  // page_text_content, which keeps the message small and lets it retry.
+  const handleSummarizePage = useCallback(
+    (page: { title: string | null; selectedText: string | null }) => {
+      void sendMessage(buildSummarizePagePrompt(page), { consumePendingAssets: false })
+    },
+    [sendMessage],
+  )
+
   // ── Quote a selected passage into the composer (issue #276) ──
   const handleInsertQuote = useCallback((lines: string[]) => {
     richInputRef.current?.insertQuote(lines)
@@ -474,6 +515,8 @@ export function ConversationView({
               onSearchFiles={debouncedSearchFiles}
               onPreviewAsset={onPreviewAsset}
               virtualAtBottomHub={virtualAtBottomHubRef.current}
+              suggestedFollowUps={chipsVisible ? suggestedFollowUps : undefined}
+              onPickFollowUp={handlePickFollowUp}
             />
           )}
         </div>
@@ -492,12 +535,6 @@ export function ConversationView({
             ? { isVirtualized: true as const, virtuosoRef: conversationMessagesRef, virtualAtBottomHub: virtualAtBottomHubRef.current }
             : { isVirtualized: false as const })}
         />
-
-        {/* Assets popover — small trigger button, expands to show workspace assets */}
-        <AssetsPopover convId={convId ?? undefined} onPreviewAsset={onPreviewAsset} />
-
-        {/* Background processes popover — dev servers etc started via exec */}
-        <ProcessesPopover />
 
         {/* Message navigation dots */}
         {activeMessages.length > 1 && (
@@ -543,9 +580,6 @@ export function ConversationView({
             {/* Quick chip — shares the generate_image availability gate, so it
                 only ever promises what the current provider can deliver. */}
             <ImageGenQuickChip onPrefill={handleChipPrefill} />
-            {/* Side-panel mode: shows which tab the AI is currently reading.
-                Renders null outside side-panel mode. */}
-            <ActiveTabIndicator />
             {/* Pending changes: one line; details open in the right diff pane */}
             <PendingChangesStrip />
             {/* Proactive low-balance warning (prototype: 即将用尽 card).
@@ -567,31 +601,16 @@ export function ConversationView({
               onReopen={() => setMonthlyClaimDismissed(false)}
               onClaimed={() => requestAnimationFrame(() => richInputRef.current?.focus())}
             />
+            {/* Composer-attached controls, as ONE row: the page chip on the
+                left, the action cluster on the right. They belong to the
+                input, so they sit AFTER the banners and stay glued to it. */}
+            <ComposerContextBar
+              leading={<ActiveTabIndicator inline onSummarize={handleSummarizePage} />}
+              convId={convId ?? undefined}
+              onPreviewAsset={onPreviewAsset}
+              onNewConversation={onNewConversation}
+            />
             <div className="relative">
-              {chipsVisible && suggestedFollowUps && suggestedFollowUps.length > 0 && (
-                <div className="chips-slide-in mx-auto mb-2 flex max-w-3xl flex-wrap gap-2 px-1">
-                  {suggestedFollowUps.map((suggestion) => (
-                    <button
-                      key={suggestion}
-                      type="button"
-                      aria-label={suggestion}
-                      onClick={() => {
-                        // Click = send immediately (Doubao/ChatGPT pattern).
-                        // Chips share the composer's send path; clear them
-                        // optimistically so double-clicks cannot double-send.
-                        setChipsVisible(false)
-                        void sendMessage(suggestion, {
-                          agentOverrideId: null,
-                          onInputRejected: (text) => setInput(text),
-                        })
-                      }}
-                      className="max-w-full truncate rounded-full border border-neutral-200 bg-neutral-50 px-3.5 py-1.5 text-left text-sm text-neutral-700 transition-colors hover:border-neutral-300 hover:bg-neutral-100 active:scale-[0.98] dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-200 dark:hover:border-neutral-600 dark:hover:bg-neutral-700"
-                    >
-                      {suggestion}
-                    </button>
-                  ))}
-                </div>
-              )}
               <AgentRichInput
                 ref={richInputRef}
                 key={convId ?? 'new'}
