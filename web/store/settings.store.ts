@@ -5,7 +5,6 @@
  * Always check the actual database value to ensure consistency.
  */
 
-import { useEffect } from 'react'
 import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
 import type { LLMProviderType } from '@/agent/providers/types'
@@ -2127,23 +2126,4 @@ function setupCrossTabSettingsSync(): void {
       // re-triggers this handler.
     }
   })
-}
-
-/**
- * Hook to get the real-time API key status
- * This ensures the value is always synced with the database
- */
-export function useHasApiKey(): boolean {
-  const hasApiKey = useSettingsStore((s) => s.hasApiKey)
-  const checkHasApiKey = useSettingsStore((s) => s.checkHasApiKey)
-  const providerType = useSettingsStore((s) => s.providerType)
-
-  // Check on mount and when provider changes
-  // Note: This is intentionally not tracking hasApiKey to avoid loops
-  // The component will re-render when hasApiKey changes via setHasApiKey
-  useEffect(() => {
-    void checkHasApiKey()
-  }, [providerType, checkHasApiKey])
-
-  return hasApiKey
 }

@@ -588,10 +588,6 @@ export function getQualityVerifier(config?: Partial<VerificationConfig>): Qualit
   return verifierInstance
 }
 
-export function resetQualityVerifier(): void {
-  verifierInstance = null
-}
-
 //=============================================================================
 // Verification Report Generator
 //=============================================================================

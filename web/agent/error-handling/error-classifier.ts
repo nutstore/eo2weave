@@ -258,15 +258,6 @@ export function formatErrorForUser(error: Error | string): string {
 }
 
 /**
- * Check if error should trigger automatic retry
- */
-export function shouldAutoRetry(error: Error | string): boolean {
-  const classifier = getErrorClassifier()
-  const classified = classifier.classify(error)
-  return classified.canRetry && classified.retryStrategy !== RetryStrategy.NONE
-}
-
-/**
  * Get delay for retry based on strategy
  */
 export function getRetryDelay(strategy: RetryStrategy, attempt: number): number {

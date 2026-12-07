@@ -87,14 +87,3 @@ export function getZIndex(layer: ZIndexLayer): string {
 export function getZIndexNumber(layer: ZIndexLayer): number {
   return Z_INDEX_FALLBACKS[layer];
 }
-
-/**
- * Check if a layer is above another layer
- *
- * @param layer - Layer to check
- * @param reference - Reference layer
- * @returns true if layer is above reference
- */
-export function isZIndexAbove(layer: ZIndexLayer, reference: ZIndexLayer): boolean {
-  return getZIndexNumber(layer) > getZIndexNumber(reference);
-}

@@ -17,7 +17,6 @@ import type { Message } from '@/agent/message-types'
 // ---------------------------------------------------------------------------
 
 export const TRANSCRIPT_SCHEMA_VERSION = '1.0'
-export const TRANSCRIPT_MAX_SIZE_BYTES = 50 * 1024 * 1024 // 50 MB
 export const TRANSCRIPT_DIR = '.subagents'
 
 /** A single line in the transcript JSONL file. */

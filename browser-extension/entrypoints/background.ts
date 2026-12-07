@@ -94,11 +94,6 @@ function stripPageActionRequestId(action: unknown): unknown {
   const { __cwRequestId: _stripped, ...rest } = action as Record<string, unknown>
   return rest
 }
-/** Test hook: drop all dedupe entries. */
-export function resetPageActionDedupeForTest(): void {
-  pageActionInFlight.clear()
-  pageActionSettled.clear()
-}
 
 import { relayMCPNetwork } from '../lib/mcp-network'
 // ============================================================

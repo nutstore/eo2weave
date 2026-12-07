@@ -73,10 +73,3 @@ export function detectBrowserLocale(fallback: Locale = DEFAULT_LOCALE): Locale {
 
   return fallback
 }
-
-/**
- * 检查是否为 RTL 语言
- */
-export function isRTL(locale: Locale): boolean {
-  return RTL_LOCALES.includes(locale)
-}

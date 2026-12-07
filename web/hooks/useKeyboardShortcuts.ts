@@ -167,18 +167,6 @@ export function useKeyboardShortcuts() {
 }
 
 /**
- * Hook to register a single shortcut
- */
-export function useShortcut(shortcut: KeyboardShortcut) {
-  useEffect(() => {
-    if (shortcut.disabled) return
-
-    const cleanup = registerShortcut(shortcut)
-    return cleanup
-  }, [shortcut])
-}
-
-/**
  * Default application shortcuts
  *
  * IMPORTANT: This list must stay in sync with the actual keydown handlers

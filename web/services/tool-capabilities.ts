@@ -9,7 +9,3 @@ const PUBLIC_WORKSPACE_TOOLS = new Set([
   'page_snapshot', 'page_text_content', 'page_find_elements', 'page_synthesize_locators',
   'page_click', 'page_fill', 'page_type', 'page_scroll', 'page_evaluate', 'page_screenshot',
 ])
-
-export function isPublicWorkspaceTool(name: string): boolean {
-  return PUBLIC_WORKSPACE_TOOLS.has(name)
-}
