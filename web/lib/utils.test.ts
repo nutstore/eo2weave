@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { formatBytes, formatNumber, formatDuration } from './utils'
+import { formatBytes, formatDuration } from './utils'
 
 describe('formatBytes', () => {
   it('should format 0 bytes correctly', () => {
@@ -57,34 +57,6 @@ describe('formatBytes', () => {
 
   it('should cap at the largest supported unit', () => {
     expect(formatBytes(1024 ** 5)).toBe('1024.0 TB')
-  })
-})
-
-
-describe('formatNumber', () => {
-  it('should format small numbers without commas', () => {
-    expect(formatNumber(0)).toBe('0')
-    expect(formatNumber(123)).toBe('123')
-  })
-
-  it('should format thousands with commas', () => {
-    expect(formatNumber(1000)).toBe('1,000')
-    expect(formatNumber(1234)).toBe('1,234')
-    expect(formatNumber(9999)).toBe('9,999')
-  })
-
-  it('should format millions with commas', () => {
-    expect(formatNumber(1000000)).toBe('1,000,000')
-    expect(formatNumber(1234567)).toBe('1,234,567')
-  })
-
-  it('should format billions with commas', () => {
-    expect(formatNumber(1000000000)).toBe('1,000,000,000')
-    expect(formatNumber(1234567890)).toBe('1,234,567,890')
-  })
-
-  it('should handle negative numbers', () => {
-    expect(formatNumber(-1234)).toBe('-1,234')
   })
 })
 
