@@ -138,9 +138,6 @@
   "github": {
     "message": "GitHub"
   },
-  "sidePanelButtonLabel": {
-    "message": "EO2Weave"
-  },
   "sidePanelButtonTitle": {
     "message": "Open EO2Weave in the side panel"
   },
