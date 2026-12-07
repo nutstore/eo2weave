@@ -189,10 +189,14 @@ export const ToolCallDisplay = memo(function ToolCallDisplay(props: ToolCallDisp
   // it — not appended to the end of the run by the store (that older card is
   // legacy, see createRunChangesMessage).
   const commitResult = props.hideCommitCard ? null : getSyncCommitResult(toolName, result)
+  // The hook must be called unconditionally: it used to sit on the right of
+  // `toolName === 'sync-to-disk' &&`, so it was skipped for every other tool and
+  // the hook count varied between renders of the same component (React's
+  // "rendered more hooks than during the previous render" crash). Read it here
+  // and combine the boolean afterwards.
+  const diskWritePolicy = useWorkspacePreferencesStore((s) => s.diskWritePolicy)
   // A direct disk write should immediately show the files it changed.
-  const directWriteCommit =
-    toolName === 'sync-to-disk' &&
-    useWorkspacePreferencesStore((s) => s.diskWritePolicy) === 'direct'
+  const directWriteCommit = toolName === 'sync-to-disk' && diskWritePolicy === 'direct'
   const [expanded, setExpanded] = useState(
     // Showcase tools carry the user-visible deliverable (the generated image),
     // so their cards open by default — a collapsed card would hide the outcome

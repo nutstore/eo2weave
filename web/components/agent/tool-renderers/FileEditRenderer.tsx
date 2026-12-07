@@ -85,6 +85,11 @@ registerRenderer({
     )
   },
   Detail(ctx) {
+    // Call the hook BEFORE any early return. It used to sit after the
+    // `ctx.isError` branch, so an error result rendered fewer hooks than a
+    // successful one — React's "rendered fewer hooks than expected" crash when
+    // the same card switched between the two.
+    const t = useT()
     if (ctx.isError) {
       return <ErrorDetail ctx={ctx} />
     }
@@ -93,7 +98,6 @@ registerRenderer({
     const entries = parseEditEntries(ctx.args)
     const replaceAll = ctx.args.replace_all === true
     const skippedEdits = parseFailedEdits(ctx)
-    const t = useT()
     const skippedIndexes = new Set(skippedEdits.map((f) => f.editIndex))
 
     if (entries.length === 0) {

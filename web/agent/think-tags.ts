@@ -73,6 +73,12 @@ function maskCodeRegions(source: string): { masked: string; tokens: string[] } {
 }
 
 function restoreCodeRegions(text: string, tokens: string[]): string {
+  // \u0002 / \u0003 are deliberate sentinels, not stray control characters:
+  // `maskCodeRegions` replaces each code span with `\u0002<index>\u0003` so the
+  // surrounding prose can be processed without touching code, and this call
+  // swaps them back. They are the STX/ETX pair precisely because they cannot
+  // appear in user prose. `no-control-regex` cannot know that.
+  // eslint-disable-next-line no-control-regex
   return text.replace(/\u0002(\d+)\u0003/g, (_m, i) => tokens[Number(i)] ?? '')
 }
 
