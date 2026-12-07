@@ -1,6 +1,9 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+// The real component, used inside the AgentRichInput stub so the capture-item
+// test exercises the actual "+" menu wiring instead of a synthesized button.
+import { ComposerAddMenu } from '@/components/agent/ComposerAddMenu'
 
 const { captureTabMock, addFilesMock, addNativeHostRootMock, toastWarningMock, toastErrorMock, conversationState, pageActionAvailable, folderAccessState, settingsState, inputDraftState, projectState, workspacePreferencesState, agentsState } = vi.hoisted(() => ({
   captureTabMock: vi.fn(async () => ({ ok: true, dataUrl: 'data:image/png;base64,c2NyZWVuc2hvdA==' })),
@@ -224,6 +227,8 @@ vi.mock('../agent/AgentRichInput', async () => {
   const MockAgentRichInput = ({
     leadingAccessory,
     beforeSendAccessory,
+    toolbarPills,
+    onCapturePage,
     initialText,
     onDraftRestored,
     onChange,
@@ -233,6 +238,8 @@ vi.mock('../agent/AgentRichInput', async () => {
   }: {
     leadingAccessory?: ReactNode
     beforeSendAccessory?: ReactNode
+    toolbarPills?: ReactNode
+    onCapturePage?: () => void
     initialText?: string
     onDraftRestored?: () => void
     onChange?: (value: { text: string; mentionedAgentIds: string[] }) => void
@@ -294,6 +301,19 @@ vi.mock('../agent/AgentRichInput', async () => {
         )}
         {beforeSendAccessory}
         {leadingAccessory}
+        {toolbarPills}
+        {/* Render the REAL ComposerAddMenu rather than synthesizing a capture
+            button. The previous stub exposed `onCapturePage` directly, so the
+            "captures a screenshot" test kept passing even if ComposerAddMenu
+            stopped rendering or wiring its capture item — the action could
+            vanish from the "+" menu with no failing test. Going through the
+            real component makes this test cover the wiring it names. */}
+        <ComposerAddMenu
+          onAttach={() => {}}
+          onMentionAgent={() => {}}
+          onSlashCommand={() => {}}
+          onCapturePage={onCapturePage}
+        />
       </div>
     )
   }
@@ -320,7 +340,15 @@ vi.mock('../agent/ThinkingDropdown', () => ({
 // The thinking toggle lives in the input's accessory bar (same as the
 // conversation view), so it is asserted there rather than in the toolbar.
 vi.mock('../agent/ModelThinkingControls', () => ({
-  ModelThinkingControls: () => <div data-testid="inline-thinking-controls" />,
+  // Exposes `showVisionBadge` as an attribute so a test can prove WelcomeScreen
+  // actually passes it. Rendering an unconditional marker would let the
+  // vision-badge wiring be dropped without any test failing.
+  ModelThinkingControls: ({ showVisionBadge }: { showVisionBadge?: boolean }) => (
+    <div
+      data-testid="inline-thinking-controls"
+      data-show-vision-badge={showVisionBadge ? 'true' : 'false'}
+    />
+  ),
 }))
 vi.mock('../agent/AgentModeSelect', () => ({
   AgentModeSelect: () => <div data-testid="toolbar-agent-mode" />,
@@ -411,7 +439,17 @@ describe('WelcomeScreen', () => {
     render(<WelcomeScreen onStartConversation={vi.fn()} />)
     advanceToReady()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Capture screenshot' }))
+    // The capture action moved from a standalone toolbar button into the "+"
+    // menu (prototype: the model trigger only carries a static vision badge).
+    // Open the real menu and click its capture item, so this test fails if the
+    // item stops being rendered or wired. The accessible names come through
+    // unresolved here: this suite mocks `useT` to return the raw key.
+    fireEvent.click(
+      screen.getByRole('button', { name: 'conversation.input.addMenu.trigger' }),
+    )
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: 'conversation.input.addMenu.capturePage' }),
+    )
 
     await waitFor(() => expect(captureTabMock).toHaveBeenCalledWith('png'))
     fireEvent.click(screen.getByRole('button', { name: 'Insert screenshot' }))
@@ -426,8 +464,19 @@ describe('WelcomeScreen', () => {
     render(<WelcomeScreen onStartConversation={vi.fn()} />)
     advanceToReady()
 
-    const indicator = screen.getByRole('button', { name: 'Current model supports image input' })
-    expect(indicator).toBeDisabled()
+    // The capability is now a badge inside the model selector (prototype:
+    // .compose-vision-badge), not a standalone toolbar button. It reports the
+    // MODEL's image support, which is the point of this test — capture
+    // availability is a separate concern and no longer gates the badge.
+    //
+    // Assert the prop itself, not just that the controls mounted: the model in
+    // this fixture is vision-capable, so WelcomeScreen must hand
+    // `showVisionBadge` down. Without this the wiring could be dropped and the
+    // test would still pass on the bare marker.
+    expect(screen.getByTestId('inline-thinking-controls')).toHaveAttribute(
+      'data-show-vision-badge',
+      'true',
+    )
     expect(screen.queryByRole('button', { name: 'Screenshot unavailable' })).not.toBeInTheDocument()
   })
 

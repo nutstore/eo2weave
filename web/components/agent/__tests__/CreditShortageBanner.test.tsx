@@ -50,6 +50,24 @@ const gatewayMock = vi.hoisted(() => ({
 
 vi.mock('@/agent/providers/llm-gateway-provider', () => gatewayMock)
 
+/**
+ * The banner must read through the shared rate-limits cache, not the provider.
+ *
+ * These are SEPARATE spies on purpose. An earlier version forwarded the cache
+ * mock to `gatewayMock.fetchGatewayRateLimits`, which made the two paths
+ * indistinguishable: if the banner regressed to calling the provider directly,
+ * the call-count assertions would still pass and the request-storm bug this
+ * PR fixes would silently come back. `getGatewayRateLimits` is now its own spy
+ * and the tests assert the banner goes through it.
+ */
+const cacheMock = vi.hoisted(() => ({
+  getGatewayRateLimits: vi.fn(),
+  invalidateGatewayRateLimits: vi.fn(),
+  onGatewayRateLimitsInvalidated: vi.fn(() => () => {}),
+}))
+
+vi.mock('@/agent/providers/gateway-rate-limits-cache', () => cacheMock)
+
 const runtimeState = vi.hoisted(() => {
   const listeners = new Set<() => void>()
   return {
@@ -134,7 +152,7 @@ const t = (key: string, params?: Record<string, string | number>) => {
 async function renderBanner(props: { isProcessing?: boolean } = {}) {
   const view = render(<CreditShortageBanner t={t} {...props} />)
   await waitFor(() => {
-    expect(gatewayMock.fetchGatewayRateLimits).toHaveBeenCalled()
+    expect(cacheMock.getGatewayRateLimits).toHaveBeenCalled()
   })
   return view
 }
@@ -151,45 +169,50 @@ describe('CreditShortageBanner', () => {
   })
 
   it('shows the card when the balance is positive but at/below the threshold', async () => {
-    gatewayMock.fetchGatewayRateLimits.mockResolvedValue({ available_credit: 12 })
+    cacheMock.getGatewayRateLimits.mockResolvedValue({ available_credit: 12 })
     await renderBanner()
+
+    // Contract: the banner reads through the shared cache. Calling the provider
+    // directly is the request-storm bug this PR fixes, and it must fail here.
+    expect(cacheMock.getGatewayRateLimits).toHaveBeenCalled()
+    expect(gatewayMock.fetchGatewayRateLimits).not.toHaveBeenCalled()
 
     expect(screen.getByText('Nutstore AI credits are running low')).toBeTruthy()
     expect(screen.getByText('View details')).toBeTruthy()
   })
 
   it('stays hidden above the threshold', async () => {
-    gatewayMock.fetchGatewayRateLimits.mockResolvedValue({ available_credit: 450 })
+    cacheMock.getGatewayRateLimits.mockResolvedValue({ available_credit: 450 })
     await renderBanner()
     expect(screen.queryByText('Nutstore AI credits are running low')).toBeNull()
   })
 
   it('stays hidden at zero credit (post-failure card owns the exhausted case)', async () => {
-    gatewayMock.fetchGatewayRateLimits.mockResolvedValue({ available_credit: 0 })
+    cacheMock.getGatewayRateLimits.mockResolvedValue({ available_credit: 0 })
     await renderBanner()
     expect(screen.queryByText('Nutstore AI credits are running low')).toBeNull()
   })
 
   it('stays silent when the query fails', async () => {
-    gatewayMock.fetchGatewayRateLimits.mockRejectedValue(new Error('boom'))
+    cacheMock.getGatewayRateLimits.mockRejectedValue(new Error('boom'))
     await renderBanner()
     expect(screen.queryByText('Nutstore AI credits are running low')).toBeNull()
     expect(screen.queryByText('Credit notice')).toBeNull()
   })
 
   it('keeps the last successful balance when a re-query fails (no false recovery)', async () => {
-    gatewayMock.fetchGatewayRateLimits.mockResolvedValueOnce({ available_credit: 36 })
+    cacheMock.getGatewayRateLimits.mockResolvedValueOnce({ available_credit: 36 })
     const view = await renderBanner()
     expect(screen.getByText('Nutstore AI credits are running low')).toBeTruthy()
 
     // Failed refreshes must not hide an already-visible warning.
-    gatewayMock.fetchGatewayRateLimits.mockRejectedValueOnce(new Error('boom'))
+    cacheMock.getGatewayRateLimits.mockRejectedValueOnce(new Error('boom'))
     await act(async () => {
       Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true })
       document.dispatchEvent(new Event('visibilitychange'))
     })
     await waitFor(() => {
-      expect(gatewayMock.fetchGatewayRateLimits).toHaveBeenCalledTimes(2)
+      expect(cacheMock.getGatewayRateLimits).toHaveBeenCalledTimes(2)
     })
     expect(screen.getByText('Nutstore AI credits are running low')).toBeTruthy()
 
@@ -204,13 +227,13 @@ describe('CreditShortageBanner', () => {
     await waitFor(() => {
       expect(gatewayMock.hasStoredTokens).toHaveBeenCalled()
     })
-    expect(gatewayMock.fetchGatewayRateLimits).not.toHaveBeenCalled()
+    expect(cacheMock.getGatewayRateLimits).not.toHaveBeenCalled()
     expect(screen.queryByText('Nutstore AI credits are running low')).toBeNull()
   })
 
   it('re-queries when the tab becomes visible again (stale threshold recovery)', async () => {
-    gatewayMock.fetchGatewayRateLimits.mockResolvedValueOnce({ available_credit: 450 })
-    gatewayMock.fetchGatewayRateLimits.mockResolvedValueOnce({ available_credit: 36 })
+    cacheMock.getGatewayRateLimits.mockResolvedValueOnce({ available_credit: 450 })
+    cacheMock.getGatewayRateLimits.mockResolvedValueOnce({ available_credit: 36 })
     await renderBanner()
     expect(screen.queryByText('Nutstore AI credits are running low')).toBeNull()
 
@@ -220,28 +243,28 @@ describe('CreditShortageBanner', () => {
     })
 
     await waitFor(() => {
-      expect(gatewayMock.fetchGatewayRateLimits).toHaveBeenCalledTimes(2)
+      expect(cacheMock.getGatewayRateLimits).toHaveBeenCalledTimes(2)
     })
     expect(await screen.findByText('Nutstore AI credits are running low')).toBeTruthy()
   })
 
   it('re-queries when the agent turn finishes (running→idle edge)', async () => {
-    gatewayMock.fetchGatewayRateLimits.mockResolvedValue({ available_credit: 450 })
+    cacheMock.getGatewayRateLimits.mockResolvedValue({ available_credit: 450 })
     const view = render(<CreditShortageBanner t={t} />)
     await waitFor(() => {
-      expect(gatewayMock.fetchGatewayRateLimits).toHaveBeenCalledTimes(1)
+      expect(cacheMock.getGatewayRateLimits).toHaveBeenCalledTimes(1)
     })
 
     // A run in ANOTHER conversation (this surface never sees its local
     // isProcessing edge) crosses the threshold when it finishes.
-    gatewayMock.fetchGatewayRateLimits.mockResolvedValueOnce({ available_credit: 12 })
+    cacheMock.getGatewayRateLimits.mockResolvedValueOnce({ available_credit: 12 })
     await act(async () => {
       runtimeState.setRunning('conv-background', true)
       runtimeState.setRunning('conv-background', false)
     })
 
     await waitFor(() => {
-      expect(gatewayMock.fetchGatewayRateLimits).toHaveBeenCalledTimes(2)
+      expect(cacheMock.getGatewayRateLimits).toHaveBeenCalledTimes(2)
     })
     expect(await screen.findByText('Nutstore AI credits are running low')).toBeTruthy()
 
@@ -249,14 +272,14 @@ describe('CreditShortageBanner', () => {
   })
 
   it('discards a response that belongs to a replaced credential session', async () => {
-    gatewayMock.fetchGatewayRateLimits.mockImplementation(async () => {
+    cacheMock.getGatewayRateLimits.mockImplementation(async () => {
       // The credential session is replaced while the request is in flight.
       gatewayMock.getGatewayAuthSessionGeneration.mockReturnValue(1)
       return { available_credit: 36 }
     })
     const view = render(<CreditShortageBanner t={t} />)
     await waitFor(() => {
-      expect(gatewayMock.fetchGatewayRateLimits).toHaveBeenCalled()
+      expect(cacheMock.getGatewayRateLimits).toHaveBeenCalled()
     })
     // The stale-account response must not commit.
     expect(screen.queryByText('Nutstore AI credits are running low')).toBeNull()
@@ -266,13 +289,13 @@ describe('CreditShortageBanner', () => {
 
   it('queues a follow-up query for an edge that arrives during an in-flight query', async () => {
     let releaseFirst: (() => void) | undefined
-    gatewayMock.fetchGatewayRateLimits.mockImplementationOnce(
+    cacheMock.getGatewayRateLimits.mockImplementationOnce(
       () =>
         new Promise((resolve) => {
           releaseFirst = () => resolve({ available_credit: 450 })
         }),
     )
-    gatewayMock.fetchGatewayRateLimits.mockResolvedValueOnce({ available_credit: 36 })
+    cacheMock.getGatewayRateLimits.mockResolvedValueOnce({ available_credit: 36 })
     const view = render(<CreditShortageBanner t={t} />)
 
     // The visibility edge lands while the first query is still pending.
@@ -286,7 +309,7 @@ describe('CreditShortageBanner', () => {
 
     // The edge was not dropped: a follow-up query runs and commits.
     await waitFor(() => {
-      expect(gatewayMock.fetchGatewayRateLimits).toHaveBeenCalledTimes(2)
+      expect(cacheMock.getGatewayRateLimits).toHaveBeenCalledTimes(2)
     })
     expect(await screen.findByText('Nutstore AI credits are running low')).toBeTruthy()
 
@@ -294,22 +317,22 @@ describe('CreditShortageBanner', () => {
   })
 
   it('re-queries when the gateway account is replaced while the status stays valid', async () => {
-    gatewayMock.fetchGatewayRateLimits.mockResolvedValue({ available_credit: 450 })
+    cacheMock.getGatewayRateLimits.mockResolvedValue({ available_credit: 450 })
     const view = render(<CreditShortageBanner t={t} />)
     await waitFor(() => {
-      expect(gatewayMock.fetchGatewayRateLimits).toHaveBeenCalledTimes(1)
+      expect(cacheMock.getGatewayRateLimits).toHaveBeenCalledTimes(1)
     })
 
     // Gateway account replaced; the verdict kind stays 'valid', so the
     // settings projection (and modelCredentialStatus) is unchanged — only
     // the registry revision moved. The banner must re-query anyway.
-    gatewayMock.fetchGatewayRateLimits.mockResolvedValueOnce({ available_credit: 24 })
+    cacheMock.getGatewayRateLimits.mockResolvedValueOnce({ available_credit: 24 })
     await act(async () => {
       registryState.commit('valid')
     })
 
     await waitFor(() => {
-      expect(gatewayMock.fetchGatewayRateLimits).toHaveBeenCalledTimes(2)
+      expect(cacheMock.getGatewayRateLimits).toHaveBeenCalledTimes(2)
     })
     expect(await screen.findByText('Nutstore AI credits are running low')).toBeTruthy()
 
@@ -317,7 +340,7 @@ describe('CreditShortageBanner', () => {
   })
 
   it('dismissal hides the card and survives component remounts (conversation switch)', async () => {
-    gatewayMock.fetchGatewayRateLimits.mockResolvedValue({ available_credit: 36 })
+    cacheMock.getGatewayRateLimits.mockResolvedValue({ available_credit: 36 })
     const first = await renderBanner()
     expect(screen.getByText('Nutstore AI credits are running low')).toBeTruthy()
 
@@ -331,7 +354,7 @@ describe('CreditShortageBanner', () => {
     // "Switching conversations" = a fresh mount of the same component.
     const second = render(<CreditShortageBanner t={t} />)
     await waitFor(() => {
-      expect(gatewayMock.fetchGatewayRateLimits).toHaveBeenCalledTimes(2)
+      expect(cacheMock.getGatewayRateLimits).toHaveBeenCalledTimes(2)
     })
     // Still dismissed — the module store remembers across remounts.
     expect(screen.queryByText('Nutstore AI credits are running low')).toBeNull()
@@ -343,7 +366,7 @@ describe('CreditShortageBanner', () => {
   })
 
   it('re-arms automatically when a balance reading leaves the warning band', async () => {
-    gatewayMock.fetchGatewayRateLimits.mockResolvedValueOnce({ available_credit: 36 })
+    cacheMock.getGatewayRateLimits.mockResolvedValueOnce({ available_credit: 36 })
     const first = await renderBanner()
     expect(screen.getByText('Nutstore AI credits are running low')).toBeTruthy()
 
@@ -353,16 +376,16 @@ describe('CreditShortageBanner', () => {
 
     // New episode: a visibility re-query reports recovery (450) — the
     // dismissal re-arms; the NEXT low reading warns again.
-    gatewayMock.fetchGatewayRateLimits.mockResolvedValueOnce({ available_credit: 450 })
+    cacheMock.getGatewayRateLimits.mockResolvedValueOnce({ available_credit: 450 })
     await act(async () => {
       Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true })
       document.dispatchEvent(new Event('visibilitychange'))
     })
     await waitFor(() => {
-      expect(gatewayMock.fetchGatewayRateLimits).toHaveBeenCalledTimes(2)
+      expect(cacheMock.getGatewayRateLimits).toHaveBeenCalledTimes(2)
     })
 
-    gatewayMock.fetchGatewayRateLimits.mockResolvedValueOnce({ available_credit: 20 })
+    cacheMock.getGatewayRateLimits.mockResolvedValueOnce({ available_credit: 20 })
     await act(async () => {
       Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true })
       document.dispatchEvent(new Event('visibilitychange'))
@@ -375,7 +398,7 @@ describe('CreditShortageBanner', () => {
   })
 
   it('re-arms on logout so another account in the same session can warn', async () => {
-    gatewayMock.fetchGatewayRateLimits.mockResolvedValue({ available_credit: 36 })
+    cacheMock.getGatewayRateLimits.mockResolvedValue({ available_credit: 36 })
     const first = await renderBanner()
     expect(screen.getByText('Nutstore AI credits are running low')).toBeTruthy()
 
@@ -392,7 +415,7 @@ describe('CreditShortageBanner', () => {
     // warning must appear (it was never dismissed by THIS account).
     gatewayMock.hasStoredTokens.mockReturnValue(true)
     settingsState.modelCredentialStatus = 'valid'
-    gatewayMock.fetchGatewayRateLimits.mockResolvedValueOnce({ available_credit: 18 })
+    cacheMock.getGatewayRateLimits.mockResolvedValueOnce({ available_credit: 18 })
     first.rerender(<CreditShortageBanner t={t} />)
 
     expect(await screen.findByText('Nutstore AI credits are running low')).toBeTruthy()
@@ -403,7 +426,7 @@ describe('CreditShortageBanner', () => {
 
   it('opens settings via the one-shot request and dismisses', async () => {
     const user = userEvent.setup()
-    gatewayMock.fetchGatewayRateLimits.mockResolvedValue({ available_credit: 12 })
+    cacheMock.getGatewayRateLimits.mockResolvedValue({ available_credit: 12 })
     await renderBanner()
     await screen.findByText('Nutstore AI credits are running low')
 

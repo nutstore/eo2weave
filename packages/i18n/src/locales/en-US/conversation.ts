@@ -109,6 +109,15 @@ export const conversation = {
         agentMention: "Mention agent",
         slashCommand: "Slash command",
       },
+      // Composer "+" aggregate menu
+      addMenu: {
+        trigger: "Add content and tools",
+        attach: "Attach files",
+        capturePage: "Capture current page",
+        agent: "Mention agent",
+        file: "Reference workspace file",
+        command: "Slash command",
+      },
       // Slash commands (builtin pack + grouping labels)
       slashCommands: {
         groupBuiltin: "Built-in",
@@ -377,6 +386,7 @@ truncated: "Turn truncated — the response hit the length limit.",
       highRisk: "High Risk",
       nearLimit: "Near Limit",
       comfortable: "Comfortable",
+      contextUsage: "Context usage",
       tokenUsage:
         "Input {promptTokens} + Output {completionTokens} = {totalTokens} tokens",
       input: "Input tokens (excl. cache)",

@@ -4,7 +4,7 @@
 
 import { createPortal } from 'react-dom'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Check, ChevronDown, Info, Pencil, Trash2 } from 'lucide-react'
+import { Icon } from '@/components/icons/hgi'
 import { useT } from '@/i18n'
 import { useAgentProfileStore } from '@/store/agent-profile.store'
 import type { AgentMeta } from '@/opfs'
@@ -31,6 +31,22 @@ export function AgentDropdown({
   const [menuPosition, setMenuPosition] = useState<{ top: number; left: number } | null>(null)
 
   const showGuide = allAgents.length <= 1
+
+  /**
+   * Display name for the trigger. The prototype shows a human label (the
+   * localized "default agent" string) rather than the raw agent id ("default"),
+   * which reads as an internal identifier.
+   *
+   * The default agent is checked FIRST, before the metadata name: AgentManager
+   * creates it with `name: id`, so `activeAgent.name` is the literal string
+   * "default" and would win over the localized label if the order were
+   * reversed. Real agents keep their own name.
+   */
+  const activeAgent = allAgents.find((agent) => agent.id === activeAgentId)
+  const isDefaultAgent = activeAgentId === 'default' || !activeAgentId
+  const triggerLabel = isDefaultAgent
+    ? t('agent.defaultAgentName')
+    : activeAgent?.name || activeAgentId
 
   // Close dropdown when clicking outside the trigger container or portal menu.
   useEffect(() => {
@@ -91,16 +107,16 @@ export function AgentDropdown({
         ref={triggerRef}
         type="button"
         onClick={() => setIsOpen((v) => !v)}
-        className="inline-flex h-7 min-h-0 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border-none bg-neutral-100 px-2 text-[11px] font-medium text-neutral-700 transition-colors hover:bg-neutral-200/70 dark:bg-neutral-800 dark:text-neutral-200 dark:hover:bg-neutral-700/70 sm:h-auto sm:min-h-8 sm:gap-1.5 sm:px-2.5 sm:text-xs"
+        aria-label={triggerLabel}
+        aria-expanded={isOpen}
+        aria-haspopup="menu"
+        className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border-none bg-transparent px-2 text-xs font-medium text-neutral-600 transition-colors hover:bg-neutral-100 max-sm:w-7 max-sm:justify-center max-sm:px-0 dark:text-neutral-300 dark:hover:bg-neutral-800"
       >
-        <span
-          aria-hidden="true"
-          className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary-400 to-primary-600 text-[9px] font-bold leading-none text-white"
-        >
-          @
-        </span>
-        <span className="max-w-[120px] truncate">{activeAgentId || 'default'}</span>
-        <ChevronDown className={`h-3 w-3 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+        <Icon name="at" className="h-[15px] w-[15px] shrink-0 text-neutral-500 dark:text-neutral-400" />
+        {/* Label + chevron hide below sm so the agent pill collapses to its
+            glyph on phones; the trigger keeps a full aria-label. */}
+        <span className="hidden max-w-[120px] truncate sm:inline">{triggerLabel}</span>
+        <Icon name="chevronDown" className={`hidden h-3 w-3 shrink-0 opacity-50 transition-transform sm:block ${isOpen ? 'rotate-180' : ''}`} />
       </button>
 
       {isOpen && typeof document !== 'undefined' && createPortal(
@@ -132,7 +148,7 @@ export function AgentDropdown({
                     </span>
                   </button>
                   <div className="ml-2 flex items-center gap-1">
-                    {isActive && <Check className="h-3 w-3 text-primary-500" />}
+                    {isActive && <Icon name="check" className="h-3 w-3 text-primary-500" />}
                     {agent.id !== 'default' && (
                       <button
                         type="button"
@@ -140,7 +156,7 @@ export function AgentDropdown({
                         className="rounded p-0.5 text-neutral-500 hover:bg-neutral-200 hover:text-danger dark:text-neutral-400 dark:hover:bg-neutral-700 dark:hover:text-danger"
                         title={`Delete ${agent.id}`}
                       >
-                        <Trash2 className="h-3 w-3" />
+                        <Icon name="delete" className="h-3 w-3" />
                       </button>
                     )}
                   </div>
@@ -160,7 +176,7 @@ export function AgentDropdown({
               }}
               className="flex w-full items-center gap-2 px-3 py-2 text-xs text-neutral-600 transition-colors hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800"
             >
-              <Pencil className="h-3 w-3" />
+              <Icon name="edit" className="h-3 w-3" />
               {t('agentProfile.editProfile')}
             </button>
           </div>
@@ -169,7 +185,7 @@ export function AgentDropdown({
           {showGuide && (
             <div className="border-t border-neutral-100 px-3 py-2.5 dark:border-neutral-800">
               <div className="flex items-start gap-1.5 text-[11px] leading-relaxed text-neutral-500 dark:text-neutral-400">
-                <Info className="mt-0.5 h-3 w-3 shrink-0" />
+                <Icon name="info" className="mt-0.5 h-3 w-3 shrink-0" />
                 <span>{t('agent.dropdownGuide')}</span>
               </div>
             </div>

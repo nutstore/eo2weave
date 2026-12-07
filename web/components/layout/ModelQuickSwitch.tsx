@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import { AlertTriangle, Brain, Check, ChevronDown, ChevronRight, Eye, Loader2, Search, Settings2 } from 'lucide-react'
+import { Icon } from '@/components/icons/hgi'
 import { useSettingsStore } from '@/store/settings.store'
 import { useWorkspacePreferencesStore } from '@/store/workspace-preferences.store'
 import { isPotentiallyDynamicProviderType, getProviderConfig, getProviderCatalogStatus, subscribeToProviderRegistry, getProviderRegistryVersion } from '@/agent/providers/types'
@@ -109,6 +109,13 @@ interface ModelQuickSwitchProps {
   thinkingLevel?: ExtendedThinkingLevel
   setEnableThinking?: (enabled: boolean) => void
   setThinkingLevel?: (level: ExtendedThinkingLevel) => void
+  /**
+   * Show a static vision-capability badge inside the trigger (prototype:
+   * `.compose-vision-badge`). Indicator only — it is not clickable, because the
+   * trigger is already a <button> and nesting an interactive element inside it
+   * is invalid HTML. The capture action lives in the composer's "+" menu.
+   */
+  showVisionBadge?: boolean
 }
 
 export function ModelQuickSwitch({
@@ -117,6 +124,7 @@ export function ModelQuickSwitch({
   thinkingLevel = 'medium',
   setEnableThinking,
   setThinkingLevel,
+  showVisionBadge = false,
 }: ModelQuickSwitchProps = {}) {
   const t = useT()
   const providerType = useSettingsStore((s) => s.providerType)
@@ -572,7 +580,7 @@ export function ModelQuickSwitch({
       <PopoverTrigger asChild>
         <BrandButton
           variant="ghost"
-          className={`h-7 w-fit max-w-full min-w-0 justify-between gap-1.5 border-0 bg-transparent px-2.5 text-xs ${
+          className={`h-7 w-fit min-w-0 max-w-full justify-between gap-1.5 overflow-hidden border-0 bg-transparent px-2.5 text-xs max-[400px]:gap-1 max-[400px]:px-1.5 max-[360px]:h-7 max-[360px]:w-7 max-[360px]:justify-center max-[360px]:gap-0 max-[360px]:px-0 ${
             noUsableModel ? 'text-amber-600 dark:text-amber-400' : ''
           }`}
           aria-label={
@@ -582,24 +590,46 @@ export function ModelQuickSwitch({
                 ? t(unregisteredWarningKey)
                 : credentialExpired
                   ? t('topbar.modelSwitcher.credentialExpiredWarning')
-                  : undefined
+                  : // Always name the control. Below 400px the visible model
+                    // name is hidden, so without this the trigger would be an
+                    // unnamed button.
+                    `${t('topbar.modelSwitcher.title')}: ${currentModelLabel}`
           }
         >
           <span className="flex min-w-0 items-center gap-1.5">
+            {/* Two collapse steps, so the trigger is never a half-measure:
+                - <=400px: drop the secondary details (thinking level, its
+                  slash, vision badge). The name stays — the user must be able
+                  to tell which model is active.
+                - <=360px: the name can no longer be read (it would truncate to
+                  a couple of characters), so it is hidden and the trigger
+                  becomes a proper 28x28 square around the chevron. A
+                  zero-width name inside a non-square button is the worst of
+                  both worlds. */}
             <span
-              className={`min-w-0 truncate ${noUsableModel ? 'text-amber-600 dark:text-amber-400' : 'text-secondary'}`}
+              className={`min-w-0 truncate max-[360px]:hidden ${noUsableModel ? 'text-amber-600 dark:text-amber-400' : 'text-secondary'}`}
               title={currentModelLabel}
             >
               {currentModelLabel}
             </span>
             {enableThinking && compact && (
-              <span className="shrink-0 text-muted-foreground" aria-hidden>
+              <span className="shrink-0 text-muted-foreground max-[400px]:hidden" aria-hidden>
                 /
               </span>
             )}
             {enableThinking && compact && (
-              <span className="shrink-0 truncate text-secondary" title={t(`conversation.thinkingLevels.${thinkingLevel}`)}>
+              <span className="shrink-0 truncate text-secondary max-[400px]:hidden" title={t(`conversation.thinkingLevels.${thinkingLevel}`)}>
                 {t(`conversation.thinkingLevels.${thinkingLevel}`)}
+              </span>
+            )}
+            {showVisionBadge && supportsImageInput(modelName, providerType || undefined) && (
+              <span
+                role="img"
+                aria-label={t('agent.vision.supported')}
+                title={t('agent.vision.supported')}
+                className="inline-flex shrink-0 items-center text-[#6a9c8e] max-[400px]:hidden dark:text-primary-400"
+              >
+                <Icon name="scanEye" className="h-[15px] w-[15px]" />
               </span>
             )}
             {currentModelStale ? (
@@ -613,13 +643,13 @@ export function ModelQuickSwitch({
               </span>
             ) : null}
             {noUsableModel ? (
-              <AlertTriangle
+              <Icon
+                name="warning"
                 className="h-3 w-3 shrink-0 text-amber-500"
-                aria-hidden
               />
             ) : null}
           </span>
-          <ChevronDown className="h-3.5 w-3.5 shrink-0 text-tertiary" />
+          <Icon name="chevronDown" className="h-3.5 w-3.5 shrink-0 text-tertiary" />
         </BrandButton>
       </PopoverTrigger>
       <PopoverContent
@@ -632,7 +662,7 @@ export function ModelQuickSwitch({
           <div className="border-b border-border/70 px-3 py-2">
             <div className="flex items-center gap-1.5">
             <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-tertiary" />
+              <Icon name="search" className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-tertiary" />
               <input
                 ref={searchInputRef}
                 type="text"
@@ -656,7 +686,7 @@ export function ModelQuickSwitch({
                   : 'border-border/60 text-tertiary hover:bg-muted'
               }`}
             >
-              <Eye className="h-3.5 w-3.5" />
+              <Icon name="view" className="h-3.5 w-3.5" />
               <span>{t('topbar.modelSwitcher.visionOnly')}</span>
             </button>
             </div>
@@ -695,7 +725,7 @@ export function ModelQuickSwitch({
 
         {refreshingExistingList && (
           <div className="flex items-center gap-2 border-b border-border/70 px-3 py-1.5 text-xs text-tertiary">
-            <Loader2 className="h-3 w-3 shrink-0 animate-spin" aria-hidden />
+            <Icon name="loading" className="h-3 w-3 shrink-0 animate-spin" />
             <span>{t('topbar.modelSwitcher.refreshing')}</span>
           </div>
         )}
@@ -739,20 +769,21 @@ export function ModelQuickSwitch({
                           className="inline-flex shrink-0 items-center gap-0.5 rounded border border-amber-500/40 bg-amber-500/10 px-1 text-[10px] font-medium text-amber-500"
                           title={t('topbar.modelSwitcher.delistedTooltip')}
                         >
-                          <AlertTriangle className="h-2.5 w-2.5" />
+                          <Icon name="warning" className="h-2.5 w-2.5" />
                           {t('topbar.modelSwitcher.delisted')}
                         </span>
                       ) : model.hasVision ? (
-                        <Eye
+                        <Icon
+                          name="view"
                           className="h-3.5 w-3.5 shrink-0 text-primary"
-                          aria-label={t('topbar.modelSwitcher.visionCapable')}
+                          label={t('topbar.modelSwitcher.visionCapable')}
                         />
                       ) : null}
                       <span className="shrink-0 text-xs text-tertiary">
                         {provider.displayName}
                       </span>
                     </span>
-                    {selected ? <Check className="h-4 w-4 shrink-0 text-primary" /> : null}
+                    {selected ? <Icon name="check" className="h-4 w-4 shrink-0 text-primary" /> : null}
                   </button>
                 )
               })}
@@ -782,9 +813,9 @@ export function ModelQuickSwitch({
                   >
                     <span className="flex min-w-0 items-center gap-2">
                       {isCollapsed ? (
-                        <ChevronRight className="h-3.5 w-3.5 shrink-0 text-tertiary" />
+                        <Icon name="chevronRight" className="h-3.5 w-3.5 shrink-0 text-tertiary" />
                       ) : (
-                        <ChevronDown className="h-3.5 w-3.5 shrink-0 text-tertiary" />
+                        <Icon name="chevronDown" className="h-3.5 w-3.5 shrink-0 text-tertiary" />
                       )}
                       <span className="truncate text-sm font-semibold text-secondary" title={provider.displayName}>
                         {provider.displayName}
@@ -812,17 +843,18 @@ export function ModelQuickSwitch({
                                   className="inline-flex shrink-0 items-center gap-0.5 rounded border border-amber-500/40 bg-amber-500/10 px-1 text-[10px] font-medium text-amber-500"
                                   title={t('topbar.modelSwitcher.delistedTooltip')}
                                 >
-                                  <AlertTriangle className="h-2.5 w-2.5" />
+                                  <Icon name="warning" className="h-2.5 w-2.5" />
                                   {t('topbar.modelSwitcher.delisted')}
                                 </span>
                               ) : model.hasVision ? (
-                                <Eye
+                                <Icon
+                                  name="view"
                                   className="h-3.5 w-3.5 shrink-0 text-primary"
-                                  aria-label={t('topbar.modelSwitcher.visionCapable')}
+                                  label={t('topbar.modelSwitcher.visionCapable')}
                                 />
                               ) : null}
                             </span>
-                            {selected ? <Check className="h-4 w-4 text-primary" /> : null}
+                            {selected ? <Icon name="check" className="h-4 w-4 text-primary" /> : null}
                           </button>
                         )
                       })}
@@ -846,13 +878,13 @@ export function ModelQuickSwitch({
                   aria-label={t('conversation.thinkingMode')}
                 >
                   <span className="flex min-w-0 items-center gap-1.5">
-                    <Brain className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                    <Icon name="brain" className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                     <span className="text-xs font-semibold text-secondary">{t('conversation.thinkingMode')}</span>
                     <span className="truncate text-[11px] text-muted-foreground">
                       {enableThinking ? t(`conversation.thinkingLevels.${thinkingLevel}`) : t('conversation.thinking')}
                     </span>
                   </span>
-                  <ChevronRight className="h-3.5 w-3.5 shrink-0 text-tertiary" />
+                  <Icon name="chevronRight" className="h-3.5 w-3.5 shrink-0 text-tertiary" />
                 </button>
               </PopoverTrigger>
               <PopoverContent
@@ -877,7 +909,7 @@ export function ModelQuickSwitch({
                       className={`flex h-7 w-full items-center justify-between rounded-md px-2 text-xs transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary ${enableThinking && thinkingLevel === value ? 'bg-primary/15 font-medium text-primary-800 dark:text-primary-200' : 'text-secondary hover:bg-primary/10 hover:text-primary-800 dark:hover:text-primary-200'}`}
                     >
                       {label}
-                      {enableThinking && thinkingLevel === value ? <Check className="h-3.5 w-3.5" /> : null}
+                      {enableThinking && thinkingLevel === value ? <Icon name="check" className="h-3.5 w-3.5" /> : null}
                     </button>
                   ))}
                 </div>
@@ -897,7 +929,7 @@ export function ModelQuickSwitch({
               so they must not demote the setup entry to the secondary row. */}
           {!loading && visibleProviders.length === 0 ? (
             <BrandButton variant="primary" className="w-full" onClick={openProviderSettings}>
-              <Settings2 className="h-4 w-4" />
+              <Icon name="settings" className="h-4 w-4" />
               {t('topbar.modelSwitcher.manageProviders')}
             </BrandButton>
           ) : (
@@ -906,11 +938,11 @@ export function ModelQuickSwitch({
               onClick={openProviderSettings}
               className="flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-left outline-none transition-colors hover:bg-primary/10 hover:text-primary-800 focus-visible:ring-2 focus-visible:ring-primary dark:hover:text-primary-200"
             >
-              <Settings2 className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+              <Icon name="settings" className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
               <span className="flex-1 truncate text-xs font-semibold text-secondary">
                 {t('topbar.modelSwitcher.manageProviders')}
               </span>
-              <ChevronRight className="h-3.5 w-3.5 shrink-0 text-tertiary" />
+              <Icon name="chevronRight" className="h-3.5 w-3.5 shrink-0 text-tertiary" />
             </button>
           )}
         </section>

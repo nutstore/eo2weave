@@ -7,6 +7,7 @@ export const agent = {
     createNew: "Create New Agent...",
     noAgents: "No agents available",
     dropdownGuide: "Want multiple agents? Just say \"Create an agent for …\" in the chat.",
+    defaultAgentName: "Default agent",
     dropdownGuideCompact: "Create agents to divide work by role",
     create: "Create",
     delete: "Delete {id}",

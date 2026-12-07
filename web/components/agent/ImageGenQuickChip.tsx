@@ -17,7 +17,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Sparkles, X } from 'lucide-react'
+import { Icon } from '@/components/icons/hgi'
 import { useT } from '@/i18n'
 import { isImageGenAvailable } from '@/agent/tools/image-gen.tool'
 import { useSettingsStore } from '@/store/settings.store'
@@ -98,7 +98,7 @@ export function ImageGenQuickChip({ onPrefill }: { onPrefill: (text: string) => 
           title={examplePrompt}
           className="inline-flex items-center gap-1.5 transition-colors hover:text-primary-700 dark:hover:text-primary-300"
         >
-          <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+          <Icon name="sparkles" className="h-3.5 w-3.5" />
           {t('conversation.imageGen.quickChip.label')}
         </button>
         <button
@@ -108,7 +108,7 @@ export function ImageGenQuickChip({ onPrefill }: { onPrefill: (text: string) => 
           title={t('conversation.imageGen.quickChip.dismissLabel')}
           className="ml-0.5 inline-flex h-4 w-4 items-center justify-center rounded-full text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-600 dark:hover:bg-neutral-800 dark:hover:text-neutral-300"
         >
-          <X className="h-3 w-3" aria-hidden="true" />
+          <Icon name="close" className="h-3 w-3" />
         </button>
       </span>
     </div>

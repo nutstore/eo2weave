@@ -145,21 +145,26 @@ vi.mock('@/store/project.store', () => ({
     selector({ activeProjectId: null }),
 }))
 
-vi.mock('@/store/settings.store', () => ({
-  useSettingsStore: (selector?: (state: unknown) => unknown) => {
-    const state = {
-      providerType: 'openai',
-      modelName: 'gpt-5.4',
-      maxTokens: 2000,
-      hasApiKey: true,
-      enableThinking: false,
-      thinkingLevel: 'medium' as const,
-      setEnableThinking: vi.fn(),
-      setThinkingLevel: vi.fn(),
-    }
-    return selector ? selector(state) : state
-  },
-}))
+vi.mock('@/store/settings.store', () => {
+  const state = {
+    providerType: 'openai',
+    modelName: 'gpt-5.4',
+    maxTokens: 2000,
+    hasApiKey: true,
+    enableThinking: false,
+    thinkingLevel: 'medium' as const,
+    setEnableThinking: vi.fn(),
+    setThinkingLevel: vi.fn(),
+    getStalePinnedModels: () => [] as string[],
+    triggerProviderRefresh: vi.fn(),
+  }
+  const useSettingsStore = (selector?: (s: typeof state) => unknown) =>
+    selector ? selector(state) : state
+  // ModelQuickSwitch reads the store non-reactively (getState) for stale-model
+  // lookups, so the mock has to expose it too.
+  ;(useSettingsStore as unknown as { getState: () => typeof state }).getState = () => state
+  return { useSettingsStore }
+})
 
 vi.mock('@/store/workspace-preferences.store', () => ({
   useWorkspacePreferencesStore: (selector?: (state: unknown) => unknown) => {
@@ -207,7 +212,33 @@ vi.mock('../AssistantTurnBubble', () => ({
 }))
 
 vi.mock('../AgentRichInput', () => ({
-  AgentRichInput: () => <div data-testid="agent-rich-input" />,
+  // The composer renders its accessory slots (context ring, model controls,
+  // agent/mode pills) as props, so the stand-in must render them — otherwise
+  // these tests would pass by asserting on nothing.
+  AgentRichInput: ({
+    beforeSendAccessory,
+    toolbarPills,
+  }: {
+    beforeSendAccessory?: React.ReactNode
+    toolbarPills?: React.ReactNode
+  }) => (
+    <div data-testid="agent-rich-input">
+      {toolbarPills}
+      {beforeSendAccessory}
+    </div>
+  ),
+}))
+
+vi.mock('../ModelThinkingControls', () => ({
+  // Out of scope here — this file asserts the context-usage SOURCE. Rendering
+  // the real control would drag ModelQuickSwitch's popover + provider catalog
+  // into a test that has no opinion about them.
+  ModelThinkingControls: () => <div data-testid="model-thinking-controls" />,
+}))
+
+vi.mock('../ImageGenDropdown', () => ({
+  ImageGenDropdown: () => <div data-testid="image-gen-dropdown" />,
+  useHasImageModels: () => false,
 }))
 
 vi.mock('@creatorweave/ui', () => ({
@@ -219,13 +250,20 @@ vi.mock('@creatorweave/ui', () => ({
 }))
 
 describe('ConversationView context usage source', () => {
+  /**
+   * The ring is now an icon button; the numbers live in its popover. The
+   * accessible name carries the same information, so these assertions read it
+   * from there instead of from an inline text node.
+   */
+  const ringLabel = () =>
+    screen.getByRole('button', { name: /conversation\.usage\.contextUsage/ }).getAttribute('aria-label')
+
   it('prefers latest assistant prompt usage after the run is idle instead of stale runtime usage', () => {
     render(<ConversationView />)
 
-    expect(
-      screen.getByText((_, element) => element?.textContent === '190/200.0K')
-    ).toBeInTheDocument()
-    expect(screen.queryByText('832')).not.toBeInTheDocument()
+    // 190 used tokens out of a 200K window; the stale runtime value was 832.
+    expect(ringLabel()).toContain('190')
+    expect(ringLabel()).not.toContain('832')
   })
 
   it('does not show stale runtime usage for a new conversation before any assistant usage exists', () => {
@@ -243,8 +281,10 @@ describe('ConversationView context usage source', () => {
 
     render(<ConversationView />)
 
-    expect(screen.queryByText((_, element) => element?.textContent === '832/200.0K')).not.toBeInTheDocument()
-    expect(screen.queryByText((_, element) => element?.textContent === '27/200.0K')).not.toBeInTheDocument()
+    // No usage at all → the ring does not render, so neither stale value leaks.
+    expect(
+      screen.queryByRole('button', { name: /conversation\.usage\.contextUsage/ }),
+    ).toBeNull()
   })
 
   it('includes cache read tokens in settled assistant usage', () => {
@@ -281,8 +321,7 @@ describe('ConversationView context usage source', () => {
 
     render(<ConversationView />)
 
-    expect(
-      screen.getByText((_, element) => element?.textContent === '230/200.0K')
-    ).toBeInTheDocument()
+    // 190 prompt+completion + 40 cache-read = 230 used tokens.
+    expect(ringLabel()).toContain('230')
   })
 })

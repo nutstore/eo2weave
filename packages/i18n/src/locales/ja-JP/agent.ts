@@ -7,6 +7,7 @@ export const agent = {
     createNew: "新しいエージェントを作成...",
     noAgents: "利用可能なエージェントがありません",
     dropdownGuide: "複数のエージェントを使いたい場合は、チャットで「〇〇なエージェントを作成して」と入力してください。",
+    defaultAgentName: "デフォルトエージェント",
     dropdownGuideCompact: "エージェントを作成して役割分担で協力",
     create: "作成",
     delete: "{id}を削除",

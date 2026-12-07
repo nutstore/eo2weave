@@ -143,9 +143,37 @@ vi.mock('../AssistantTurnBubble', () => ({
 }))
 
 vi.mock('../AgentRichInput', () => ({
-  AgentRichInput: ({ leadingAccessory }: { leadingAccessory?: ReactNode }) => (
-    <div data-testid="agent-rich-input">{leadingAccessory}</div>
+  AgentRichInput: ({
+    leadingAccessory,
+    beforeSendAccessory,
+    toolbarPills,
+  }: {
+    leadingAccessory?: ReactNode
+    beforeSendAccessory?: ReactNode
+    toolbarPills?: ReactNode
+  }) => (
+    <div data-testid="agent-rich-input">
+      {leadingAccessory}
+      {beforeSendAccessory}
+      {toolbarPills}
+    </div>
   ),
+}))
+
+/**
+ * The vision capability is no longer a standalone toolbar button — it is a
+ * static badge inside the model selector (prototype: .compose-vision-badge).
+ * This stub records the prop so the test can assert ConversationView passes it.
+ */
+vi.mock('../ModelThinkingControls', () => ({
+  ModelThinkingControls: ({ showVisionBadge }: { showVisionBadge?: boolean }) => (
+    <div data-testid="model-thinking-controls" data-vision-badge={String(!!showVisionBadge)} />
+  ),
+}))
+
+vi.mock('../ImageGenDropdown', () => ({
+  ImageGenDropdown: () => <div data-testid="image-gen-dropdown" />,
+  useHasImageModels: () => false,
 }))
 
 vi.mock('@creatorweave/ui', () => ({
@@ -165,11 +193,16 @@ describe('ConversationView empty state', () => {
     expect(screen.queryByText('Novel Daily')).not.toBeInTheDocument()
   })
 
-  it('places the vision capability indicator inside the message input', () => {
+  it('hands the vision badge to the model selector instead of a standalone button', () => {
     render(<ConversationView />)
 
-    const input = screen.getByTestId('agent-rich-input')
-    const indicator = screen.getByRole('button', { name: 'agent.vision.supported' })
-    expect(input.parentElement).toContainElement(indicator)
+    // Prototype layout: the badge lives inside the model trigger, so the
+    // composer row carries one fewer icon and the capability reads as a
+    // property of the model rather than a separate action.
+    expect(screen.getByTestId('model-thinking-controls').getAttribute('data-vision-badge')).toBe(
+      'true',
+    )
+    // The capture ACTION moved to the "+" menu; no standalone button remains.
+    expect(screen.queryByRole('button', { name: 'agent.vision.supported' })).toBeNull()
   })
 })

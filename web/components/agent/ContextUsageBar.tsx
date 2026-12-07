@@ -1,14 +1,26 @@
 /**
- * ContextUsageBar — compact context window usage indicator.
+ * ContextUsageBar — compact context-window usage indicator.
  *
- * Direction-4 redesign: a mini conic-gradient donut replaces the straight bar.
- * The donut is pure CSS (conic-gradient + ::after mask hole) so no extra
- * dependency is introduced. Tone (teal / amber / red) follows the same
+ * Matches the prototype: a 16px SVG ring (track + progress arc) as a quiet
+ * icon button. The percentage and token counts live in a hover/focus popover
+ * instead of sitting inline, because the inline "12% 100.2K/1048.6K" string
+ * pushed the model controls around and made the composer's right side noisy.
+ *
+ * The popover is PORTAL-RENDERED, not an absolutely-positioned child. The
+ * composer container carries `overflow-hidden rounded-2xl` (AgentRichInput),
+ * so any in-tree popover gets clipped at the composer's edge — the detail card
+ * simply disappeared. Every other composer dropdown (AgentModeSelect,
+ * DiskWritePolicySelect, AgentDropdown) solves this the same way: portal to
+ * document.body with fixed coordinates, repositioned on scroll/resize.
+ *
+ * The ring is pure SVG (no conic-gradient mask), so the arc length is exact
+ * and it renders identically in every browser. Tone follows the same
  * thresholds as before (>=95 danger, >=85 warning).
  */
 
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useT } from '@/i18n'
-import type { CSSProperties } from 'react'
 import { cn } from '@/lib/utils'
 import type { ContextWindowUsage } from '@/agent/message-types'
 
@@ -17,33 +29,109 @@ interface ContextUsageBarProps {
   isProcessing: boolean
 }
 
+const RADIUS = 7.5
+const CIRCUMFERENCE = 2 * Math.PI * RADIUS
+
 export function ContextUsageBar({
   contextWindowUsage,
   isProcessing,
 }: ContextUsageBarProps) {
   const t = useT()
+  const popoverId = useId()
+  const [open, setOpen] = useState(false)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const popoverRef = useRef<HTMLDivElement>(null)
+  const [position, setPosition] = useState<{ top: number; left: number } | null>(null)
 
-  const getUsageToneClass = (usagePercent: number): { text: string; label: string } => {
+  const close = useCallback(() => setOpen(false), [])
+
+  // Outside click closes, like every other composer dropdown. The popover is
+  // portal-rendered, so the check has to cover both the trigger and the portal.
+  useEffect(() => {
+    if (!open) return
+    const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as Node
+      if (!triggerRef.current?.contains(target) && !popoverRef.current?.contains(target)) {
+        close()
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [open, close])
+
+  // Escape is the keyboard exit; the popover is informational, not a menu.
+  useEffect(() => {
+    if (!open) return
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        close()
+        triggerRef.current?.focus()
+      }
+    }
+    document.addEventListener('keydown', handleKeyDown)
+    return () => document.removeEventListener('keydown', handleKeyDown)
+  }, [open, close])
+
+  // Keep the fixed-position portal aligned with the ring while the page moves.
+  useLayoutEffect(() => {
+    if (!open) {
+      setPosition(null)
+      return
+    }
+    const updatePosition = () => {
+      const trigger = triggerRef.current
+      const popover = popoverRef.current
+      if (!trigger || !popover) return
+      const triggerRect = trigger.getBoundingClientRect()
+      const popoverRect = popover.getBoundingClientRect()
+      const margin = 8
+      // Right-align with the ring, then clamp inside the viewport.
+      const left = Math.min(
+        Math.max(margin, triggerRect.right - popoverRect.width),
+        Math.max(margin, window.innerWidth - popoverRect.width - margin),
+      )
+      // Prefer above the composer; flip below when there is no room.
+      const aboveTop = triggerRect.top - popoverRect.height - 8
+      const top =
+        aboveTop >= margin ? aboveTop : triggerRect.bottom + 8
+      setPosition({ top, left })
+    }
+    updatePosition()
+    window.addEventListener('resize', updatePosition)
+    window.addEventListener('scroll', updatePosition, true)
+    return () => {
+      window.removeEventListener('resize', updatePosition)
+      window.removeEventListener('scroll', updatePosition, true)
+    }
+  }, [open])
+
+  const getUsageTone = (usagePercent: number): { ring: string; text: string; label: string } => {
     if (usagePercent >= 95) {
-      return { text: 'text-danger dark:text-danger', label: t('conversation.usage.highRisk') }
+      return {
+        ring: 'text-danger',
+        text: 'text-danger',
+        label: t('conversation.usage.highRisk'),
+      }
     }
     if (usagePercent >= 85) {
       return {
-        text: 'text-warning dark:text-warning',
+        ring: 'text-warning',
+        text: 'text-warning',
         label: t('conversation.usage.nearLimit'),
       }
     }
     return {
+      ring: 'text-primary-600 dark:text-primary-400',
       text: 'text-neutral-600 dark:text-neutral-300',
       label: t('conversation.usage.comfortable'),
     }
   }
 
   /**
-   * Compact token count for the composer footer: 99600 → "99.6K", 1000000 → "1.0M".
+   * Compact token count: 99600 → "99.6K", 1000000 → "1.0M".
    *
    * The M step matters: a 1M-context model rendered as "1000.0k" looks like a
-   * broken number. Units match the turn footer / usage bar formatters (K, M).
+   * broken number.
    */
   const formatTokenCompact = (value: number): string => {
     if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`
@@ -54,16 +142,14 @@ export function ContextUsageBar({
   if (!contextWindowUsage) return null
 
   const reserveTokens = contextWindowUsage.reserveTokens
-  const modelMaxTokens = contextWindowUsage.modelMaxTokens ?? contextWindowUsage.maxTokens + reserveTokens
-  const displayPercent = Math.max(0, Math.min(100, (contextWindowUsage.usedTokens / modelMaxTokens) * 100))
-  const usageTone = getUsageToneClass(displayPercent)
-
-  const donutColorClass =
-    displayPercent >= 95
-      ? 'text-danger dark:text-danger'
-      : displayPercent >= 85
-        ? 'text-warning dark:text-warning'
-        : 'text-primary-500 dark:text-primary-400'
+  const modelMaxTokens =
+    contextWindowUsage.modelMaxTokens ?? contextWindowUsage.maxTokens + reserveTokens
+  const displayPercent = Math.max(
+    0,
+    Math.min(100, (contextWindowUsage.usedTokens / modelMaxTokens) * 100),
+  )
+  const tone = getUsageTone(displayPercent)
+  const amount = `${formatTokenCompact(contextWindowUsage.usedTokens)} / ${formatTokenCompact(modelMaxTokens)}`
 
   const tooltip = t('conversation.tokenBudget', {
     effectiveBudget: contextWindowUsage.maxTokens,
@@ -72,32 +158,70 @@ export function ContextUsageBar({
   })
 
   return (
-    <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
-      <span
-        role="img"
-        aria-label={usageTone.label}
-        title={usageTone.label}
-        style={{ '--usage-percent': displayPercent } as CSSProperties}
-        className={cn('usage-donut shrink-0', donutColorClass)}
-      />
-      <span className={cn('text-[11px] font-semibold tabular-nums sm:text-xs', usageTone.text)}>
-        {displayPercent.toFixed(0)}%
-      </span>
-
-      {/* Token counts: hidden on narrow screens — they alone made the toolbar
-          wrap on mobile. The tooltip on the donut still carries the detail. */}
-      <span
-        className="hidden text-[11px] tabular-nums text-neutral-500 dark:text-neutral-400 sm:inline"
-        title={tooltip}
+    <>
+      <button
+        ref={triggerRef}
+        type="button"
+        aria-label={`${t('conversation.usage.contextUsage')}: ${displayPercent.toFixed(0)}%, ${amount}`}
+        aria-describedby={open ? popoverId : undefined}
+        aria-expanded={open}
+        onClick={() => setOpen((prev) => !prev)}
+        className="relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 dark:text-neutral-500 dark:hover:bg-neutral-800 dark:hover:text-neutral-300 dark:focus-visible:ring-offset-neutral-900"
       >
-        {formatTokenCompact(contextWindowUsage.usedTokens)}
-        <span className="mx-0.5 opacity-50">/</span>
-        {formatTokenCompact(modelMaxTokens)}
-      </span>
+        <svg
+          viewBox="0 0 20 20"
+          className="h-4 w-4 overflow-visible"
+          fill="none"
+          aria-hidden="true"
+        >
+          <circle
+            cx="10"
+            cy="10"
+            r={RADIUS}
+            strokeWidth="2.2"
+            className="stroke-neutral-300 dark:stroke-neutral-600"
+          />
+          <circle
+            cx="10"
+            cy="10"
+            r={RADIUS}
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeDasharray={`${(CIRCUMFERENCE * displayPercent) / 100} ${CIRCUMFERENCE}`}
+            className={cn('origin-center -rotate-90', tone.ring)}
+            stroke="currentColor"
+          />
+        </svg>
+        {isProcessing && (
+          <span className="bg-primary-500 absolute right-1 bottom-1 h-1.5 w-1.5 animate-pulse rounded-full" />
+        )}
+      </button>
 
-      {isProcessing && (
-        <span className="dark:bg-primary-500 h-1.5 w-1.5 animate-pulse rounded-full bg-primary-500" />
+      {open && typeof document !== 'undefined' && createPortal(
+        <div
+          ref={popoverRef}
+          id={popoverId}
+          role="tooltip"
+          className="pointer-events-none fixed z-50 w-max max-w-[260px] rounded-lg border border-neutral-200 bg-white px-2.5 py-2 shadow-lg dark:border-neutral-700 dark:bg-neutral-900"
+          style={position ? { top: position.top, left: position.left } : { visibility: 'hidden', top: 0, left: 0 }}
+        >
+          <div className="flex items-baseline gap-1.5">
+            <span className={cn('text-xs font-semibold tabular-nums', tone.text)}>
+              {displayPercent.toFixed(1)}%
+            </span>
+            <span className="text-[11px] tabular-nums text-neutral-500 dark:text-neutral-400">
+              {amount}
+            </span>
+          </div>
+          <div className="mt-0.5 text-[11px] text-neutral-500 dark:text-neutral-400">
+            {t('conversation.usage.contextUsage')}
+          </div>
+          <div className="mt-1 text-[10px] leading-snug text-neutral-400 dark:text-neutral-500">
+            {tooltip}
+          </div>
+        </div>,
+        document.body,
       )}
-    </div>
+    </>
   )
 }

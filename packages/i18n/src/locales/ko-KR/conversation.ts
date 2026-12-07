@@ -108,6 +108,15 @@ export const conversation = {
         agentMention: "에이전트 지정",
         slashCommand: "명령어",
       },
+      // Composer "+" aggregate menu
+      addMenu: {
+        trigger: "콘텐츠 및 도구 추가",
+        attach: "파일 첨부",
+        capturePage: "현재 페이지 캡처",
+        agent: "에이전트 지정",
+        file: "워크스페이스 파일 참조",
+        command: "명령어",
+      },
       // 슬래시 명령어
       slashCommands: {
         groupBuiltin: "기본 명령어",
@@ -346,6 +355,7 @@ truncated: "응답이 길이 제한에 도달하여 잘렸습니다.",
       highRisk: "고위험",
       nearLimit: "한계 근접",
       comfortable: "여유 있음",
+      contextUsage: "컨텍스트 사용량",
       tokenUsage:
         "입력 {promptTokens} + 출력 {completionTokens} = {totalTokens} tokens",
       input: "입력 토큰 (캐시 제외)",

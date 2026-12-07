@@ -108,6 +108,15 @@ export const conversation = {
         agentMention: "エージェント指定",
         slashCommand: "コマンド",
       },
+      // Composer "+" aggregate menu
+      addMenu: {
+        trigger: "コンテンツとツールを追加",
+        attach: "ファイルを添付",
+        capturePage: "現在のページをキャプチャ",
+        agent: "エージェントを指定",
+        file: "ワークスペースのファイルを参照",
+        command: "コマンド",
+      },
       // スラッシュコマンド
       slashCommands: {
         groupBuiltin: "組み込みコマンド",
@@ -347,6 +356,7 @@ truncated: "応答が長さ上限に達したため切り詰められました�
       highRisk: "高リスク",
       nearLimit: "上限に近い",
       comfortable: "余裕あり",
+      contextUsage: "コンテキスト使用量",
       tokenUsage:
         "入力 {promptTokens} + 出力 {completionTokens} = {totalTokens} tokens",
       input: "入力トークン（キャッシュ除く）",

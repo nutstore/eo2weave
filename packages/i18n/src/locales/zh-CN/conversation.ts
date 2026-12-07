@@ -109,6 +109,15 @@ export const conversation = {
         agentMention: "指定 Agent",
         slashCommand: "快捷指令",
       },
+      // Composer "+" aggregate menu
+      addMenu: {
+        trigger: "添加内容与工具",
+        attach: "添加文件",
+        capturePage: "截取当前页面",
+        agent: "指定 Agent",
+        file: "引用工作区文件",
+        command: "快捷指令",
+      },
       // 斜杠命令（builtin 命令包 + 分组标签）
       slashCommands: {
         groupBuiltin: "内置命令",
@@ -381,6 +390,7 @@ truncated: "回复因达到长度上限被截断。",
       highRisk: "高风险",
       nearLimit: "接近上限",
       comfortable: "宽裕",
+      contextUsage: "上下文用量",
       tokenUsage:
         "输入 {promptTokens} + 输出 {completionTokens} = {totalTokens} tokens",
       input: "输入 token（不含缓存）",
