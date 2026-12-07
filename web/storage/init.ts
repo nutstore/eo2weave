@@ -22,6 +22,9 @@ import { serializeMessageMetadata } from '@/sqlite/message-meta'
 import { clearStorageResetMarker, getStorageResetMarker, setStorageResetMarker } from './reset-marker'
 import { beginReset, endReset } from './reset-coordinator'
 
+
+const DEV = process.env.NODE_ENV !== 'production'
+
 //=============================================================================
 // Types
 //=============================================================================
@@ -161,9 +164,11 @@ export async function initStorage(options: InitStorageOptions = {}): Promise<Ini
       try {
         if ('storage' in navigator && 'persist' in navigator.storage) {
           const persisted = await navigator.storage.persist()
+          if (DEV) {
           console.log(
             `[Storage] navigator.storage.persist() → ${persisted ? 'GRANTED ✅' : 'DENIED ❌ (will retry on user interaction)'}`
           )
+          }
         }
       } catch (persistError) {
         // Don't let persist() failure abort initialization.
@@ -192,7 +197,9 @@ export async function initStorage(options: InitStorageOptions = {}): Promise<Ini
 
       if (initAfterReset) {
         clearStorageResetMarker()
+        if (DEV) {
         console.log('[Storage] Cleared storage reset marker after healthy initialization')
+        }
       }
 
       return { success: true, mode: currentStorageMode }
@@ -479,7 +486,9 @@ export async function clearSQLiteAndProjectsDirectory(): Promise<void> {
  * persisted to OPFS.
  */
 export function setupAutoSave(): void {
+  if (DEV) {
   console.log('[Storage] Auto-save not needed - OpfsDb handles persistence automatically')
+  }
 }
 
 /**
@@ -538,7 +547,9 @@ export async function clearAllStorage(): Promise<void> {
     await db.execute('DELETE FROM pending_changes')
     await db.execute('DELETE FROM undo_records')
 
+    if (DEV) {
     console.log('[Storage] All data cleared')
+    }
   } catch (error) {
     console.error('[Storage] Failed to clear storage:', error)
     throw error
@@ -731,5 +742,7 @@ export async function importStorage(data: {
     }
 
   })
+  if (DEV) {
   console.log('[Storage] Import complete')
+  }
 }

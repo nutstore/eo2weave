@@ -22,6 +22,9 @@ import {
 } from './skill-resources'
 import { RESOURCE_LIMITS } from './skill-types'
 
+
+const DEV = process.env.NODE_ENV !== 'production'
+
 /** OPFS root directory name for all skills */
 const SKILLS_ROOT = '.skills'
 /** Subdirectory under SKILLS_ROOT for user skills */
@@ -722,9 +725,11 @@ async function recoverAbandonedImportBackupsInner(): Promise<void> {
           }
           await userDir.removeEntry(dirName, { recursive: true })
           removedFresh.add(dirName)
+          if (DEV) {
           console.log(
             `[UserSkillsScanner] Removed incomplete fresh skill "${dirName}" from interrupted import (run ${runId}).`,
           )
+          }
         } catch (removeErr) {
           if (!isNotFoundError(removeErr)) {
             // A REAL removal failure: the partial fresh skill is still on
@@ -786,9 +791,11 @@ async function recoverAbandonedImportBackupsInner(): Promise<void> {
           const files = await readStagedBackup(stagedDir)
           if (Object.keys(files).length === 0) continue
           await restoreUserSkillDir(userDir, dirName, files, runId)
+          if (DEV) {
           console.log(
             `[UserSkillsScanner] Restored skill "${dirName}" from abandoned import backup (run ${runId}).`,
           )
+          }
         } catch (restoreErr) {
           restoredAll = false
           console.warn(
@@ -896,10 +903,12 @@ async function scanUserSkillsInner(): Promise<UserSkillScanResult> {
   }
 
   if (skills.length > 0) {
+    if (DEV) {
     console.log(
       `[UserSkillsScanner] Found ${skills.length} user skill(s):`,
       skills.map((s) => s.name)
     )
+    }
   }
 
   return { skills, resources, errors }
@@ -1110,9 +1119,11 @@ export async function migrateUserSkillsFromSQLite(): Promise<{
     return { migrated, pruned, errors }
   }
 
+  if (DEV) {
   console.log(
     `[UserSkillsScanner] Migrating ${legacySkills.length} user skill(s) from SQLite to OPFS`
   )
+  }
 
   const opfsRoot = await navigator.storage.getDirectory()
   const skillsDir = await opfsRoot.getDirectoryHandle(SKILLS_ROOT, { create: true })
@@ -1178,15 +1189,19 @@ export async function migrateUserSkillsFromSQLite(): Promise<{
       // Migration of this skill succeeded — delete from SQLite
       await repo.delete(skill.id)
       migrated.push(skill.id)
+      if (DEV) {
       console.log(`[UserSkillsScanner] Migrated user skill: ${skill.id} → .skills/user/${dirName}/`)
+      }
     } catch (e) {
       errors.push(`Skill ${skill.id}: ${e instanceof Error ? e.message : String(e)}`)
     }
   }
 
+  if (DEV) {
   console.log(
     `[UserSkillsScanner] Migration complete: ${migrated.length} migrated, ${pruned.length} pruned, ${errors.length} errors`
   )
+  }
 
   return { migrated, pruned, errors }
 }

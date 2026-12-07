@@ -19,6 +19,9 @@ import { parseSkillMd } from './skill-parser'
 import { getResourceType, getMimeType, generateResourceId, isTextFile } from './skill-resources'
 import { RESOURCE_LIMITS } from './skill-types'
 
+
+const DEV = process.env.NODE_ENV !== 'production'
+
 /**
  * Scan result with skills and their associated resources
  */
@@ -42,21 +45,27 @@ export async function scanProjectSkills(
   // Directories to scan for skills
   const skillDirs = [['.claude', 'skills'], ['.skills']]
 
+  if (DEV) {
   console.log(
     '[SkillScanner] Scanning directories for SKILL.md files:',
     skillDirs.map((d) => d.join('/'))
   )
+  }
 
   for (const pathParts of skillDirs) {
     const dirPath = pathParts.join('/')
     const dirHandle = await resolveDirectory(rootHandle, pathParts)
 
     if (!dirHandle) {
+      if (DEV) {
       console.log(`[SkillScanner] Directory not found: ${dirPath}`)
+      }
       continue
     }
 
+    if (DEV) {
     console.log(`[SkillScanner] Found directory: ${dirPath}, scanning for SKILL.md...`)
+    }
 
     try {
       await scanDirectoryForSkillMd(dirHandle, dirPath, skills, resources, errors)
@@ -67,9 +76,11 @@ export async function scanProjectSkills(
     }
   }
 
+  if (DEV) {
   console.log(
     `[SkillScanner] Scan complete: ${skills.length} skills, ${resources.length} resources, ${errors.length} errors`
   )
+  }
 
   return { skills, resources, errors }
 }
@@ -95,7 +106,9 @@ async function scanDirectoryForSkillMd(
       // Recursively scan subdirectories
       await scanDirectoryForSkillMd(subDirHandle, entryPath, skills, resources, errors)
     } else if (entry.kind === 'file' && isSkillMd) {
+      if (DEV) {
       console.log(`[SkillScanner] Found SKILL.md: ${entryPath}`)
+      }
 
       try {
         const file = await entry.getFile()
@@ -115,7 +128,9 @@ async function scanDirectoryForSkillMd(
             result.skill.createdAt = fileMtime
           }
           skills.push(result.skill)
+          if (DEV) {
           console.log(`[SkillScanner] Parsed skill: ${result.skill.name} (${result.skill.id})`)
+          }
           await scanSkillDirectoryResources(
             dirHandle,
             dirPath,
@@ -147,7 +162,9 @@ async function scanSkillDirectoryResources(
   let totalSize = 0
   let fileCount = 0
 
+  if (DEV) {
   console.log(`[SkillScanner] Scanning skill resources: ${skillDirPath}`)
+  }
 
   const ignoredDirs = new Set([
     '.git',
@@ -206,7 +223,9 @@ async function scanSkillDirectoryResources(
         // Only process known text files — binary resources are synced to OPFS
         // separately by syncSkillsDirToOPFS() and must not be read as UTF-8 text.
         if (!isTextFile(name)) {
+          if (DEV) {
           console.log(`[SkillScanner] Skipping binary resource: ${resourcePath}`)
+          }
           continue
         }
 
@@ -228,7 +247,9 @@ async function scanSkillDirectoryResources(
 
         totalSize += size
         fileCount++
+        if (DEV) {
         console.log(`[SkillScanner] Found resource: ${resourcePath} (${size} bytes)`)
+        }
       } catch (e) {
         errors.push(`${skillDirPath}/${resourcePath}: ${e instanceof Error ? e.message : String(e)}`)
       }
@@ -236,7 +257,9 @@ async function scanSkillDirectoryResources(
   }
 
   await scanRecursive(skillDirHandle, '')
+  if (DEV) {
   console.log(`[SkillScanner] Resource scan complete: ${fileCount} files, ${totalSize} bytes`)
+  }
 }
 
 /**
@@ -302,7 +325,9 @@ export async function syncProjectSkillsToActiveWorkspace(
     }
     if (workspace) {
       targetFilesDir = await workspace.getFilesDir()
+      if (DEV) {
       console.log(`[SkillScanner] Syncing .skills to explicit workspace: ${workspaceId}`)
+      }
     } else {
       console.warn(`[SkillScanner] Explicit workspace not found after wait: ${workspaceId}, skipping sync`)
       return
@@ -314,7 +339,9 @@ export async function syncProjectSkillsToActiveWorkspace(
     const active = await getActiveWorkspace()
     if (!active) return
     targetFilesDir = await active.workspace.getFilesDir()
+    if (DEV) {
     console.log(`[SkillScanner] Syncing .skills to active workspace: ${active.workspaceId}`)
+    }
   }
 
   // In multi-root mode, sync to files/{rootName}/ instead of files/ directly
@@ -339,7 +366,9 @@ export async function syncSkillsDirToOPFS(
     const dirHandle = await resolveDirectory(rootHandle, [skillDirPath])
     if (!dirHandle) continue
 
+    if (DEV) {
     console.log(`[SkillScanner] Syncing ${skillDirPath}/ to OPFS for new workspace`)
+    }
     let count = 0
 
     const syncRecursive = async (
@@ -372,7 +401,9 @@ export async function syncSkillsDirToOPFS(
     // Create .skills/ in files/ and sync
     const opfsSkillsDir = await filesDir.getDirectoryHandle(skillDirPath, { create: true })
     await syncRecursive(dirHandle, opfsSkillsDir)
+    if (DEV) {
     console.log(`[SkillScanner] Synced ${count} files from ${skillDirPath}/ to OPFS`)
+    }
   }
 }
 
@@ -406,7 +437,9 @@ async function syncResourcesToFilesDir(
       )
     }
   }
+  if (DEV) {
   console.log(`[SkillScanner] OPFS sync complete: ${resources.length} resources`)
+  }
 }
 
 function resolveSkillDirFromSkillId(skillId: string): string {

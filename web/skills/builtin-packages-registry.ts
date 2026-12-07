@@ -100,6 +100,9 @@ import skillCreatorSchemas from './builtin-packages/skill-creator/references/sch
 import skillCreatorGenReview from './builtin-packages/skill-creator/eval-viewer/generate_review.py?raw'
 import skillCreatorViewerHtml from './builtin-packages/skill-creator/eval-viewer/viewer.html?raw'
 
+
+const DEV = process.env.NODE_ENV !== 'production'
+
 registerSkill('cw-skill-creator', [
   { path: 'SKILL.md', content: skillCreatorSkillMd },
   // scripts/
@@ -246,9 +249,11 @@ export async function initializeRegistry(): Promise<BuiltinSkillsManifest> {
   // (skills-platform-adapter via getBundledManifest) see the real data.
   Object.assign(BUILTIN_SKILLS_PACKAGE, cachedManifest)
 
+  if (DEV) {
   console.log(
     `[Skills Registry] Initialized with ${cachedManifest.skills.length} builtin skills`
   )
+  }
   return cachedManifest
 }
 

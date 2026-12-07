@@ -15,6 +15,9 @@ import { opfsSkillsAdapter } from './skills-platform-adapter'
 import { initializeRegistry } from './builtin-packages-registry'
 import { isSkillsDirHealthy } from './skills-mount'
 
+
+const DEV = process.env.NODE_ENV !== 'production'
+
 export interface SkillsSystemInitResult {
   /** Registry initialized */
   registryOk: boolean
@@ -49,7 +52,9 @@ export async function initializeSkillsSystem(): Promise<SkillsSystemInitResult> 
   try {
     const manifest = await initializeRegistry()
     result.registryOk = true
+    if (DEV) {
     console.log('[Skills System] Registry initialized:', manifest.skills.length, 'skills')
+    }
   } catch (error) {
     console.error('[Skills System] Registry init failed:', error)
     return result
@@ -66,6 +71,7 @@ export async function initializeSkillsSystem(): Promise<SkillsSystemInitResult> 
       errors: materializeResult.errors,
       durationMs: materializeResult.durationMs,
     }
+    if (DEV) {
     console.log(
       `[Skills System] Materialized: ${materializeResult.written} written, ` +
         `${materializeResult.skipped} skipped, ` +
@@ -73,6 +79,7 @@ export async function initializeSkillsSystem(): Promise<SkillsSystemInitResult> 
         `${materializeResult.errors.length} errors, ` +
         `${materializeResult.durationMs.toFixed(0)}ms`
     )
+    }
   } catch (error) {
     console.error('[Skills System] Materialize failed:', error)
   }

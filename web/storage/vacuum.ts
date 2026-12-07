@@ -27,6 +27,9 @@
 
 import { SQLITE_DB_FILENAME } from '../sqlite/sqlite-database'
 
+
+const DEV = process.env.NODE_ENV !== 'production'
+
 /** Measure the main database file's size via OPFS (worker must be closed). */
 async function measureDbSize(): Promise<number | null> {
   try {
@@ -72,9 +75,11 @@ export async function vacuumDatabase(): Promise<number | null> {
         const freelist = freelistRow?.c ?? 0
         const total = totalRow?.c ?? 0
         if (total > 0 && freelist / total < 0.2) {
+          if (DEV) {
           console.log(
             `[Storage] VACUUM skipped: freelist ${freelist}/${total} pages below 20% threshold`
           )
+          }
           // return from inside the try: the finally below still closes the
           // worker, restoring the released-worker contract exactly once.
           return 0
