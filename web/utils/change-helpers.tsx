@@ -1,4 +1,3 @@
-/* eslint-disable react-refresh/only-export-components */
 /**
  * Change Helpers - Common utility functions for pending file changes
  *

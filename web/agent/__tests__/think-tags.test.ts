@@ -114,4 +114,31 @@ describe('think tags', () => {
     expect(parsed.content).toBe(text)
     expect(parsed.reasoning).toBe('')
   })
+
+  it('preserves literal STX/digits/ETX sequences in content (regression)', () => {
+    // Assistant output is arbitrary text. A sequence that looks exactly like a
+    // generated sentinel token (e.g. a model explaining this parser, or raw
+    // control characters in the payload) used to be treated as one: with no
+    // matching token it was deleted outright, silently truncating the reply.
+    const text = 'before \u00020\u0003 after'
+    const parsed = parseThinkTags(text)
+    expect(parsed.hasThinkTag).toBe(false)
+    expect(parsed.content).toBe(text)
+  })
+
+  it('preserves literal sentinels alongside a real masked code span', () => {
+    // The dangerous case: a real token exists, so an out-of-range literal index
+    // would substitute the WRONG span instead of being dropped.
+    const text = 'a \u00025\u0003 b `code` c'
+    const parsed = parseThinkTags(text)
+    expect(parsed.content).toBe(text)
+  })
+
+  it('preserves literal sentinels inside reasoning', () => {
+    const text = '<think>raw \u00020\u0003 here</think>answer'
+    const parsed = parseThinkTags(text)
+    expect(parsed.hasThinkTag).toBe(true)
+    expect(parsed.reasoning).toBe('raw \u00020\u0003 here')
+    expect(parsed.content).toBe('answer')
+  })
 })
