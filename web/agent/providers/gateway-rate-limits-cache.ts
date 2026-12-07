@@ -120,6 +120,18 @@ export async function getGatewayRateLimits(
     return inFlight
   }
 
+  // A forced read supersedes everything already in flight. Bumping the epoch
+  // makes any older request's commit a no-op, so a slow normal read that lands
+  // AFTER this refresh cannot write its stale value back over the fresh one.
+  //
+  // Without this, `refresh: true` only guaranteed "my request is new"; it did
+  // not guarantee "my answer is what the cache keeps". The two are different:
+  // the older request was started before the state the caller is trying to
+  // escape, and it is exactly as likely to land last.
+  if (options.refresh) {
+    epoch++
+  }
+
   inFlightGeneration = generation
   const requestEpoch = epoch
   const request = fetchGatewayRateLimits()
