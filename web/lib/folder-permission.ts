@@ -60,21 +60,27 @@ export async function restoreRootPermission({
     // click then looked like it did nothing at all (issue #316).
     const requestedAt = performance.now()
     const permission = await requestPermissionWithDeadline(root.persistedHandle)
-    console.log('[folder-permission] requestPermission settled', {
-      projectId,
-      root: root.name,
-      permission,
-      elapsedMs: Math.round(performance.now() - requestedAt),
-    })
+    if (process.env.NODE_ENV !== 'production') {
+      console.log('[folder-permission] requestPermission settled', {
+        projectId,
+        root: root.name,
+        permission,
+        elapsedMs: Math.round(performance.now() - requestedAt),
+      })
+    }
 
     if (permission === 'timeout') {
       console.warn(
         `[folder-permission] requestPermission did not answer within ${PERMISSION_REQUEST_DEADLINE_MS}ms for "${root.name}"`
       )
-      console.warn('[folder-permission] Handle diagnosis', await describeHandle(root.persistedHandle), {
-        visibilityState: typeof document === 'undefined' ? 'n/a' : document.visibilityState,
-        hadFocus: typeof document === 'undefined' ? 'n/a' : document.hasFocus(),
-      })
+      console.warn(
+        '[folder-permission] Handle diagnosis',
+        await describeHandle(root.persistedHandle),
+        {
+          visibilityState: typeof document === 'undefined' ? 'n/a' : document.visibilityState,
+          hadFocus: typeof document === 'undefined' ? 'n/a' : document.hasFocus(),
+        }
+      )
       toast.error(strings.timedOut)
       return false
     }
@@ -100,9 +106,7 @@ export async function restoreRootPermission({
         const { useFolderAccessStore } = await import('@/store/folder-access.store')
         useFolderAccessStore.setState((state) => ({
           roots: state.roots.map((r) =>
-            r.id === root.id
-              ? { ...r, status: 'ready' as const, handle: root.persistedHandle }
-              : r
+            r.id === root.id ? { ...r, status: 'ready' as const, handle: root.persistedHandle } : r
           ),
         }))
       } catch (error) {
