@@ -13,7 +13,7 @@ import dynamic from 'next/dynamic'
  */
 
 import { useState, useEffect, useCallback, useRef, memo, useMemo } from 'react'
-import { AlertTriangle, RefreshCw, WifiOff, KeyRound } from 'lucide-react'
+import { Icon, type IconName } from '@/components/icons/hgi'
 import { toast } from 'sonner'
 import { useT, useLocale } from '@/i18n'
 import { getNutstoreAIConsoleJumpURL } from '@/lib/jianguoyun-ai-console'
@@ -52,7 +52,6 @@ import { AssetsPopover } from './AssetsPopover'
 import { ProcessesPopover } from './ProcessesPopover'
 import { ConversationActionContext } from './ConversationActionContext'
 import { supportsImageInput } from '@/agent/llm/pi-ai-model-resolver'
-import { VisionCapabilityIndicator } from './VisionCapabilityIndicator'
 import { captureTab, isPageActionAvailable } from '@/agent/tools/page-action-bridge'
 import { useAssetStore } from '@/store/asset.store'
 import { useGatewayReloginStore } from '@/store/gateway-relogin.store'
@@ -639,51 +638,49 @@ export function ConversationView({
                   sendTitle: t('conversation.buttons.send'),
                   cancelTitle: t('conversation.buttons.stop'),
                 }}
-                leadingAccessory={(
-                  <VisionCapabilityIndicator
-                    modelName={modelName}
-                    providerType={providerType}
-                    canCapture={canCaptureScreenshot}
-                    isCapturing={isCapturingScreenshot}
-                    onCapture={() => void handleCaptureScreenshot()}
-                  />
-                )}
+                onCapturePage={
+                  canCaptureScreenshot ? () => void handleCaptureScreenshot() : undefined
+                }
                 beforeSendAccessory={(
-                  <div className="flex w-full min-w-0 items-center gap-1">
+                  <div className="flex min-w-0 items-center gap-0.5">
+                    {/* Prototype order inside compose-right: context ring →
+                        model selector → send. The ring is prepended there, so
+                        it sits to the LEFT of the model selector, and the whole
+                        group hugs the send button — no `w-full`, which would
+                        spread the three controls across the row. */}
+                    <ContextUsageBar
+                      contextWindowUsage={activeContextWindowUsage}
+                      isProcessing={isProcessing}
+                    />
                     {hasImageModels && <ImageGenDropdown compact />}
                     <ModelThinkingControls
                       enableThinking={enableThinking}
                       thinkingLevel={thinkingLevel}
                       setEnableThinking={setEnableThinking}
                       setThinkingLevel={setThinkingLevel}
+                      showVisionBadge
                     />
                   </div>
                 )}
+                toolbarPills={(
+                  <>
+                    <AgentDropdown
+                      allAgents={allAgents}
+                      activeAgentId={activeAgentId}
+                      setActiveAgent={setActiveAgent}
+                      deleteAgent={deleteAgent}
+                    />
+                    <AgentModeSelect mode={agentMode} onModeChange={setAgentMode} />
+                    {!isDirect && (
+                      <DiskWritePolicySelect
+                        diskWritePolicy={diskWritePolicy}
+                        onDiskWritePolicyChange={setDiskWritePolicy}
+                        disabled={disabled}
+                      />
+                    )}
+                  </>
+                )}
               />
-            </div>
-          </div>
-
-          {/* Compact toolbar row — single line on ALL viewports: pills scroll
-              horizontally on narrow screens instead of wrapping into 3 rows. */}
-          <div className="mx-auto mt-1.5 flex max-w-3xl items-center justify-between gap-1.5 sm:mt-2">
-            <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pt-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-2 sm:overflow-visible">
-              <AgentDropdown
-                allAgents={allAgents}
-                activeAgentId={activeAgentId}
-                setActiveAgent={setActiveAgent}
-                deleteAgent={deleteAgent}
-              />
-              <AgentModeSelect mode={agentMode} onModeChange={setAgentMode} />
-              {!isDirect && (
-                <DiskWritePolicySelect
-                  diskWritePolicy={diskWritePolicy}
-                  onDiskWritePolicyChange={setDiskWritePolicy}
-                  disabled={disabled}
-                />
-              )}
-            </div>
-            <div className="flex shrink-0 items-center gap-2 pl-1 sm:pl-0">
-              <ContextUsageBar contextWindowUsage={activeContextWindowUsage} isProcessing={isProcessing} />
             </div>
           </div>
         </div>
@@ -708,7 +705,7 @@ export function ConversationView({
 
 const CODEX_ERROR_PATTERNS: Array<{
   codes: string[]
-  icon: typeof AlertTriangle
+  icon: IconName
   color: 'red' | 'amber' | 'blue'
   getTitleKey: () => string
   getDescriptionKey: () => string
@@ -716,7 +713,7 @@ const CODEX_ERROR_PATTERNS: Array<{
 }> = [
   {
     codes: ['NOT_AUTHORIZED', 'REAUTH_REQUIRED'],
-    icon: KeyRound,
+    icon: 'lockKey',
     color: 'amber',
     getTitleKey: () => 'conversation.codex.error.authRequired',
     getDescriptionKey: () => 'conversation.codex.error.authRequiredDesc',
@@ -727,7 +724,7 @@ const CODEX_ERROR_PATTERNS: Array<{
   },
   {
     codes: ['EXTENSION_UNAVAILABLE'],
-    icon: WifiOff,
+    icon: 'wifiOff',
     color: 'amber',
     getTitleKey: () => 'conversation.codex.error.extensionRequired',
     getDescriptionKey: () => 'conversation.codex.error.extensionRequiredDesc',
@@ -738,14 +735,14 @@ const CODEX_ERROR_PATTERNS: Array<{
   },
   {
     codes: ['UPSTREAM_RATE_LIMITED'],
-    icon: RefreshCw,
+    icon: 'refresh',
     color: 'blue',
     getTitleKey: () => 'conversation.codex.error.rateLimited',
     getDescriptionKey: () => 'conversation.codex.error.rateLimitedDesc',
   },
   {
     codes: ['NETWORK_ERROR'],
-    icon: WifiOff,
+    icon: 'wifiOff',
     color: 'red',
     getTitleKey: () => 'conversation.codex.error.networkError',
     getDescriptionKey: () => 'conversation.codex.error.networkErrorDesc',
@@ -847,7 +844,7 @@ const ConversationErrorBanner = memo(function ConversationErrorBanner({
     return (
       <ErrorActionCard
         tone="red"
-        icon={<KeyRound className="h-5 w-5" />}
+        icon={<Icon name="lockKey" className="h-5 w-5" />}
         title={
           isGatewayCredentialsMissing
             ? t('conversation.error.gatewayLoginRequiredTitle')
@@ -874,7 +871,7 @@ const ConversationErrorBanner = memo(function ConversationErrorBanner({
     return (
       <ErrorActionCard
         tone="red"
-        icon={<AlertTriangle className="h-5 w-5" />}
+        icon={<Icon name="warning" className="h-5 w-5" />}
         title={presentation.title}
         actionLabel={onRetry ? t('conversation.error.retry') : undefined}
         onAction={onRetry ?? undefined}
@@ -895,12 +892,12 @@ const ConversationErrorBanner = memo(function ConversationErrorBanner({
     )
   }
 
-  const Icon = pattern.icon
+  const patternIcon = pattern.icon
   const hasPatternAction = !!pattern.action && !isMobileDeviceForExtension()
   return (
     <ErrorActionCard
       tone={pattern.color}
-      icon={<Icon className="h-5 w-5" />}
+      icon={<Icon name={patternIcon} className="h-5 w-5" />}
       title={t(pattern.getTitleKey())}
       actionLabel={
         hasPatternAction

@@ -7,6 +7,7 @@
 
 import { createPortal } from 'react-dom'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { Icon } from '@/components/icons/hgi'
 import { useT } from '@/i18n'
 
 export type DiskWritePolicy = 'confirm' | 'direct'
@@ -159,11 +160,21 @@ export function DiskWritePolicySelect({
 
   const currentLabel = labelFor(diskWritePolicy)
 
-  /** "Direct" gets a teal tint (the agent commits on its own); "confirm" stays gray. */
-  const triggerClass =
-    diskWritePolicy === 'direct'
-      ? 'bg-primary-100/60 text-primary-700 dark:bg-primary-100/15 dark:text-primary-300'
-      : 'bg-neutral-100 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400'
+  /**
+   * Quiet text-button trigger, matching the other composer pills: no fill, a
+   * leading glyph, hover tint. "Direct" keeps a teal glyph so the auto-commit
+   * state is still visible at a glance without a filled capsule.
+   *
+   * The two states use DIFFERENT glyphs, not one glyph in two colours. Below
+   * `sm` the label is hidden, so colour would be the only signal left — and
+   * colour alone is neither readable at a glance nor accessible to anyone who
+   * cannot distinguish the two hues.
+   */
+  const isDirectPolicy = diskWritePolicy === 'direct'
+  const iconName = isDirectPolicy ? 'circleCheck' : 'pencilEdit'
+  const iconClass = isDirectPolicy
+    ? 'text-primary-600 dark:text-primary-400'
+    : 'text-neutral-500 dark:text-neutral-400'
 
   return (
     <div ref={containerRef} className={`relative inline-flex shrink-0 ${className}`}>
@@ -192,15 +203,13 @@ export function DiskWritePolicySelect({
             openMenu(POLICIES[POLICIES.length - 1])
           }
         }}
-        className={`inline-flex h-7 min-h-0 shrink-0 items-center gap-1 rounded-full border-none px-2 text-[11px] font-medium transition-colors sm:h-auto sm:min-h-8 sm:gap-1.5 sm:px-2.5 sm:text-xs ${triggerClass} ${
-          disabled
-            ? 'cursor-not-allowed opacity-40'
-            : 'hover:brightness-95 dark:hover:brightness-110'
-        } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-neutral-900`}
+        className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border-none bg-transparent px-2 text-xs font-medium text-neutral-600 transition-colors hover:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-40 max-sm:w-7 max-sm:justify-center max-sm:px-0 dark:text-neutral-300 dark:hover:bg-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-neutral-900`}
       >
-        <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${diskWritePolicy === 'direct' ? 'bg-primary-500' : 'bg-neutral-400'}`} />
-        <span>{currentLabel}</span>
-        <ChevronIcon className={`h-3 w-3 text-neutral-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+        <Icon name={iconName} className={`h-[15px] w-[15px] shrink-0 ${iconClass}`} />
+        {/* Label + chevron hide below sm: three labelled pills do not fit on a
+            phone. The glyph still distinguishes confirm from direct. */}
+        <span className="hidden sm:inline">{currentLabel}</span>
+        <ChevronIcon className={`hidden h-3 w-3 shrink-0 text-neutral-400 transition-transform sm:block ${isOpen ? 'rotate-180' : ''}`} />
       </button>
 
       {isOpen && typeof document !== 'undefined' && createPortal(

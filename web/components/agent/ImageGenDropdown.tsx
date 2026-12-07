@@ -11,7 +11,7 @@
  */
 
 import { useState, useRef, useEffect, useMemo, useCallback } from 'react'
-import { ImageIcon, Search, ChevronDown } from 'lucide-react'
+import { Icon } from '@/components/icons/hgi'
 import { useSettingsStore } from '@/store/settings.store'
 import { useT } from '@/i18n'
 import { getImageModels } from '@earendil-works/pi-ai'
@@ -181,7 +181,7 @@ export function ImageGenDropdown({ compact = false }: { compact?: boolean }) {
             aria-label={triggerLabel}
             className="h-7 w-7 shrink-0 p-0"
           >
-            <ImageIcon className="h-3.5 w-3.5 shrink-0" />
+            <Icon name="image" className="h-3.5 w-3.5 shrink-0" />
           </BrandButton>
         ) : (
           <BrandButton
@@ -191,11 +191,11 @@ export function ImageGenDropdown({ compact = false }: { compact?: boolean }) {
             className="h-8 max-w-[220px] justify-between gap-1.5 px-2.5 text-xs"
           >
             <span className="flex min-w-0 items-center gap-1.5">
-              <ImageIcon className="h-3.5 w-3.5 shrink-0" />
+              <Icon name="image" className="h-3.5 w-3.5 shrink-0" />
               <span className="truncate">{currentDisplay}</span>
               <span className="shrink-0 text-muted-foreground">{imageGenAspectRatio || '1:1'}</span>
             </span>
-            <ChevronDown className="h-3.5 w-3.5 shrink-0" />
+            <Icon name="chevronDown" className="h-3.5 w-3.5 shrink-0" />
           </BrandButton>
         )}
       </PopoverTrigger>
@@ -203,7 +203,7 @@ export function ImageGenDropdown({ compact = false }: { compact?: boolean }) {
         {/* Search */}
         <div className="border-b border-border/60 p-2">
           <div className="flex items-center gap-2 rounded-md bg-muted px-2 py-1.5">
-            <Search className="h-3.5 w-3.5 text-muted-foreground" />
+            <Icon name="search" className="h-3.5 w-3.5 text-muted-foreground" />
             <input
               ref={searchRef}
               type="text"

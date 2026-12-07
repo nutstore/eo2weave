@@ -39,11 +39,11 @@ import { useConversationRuntimeStore } from '@/store/conversation-runtime.store'
 import { credentialRegistry } from '@/agent/providers/credential-state'
 import { ErrorActionCard, AlertGlyph } from './ErrorActionCard'
 import {
-  fetchGatewayRateLimits,
   isLLMGatewayConfigured,
   hasStoredTokens,
   getGatewayAuthSessionGeneration,
 } from '@/agent/providers/llm-gateway-provider'
+import { getGatewayRateLimits, onGatewayRateLimitsInvalidated } from '@/agent/providers/gateway-rate-limits-cache'
 
 /** At-or-below this remaining balance the proactive warning shows. */
 const LOW_CREDIT_THRESHOLD = 50
@@ -118,13 +118,13 @@ export function CreditShortageBanner({ t }: CreditShortageBannerProps) {
   const modelCredentialStatus = useSettingsStore((s) => s.modelCredentialStatus)
   const credentialRevision = useGatewayCredentialRevision()
 
-  const queryBalance = useCallback(async () => {
+  const queryBalance = useCallback(async (force = false) => {
     // Snapshot the credential session BEFORE the await: a response landing
     // after a login/logout belongs to the previous account and must not
     // commit (same fencing the auth layer applies to token writes).
     const generation = getGatewayAuthSessionGeneration()
     try {
-      const limits = await fetchGatewayRateLimits()
+      const limits = await getGatewayRateLimits(force ? { refresh: true } : undefined)
       if (generation !== getGatewayAuthSessionGeneration()) return
       const value = limits.available_credit
       setBalance(typeof value === 'number' && Number.isFinite(value) ? value : null)
@@ -140,20 +140,34 @@ export function CreditShortageBanner({ t }: CreditShortageBannerProps) {
   /** Shared re-query guard: mount edge, visibility edge, turn edge. */
   const requeryRef = useRef(false)
   const requeryAgainRef = useRef(false)
-  const requeryOnEdge = useCallback(() => {
+  const requeryAgainForceRef = useRef(false)
+  /**
+   * @param force Bypass the shared cache's freshness window. Used by the edges
+   * that carry NEW information — a finished agent turn just spent credits, and
+   * a returning tab may have crossed the threshold while away. Reusing a
+   * reading from seconds earlier would defeat the purpose of those edges.
+   * The mount edge deliberately does NOT force: it is the one that fires in
+   * bursts (per conversation switch) and is what the cache exists to absorb.
+   */
+  const requeryOnEdge = useCallback((force = false) => {
     if (!isLLMGatewayConfigured() || !hasStoredTokens()) return
     if (requeryRef.current) {
       // An edge during an in-flight query means that query's answer may be
       // stale: queue exactly one follow-up instead of dropping the edge.
+      // A forced edge upgrades the queued follow-up so it is not silently
+      // downgraded to a cached read.
       requeryAgainRef.current = true
+      if (force) requeryAgainForceRef.current = true
       return
     }
     requeryRef.current = true
-    void queryBalance().finally(() => {
+    void queryBalance(force).finally(() => {
       requeryRef.current = false
       if (!requeryAgainRef.current) return
       requeryAgainRef.current = false
-      requeryOnEdge()
+      const nextForce = requeryAgainForceRef.current
+      requeryAgainForceRef.current = false
+      requeryOnEdge(nextForce)
     })
   }, [queryBalance])
 
@@ -178,7 +192,10 @@ export function CreditShortageBanner({ t }: CreditShortageBannerProps) {
   useEffect(() => {
     const onVisible = () => {
       if (document.visibilityState !== 'visible') return
-      requeryOnEdge()
+      // Forced: the balance may have crossed the threshold while the user was
+      // away, and a reading from just before the tab was hidden is exactly the
+      // stale value this edge exists to replace.
+      requeryOnEdge(true)
     }
     document.addEventListener('visibilitychange', onVisible)
     return () => document.removeEventListener('visibilitychange', onVisible)
@@ -201,7 +218,24 @@ export function CreditShortageBanner({ t }: CreditShortageBannerProps) {
         if (!now.has(id)) finished = true
       })
       prev = now
-      if (finished) requeryOnEdge()
+      if (finished) {
+        // Forced: the turn that just ended spent credits, so a cached reading
+        // from before it finished is precisely the number this edge must not
+        // report — it would keep the warning hidden right after the spend.
+        requeryOnEdge(true)
+      }
+    })
+  }, [requeryOnEdge])
+
+  // Re-query when the shared reading is invalidated without a replacement —
+  // notably after a successful monthly claim. Dropping the cache only affects
+  // the NEXT reader; this banner is holding its own copy of the balance and
+  // would keep showing the low-credit warning even though the claim just
+  // pushed it above the threshold. Forced, because the whole point is that the
+  // previous reading is known to be wrong.
+  useEffect(() => {
+    return onGatewayRateLimitsInvalidated(() => {
+      requeryOnEdge(true)
     })
   }, [requeryOnEdge])
 

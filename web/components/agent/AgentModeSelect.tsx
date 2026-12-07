@@ -25,6 +25,7 @@ import { useState, useRef, useEffect, useLayoutEffect } from 'react'
 import { usePageActionSessionStore } from '@/store/page-action-session.store'
 import { useYoloModeStore, syncLegacyPageActionYolo, YOLO_WELCOME_SENTINEL } from '@/store/yolo-mode.store'
 import { useConversationStoreSQLite } from '@/store/conversation.store.sqlite'
+import { Icon, type IconName } from '@/components/icons/hgi'
 import { useT } from '@/i18n'
 
 export interface AgentModeSelectProps {
@@ -47,17 +48,26 @@ function modeDotClass(mode: VisibleMode): string {
 }
 
 /**
- * Trigger pill styles for the visible mode. YOLO gets an amber tint so the
- * risk state is visible at a glance; Act gets a teal tint; Plan stays gray.
+ * Trigger pill styles for the visible mode.
+ *
+ * The prototype renders these as quiet text buttons — transparent background,
+ * a leading glyph, and a hover tint — rather than filled capsules with a status
+ * dot. Filled pills made the composer look like a dashboard and competed with
+ * the send button for attention; the leading glyph carries the same meaning
+ * (play = act, circle-check = plan) without a second colour signal.
  */
 function modeTriggerClass(mode: VisibleMode): string {
   if (mode === 'yolo') {
-    return 'bg-warning/15 text-warning dark:bg-warning/15 dark:text-warning'
+    return 'text-warning hover:bg-warning/10 dark:text-warning dark:hover:bg-warning/10'
   }
-  if (mode === 'act') {
-    return 'bg-primary-100/60 text-primary-700 dark:bg-primary-100/15 dark:text-primary-300'
-  }
-  return 'bg-neutral-100 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400'
+  return 'text-neutral-600 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800'
+}
+
+/** Leading glyph per mode — mirrors the prototype's play / circle-check pair. */
+function modeIconName(mode: VisibleMode): IconName {
+  if (mode === 'yolo') return 'warning'
+  if (mode === 'act') return 'play'
+  return 'circleCheck'
 }
 
 const ChevronIcon = ({ className }: { className?: string }) => (
@@ -249,17 +259,18 @@ export function AgentModeSelect({
         onClick={() => !disabled && setOpen((prev) => !prev)}
         disabled={disabled}
         aria-label={t('agent.mode.currentAriaLabel', { mode: visibleLabel })}
-        className={`inline-flex h-7 min-h-0 shrink-0 items-center gap-1 rounded-full border-none px-2 text-[11px] font-medium transition-colors sm:h-auto sm:min-h-8 sm:gap-1.5 sm:px-2.5 ${modeTriggerClass(visibleMode)} ${
-          disabled
-            ? 'cursor-not-allowed opacity-40'
-            : 'hover:brightness-95 dark:hover:brightness-110'
+        className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border-none px-2 text-xs font-medium transition-colors max-sm:w-7 max-sm:justify-center max-sm:px-0 ${modeTriggerClass(visibleMode)} ${
+          disabled ? 'cursor-not-allowed opacity-40' : ''
         }`}
       >
-        <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${modeDotClass(visibleMode)}`} />
-        <span>{visibleLabel}</span>
+        <Icon name={modeIconName(visibleMode)} className="h-[15px] w-[15px] shrink-0" />
+        {/* Label hides below sm: the composer row cannot fit three labelled
+            pills plus the model selector on a phone, and the leading glyph
+            already carries the mode. aria-label keeps the full text. */}
+        <span className="hidden sm:inline">{visibleLabel}</span>
 
         {/* Chevron (dropdown indicator) */}
-        <ChevronIcon className={`h-3 w-3 opacity-50 transition-transform ${open ? 'rotate-180' : ''}`} />
+        <ChevronIcon className={`hidden h-3 w-3 shrink-0 opacity-50 transition-transform sm:block ${open ? 'rotate-180' : ''}`} />
       </button>
 
       {/* Dropdown */}

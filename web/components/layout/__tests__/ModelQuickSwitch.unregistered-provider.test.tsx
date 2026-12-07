@@ -106,7 +106,7 @@ describe('ModelQuickSwitch unregistered dynamic provider (#87)', () => {
     // (Sourcery round 4) The triangle is decoration only — it must be hidden
     // from assistive tech so it never duplicates/conflicts with the button's
     // provider-specific "sign in again" label.
-    const triangle = document.querySelector<SVGElement>('svg.lucide-alert-triangle, svg.lucide-triangle-alert')
+    const triangle = document.querySelector<SVGElement>('svg[data-icon="warning"]')
     expect(triangle).not.toBeNull()
     expect(triangle).toHaveAttribute('aria-hidden', 'true')
     // The old generic guidance label is gone from the accessibility tree.

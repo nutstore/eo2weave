@@ -11,7 +11,8 @@ import { FileMention, type FileMentionItem } from './FileMentionExtension'
 import { SlashCommandExtension, type SlashCommandItem } from './SlashCommandExtension'
 import { QuoteBlock, quoteBlockContent, quoteBlockToText } from './QuoteBlockExtension'
 import { resolveSlashCommandDescription } from '@/skills/slash-command-registry'
-import { FileIcon, FolderIcon, Paperclip, X, Loader2, FileText, AtSign, Hash, SlashSquare, ArrowUp, Square } from 'lucide-react'
+import { Icon } from '@/components/icons/hgi'
+import { ComposerAddMenu } from './ComposerAddMenu'
 import { useT } from '@/i18n'
 import { useI18nStore } from '@/i18n/store'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@creatorweave/ui'
@@ -100,8 +101,21 @@ interface AgentRichInputProps {
   }
   /** Optional action rendered next to the attachment button in the toolbar. */
   leadingAccessory?: ReactNode
+  /**
+   * Captures the current page as an image attachment, surfaced as a "+" menu
+   * item. Omitted when the model cannot accept images or the page-action bridge
+   * is unavailable.
+   */
+  onCapturePage?: () => void
   /** Optional controls rendered immediately before the send/stop button. */
   beforeSendAccessory?: ReactNode
+  /**
+   * Agent / mode / disk-policy pills, rendered inside the composer toolbar
+   * after a divider. They used to live in a separate row below the composer,
+   * which read as a detached second toolbar; keeping them on the composer's
+   * own baseline makes the whole thing one control surface.
+   */
+  toolbarPills?: ReactNode
 }
 
 // ---------------------------------------------------------------------------
@@ -380,6 +394,8 @@ export const AgentRichInput = forwardRef<AgentRichInputHandle, AgentRichInputPro
   sendState,
   leadingAccessory,
   beforeSendAccessory,
+  toolbarPills,
+  onCapturePage,
 }: AgentRichInputProps, ref) {
   const t = useT()
   // Subscribed directly (like WelcomeScreen) so a locale switch re-renders the
@@ -1164,7 +1180,7 @@ export const AgentRichInput = forwardRef<AgentRichInputHandle, AgentRichInputPro
           className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center rounded-xl border-2 border-dashed border-primary-500 bg-primary-50/80 dark:bg-primary-100/30"
         >
           <div className="flex flex-col items-center gap-1 text-primary-600 dark:text-primary-700">
-            {isExtractingDropped ? <Loader2 className="h-8 w-8 animate-spin" /> : <Paperclip className="h-8 w-8" />}
+            {isExtractingDropped ? <Icon name="loading" className="h-8 w-8 animate-spin" /> : <Icon name="attach" className="h-8 w-8" />}
             <span className="text-sm font-medium">
               {isExtractingDropped ? t('conversation.input.extractingFolder') : t('conversation.input.dropFilesHere')}
             </span>
@@ -1263,9 +1279,9 @@ export const AgentRichInput = forwardRef<AgentRichInputHandle, AgentRichInputPro
                         title={t('conversation.input.previewMarkdown')}
                       >
                         {mdPreviewLoading ? (
-                          <Loader2 className="h-4 w-4 animate-spin" />
+                          <Icon name="loading" className="h-4 w-4 animate-spin" />
                         ) : (
-                          <FileText className="h-4 w-4" />
+                          <Icon name="fileText" className="h-4 w-4" />
                         )}
                       </div>
                     ) : (
@@ -1280,7 +1296,7 @@ export const AgentRichInput = forwardRef<AgentRichInputHandle, AgentRichInputPro
                         </div>
                         {/* OCR status indicator */}
                         {(asset.ocrStatus === 'loading' || asset.ocrStatus === 'processing') && (
-                          <Loader2 className="h-3 w-3 shrink-0 animate-spin text-primary-500" />
+                          <Icon name="loading" className="h-3 w-3 shrink-0 animate-spin text-primary-500" />
                         )}
                       </div>
                       <div className="text-[10px] text-neutral-500 dark:text-neutral-400">
@@ -1297,7 +1313,7 @@ export const AgentRichInput = forwardRef<AgentRichInputHandle, AgentRichInputPro
                       onClick={() => removeAsset(asset.id)}
                       aria-label={`Remove ${asset.name}`}
                     >
-                      <X className="h-4 w-4" />
+                      <Icon name="close" className="h-4 w-4" />
                     </button>
                   </div>
                   )
@@ -1308,100 +1324,48 @@ export const AgentRichInput = forwardRef<AgentRichInputHandle, AgentRichInputPro
         )}
         </div>
 
-        {/* Toolbar row — persistent affordances: attach · screenshot · @ · /
-            on the left, send/stop on the right. */}
+        {/* Toolbar row — a single "+" aggregate menu on the left (attach · @ · # · /),
+            send/stop on the right. The flat icon row it replaces made four
+            unlabeled glyphs compete for attention; one "+" plus a labelled
+            popover reads as "more actions live here". */}
         <TooltipProvider delayDuration={250}>
-        <div className="flex min-w-0 items-center justify-between border-t border-neutral-100 px-1.5 py-1 dark:border-neutral-800">
-          <div className="flex shrink-0 items-center gap-0.5">
-            {/* Upload attachment button */}
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <span className="inline-flex">
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    disabled={disabled}
-                    aria-label={t('conversation.input.attachFiles')}
-                    className="rounded-md p-1.5 transition-colors hover:bg-neutral-100 hover:text-neutral-600 disabled:cursor-not-allowed disabled:opacity-40 text-neutral-500 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-200"
-                  >
-                    <Paperclip className="h-4 w-4" />
-                  </button>
-                </span>
-              </TooltipTrigger>
-              <TooltipContent side="top" sideOffset={6}>
-                {t('conversation.input.attachFiles')}
-              </TooltipContent>
-            </Tooltip>
+        <div className="flex min-w-0 items-center justify-between gap-1 border-t border-neutral-100 px-1.5 py-1 dark:border-neutral-800">
+          {/* Left group may shrink and CLIPS: on narrow viewports the pill
+              labels are already hidden, and the pills scroll horizontally as a
+              last resort. Without `overflow-hidden` the group's content painted
+              over the model selector instead of being cut off. */}
+          <div className="flex min-w-0 items-center gap-0 overflow-hidden sm:gap-0.5">
+            <ComposerAddMenu
+              onAttach={() => fileInputRef.current?.click()}
+              onMentionAgent={() => insertTrigger('@')}
+              onMentionFile={onSearchFiles ? () => insertTrigger('#') : undefined}
+              onSlashCommand={() => insertTrigger('/')}
+              onCapturePage={onCapturePage}
+              disabled={disabled}
+            />
             {leadingAccessory && (
               <div className="flex items-center gap-0.5">{leadingAccessory}</div>
             )}
-            {/* @ agent mention — inserts the trigger into the editor (same
-                path as typing '@' manually, so the suggestion popup opens). */}
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <span className="inline-flex">
-                  <button
-                    type="button"
-                    onClick={() => insertTrigger('@')}
-                    disabled={disabled}
-                    aria-label={t('conversation.input.hints.agentMention')}
-                    className="rounded-md p-1.5 transition-colors hover:bg-neutral-100 hover:text-neutral-600 disabled:cursor-not-allowed disabled:opacity-40 text-neutral-500 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-200"
-                  >
-                    <AtSign className="h-4 w-4" />
-                  </button>
-                </span>
-              </TooltipTrigger>
-              <TooltipContent side="top" sideOffset={6}>
-                {t('conversation.input.hints.agentMention')}
-              </TooltipContent>
-            </Tooltip>
-            {/* # file mention — same as typing '#': opens the file search
-                suggestion. Only shown when file search is wired up (the
-                FileMention extension is configured under the same condition). */}
-            {onSearchFiles && (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <span className="inline-flex">
-                    <button
-                      type="button"
-                      onClick={() => insertTrigger('#')}
-                      disabled={disabled}
-                      aria-label={t('conversation.input.hints.fileMention')}
-                      className="rounded-md p-1.5 transition-colors hover:bg-neutral-100 hover:text-neutral-600 disabled:cursor-not-allowed disabled:opacity-40 text-neutral-500 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-200"
-                    >
-                      <Hash className="h-4 w-4" />
-                    </button>
-                  </span>
-                </TooltipTrigger>
-                <TooltipContent side="top" sideOffset={6}>
-                  {t('conversation.input.hints.fileMention')}
-                </TooltipContent>
-              </Tooltip>
+            {toolbarPills && (
+              <>
+                {/* Hairline divider (prototype: 1×12px, #dce3df). The "+" menu
+                    is one affordance; the pills are a different group (who runs
+                    it / how it runs), so they get a visual seam. Tighter
+                    margins below sm to buy width on phones. */}
+                <span
+                  aria-hidden="true"
+                  className="mx-0.5 h-3 w-px shrink-0 self-center bg-neutral-200 sm:mx-1 dark:bg-neutral-700"
+                />
+                <div className="flex min-w-0 items-center gap-0 overflow-x-auto [scrollbar-width:none] sm:gap-0.5 [&::-webkit-scrollbar]:hidden">
+                  {toolbarPills}
+                </div>
+              </>
             )}
-            {/* / slash command — inserts the trigger into the editor. */}
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <span className="inline-flex">
-                  <button
-                    type="button"
-                    onClick={() => insertTrigger('/')}
-                    disabled={disabled}
-                    aria-label={t('conversation.input.hints.slashCommand')}
-                    className="rounded-md p-1.5 transition-colors hover:bg-neutral-100 hover:text-neutral-600 disabled:cursor-not-allowed disabled:opacity-40 text-neutral-500 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-200"
-                  >
-                    <SlashSquare className="h-4 w-4" />
-                  </button>
-                </span>
-              </TooltipTrigger>
-              <TooltipContent side="top" sideOffset={6}>
-                {t('conversation.input.hints.slashCommand')}
-              </TooltipContent>
-            </Tooltip>
           </div>
           {sendState && (
             <div className="flex min-w-0 flex-1 items-center justify-end gap-1 pr-1">
               {beforeSendAccessory && (
-                <div className="flex min-w-0 flex-1 items-center gap-1">
+                <div className="flex min-w-0 items-center gap-0.5">
                   {beforeSendAccessory}
                 </div>
               )}
@@ -1416,7 +1380,7 @@ export const AgentRichInput = forwardRef<AgentRichInputHandle, AgentRichInputPro
                           aria-label={sendState.cancelTitle}
                           className="flex h-8 w-8 items-center justify-center rounded-xl bg-red-600 text-white shadow-sm transition-colors hover:bg-red-700"
                         >
-                          <Square className="h-3.5 w-3.5" fill="currentColor" />
+                          <Icon name="stop" className="h-3.5 w-3.5" strokeWidth={2.5} filled />
                         </button>
                       </span>
                     </TooltipTrigger>
@@ -1434,7 +1398,7 @@ export const AgentRichInput = forwardRef<AgentRichInputHandle, AgentRichInputPro
                             aria-label={sendState.sendTitle}
                             className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary-600 text-white shadow-sm transition-colors hover:bg-primary-700"
                           >
-                            <ArrowUp className="h-4 w-4" />
+                            <Icon name="send" className="h-4 w-4" />
                           </button>
                         </span>
                       </TooltipTrigger>
@@ -1453,9 +1417,10 @@ export const AgentRichInput = forwardRef<AgentRichInputHandle, AgentRichInputPro
                         onClick={sendState.onSend}
                         disabled={sendState.isSendDisabled}
                         aria-label={sendState.sendTitle}
-                        className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary-600 text-white shadow-sm transition-colors hover:bg-primary-700 disabled:opacity-30 disabled:hover:bg-primary-600"
+                        data-ready={sendState.isSendDisabled ? 'false' : 'true'}
+                        className="flex h-8 w-8 items-center justify-center rounded-xl shadow-sm transition-colors disabled:cursor-not-allowed bg-neutral-100 text-neutral-400 hover:bg-neutral-200 dark:bg-neutral-800 dark:text-neutral-500 dark:hover:bg-neutral-700 data-[ready=true]:bg-primary-600 data-[ready=true]:text-white data-[ready=true]:hover:bg-primary-700"
                       >
-                        <ArrowUp className="h-4 w-4" />
+                        <Icon name="send" className="h-4 w-4" />
                       </button>
                     </span>
                   </TooltipTrigger>
@@ -1503,9 +1468,9 @@ export const AgentRichInput = forwardRef<AgentRichInputHandle, AgentRichInputPro
             <>
               <span className="mt-0.5 shrink-0 text-neutral-500 dark:text-neutral-500">
                 {file.isDirectory ? (
-                  <FolderIcon className="h-3.5 w-3.5" />
+                  <Icon name="folder" className="h-3.5 w-3.5" />
                 ) : (
-                  <FileIcon className="h-3.5 w-3.5" />
+                  <Icon name="file" className="h-3.5 w-3.5" />
                 )}
               </span>
               <div className="min-w-0 flex-1">
@@ -1586,7 +1551,7 @@ export const AgentRichInput = forwardRef<AgentRichInputHandle, AgentRichInputPro
                 className="rounded p-1 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600 dark:hover:bg-neutral-800 dark:hover:text-neutral-300"
                 aria-label="Close"
               >
-                <X className="h-4 w-4" />
+                <Icon name="close" className="h-4 w-4" />
               </button>
             </div>
             <div className="flex-1 overflow-auto px-6 py-4 text-sm leading-relaxed text-neutral-800 dark:text-neutral-100">

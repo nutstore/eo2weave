@@ -62,7 +62,6 @@ import type { SettingsTab } from '@/components/settings/SettingsDialog'
 import { supportsImageInput } from '@/agent/llm/pi-ai-model-resolver'
 import { captureTab, isPageActionAvailable } from '@/agent/tools/page-action-bridge'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@creatorweave/ui'
-import { VisionCapabilityIndicator } from '@/components/agent/VisionCapabilityIndicator'
 import { MonthlyClaimBanner } from '@/components/agent/MonthlyClaimBanner'
 import { CreditShortageBanner } from '@/components/agent/CreditShortageBanner'
 
@@ -752,46 +751,28 @@ export function WelcomeScreen({ onStartConversation, onOpenSettings }: WelcomeSc
                     thinkingLevel={thinkingLevel}
                     setEnableThinking={setEnableThinking}
                     setThinkingLevel={setThinkingLevel}
+                    showVisionBadge
                   />
                 )}
-                leadingAccessory={(
-                  <VisionCapabilityIndicator
-                    modelName={modelName}
-                    providerType={providerType}
-                    canCapture={canCaptureScreenshot}
-                    isCapturing={isCapturingScreenshot}
-                    onCapture={() => void handleCaptureScreenshot()}
-                  />
+                onCapturePage={
+                  canCaptureScreenshot ? () => void handleCaptureScreenshot() : undefined
+                }
+                toolbarPills={(
+                  <>
+                    <AgentDropdown
+                      allAgents={allAgents}
+                      activeAgentId={activeAgentId}
+                      setActiveAgent={setActiveAgent}
+                      deleteAgent={deleteAgent}
+                    />
+                    <AgentModeSelect mode={agentMode} onModeChange={setAgentMode} />
+                    <DiskWritePolicySelect
+                      diskWritePolicy={diskWritePolicy}
+                      onDiskWritePolicyChange={setDiskWritePolicy}
+                    />
+                  </>
                 )}
               />
-            </div>
-
-            {/* ── Compact toolbar row ──
-                Lets users configure agent / mode / completion-apply policy
-                BEFORE sending the first message. The settings flow into the
-                new conversation on send (the settings store is read at send
-                time, not snapshotted on mount; the workspace-preferences maps
-                get populated on first switchWorkspace). Rendered on every
-                non-welcome step — the setup steps may not be able to send yet,
-                but preconfiguring here still applies to the eventual first
-                send, and it keeps the visual layout consistent.
-                The thinking toggle lives in the input's accessory bar
-                (ModelThinkingControls), matching the conversation view — the
-                toolbar therefore only carries the remaining knobs. */}
-            <div className="mx-auto mb-6 mt-2 flex max-w-2xl items-center justify-between gap-1.5">
-              <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pt-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-2 sm:overflow-visible">
-                <AgentDropdown
-                  allAgents={allAgents}
-                  activeAgentId={activeAgentId}
-                  setActiveAgent={setActiveAgent}
-                  deleteAgent={deleteAgent}
-                />
-                <AgentModeSelect mode={agentMode} onModeChange={setAgentMode} />
-                <DiskWritePolicySelect
-                  diskWritePolicy={diskWritePolicy}
-                  onDiskWritePolicyChange={setDiskWritePolicy}
-                />
-              </div>
             </div>
           </>
         )}

@@ -41,16 +41,20 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { X } from 'lucide-react'
+import { Icon } from '@/components/icons/hgi'
 import { useSettingsStore } from '@/store/settings.store'
 import {
-  fetchGatewayRateLimits,
   submitMonthlyClaim,
   isLLMGatewayConfigured,
   hasStoredTokens,
+  getGatewayAuthSessionGeneration,
   type GatewayMonthlyClaim,
   type MonthlyClaimResponse,
 } from '@/agent/providers/llm-gateway-provider'
+import {
+  getGatewayRateLimits,
+  invalidateGatewayRateLimits,
+} from '@/agent/providers/gateway-rate-limits-cache'
 
 export interface MonthlyClaimBannerProps {
   /** i18n translator from the host surface. */
@@ -133,9 +137,16 @@ export function MonthlyClaimBanner({ t, onClaimed, dismissed, onDismiss, onReope
 
   const queryHint = useCallback(async () => {
     if (deniedRef.current) return
+    // Fence against a login/logout landing while the request is in flight. The
+    // cache already refuses to COMMIT a superseded response, but it still
+    // resolves it to whoever was awaiting — so this component must check too,
+    // otherwise the new account briefly shows the previous account's claim
+    // state.
+    const generation = getGatewayAuthSessionGeneration()
     setClaimLoading(true)
     try {
-      const limits = await fetchGatewayRateLimits()
+      const limits = await getGatewayRateLimits()
+      if (generation !== getGatewayAuthSessionGeneration()) return
       const hint = limits.monthly_claim
       // Old gateway (no hint) / claimed / unknown → no banner. A query
       // failure leaves the previous hint untouched (stale-while-revalidate
@@ -180,19 +191,23 @@ export function MonthlyClaimBanner({ t, onClaimed, dismissed, onDismiss, onReope
         // entirely (checkinCard.hidden = creditsClaimed). No claimed banner.
         toast.success(t('settings.gatewayRateLimits.claimedTitle', { count: result.receipt.credited_credit }))
         setClaim(null)
+        // The balance just changed: drop the shared reading so the credit
+        // banner and the settings panel do not show the pre-claim number.
+        invalidateGatewayRateLimits()
         onClaimed?.(result.receipt.credited_credit)
         return
       }
       if (result.kind === 'expired') {
         // Month rolled over between query and click: re-read and submit
         // with the fresh claim_month — once, silently.
-        const fresh = await fetchGatewayRateLimits()
+        const fresh = await getGatewayRateLimits({ refresh: true })
         const freshClaim = fresh.monthly_claim
         if (freshClaim && freshClaim.status === 'not_claimed' && freshClaim.claim_month !== month) {
           const retry = await submitMonthlyClaim(freshClaim.claim_month)
           if (Object.prototype.hasOwnProperty.call(retry, 'receipt')) {
             toast.success(t('settings.gatewayRateLimits.claimedTitle', { count: (retry as MonthlyClaimResponse).receipt.credited_credit }))
             setClaim(null)
+            invalidateGatewayRateLimits()
             onClaimed?.((retry as MonthlyClaimResponse).receipt.credited_credit)
             return
           }
@@ -276,7 +291,7 @@ export function MonthlyClaimBanner({ t, onClaimed, dismissed, onDismiss, onReope
         aria-label={t('settings.gatewayRateLimits.claimDismiss')}
         className="absolute right-1 top-1 grid h-6 w-6 place-items-center rounded-full text-[#7d8882] transition-colors hover:bg-black/5 hover:text-[#20332f] dark:text-[#6b837e] dark:hover:bg-white/10 dark:hover:text-[#d9efe9]"
       >
-        <X className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
+        <Icon name="close" className="h-3.5 w-3.5" strokeWidth={1.8} />
       </button>
     </div>
   )

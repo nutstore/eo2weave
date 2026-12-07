@@ -4,7 +4,7 @@
 
 import { createPortal } from 'react-dom'
 import { useState, useEffect, useLayoutEffect, useRef } from 'react'
-import { Brain, ChevronDown } from 'lucide-react'
+import { Icon } from '@/components/icons/hgi'
 import { BrandSwitch } from '@creatorweave/ui'
 import { useT } from '@/i18n'
 import type { ExtendedThinkingLevel } from '@/agent/llm/pi-ai-custom-openai-fetch'
@@ -99,13 +99,13 @@ export function ThinkingDropdown({
             : 'bg-neutral-100 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400'
         }`}
       >
-        <Brain className="h-3 w-3" />
+        <Icon name="brain" className="h-3 w-3" />
         <span className="max-w-[72px] truncate">
           {enableThinking
             ? t(`conversation.thinkingLevels.${thinkingLevel}`)
             : t('conversation.thinking')}
         </span>
-        <ChevronDown
+        <Icon name="chevronDown"
           className={`h-3 w-3 transition-transform ${isOpen ? 'rotate-180' : ''}`}
         />
       </button>
