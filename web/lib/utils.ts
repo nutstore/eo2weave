@@ -47,26 +47,6 @@ export function formatBytes(bytes: number): string {
 }
 
 /**
- * Format date
- */
-export function formatDate(timestamp: number): string {
-  return new Date(timestamp).toLocaleDateString('zh-CN', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-}
-
-/**
- * Format number with thousand separators
- */
-export function formatNumber(num: number): string {
-  return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',')
-}
-
-/**
  * Format duration in milliseconds to human-readable format
  */
 export function formatDuration(ms: number): string {
