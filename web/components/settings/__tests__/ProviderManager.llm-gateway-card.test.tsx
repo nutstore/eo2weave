@@ -151,12 +151,37 @@ vi.mock('@/agent/providers/llm-gateway-provider', async (importOriginal) => {
  * The claim flows must drop the SHARED composer reading after a successful
  * claim (separate spy — if this mock forwarded to the provider spy the two
  * paths would be indistinguishable, the same trap the banner tests hit).
+ *
+ * `getGatewayRateLimits` is the READ path: the card now goes through the shared
+ * cache instead of the provider, so it forwards to the provider spy. That is
+ * deliberate here — these tests are about what the CARD renders given a
+ * response, not about cache behaviour (covered by
+ * gateway-rate-limits-cache.test.ts).
  */
 const cacheMock = vi.hoisted(() => ({
   invalidateGatewayRateLimits: vi.fn(),
 }))
 
-vi.mock('@/agent/providers/gateway-rate-limits-cache', () => cacheMock)
+/**
+ * Every `getGatewayRateLimits` call's options, in order. Hoisted because
+ * `vi.mock` factories run before module-level `const` declarations.
+ */
+const cacheReads = vi.hoisted(() => [] as (undefined | { refresh?: boolean })[])
+
+vi.mock('@/agent/providers/gateway-rate-limits-cache', () => ({
+  ...cacheMock,
+  // Forward reads to the provider spy so the existing response fixtures keep
+  // driving the card. The cache's own semantics are tested separately.
+  //
+  // `fetchGatewayRateLimits` takes no arguments, so the cache option cannot be
+  // forwarded through it. Instead this mock records the option on the shared
+  // `cacheReads` array, which is where the "did this read ask for fresh data"
+  // assertion looks. The provider spy stays a faithful zero-arg call.
+  getGatewayRateLimits: (options?: { refresh?: boolean }) => {
+    cacheReads.push(options)
+    return gatewayMock.fetchGatewayRateLimits()
+  },
+}))
 
 /**
  * `'submit-then-invalidate'` when the claim settled before the cache was
@@ -860,5 +885,54 @@ describe('LLMGatewayCard monthly claim → shared cache invalidation', () => {
     // Same ordering contract as the happy path: the invalidation must follow the
     // SUCCESSFUL (second) submit, not the failed rollover attempt.
     expect(invalidationOrder()).toBe('submit-then-invalidate')
+  })
+})
+
+/**
+ * The card's reads must go through the shared cache, but not all of them
+ * identically: the auto-load on expand should SHARE (that is the whole point of
+ * the cache), while the Refresh button and the post-claim re-read must FORCE
+ * (they exist to get data newer than what is on screen).
+ */
+describe('LLMGatewayCard rate-limits reads go through the shared cache', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    unregisterDynamicProvider('llm-gateway')
+    registerDynamicProvider('llm-gateway',
+      { baseURL: 'https://ai.jianguoyun.com/v1', modelName: 'glm-5.2', headers: {} },
+      { category: 'chinese', displayName: 'Nutstore AI', models: [{ id: 'glm-5.2', name: 'GLM', capabilities: ['code'], contextWindow: 200_000 }], catalogStatus: 'ready' },
+    )
+    gatewayMock.hasStoredTokens.mockReturnValue(true)
+    gatewayMock.hasStoredSession.mockImplementation(async () => true)
+    gatewayMock.getGatewayCredentialStatus.mockReturnValue('valid')
+    settingsState.modelCredentialStatus = 'valid'
+    useI18nStore.setState({ locale: 'en-US' })
+  })
+
+  it('auto-loads on expand WITHOUT forcing (shares the cached reading)', async () => {
+    cacheReads.length = 0
+    await renderCardWithRateLimits(rateLimitsPayload({
+      monthly_claim: { claim_month: '2026-12', status: 'claimed' },
+    }))
+
+    // The auto-load must not ask for fresh data — that is the whole reason the
+    // shared cache exists. Asserted on the recorded OPTIONS rather than the
+    // provider spy, because the real cache consumes `refresh` and calls the
+    // provider with no arguments.
+    expect(cacheReads.length).toBeGreaterThan(0)
+    expect(cacheReads.every((options) => options?.refresh !== true)).toBe(true)
+  })
+
+  it('forces a fresh read when the user clicks Refresh', async () => {
+    await renderCardWithRateLimits(rateLimitsPayload({
+      monthly_claim: { claim_month: '2026-12', status: 'claimed' },
+    }))
+    cacheReads.length = 0
+
+    await userEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+
+    // `{ refresh: true }` is what tells the cache to bypass the TTL. Without it
+    // the button would be a no-op for up to 5 seconds after the auto-load.
+    expect(cacheReads).toContainEqual({ refresh: true })
   })
 })

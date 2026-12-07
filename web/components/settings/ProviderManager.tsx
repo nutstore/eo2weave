@@ -55,8 +55,8 @@ import { useI18nStore } from '@/i18n/store'
 import { getNutstoreAIConsoleJumpURL, getNutstoreAIConsoleURL } from '@/lib/jianguoyun-ai-console'
 import { buildAuthorizationUrl } from '@/agent/providers/llm-gateway-auth'
 import { BrandInput, BrandButton, BrandDialog, BrandDialogContent, BrandDialogHeader, BrandDialogBody, BrandDialogFooter, BrandDialogTitle, BrandDialogClose } from '@creatorweave/ui'
-import { LLM_GATEWAY_PROVIDER_TYPE, getLLMGatewayBaseURL, getLLMGatewayClientId, isLLMGatewayConfigured, fetchGatewayRateLimits, submitMonthlyClaim, type RateLimitsResponse, type MonthlyClaimResponse } from '@/agent/providers/llm-gateway-provider'
-import { invalidateGatewayRateLimits } from '@/agent/providers/gateway-rate-limits-cache'
+import { LLM_GATEWAY_PROVIDER_TYPE, getLLMGatewayBaseURL, getLLMGatewayClientId, isLLMGatewayConfigured, submitMonthlyClaim, type RateLimitsResponse, type MonthlyClaimResponse } from '@/agent/providers/llm-gateway-provider'
+import { getGatewayRateLimits, invalidateGatewayRateLimits } from '@/agent/providers/gateway-rate-limits-cache'
 import { performDeviceCodeFlow, persistDeviceLoginTokens, logoutGateway as logoutGatewayAuth, getValidAccessToken, getGatewayAuthSessionGeneration, hasStoredTokens, hasStoredSession, LLM_GATEWAY_REFRESH_TOKEN_KEY_ID } from '@/agent/providers/llm-gateway-auth'
 import { withGatewayCredentialLock } from '@/agent/providers/gateway-credential-lock'
 import { applyGatewayLoginTokens, MODEL_DISCOVERY_TIMEOUT_MS } from '@/lib/gateway-login'
@@ -1490,7 +1490,9 @@ function MonthlyClaimPrompt({ claim, onClaimed, t }: {
       if ('kind' in failure && failure.kind === 'expired') {
         // Month rolled over between render and click: re-read the hint and
         // submit with the fresh claim_month — exactly once, silently.
-        const fresh = await fetchGatewayRateLimits()
+        // Forced: a cached reading would carry the OLD month and this retry
+        // would decide there is nothing to do.
+        const fresh = await getGatewayRateLimits({ refresh: true })
         const freshClaim = fresh.monthly_claim
         if (isClaimPromptVisible(freshClaim) && freshClaim.claim_month !== month) {
           const retry = await submitMonthlyClaim(freshClaim.claim_month)
@@ -2059,11 +2061,22 @@ export function LLMGatewayCard({
     setAddingManual(false)
   }, [manualDraft, pinModel])
 
-  const handleFetchRateLimits = useCallback(async () => {
+  /**
+   * Read the gateway's rate-limits / credit state.
+   *
+   * @param force Bypass the shared cache. The auto-load on expand does NOT
+   * force: it fires whenever the card is opened and is exactly the kind of
+   * read the cache exists to share with the composer banners. The explicit
+   * Refresh button and the post-claim re-read DO force, because both are
+   * asking for data newer than whatever is already on screen.
+   */
+  const handleFetchRateLimits = useCallback(async (force = false) => {
     setRateLimitsLoading(true)
     setRateLimitsError(null)
     try {
-      const result = await fetchGatewayRateLimits()
+      const result = force
+        ? await getGatewayRateLimits({ refresh: true })
+        : await getGatewayRateLimits()
       setRateLimitsResult(result)
       if (process.env.NODE_ENV !== 'production') {
         console.log('[llm-gateway] GET /v1/rate-limits response:', result)
@@ -2387,7 +2400,12 @@ export function LLMGatewayCard({
                           render nothing without touching balance display. */}
                       <MonthlyClaimPrompt
                         claim={rateLimitsResult.monthly_claim}
-                        onClaimed={handleFetchRateLimits}
+                        // Wrapped, not passed directly: `onClaimed` is invoked
+                        // with no args today, but handing the function over raw
+                        // means any future caller passing an argument would
+                        // silently turn into `force = <that argument>`. Force
+                        // explicitly — the balance just changed.
+                        onClaimed={() => void handleFetchRateLimits(true)}
                         t={t}
                       />
                     </>
@@ -2413,7 +2431,11 @@ export function LLMGatewayCard({
                     <BrandButton
                       variant="outline"
                       className="flex-1 h-8 text-[11px]"
-                      onClick={handleFetchRateLimits}
+                      // Wrapped: as a raw `onClick` handler this would receive
+                      // the click event as `force`, which happens to be truthy
+                      // but only by accident. The Refresh button always wants
+                      // fresh data, so say so.
+                      onClick={() => void handleFetchRateLimits(true)}
                       disabled={rateLimitsLoading}
                     >
                       {rateLimitsLoading ? t('settings.gatewayRateLimits.refreshing') : t('settings.gatewayRateLimits.refresh')}
