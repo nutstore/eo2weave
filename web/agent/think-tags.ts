@@ -10,6 +10,14 @@ const THINK_TAG_PAIRS = [
   { open: '<thinking>', close: '</thinking>' },
 ] as const
 
+/**
+ * Private-use stand-ins for literal STX/ETX found in the source text.
+ * Unassigned BMP private-use code points, so assistant output cannot contain
+ * them and no collision is possible.
+ */
+const LITERAL_STX = '\uE002'
+const LITERAL_ETX = '\uE003'
+
 export interface ThinkTagParseResult {
   content: string
   reasoning: string
@@ -23,6 +31,13 @@ export interface ThinkTagParseResult {
  * sentinel contains characters ("<" is the only one the scanner below keys
  * on) that cannot survive the mask round-trip — we restore by split/join on
  * the exact sentinel token afterwards.
+ *
+ * Literal sentinels in the source are ESCAPED first (see `escapeSentinels`).
+ * Assistant output is arbitrary text: a model explaining this parser, or any
+ * content carrying raw STX/ETX, can contain a sequence that looks exactly like
+ * a generated token. Without escaping, `restoreCodeRegions` would treat it as
+ * one and either substitute an unrelated masked span or, when the index is out
+ * of range, delete it outright — silent content corruption.
  *
  * Fence handling: a line that STARTS with a fence marker (``` or ~~~,
  * optionally indented up to 3 spaces) toggles fence state until the next
@@ -38,7 +53,13 @@ function maskCodeRegions(source: string): { masked: string; tokens: string[] } {
   const STX = '\u0002'
   const ETX = '\u0003'
 
-  const lines = source.split('\n')
+  // Literal STX/ETX in the source must not be mistaken for generated tokens.
+  // Swap them for private-use placeholders before masking, and put them back
+  // after restoring. U+E002/U+E003 are unassigned in the BMP private-use area,
+  // so no real assistant text can collide with them.
+  const escaped = source.split(STX).join(LITERAL_STX).split(ETX).join(LITERAL_ETX)
+
+  const lines = escaped.split('\n')
   let fenceMarker: string | null = null
   const maskedLines: string[] = []
   for (const line of lines) {
@@ -73,7 +94,20 @@ function maskCodeRegions(source: string): { masked: string; tokens: string[] } {
 }
 
 function restoreCodeRegions(text: string, tokens: string[]): string {
-  return text.replace(/\u0002(\d+)\u0003/g, (_m, i) => tokens[Number(i)] ?? '')
+  // Restore generated tokens first, then unescape the literal sentinels that
+  // `maskCodeRegions` swapped out. Order matters: unescaping first would turn
+  // placeholders back into STX/ETX and make them indistinguishable from real
+  // tokens again.
+  //
+  // \u0002 / \u0003 here are the generated token delimiters, not stray control
+  // characters: `maskCodeRegions` writes `\u0002<index>\u0003` in place of each
+  // code span and this call swaps them back. `no-control-regex` cannot know
+  // that.
+  return text
+    // eslint-disable-next-line no-control-regex
+    .replace(/\u0002(\d+)\u0003/g, (_m, i) => tokens[Number(i)] ?? '')
+    .split(LITERAL_STX).join('\u0002')
+    .split(LITERAL_ETX).join('\u0003')
 }
 
 /**

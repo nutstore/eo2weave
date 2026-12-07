@@ -2071,17 +2071,24 @@ export function LLMGatewayCard({
    * asking for data newer than whatever is already on screen.
    */
   const handleFetchRateLimits = useCallback(async (force = false) => {
+    // Fence the result against an account swap. The cache drops its entry on a
+    // session change, but a request that was ALREADY in flight still resolves
+    // with the previous account's balance — and storing it would show one
+    // account's credit under another's login.
+    const generationAtStart = getGatewayAuthSessionGeneration()
     setRateLimitsLoading(true)
     setRateLimitsError(null)
     try {
       const result = force
         ? await getGatewayRateLimits({ refresh: true })
         : await getGatewayRateLimits()
+      if (generationAtStart !== getGatewayAuthSessionGeneration()) return
       setRateLimitsResult(result)
       if (process.env.NODE_ENV !== 'production') {
         console.log('[llm-gateway] GET /v1/rate-limits response:', result)
       }
     } catch (e) {
+      if (generationAtStart !== getGatewayAuthSessionGeneration()) return
       const msg = (e as Error).message || t('settings.gatewayRateLimits.queryFailed')
       setRateLimitsError(msg)
       if (process.env.NODE_ENV !== 'production') {

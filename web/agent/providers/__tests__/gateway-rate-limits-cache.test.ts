@@ -187,4 +187,36 @@ describe('gateway rate-limits cache', () => {
     expect(after.available_credit).toBe(628)
     expect(fetchGatewayRateLimits).toHaveBeenCalledTimes(2)
   })
+
+  it('does not let a slow normal read overwrite a forced refresh', async () => {
+    const cache = await load()
+
+    // A banner read starts first and will return the OLD balance.
+    let resolveStale: (value: unknown) => void = () => {}
+    fetchGatewayRateLimits.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveStale = resolve
+      }),
+    )
+    const stale = cache.getGatewayRateLimits()
+
+    // A forced Settings read starts while that is in flight and lands FIRST
+    // with the NEW balance. `refresh: true` does not join the in-flight request,
+    // so this is a second, genuinely newer request.
+    fetchGatewayRateLimits.mockResolvedValueOnce(limits(900))
+    const fresh = await cache.getGatewayRateLimits({ refresh: true })
+    expect(fresh.available_credit).toBe(900)
+
+    // Now the older request lands. Without the epoch bump on a forced read, it
+    // commits under the same epoch and overwrites the fresh value.
+    resolveStale(limits(100))
+    await stale
+
+    const after = await cache.getGatewayRateLimits()
+    expect(after.available_credit).toBe(900)
+
+    // The fresh reading is still inside its TTL, so the read above was served
+    // from cache — no third network call.
+    expect(fetchGatewayRateLimits).toHaveBeenCalledTimes(2)
+  })
 })
