@@ -1,21 +1,24 @@
 /**
- * ConversationUsageBar - fixed bar above the conversation showing
- * cumulative token usage across all turns (all agent loops).
+ * ConversationUsageBar — cumulative conversation cost, as a corner chip.
+ *
+ * Follows the design's `.project-usage`: a small "约 ¥4.71" button pinned to the
+ * top-right of the message area, opening a popover with the token breakdown
+ * (input / output / cache). The previous full-width bar with a 3-segment
+ * stacked chart was replaced — it spent a whole row of vertical space on
+ * numbers nobody reads mid-conversation, and the design keeps the cost visible
+ * without giving it a band across the screen.
  *
  * Aggregates from EVERY assistant message in the conversation:
  *  - input  (non-cache prompt tokens)
  *  - output (completion tokens)
  *  - cache  (cached prompt tokens, discounted by most providers)
  *
- * Renders as a 3-segment stacked horizontal bar with a cost estimate
- * sourced from OpenRouter's public /api/v1/models pricing data.
  * Cost display currency is build-time selected: USD on the international
- * build, RMB (converted at a fixed indicative rate) on the CN build —
- * see lib/currency.ts.
+ * build, RMB (converted at a fixed indicative rate) on the CN build — see
+ * lib/currency.ts.
  */
 
-import { useMemo } from 'react'
-import { Database, TrendingUp } from 'lucide-react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useT } from '@/i18n'
 import { useSettingsStore } from '@/store/settings.store'
 import { DISPLAY_CURRENCY, formatCost } from '@/lib/currency'
@@ -90,7 +93,6 @@ function formatTokens(n: number): string {
   return (n / 1_000_000).toFixed(2) + 'M'
 }
 
-
 // ── Component ────────────────────────────────────────────────────
 
 export interface ConversationUsageBarProps {
@@ -105,115 +107,131 @@ export function ConversationUsageBar({ messages }: ConversationUsageBarProps) {
   // a fresh rate lands. On the international build this is a no-op constant.
   const fxRate = useUsdToCnyRate()
 
+  const [open, setOpen] = useState(false)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const buttonRef = useRef<HTMLButtonElement>(null)
+  const popoverId = useId()
+
+  const close = useCallback(() => {
+    setOpen(false)
+  }, [])
+
+  // Outside click closes, matching every other composer dropdown.
+  useEffect(() => {
+    if (!open) return
+    const handleClickOutside = (event: MouseEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) close()
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [open, close])
+
+  // Escape is the keyboard exit; the popover is informational, not a menu.
+  useEffect(() => {
+    if (!open) return
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        close()
+        buttonRef.current?.focus()
+      }
+    }
+    document.addEventListener('keydown', handleKeyDown)
+    return () => document.removeEventListener('keydown', handleKeyDown)
+  }, [open, close])
+
   const usage = useMemo(
     () => aggregateAllMessages(messages, providerType, modelName),
     [messages, modelName, providerType]
   )
-  const cost = usage.unpricedRequests === 0
-    ? {
-        input: usage.inputCost,
-        output: usage.outputCost,
-        cache: usage.cacheCost,
-        total: usage.inputCost + usage.outputCost + usage.cacheCost,
-      }
-    : null
+
+  const cost =
+    usage.unpricedRequests === 0
+      ? {
+          input: usage.inputCost,
+          output: usage.outputCost,
+          cache: usage.cacheCost,
+          total: usage.inputCost + usage.outputCost + usage.cacheCost,
+        }
+      : null
   const modelLabel = usage.models.length > 0 ? usage.models.join(', ') : 'unknown'
 
   const total = usage.input + usage.output + usage.cache
-  // Avoid /0 — if no usage at all, render nothing (the bar would be 0% width).
+  // No usage yet — the chip would read "约 ¥0.00", which is noise.
   if (total === 0) return null
 
-  const inputPct = (usage.input / total) * 100
-  const outputPct = (usage.output / total) * 100
-  const cachePct = (usage.cache / total) * 100
+  // Unknown pricing renders an em-dash rather than a number: claiming "free"
+  // for a paid model (GLM, MiniMax) would be a lie.
+  const amountLabel = cost
+    ? t('conversation.usageBar.cost', { amount: formatCost(cost.total, DISPLAY_CURRENCY, fxRate) })
+    : null
+
+  const breakdownTitle = cost
+    ? t('conversation.usageBar.costBreakdown', {
+        input: formatCost(cost.input, DISPLAY_CURRENCY, fxRate),
+        output: formatCost(cost.output, DISPLAY_CURRENCY, fxRate),
+        cache: formatCost(cost.cache, DISPLAY_CURRENCY, fxRate),
+        model: modelLabel,
+      })
+    : t('conversation.usageBar.unknownPricing', { model: modelLabel })
 
   return (
-    // Rendered OUTSIDE the scroll container (ConversationView mounts this as a
-    // fixed row above the scroller), so it must NOT be sticky — the flex parent
-    // keeps it pinned at the top while only the message list below scrolls.
-    // Do not reintroduce `sticky top-0` here: sticky only pins within its own
-    // parent box, which is why it broke under virtual scrolling (Virtuoso
-    // header is exactly as tall as this bar → no sticky range).
-    <div className="shrink-0 border-b border-neutral-200/70 bg-neutral-50/80 px-4 py-2 backdrop-blur-sm dark:border-neutral-800/60 dark:bg-neutral-900/70">
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
-        {/* Left: label + breakdown */}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span className="inline-flex items-center gap-1 font-medium text-neutral-600 text-neutral-300 text-neutral-300 dark:text-neutral-300">
-            <TrendingUp className="h-3 w-3" />
-            {t('conversation.usageBar.title')}
-          </span>
-          <span
-            className="inline-flex items-center gap-1 text-neutral-600 text-neutral-400 text-neutral-400 dark:text-neutral-400"
-            title={t('conversation.usage.input')}
-          >
-            <span className="h-2 w-2 rounded-full bg-blue-500" />
-            ↑{formatTokens(usage.input)}
-          </span>
-          <span
-            className="inline-flex items-center gap-1 text-neutral-600 text-neutral-400 text-neutral-400 dark:text-neutral-400"
-            title={t('conversation.usage.output')}
-          >
-            <span className="h-2 w-2 rounded-full bg-emerald-500" />
-            ↓{formatTokens(usage.output)}
-          </span>
-          {usage.cache > 0 && (
-            <span
-              className="inline-flex items-center gap-1 text-neutral-600 text-neutral-400 text-neutral-400 dark:text-neutral-400"
-              title={t('conversation.usage.cache')}
-            >
-              <Database className="h-3 w-3 text-violet-500" />
-              {formatTokens(usage.cache)}
-            </span>
-          )}
-        </div>
-
-        {/* Right: cost */}
-        <div className="flex items-center gap-1 text-neutral-500 tabular-nums text-neutral-400 text-neutral-400 dark:text-neutral-400">
-          {cost ? (
-            <span title={t('conversation.usageBar.costBreakdown', {
-              input: formatCost(cost.input, DISPLAY_CURRENCY, fxRate),
-              output: formatCost(cost.output, DISPLAY_CURRENCY, fxRate),
-              cache: formatCost(cost.cache, DISPLAY_CURRENCY, fxRate),
-              model: modelLabel,
-            })}>
-              {t('conversation.usageBar.cost', { amount: formatCost(cost.total, DISPLAY_CURRENCY, fxRate) })}
-            </span>
-          ) : (
-            // Unknown pricing — show em-dash so we don't claim "free"
-            // for models that are actually paid (e.g. GLM, MiniMax).
-            <span title={t('conversation.usageBar.unknownPricing', { model: modelLabel })}>—</span>
-          )}
-        </div>
-      </div>
-
-      {/* 3-segment stacked horizontal bar */}
-      <div
-        className="mt-1.5 flex h-1.5 w-full overflow-hidden rounded-full bg-neutral-200/60 dark:bg-neutral-800/60"
-        title={t('conversation.usageBar.barTooltip', {
-          input: formatTokens(usage.input),
-          output: formatTokens(usage.output),
-          cache: formatTokens(usage.cache),
-        })}
+    // Absolutely positioned in the top-right of the message area (the design's
+    // `.project-usage`), NOT a full-width row. The parent is the flex column
+    // that holds the scroller, so `absolute` needs that parent to be
+    // `relative` — ConversationView provides it.
+    <div
+      ref={rootRef}
+      className="absolute right-4 top-2 z-20 text-xs leading-[1.4]"
+    >
+      <button
+        ref={buttonRef}
+        type="button"
+        aria-label={t('conversation.usageBar.chipLabel', { amount: amountLabel ?? '—' })}
+        aria-expanded={open}
+        aria-describedby={open ? popoverId : undefined}
+        onClick={() => setOpen((prev) => !prev)}
+        title={breakdownTitle}
+        className="flex h-[34px] items-center whitespace-nowrap rounded-lg px-2 text-xs leading-none text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-200 dark:focus-visible:ring-offset-neutral-950"
       >
-        {inputPct > 0 && (
-          <div
-            className="h-full bg-blue-500 dark:bg-blue-400"
-            style={{ width: `${inputPct}%` }}
-          />
+        {amountLabel ? (
+          <span className="tabular-nums">{amountLabel}</span>
+        ) : (
+          <span>—</span>
         )}
-        {outputPct > 0 && (
-          <div
-            className="h-full bg-emerald-500 dark:bg-emerald-400"
-            style={{ width: `${outputPct}%` }}
-          />
-        )}
-        {cachePct > 0 && (
-          <div
-            className="h-full bg-violet-500 dark:bg-violet-400"
-            style={{ width: `${cachePct}%` }}
-          />
-        )}
-      </div>
+      </button>
+
+      {open && (
+        <div
+          id={popoverId}
+          role="dialog"
+          aria-label={t('conversation.usageBar.title')}
+          className="absolute right-0 top-full z-40 w-[216px] pt-1.5"
+        >
+          <div className="rounded-[10px] border border-neutral-200 bg-white px-3.5 py-3 text-neutral-500 shadow-[0_10px_28px_rgba(35,47,41,0.12)] dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-400">
+            <strong className="mb-2 block text-xs font-semibold text-neutral-700 dark:text-neutral-200">
+              {t('conversation.usageBar.title')}
+            </strong>
+            <div className="flex items-center justify-between gap-5 py-1">
+              <span>{t('conversation.usageBar.input')}</span>
+              <b className="font-medium tabular-nums text-neutral-600 dark:text-neutral-300">
+                {formatTokens(usage.input)}
+              </b>
+            </div>
+            <div className="flex items-center justify-between gap-5 py-1">
+              <span>{t('conversation.usageBar.output')}</span>
+              <b className="font-medium tabular-nums text-neutral-600 dark:text-neutral-300">
+                {formatTokens(usage.output)}
+              </b>
+            </div>
+            <div className="flex items-center justify-between gap-5 py-1">
+              <span>{t('conversation.usageBar.cache')}</span>
+              <b className="font-medium tabular-nums text-neutral-600 dark:text-neutral-300">
+                {formatTokens(usage.cache)}
+              </b>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

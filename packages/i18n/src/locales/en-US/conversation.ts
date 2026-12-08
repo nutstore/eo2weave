@@ -411,6 +411,10 @@ truncated: "Turn truncated — the response hit the length limit.",
     usageBar: {
       title: "Conversation total",
       cost: "~{amount}",
+      chipLabel: "Conversation cost, {amount}; view breakdown",
+      input: "Input",
+      output: "Output",
+      cache: "Cache",
       unknownPricing: "No pricing data for {model}",
       costBreakdown:
         "{model}: input {input} + output {output} + cache {cache}",

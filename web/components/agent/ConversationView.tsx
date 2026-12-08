@@ -481,18 +481,19 @@ export function ConversationView({
       onError={handleErrorBoundaryError}
     >
       <div className="flex h-full min-h-0 w-full min-w-0 flex-col overflow-hidden bg-white dark:bg-neutral-950">
-        {/* Cumulative token usage across all turns — rendered OUTSIDE the scroll
-            container (NOT sticky inside it). Sticky inside the scroller only
-            works while its parent block is in view; under virtual scrolling the
-            bar lived in Virtuoso's Header and scrolled away with the content.
-            Mounting it as a fixed row above the scroller keeps it pinned for
-            both render paths. It is conditionally rendered (returns null when a
-            conversation has no usage yet) and memoized so long-conversation
+        {/* Cumulative token usage across all turns — a corner chip pinned to
+            the top-right of the message area, opening a breakdown popover.
+            Rendered OUTSIDE the scroll container so it stays put while the
+            message list scrolls (a sticky element only pins within its own
+            parent box, which is how the old Virtuoso-header regression
+            happened). Conditionally rendered (returns null until a
+            conversation has usage) and memoized so long-conversation
             streaming does not re-render it on every token. */}
-        {activeMessages.length > 0 && <ConversationUsageBarMemo messages={activeMessages} />}
-
-        {/* Messages area */}
+        {/* Messages area — `relative` anchors the conversation-usage chip to
+            the top-right corner of the message area (design's `.project-usage`
+            is `position:absolute; top:8px; right:16px`). */}
         <div ref={messagesAreaRef} className="relative min-h-0 flex-1">
+          {activeMessages.length > 0 && <ConversationUsageBarMemo messages={activeMessages} />}
           <div ref={scrollContainerRef} className="custom-scrollbar absolute inset-0 overflow-y-auto">
           {activeMessages.length === 0 && !isProcessing ? (
             <ConversationEmptyState />
