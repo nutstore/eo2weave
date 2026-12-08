@@ -132,15 +132,29 @@ describe('reconcileStoredSchedules', () => {
     expect(mocks.notify).not.toHaveBeenCalled()
   })
 
-  it('leaves disabled and already-errored schedules untouched', async () => {
+  it('marks a disabled schedule with an invalid expression without notifying', async () => {
+    // A disabled schedule with a now-invalid expression must still be marked:
+    // the user would otherwise hit the silent stop the moment they re-enable it.
     const disabled = makeSchedule({ id: 'sched_off', enabled: false, schedule: { type: 'cron', expression: '*/15/30' } })
+    await seedSchedules([disabled])
+
+    const { reconcileStoredSchedules, SCHEDULE_ERROR_INVALID_CRON } = await import('@/services/schedule-storage')
+    await reconcileStoredSchedules()
+
+    const saved = await readStored('sched_off')
+    expect(saved.enabled).toBe(false)
+    expect(saved.error).toBe(SCHEDULE_ERROR_INVALID_CRON)
+    // No active behavior was paused, so no notification fires.
+    expect(mocks.notify).not.toHaveBeenCalled()
+  })
+
+  it('leaves already-errored schedules untouched', async () => {
     const errored = makeSchedule({ id: 'sched_err', error: 'CONV_DELETED' })
-    await seedSchedules([disabled, errored])
+    await seedSchedules([errored])
 
     const { reconcileStoredSchedules } = await import('@/services/schedule-storage')
     await reconcileStoredSchedules()
 
-    expect(JSON.parse(fileMap.get('sched_off.json')!)).toEqual(disabled)
     expect(JSON.parse(fileMap.get('sched_err.json')!)).toEqual(errored)
     expect(mocks.clearAlarm).not.toHaveBeenCalled()
     expect(mocks.registerAlarm).not.toHaveBeenCalled()

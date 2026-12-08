@@ -216,7 +216,10 @@ export async function reconcileStoredSchedules(): Promise<void> {
   for (const schedule of schedules) {
     try {
       const valid = isValidCron(schedule.schedule.expression)
-      if (schedule.enabled && !schedule.error && !valid) {
+      // Mark ANY schedule (enabled or disabled) whose expression no longer
+      // parses: a disabled one would fail silently the moment the user
+      // re-enables it, so the error must be visible before that.
+      if (!schedule.error && !valid) {
         await saveSchedule({
           ...schedule,
           error: SCHEDULE_ERROR_INVALID_CRON,
@@ -226,10 +229,13 @@ export async function reconcileStoredSchedules(): Promise<void> {
           `[ScheduleStorage] Schedule "${schedule.name}" (${schedule.id}) has an invalid ` +
           `cron expression "${schedule.schedule.expression}" — marked ${SCHEDULE_ERROR_INVALID_CRON}`
         )
-        await showScheduleNotification(
-          `⏰ 定时任务已暂停：${schedule.name}`,
-          `Cron 表达式 "${schedule.schedule.expression}" 不再有效，请编辑或删除该任务。`
-        )
+        // Only enabled schedules pause active behavior — notify for those.
+        if (schedule.enabled) {
+          await showScheduleNotification(
+            `⏰ 定时任务已暂停：${schedule.name}`,
+            `Cron 表达式 "${schedule.schedule.expression}" 不再有效，请编辑或删除该任务。`
+          )
+        }
       } else if (schedule.enabled && !schedule.error && valid) {
         // Re-sync the alarm so lastRunAt-based scheduling stays correct.
         await _syncScheduleAlarm(schedule)
