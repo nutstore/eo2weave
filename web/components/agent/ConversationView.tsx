@@ -578,8 +578,9 @@ export function ConversationView({
             <BackgroundSubagentTasks key={`background-${convId ?? 'new'}`} conversationId={convId} />
             <MCPTaskCards key={`${convId ?? 'new'}`} conversationId={convId ?? undefined} viewportRef={messagesAreaRef} />
             {/* Quick chip — shares the generate_image availability gate, so it
-                only ever promises what the current provider can deliver. */}
-            <ImageGenQuickChip onPrefill={handleChipPrefill} />
+                only ever promises what the current provider can deliver. Moved
+                into the composer's context row: it belongs with the other
+                composer-attached controls, not on a line of its own. */}
             {/* Pending changes: one line; details open in the right diff pane */}
             <PendingChangesStrip />
             {/* Proactive low-balance warning (prototype: 即将用尽 card).
@@ -605,7 +606,12 @@ export function ConversationView({
                 left, the action cluster on the right. They belong to the
                 input, so they sit AFTER the banners and stay glued to it. */}
             <ComposerContextBar
-              leading={<ActiveTabIndicator inline onSummarize={handleSummarizePage} />}
+              leading={
+                <>
+                  <ActiveTabIndicator inline onSummarize={handleSummarizePage} />
+                  <ImageGenQuickChip onPrefill={handleChipPrefill} />
+                </>
+              }
               convId={convId ?? undefined}
               onPreviewAsset={onPreviewAsset}
               onNewConversation={onNewConversation}

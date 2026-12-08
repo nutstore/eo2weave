@@ -90,27 +90,27 @@ export function ImageGenQuickChip({ onPrefill }: { onPrefill: (text: string) => 
   if (!available || dismissed) return null
 
   return (
-    <div className="mb-1.5 flex items-center">
-      <span className="inline-flex items-center gap-0.5 rounded-full border border-neutral-200 bg-white py-1 pl-2.5 pr-1 text-xs text-neutral-600 shadow-sm transition-colors hover:border-primary-300 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:border-primary-700">
-        <button
-          type="button"
-          onClick={handlePrefill}
-          title={examplePrompt}
-          className="inline-flex items-center gap-1.5 transition-colors hover:text-primary-700 dark:hover:text-primary-300"
-        >
-          <Icon name="sparkles" className="h-3.5 w-3.5" />
-          {t('conversation.imageGen.quickChip.label')}
-        </button>
-        <button
-          type="button"
-          onClick={handleDismiss}
-          aria-label={t('conversation.imageGen.quickChip.dismissLabel')}
-          title={t('conversation.imageGen.quickChip.dismissLabel')}
-          className="ml-0.5 inline-flex h-4 w-4 items-center justify-center rounded-full text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-600 dark:hover:bg-neutral-800 dark:hover:text-neutral-300"
-        >
-          <Icon name="close" className="h-3 w-3" />
-        </button>
-      </span>
-    </div>
+    // No wrapper margin: this chip renders inside the composer's context row,
+    // where spacing is owned by the row's own gap.
+    <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full border border-neutral-200 bg-white py-1 pl-2.5 pr-1 text-xs text-neutral-600 shadow-sm transition-colors hover:border-primary-300 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:border-primary-700">
+      <button
+        type="button"
+        onClick={handlePrefill}
+        title={examplePrompt}
+        className="inline-flex items-center gap-1.5 transition-colors hover:text-primary-700 dark:hover:text-primary-300"
+      >
+        <Icon name="sparkles" className="h-3.5 w-3.5" />
+        {t('conversation.imageGen.quickChip.label')}
+      </button>
+      <button
+        type="button"
+        onClick={handleDismiss}
+        aria-label={t('conversation.imageGen.quickChip.dismissLabel')}
+        title={t('conversation.imageGen.quickChip.dismissLabel')}
+        className="ml-0.5 inline-flex h-4 w-4 items-center justify-center rounded-full text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-600 dark:hover:bg-neutral-800 dark:hover:text-neutral-300"
+      >
+        <Icon name="close" className="h-3 w-3" />
+      </button>
+    </span>
   )
 }

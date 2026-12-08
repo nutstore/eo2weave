@@ -20,8 +20,9 @@ import { ProcessesPopover } from './ProcessesPopover'
 
 export interface ComposerContextBarProps {
   /**
-   * Left-aligned slot. The side panel passes its page chip here; without it
-   * (non-side-panel mode) the row still renders, right-aligned.
+   * Left-aligned slot. The side panel passes its page chip and the image-gen
+   * shortcut here; without them (non-side-panel mode) the row still renders,
+   * right-aligned.
    */
   leading?: ReactNode
   /** Active conversation ID — scopes the file list. */
@@ -43,8 +44,10 @@ export function ComposerContextBar({
   return (
     <div className="mb-1.5 flex min-w-0 items-center justify-between gap-2 text-xs text-neutral-500 dark:text-neutral-400">
       {/* min-w-0 lets the page chip shrink and truncate instead of pushing the
-          action cluster past the edge of a narrow side panel. */}
-      <div className="flex min-w-0 items-center">{leading}</div>
+          action cluster past the edge of a narrow side panel. gap-2 keeps the
+          page chip and the image-gen shortcut apart when both are present; a
+          child that renders null leaves no gap behind. */}
+      <div className="flex min-w-0 items-center gap-2">{leading}</div>
       <div className="flex shrink-0 items-center gap-0.5">
         {/* Background processes — self-hides when the native host is absent. */}
         <ProcessesPopover variant="inline" />
