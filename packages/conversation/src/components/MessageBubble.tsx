@@ -9,9 +9,11 @@ import { MarkdownContent } from './MarkdownContent'
 import { ToolCallDisplay } from './ToolCallDisplay'
 import { CopyButton } from './CopyButton'
 
+// Keep in sync with web/lib/utils.ts formatTokens (standalone package without workspace deps).
 function formatTokens(n: number): string {
   if (n < 1000) return String(n)
-  return (n / 1000).toFixed(n < 10000 ? 2 : 1) + 'K'
+  if (n < 999_950) return (n / 1000).toFixed(n < 10_000 ? 2 : 1) + 'K'
+  return (n / 1_000_000).toFixed(2) + 'M'
 }
 
 interface StreamingState {

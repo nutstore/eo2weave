@@ -25,6 +25,7 @@ import { DISPLAY_CURRENCY, formatCost } from '@/lib/currency'
 import { useUsdToCnyRate } from '@/lib/fx-rate'
 import type { Message } from '@/agent/message-types'
 import { calculateUsageCost, resolveUsagePricing } from '@/agent/usage-cost'
+import { formatTokens } from '@/lib/utils'
 
 // ── Aggregation ──────────────────────────────────────────────────
 
@@ -82,15 +83,6 @@ function aggregateAllMessages(
     unpricedRequests,
     models: [...models],
   }
-}
-
-// ── Formatting helpers ────────────────────────────────────────────
-
-/** Format token count: 999 → "999", 1234 → "1.2K", 1_234_567 → "1.23M" */
-function formatTokens(n: number): string {
-  if (n < 1000) return String(n)
-  if (n < 1_000_000) return (n / 1000).toFixed(n < 10_000 ? 2 : 1) + 'K'
-  return (n / 1_000_000).toFixed(2) + 'M'
 }
 
 // ── Component ────────────────────────────────────────────────────
