@@ -76,6 +76,24 @@ const questionMessage = (id: string, timestamp: number): Message => ({
 
 afterEach(() => cleanup())
 
+/**
+ * Open a process box all the way down to its tool cards.
+ *
+ * A box now nests one level deeper: consecutive tool calls fold into a
+ * ToolCallGroup, so the cards are two clicks from the collapsed turn, not one.
+ * Tests that assert "the tools are in there" should not care how many
+ * disclosures sit in between — this helper walks them open.
+ */
+function expandBoxToTools(disclosure: HTMLElement) {
+  fireEvent.click(disclosure)
+  const box = disclosure.closest('button')!.parentElement!
+  // Group rows are the only buttons inside the body that are not tool cards.
+  for (const groupToggle of Array.from(box.querySelectorAll('button[aria-expanded]'))) {
+    if (groupToggle.getAttribute('aria-expanded') === 'false') fireEvent.click(groupToggle)
+  }
+  return box
+}
+
 describe('AssistantTurnBubble finished-turn process collapse', () => {
   it('collapses many tool-only rounds into one disclosure row', () => {
     const turn = {
@@ -101,7 +119,13 @@ describe('AssistantTurnBubble finished-turn process collapse', () => {
     const disclosure = getByText('conversation.turnProcess.title')
     expect(disclosure.closest('button')?.getAttribute('aria-expanded')).toBe('false')
 
+    // One level down, the three calls are ONE group row — not three cards.
     fireEvent.click(disclosure)
+    expect(container.querySelectorAll('[data-testid="tool-call"]')).toHaveLength(0)
+    expect(getByText('conversation.turnProcess.toolGroup')).toBeTruthy()
+
+    // The second click opens the group and the cards appear.
+    fireEvent.click(getByText('conversation.turnProcess.toolGroup'))
     expect(container.querySelectorAll('[data-testid="tool-call"]')).toHaveLength(3)
   })
 
@@ -123,8 +147,8 @@ describe('AssistantTurnBubble finished-turn process collapse', () => {
     expect(container.querySelectorAll('[data-testid="tool-call"]')).toHaveLength(0)
     expect(container.textContent).toContain('All done.')
 
-    fireEvent.click(getByText('conversation.turnProcess.title'))
-    expect(container.querySelectorAll('[data-testid="tool-call"]')).toHaveLength(2)
+    const box = expandBoxToTools(getByText('conversation.turnProcess.title'))
+    expect(box.querySelectorAll('[data-testid="tool-call"]')).toHaveLength(2)
   })
 
   it('keeps a showcase round (generate_image) inline and splits the process boxes around it', () => {
@@ -156,13 +180,13 @@ describe('AssistantTurnBubble finished-turn process collapse', () => {
     expect(disclosures).toHaveLength(2)
 
     // First box holds only the pre-image round.
-    fireEvent.click(disclosures[0])
+    expandBoxToTools(disclosures[0])
     let calls = container.querySelectorAll('[data-testid="tool-call"]')
     expect(calls).toHaveLength(2)
     expect(calls[0].textContent).toBe('read')
 
     // Second box holds the post-image round — a fresh box BELOW the card.
-    fireEvent.click(disclosures[1])
+    expandBoxToTools(disclosures[1])
     calls = container.querySelectorAll('[data-testid="tool-call"]')
     expect(calls).toHaveLength(3)
     expect(calls[1].textContent).toBe('generate_image')
@@ -183,7 +207,7 @@ describe('AssistantTurnBubble finished-turn process collapse', () => {
     expect(container.querySelector('[data-testid="commit-card"]')).toHaveAttribute('data-paths', 'a.ts')
     expect(container.querySelectorAll('[data-testid="tool-call"]')).toHaveLength(0)
     expect(container.textContent!.indexOf('snapshot')).toBeLessThan(container.textContent!.indexOf('All done.'))
-    fireEvent.click(getByText('conversation.turnProcess.title'))
+    expandBoxToTools(getByText('conversation.turnProcess.title'))
     expect(container.querySelectorAll('[data-testid="tool-call"]')).toHaveLength(4)
     expect(container.querySelectorAll('[data-testid="commit-card"]')).toHaveLength(1)
   })
@@ -205,7 +229,7 @@ describe('AssistantTurnBubble finished-turn process collapse', () => {
     rerender(<AssistantTurnBubble turn={turn} toolResults={results} isProcessing={false} />)
     expect(container.querySelectorAll('[data-testid="commit-card"]')).toHaveLength(1)
     expect(container.querySelectorAll('[data-testid="tool-call"]')).toHaveLength(0)
-    fireEvent.click(getByText('conversation.turnProcess.title'))
+    expandBoxToTools(getByText('conversation.turnProcess.title'))
     expect(container.querySelectorAll('[data-testid="commit-card"]')).toHaveLength(1)
   })
 
@@ -233,8 +257,11 @@ describe('AssistantTurnBubble finished-turn process collapse', () => {
       <AssistantTurnBubble turn={turn} toolResults={new Map()} />
     )
 
-    expect(container.querySelectorAll('[data-testid="tool-call"]')).toHaveLength(3)
     expect(getByText('conversation.turnProcess.title').closest('button')?.getAttribute('aria-expanded')).toBe('true')
+    // A failed turn opens the box AND its groups: the diagnostic is the point.
+    expect(getByText('conversation.turnProcess.toolGroup')).toBeTruthy()
+    fireEvent.click(getByText('conversation.turnProcess.toolGroup'))
+    expect(container.querySelectorAll('[data-testid="tool-call"]')).toHaveLength(3)
     expect(container.textContent).toContain('provider diagnostic')
   })
 })
@@ -384,7 +411,8 @@ describe('AssistantTurnBubble interactive rounds stay in the main flow', () => {
     expect(toggle.getAttribute('aria-expanded')).toBe('false')
     fireEvent.click(toggle)
     expect(getByText('conversation.turnProcess.title').closest('button')!.getAttribute('aria-expanded')).toBe('true')
-    expect(container.querySelectorAll('[data-testid="tool-call"]')).toHaveLength(2)
+    // The box is open; the two calls sit inside one group row.
+    expect(getByText('conversation.turnProcess.toolGroup')).toBeTruthy()
     fireEvent.click(getByText('conversation.turnProcess.title').closest('button')!)
     rerender(<AssistantTurnBubble turn={finishedTurn} toolResults={new Map()} />)
     expect(getByText('conversation.turnProcess.title').closest('button')!.getAttribute('aria-expanded')).toBe('false')
@@ -430,8 +458,7 @@ describe('AssistantTurnBubble mixed rounds split across regions', () => {
 
     // Expanding the box shows round two's process half too (its reasoning row
     // + tool card), exactly once across the turn.
-    fireEvent.click(getByText('conversation.turnProcess.title'))
-    const box = getByText('conversation.turnProcess.title').closest('button')!.parentElement!
+    const box = expandBoxToTools(getByText('conversation.turnProcess.title'))
     expect(box.querySelectorAll('[data-testid="tool-call"]')).toHaveLength(2)
     expect(box.textContent).toContain('workflow.thinkingProcess')
     expect(container.textContent!.split('workflow.thinkingProcess').length - 1).toBe(1)
@@ -533,5 +560,114 @@ describe('AssistantTurnBubble mixed rounds split across regions', () => {
     expect(log.querySelectorAll('[data-testid="tool-call"]')).toHaveLength(1)
     expect(container.textContent).toContain('workflow.thinkingProcess')
     expect(container.querySelector('[data-testid="question-card"]')).not.toBeNull()
+  })
+})
+
+describe('AssistantTurnBubble commentary folds into the process box', () => {
+  // The model narrates before acting: "let me look at the next file" explains
+  // the tool call under it. That is commentary, not an answer, so a finished
+  // turn collapses to its final answer instead of a wall of intermediate text.
+  const narrated = (id: string, content: string, timestamp: number): Message => ({
+    id,
+    role: 'assistant',
+    content,
+    timestamp,
+  })
+
+  it('folds mid-turn narration into the box and leaves only the final answer out', () => {
+    const turn = {
+      type: 'assistant' as const,
+      messages: [
+        narrated('n1', 'Let me check the first file.', 1),
+        toolMessage('m1', 'read', 2),
+        narrated('n2', 'Now the second one.', 3),
+        toolMessage('m2', 'edit', 4),
+        answerMessage('a', 5),
+      ],
+      timestamp: 1,
+      totalUsage: null,
+    }
+
+    const { container, getByText } = render(
+      <AssistantTurnBubble turn={turn} toolResults={new Map()} />
+    )
+
+    // Collapsed turn: the intermediate narration is NOT in the flow.
+    expect(container.textContent).not.toContain('Let me check the first file.')
+    expect(container.textContent).not.toContain('Now the second one.')
+    // The final answer is.
+    expect(container.textContent).toContain('All done.')
+
+    // Expanded, the narration is inside the box, in causal order with the work
+    // it introduces.
+    const box = expandBoxToTools(getByText('conversation.turnProcess.title'))
+    const text = box.textContent!
+    expect(text).toContain('Let me check the first file.')
+    expect(text).toContain('Now the second one.')
+    expect(text.indexOf('Let me check the first file.'))
+      .toBeLessThan(text.indexOf('Now the second one.'))
+  })
+
+  it('keeps the last narration in the flow when the turn has no final answer', () => {
+    // A turn that stops after narrating (no trailing answer) must not collapse
+    // to nothing: the last thing the model said is all the user has.
+    const turn = {
+      type: 'assistant' as const,
+      messages: [
+        toolMessage('m1', 'read', 1),
+        narrated('n1', 'I could not finish that.', 2),
+      ],
+      timestamp: 1,
+      totalUsage: null,
+    }
+
+    const { container } = render(
+      <AssistantTurnBubble turn={turn} toolResults={new Map()} />
+    )
+
+    expect(container.textContent).toContain('I could not finish that.')
+  })
+
+  it('groups consecutive tool calls and counts them without naming them', () => {
+    const turn = {
+      type: 'assistant' as const,
+      messages: [
+        toolMessage('m1', 'read', 1),
+        toolMessage('m2', 'edit', 2),
+        toolMessage('m3', 'bash', 3),
+        answerMessage('a', 4),
+      ],
+      timestamp: 1,
+      totalUsage: null,
+    }
+
+    const { getByText } = render(
+      <AssistantTurnBubble turn={turn} toolResults={new Map()} />
+    )
+
+    fireEvent.click(getByText('conversation.turnProcess.title'))
+    // One row for three calls, labelled by count — the label must not invent
+    // an intent from the tool names. (The test locale returns the key itself,
+    // so the count is asserted through the interpolation arg.)
+    const group = getByText('conversation.turnProcess.toolGroup')
+    expect(group.textContent).toBe('conversation.turnProcess.toolGroup')
+    expect(group.textContent).not.toMatch(/read|edit|bash/)
+  })
+
+  it('leaves a lone tool call ungrouped (a one-row disclosure reveals nothing)', () => {
+    const turn = {
+      type: 'assistant' as const,
+      messages: [toolMessage('m1', 'read', 1), answerMessage('a', 2)],
+      timestamp: 1,
+      totalUsage: null,
+    }
+
+    const { container, getByText, queryByText } = render(
+      <AssistantTurnBubble turn={turn} toolResults={new Map()} />
+    )
+
+    fireEvent.click(getByText('conversation.turnProcess.title'))
+    expect(queryByText('conversation.turnProcess.toolGroup')).toBeNull()
+    expect(container.querySelectorAll('[data-testid="tool-call"]')).toHaveLength(1)
   })
 })

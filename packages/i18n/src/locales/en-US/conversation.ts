@@ -288,6 +288,9 @@ truncated: "Turn truncated — the response hit the length limit.",
     // Run process (collapsed log of a finished turn)
     turnProcess: {
       title: "Process",
+      // Group row for consecutive tool calls inside the process box. Counts them
+      // instead of inferring intent from tool names.
+      toolGroup: "{count} tool calls",
     },
     // Pending changes (middle-axis entry: apply/discard in place, no drawer)
     pendingChanges: {
