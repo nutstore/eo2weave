@@ -26,7 +26,7 @@ export function SubagentStatusBadge({ status }: { status: string }) {
 }
 
 /** One child agent: name + live status badge, expanding into its transcript. */
-export function SubagentHistoryRow({ agentId, conversationId, name, status, depth = 0 }: { agentId: string; conversationId?: string; name?: string; status?: string; depth?: number }) {
+export function SubagentHistoryRow({ agentId, conversationId, name, status, depth = 0, bare = false }: { agentId: string; conversationId?: string; name?: string; status?: string; depth?: number; /** Inside the process log: children stay plain text rows too. */ bare?: boolean }) {
   const t = useT()
   const task = useSubagentTaskStore(selectSubagentTask(agentId))
   const [expanded, setExpanded] = useState(false)
@@ -50,7 +50,7 @@ export function SubagentHistoryRow({ agentId, conversationId, name, status, dept
         // transcript for a level we are not going to show anyway.
         ? <p className="px-3 py-2 text-xs text-neutral-400">{t('conversation.backgroundTasks.nestedLimit')}</p>
         : <Suspense fallback={<div className="py-2 text-xs text-neutral-400">{t('common.loading')}</div>}>
-            <SubagentDetailPanel agentId={agentId} conversationId={conversationId} depth={depth + 1} />
+            <SubagentDetailPanel agentId={agentId} conversationId={conversationId} depth={depth + 1} bare={bare} />
             {task?.error && <p className="break-words py-1 text-xs text-red-600 dark:text-red-400">{task.error.message}</p>}
           </Suspense>}
     </div>}

@@ -77,6 +77,7 @@ function renderSubagentStep(
   toolResults: Map<string, string>,
   conversationId?: string,
   depth = 0,
+  bare = false,
 ): React.ReactNode {
   if (step.type === 'reasoning') {
     if (!step.content) return null
@@ -111,6 +112,7 @@ function renderSubagentStep(
     <ToolCallDisplay
       conversationId={conversationId}
       depth={depth}
+      bare={bare}
       toolCall={step.toolCall}
       result={step.result ?? toolResults.get(step.toolCall.id)}
       isExecuting={step.streaming && !(step.result ?? toolResults.get(step.toolCall.id))}
@@ -175,12 +177,15 @@ interface SubagentDetailPanelProps {
   conversationId?: string
   /** Panel nesting level. The main conversation is 0; see MAX_SUBAGENT_DEPTH. */
   depth?: number
+  /** Inside the process log: nested tool calls stay plain text rows too. */
+  bare?: boolean
 }
 
 export const SubagentDetailPanel = memo(function SubagentDetailPanel({
   agentId,
   conversationId,
   depth = 0,
+  bare = false,
 }: SubagentDetailPanelProps) {
   const t = useT()
   const task = useSubagentTaskStore(selectSubagentTask(agentId))
@@ -280,7 +285,7 @@ export const SubagentDetailPanel = memo(function SubagentDetailPanel({
     <div className="min-w-0 space-y-1.5 overflow-x-hidden px-1 py-1">
       {steps.map((step) => (
         <div key={step.id}>
-          {renderSubagentStep(step, toolResults, conversationId, depth)}
+          {renderSubagentStep(step, toolResults, conversationId, depth, bare)}
         </div>
       ))}
     </div>

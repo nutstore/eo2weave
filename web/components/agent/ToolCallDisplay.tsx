@@ -291,6 +291,7 @@ export const ToolCallDisplay = memo(function ToolCallDisplay(props: ToolCallDisp
         subagentEvents={subagentEvents}
         conversationId={conversationId}
         depth={props.depth ?? 0}
+        bare={!!props.bare}
         t={t}
       />
     )
@@ -350,16 +351,27 @@ export const ToolCallDisplay = memo(function ToolCallDisplay(props: ToolCallDisp
   }
 
   // ── 5. Fallback: generic JSON card (original behavior) ──
+  //
+  // Every tool without a registered renderer lands here — delete, sync-to-disk,
+  // detect_conflicts, sync-to-opfs, snapshot_restore, the canvas and page tools,
+  // and anything added later. The bare switch has to be honoured HERE too: it
+  // was only wired into the renderer branch, so these rows kept their border and
+  // background inside the plain-text process log and read as cards among
+  // sentences.
   return (
     <>
-    <div className="my-1 min-w-0 overflow-hidden rounded border border-neutral-200 bg-neutral-50 text-sm dark:border-neutral-700 dark:bg-neutral-800">
+    <div className={props.bare
+      ? 'min-w-0 text-xs'
+      : 'my-1 min-w-0 overflow-hidden rounded border border-neutral-200 bg-neutral-50 text-sm dark:border-neutral-700 dark:bg-neutral-800'}>
       <button
         type="button"
-        className="flex w-full min-w-0 items-center gap-2 px-3 py-2 text-left hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500 dark:hover:bg-neutral-700"
+        className={props.bare
+          ? 'flex w-full min-w-0 items-center gap-1.5 py-1 pr-1 text-left text-xs text-neutral-500 transition-colors hover:text-neutral-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500 dark:text-neutral-400 dark:hover:text-neutral-200'
+          : 'flex w-full min-w-0 items-center gap-2 px-3 py-2 text-left hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500 dark:hover:bg-neutral-700'}
         onClick={() => setExpanded(!expanded)}
       >
-        <Wrench className="h-3.5 w-3.5 text-neutral-500" />
-        <code className="font-medium text-neutral-700 dark:text-foreground">{toolName}</code>
+        <Wrench className={props.bare ? 'h-3 w-3 shrink-0' : 'h-3.5 w-3.5 text-neutral-500'} />
+        <code className={props.bare ? 'font-medium' : 'font-medium text-neutral-700 dark:text-foreground'}>{toolName}</code>
         {typeof ctx.args.path === 'string' && (
           <span className="truncate text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">{ctx.args.path as string}</span>
         )}
@@ -368,13 +380,13 @@ export const ToolCallDisplay = memo(function ToolCallDisplay(props: ToolCallDisp
         </span>
         {/* Arrow trails the summary, matching the design. */}
         {expanded ? (
-          <ChevronDown className="h-3.5 w-3.5 text-neutral-400" />
+          <ChevronDown className={props.bare ? 'h-3 w-3 shrink-0' : 'h-3.5 w-3.5 text-neutral-400'} />
         ) : (
-          <ChevronRight className="h-3.5 w-3.5 text-neutral-400" />
+          <ChevronRight className={props.bare ? 'h-3 w-3 shrink-0' : 'h-3.5 w-3.5 text-neutral-400'} />
         )}
       </button>
       {expanded && (
-        <div className="border-t border-neutral-200 px-3 py-2 dark:border-neutral-700">
+        <div className={props.bare ? 'py-1' : 'border-t border-neutral-200 px-3 py-2 dark:border-neutral-700'}>
           <div className="mb-2">
             <div className="mb-1 flex items-center justify-between">
               <span className="text-xs font-medium text-neutral-500 text-neutral-400 text-neutral-400 dark:text-neutral-400">{t('toolCallDisplay.arguments')}</span>
@@ -422,6 +434,7 @@ function SubagentCard({
   subagentEvents,
   conversationId,
   depth = 0,
+  bare = false,
   t,
 }: {
   ctx: ToolRenderCtx
@@ -431,6 +444,8 @@ function SubagentCard({
   subagentEvents?: SubagentEvent[]
   conversationId?: string
   depth?: number
+  /** Inside the process log: a plain text row, not a bordered card. */
+  bare?: boolean
   t: (key: string) => string
 }) {
   const spawnResult = parseSpawnResult(ctx.rawResult)
@@ -474,29 +489,37 @@ function SubagentCard({
   const detailsId = useId()
 
   return (
-    <div className="my-1 min-w-0 overflow-hidden rounded-lg border border-neutral-200 bg-neutral-50 text-sm dark:border-neutral-700 dark:bg-neutral-800">
+    <div className={bare
+      ? 'min-w-0 text-xs'
+      : 'my-1 min-w-0 overflow-hidden rounded-lg border border-neutral-200 bg-neutral-50 text-sm dark:border-neutral-700 dark:bg-neutral-800'}>
       <button
         type="button"
-        className="flex w-full min-w-0 items-center gap-2 px-3 py-2 text-left hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500 dark:hover:bg-neutral-700"
+        className={bare
+          ? 'flex w-full min-w-0 items-center gap-1.5 py-1 pr-1 text-left text-xs text-neutral-500 transition-colors hover:text-neutral-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500 dark:text-neutral-400 dark:hover:text-neutral-200'
+          : 'flex w-full min-w-0 items-center gap-2 px-3 py-2 text-left hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500 dark:hover:bg-neutral-700'}
         onClick={onToggle}
         aria-expanded={expanded}
         aria-controls={detailsId}
       >
         {expanded ? (
-          <ChevronDown className="h-3.5 w-3.5 text-neutral-400" />
+          <ChevronDown className={bare ? 'h-3 w-3 shrink-0' : 'h-3.5 w-3.5 text-neutral-400'} />
         ) : (
-          <ChevronRight className="h-3.5 w-3.5 text-neutral-400" />
+          <ChevronRight className={bare ? 'h-3 w-3 shrink-0' : 'h-3.5 w-3.5 text-neutral-400'} />
         )}
-        <Bot className="h-4 w-4 shrink-0 text-neutral-500 dark:text-neutral-400" aria-hidden="true" />
-        <span className="min-w-0 flex-1 truncate font-medium text-neutral-700 dark:text-foreground" title={subagentTitle}>{subagentTitle}</span>
+        <Bot className={bare ? 'h-3 w-3 shrink-0' : 'h-4 w-4 shrink-0 text-neutral-500 dark:text-neutral-400'} aria-hidden="true" />
+        <span className={bare
+          ? 'min-w-0 flex-1 truncate font-medium'
+          : 'min-w-0 flex-1 truncate font-medium text-neutral-700 dark:text-foreground'} title={subagentTitle}>{subagentTitle}</span>
         <span className="ml-auto shrink-0">
           {status ? <SubagentStatusBadge status={status} /> : <StatusIcon ctx={ctx} executingText={t('toolCallDisplay.executing')} />}
         </span>
       </button>
 
       {expanded && (
-        <div id={detailsId} className="min-w-0 border-t border-neutral-200 px-3 py-2 dark:border-neutral-700">
-          {agentIds.map(agentId => <SubagentHistoryRow key={agentId} agentId={agentId} conversationId={conversationId} depth={depth}
+        <div id={detailsId} className={bare
+          ? 'min-w-0 py-1'
+          : 'min-w-0 border-t border-neutral-200 px-3 py-2 dark:border-neutral-700'}>
+          {agentIds.map(agentId => <SubagentHistoryRow key={agentId} agentId={agentId} conversationId={conversationId} depth={depth} bare={bare}
             name={resultTasks.find(task => task.agentId === agentId)?.name} status={resultTasks.find(task => task.agentId === agentId)?.status} />)}
           {rejected.map((item, index) => <p key={item.task_index ?? index} className="break-words py-1 text-xs text-red-600 dark:text-red-400">
             {t('conversation.backgroundTasks.rejected')}: {item.reason}
@@ -505,7 +528,7 @@ function SubagentCard({
       )}
 
       {expanded && spawnResult?.content && !ctx.isExecuting && (
-        <div className="border-t border-neutral-200 px-3 py-2 dark:border-neutral-700">
+        <div className={bare ? 'py-1' : 'border-t border-neutral-200 px-3 py-2 dark:border-neutral-700'}>
           <div className="rounded bg-white p-2 text-xs text-neutral-700 dark:bg-neutral-900 text-neutral-300 text-neutral-300 dark:text-neutral-300">
             <div className="prose-sm max-w-none break-words">
               <MarkdownContent content={spawnResult.content} />
@@ -525,7 +548,7 @@ function SubagentCard({
       )}
 
       {expanded && (
-        <div className="border-t border-neutral-200 px-3 py-2 dark:border-neutral-700">
+        <div className={bare ? 'py-1' : 'border-t border-neutral-200 px-3 py-2 dark:border-neutral-700'}>
           <div className="mb-2">
             <div className="mb-1 flex items-center justify-between">
               <span className="text-xs font-medium text-neutral-500 text-neutral-400 text-neutral-400 dark:text-neutral-400">{t('toolCallDisplay.arguments')}</span>
