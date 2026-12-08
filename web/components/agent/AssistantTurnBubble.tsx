@@ -24,10 +24,10 @@
  *   Only committed messages are rendered (no runtime steps).
  */
 
-import { Fragment, memo, type ReactNode, type Ref, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, memo, type ReactNode, type Ref, useContext, useEffect, useRef, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { projectWorkspacePath, chatPath } from '@/lib/route-paths'
-import { Bot, ChevronDown, ChevronRight, Database, Split, AlertTriangle, Download, Minus, Plus, Wrench } from 'lucide-react'
+import { Bot, ChevronDown, ChevronRight, Database, Split, AlertTriangle, Download, Minus, Plus } from 'lucide-react'
 import type { Turn } from './group-messages'
 import type {
   DraftAssistantStep,
@@ -450,17 +450,28 @@ function classifyRound(round: TimelineItem): 'process' | 'narrative' | 'mixed' {
  * per-segment open state never reattaches to another box.
  */
 type TurnSegment =
-  | { kind: 'process'; key: string; items: SplitItem[] }
+  | { kind: 'process'; key: string; items: SplitItem[]; continuation?: boolean }
   | { kind: 'narrative'; key: string; item: SplitItem }
 
 function segmentTurnTimeline(timeline: TimelineItem[]): TurnSegment[] {
   const segments: TurnSegment[] = []
   // The CURRENT epoch box; null once a question has closed it.
   let currentBox: Extract<TurnSegment, { kind: 'process' }> | null = null
+  // True once an interactive/showcase card has closed an epoch. The next box
+  // opened after that point is a CONTINUATION: same turn, resumed after the
+  // user answered. It keeps its fold affordance but says "继续处理" instead of
+  // "已完成", so two headers in one turn do not read as two finished tasks.
+  let nextBoxIsContinuation = false
   const pushProcess = (item: TimelineItem, parts: SplitItem['parts']) => {
     if (!currentBox) {
-      currentBox = { kind: 'process', key: `seg-${item.key}`, items: [] }
+      currentBox = {
+        kind: 'process',
+        key: `seg-${item.key}`,
+        items: [],
+        ...(nextBoxIsContinuation ? { continuation: true } : {}),
+      }
       segments.push(currentBox)
+      nextBoxIsContinuation = false
     }
     currentBox.items.push({ item, parts })
   }
@@ -482,6 +493,13 @@ function segmentTurnTimeline(timeline: TimelineItem[]): TurnSegment[] {
         const closesEpoch = roundToolCalls(item).some(
           (tc) => isInteractiveTool(tc.function.name) || isShowcaseTool(tc.function.name),
         )
+        // Only a QUESTION resumes the turn — the user answered and the agent
+        // picked the work back up. A showcase card (generate_image) is a
+        // deliverable, not an interruption: the work after it is ordinary
+        // follow-on work and keeps the plain "已完成" header.
+        const resumesAfterAnswer = roundToolCalls(item).some((tc) =>
+          isInteractiveTool(tc.function.name),
+        )
         if (hasWorkAfter(index) && !closesEpoch) {
           // Commentary: fold it in with the work it introduces. Its text half
           // joins the box, so expanding the box still shows the narration in
@@ -490,7 +508,10 @@ function segmentTurnTimeline(timeline: TimelineItem[]): TurnSegment[] {
           break
         }
         segments.push({ kind: 'narrative', key: item.key, item: { item, parts: 'all' } })
-        if (closesEpoch) currentBox = null
+        if (closesEpoch) {
+          currentBox = null
+          nextBoxIsContinuation = resumesAfterAnswer
+        }
         break
       }
       case 'mixed':
@@ -508,71 +529,6 @@ function segmentTurnTimeline(timeline: TimelineItem[]): TurnSegment[] {
     }
   }
   return segments
-}
-
-// ─── Tool grouping inside a process box ──────────────────────────────
-
-/**
- * A run of consecutive tool calls, collapsed to one row so a box holding six
- * calls reads as three groups instead of six cards. Narration is the boundary:
- * a tool run is only "consecutive" while nothing else renders between its
- * calls, because the text is what explains the switch from one run to the next.
- *
- * The label counts the calls instead of naming them. Naming would mean
- * inferring intent from tool names ("读取网页" for any read-ish call), and a
- * wrong guess is worse than a count: the individual rows are one click away.
- */
-interface ToolGroup {
-  key: string
-  calls: Array<{ item: TimelineItem; parts: SplitItem['parts'] }>
-}
-
-/** Tool calls carried by one box item, in order. Empty for non-tool rounds. */
-function boxItemToolCalls({ item, parts }: { item: TimelineItem; parts: SplitItem['parts'] }): ToolCall[] {
-  if (parts === 'narrative') return []
-  if (item.kind === 'committed') {
-    // A mixed round contributes only its process half here, and its tool calls
-    // belong to that half.
-    return item.message.toolCalls ?? []
-  }
-  if (item.kind === 'runtime') return item.step.type === 'tool_call' ? [item.step.toolCall] : []
-  if (item.kind === 'fallback-toolcall') return [item.toolCall]
-  return []
-}
-
-/**
- * Split a box's items into render units: single non-tool items stay as they
- * are, and each maximal run of tool-carrying items becomes one group. A run of
- * ONE call is left ungrouped — a disclosure holding a single row is a click
- * that reveals nothing.
- */
-type BoxUnit =
-  | { kind: 'single'; key: string; item: TimelineItem; parts: SplitItem['parts'] }
-  | { kind: 'group'; key: string; calls: ToolGroup['calls'] }
-
-function groupBoxItems(items: SplitItem[]): BoxUnit[] {
-  const units: BoxUnit[] = []
-  let run: ToolGroup['calls'] = []
-  const flush = () => {
-    if (run.length === 0) return
-    if (run.length === 1) {
-      const only = run[0]
-      units.push({ kind: 'single', key: only.item.key, item: only.item, parts: only.parts })
-    } else {
-      units.push({ kind: 'group', key: `grp-${run[0].item.key}`, calls: run })
-    }
-    run = []
-  }
-  for (const entry of items) {
-    if (boxItemToolCalls(entry).length > 0) {
-      run.push(entry)
-    } else {
-      flush()
-      units.push({ kind: 'single', key: entry.item.key, item: entry.item, parts: entry.parts })
-    }
-  }
-  flush()
-  return units
 }
 
 // ─── Iteration limit stepper ──────────────────────────────────
@@ -869,6 +825,7 @@ export const AssistantTurnBubble = memo(function AssistantTurnBubble({
                 open={isSegmentOpen(seg.key)}
                 live={isLive}
                 failedTurn={processFailed}
+                continuation={seg.continuation}
                 onToggle={() => toggleSegment(seg.key)}
                 bodyRef={isLive ? processBodyRef : undefined}
               >
@@ -1158,52 +1115,14 @@ function renderRuntimeStep(
 // ─── Sub-components ───────────────────────────────────────────────────
 
 /**
- * A run of consecutive tool calls inside a process box, collapsed to one row.
+ * Renders one box's items in timeline order.
  *
- * The row counts its calls rather than naming them: inferring "what this group
- * did" from tool names would be a guess, and a wrong label is worse than a
- * count. Expanding reveals the individual tool cards, which name themselves.
- */
-const ToolCallGroup = memo(function ToolCallGroup({
-  count,
-  open,
-  onToggle,
-  children,
-}: {
-  count: number
-  open: boolean
-  onToggle: () => void
-  children: ReactNode
-}) {
-  const t = useT()
-  return (
-    <div className="min-w-0">
-      <button
-        type="button"
-        onClick={onToggle}
-        aria-expanded={open}
-        className="flex w-full items-center gap-1.5 py-1 text-left text-xs text-neutral-500 transition-colors hover:text-neutral-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 dark:text-neutral-400 dark:hover:text-neutral-200"
-      >
-        {/* Arrow trails the label, matching the design: the row reads as a
-            sentence that happens to be expandable, not as a tree node. */}
-        <Wrench className="h-3 w-3 shrink-0" aria-hidden="true" />
-        <span>{t('conversation.turnProcess.toolGroup', { count })}</span>
-        {open ? (
-          <ChevronDown className="h-3 w-3 shrink-0" aria-hidden="true" />
-        ) : (
-          <ChevronRight className="h-3 w-3 shrink-0" aria-hidden="true" />
-        )}
-      </button>
-      {/* Indented so the nested calls read as children of the group row. */}
-      {open && <div className="space-y-0 pl-5">{children}</div>}
-    </div>
-  )
-})
-
-/**
- * Renders one box's items, folding each run of consecutive tool calls into a
- * ToolCallGroup. Group open state is local: it is a detail view, not a
- * decision the turn's other boxes should inherit.
+ * Consecutive tool calls used to fold into a ToolCallGroup row, which put the
+ * individual calls TWO clicks from the collapsed turn (open the box, then open
+ * the group). The group was meant to keep a six-call box readable, but it read
+ * as a redundant level: the box header already says how the work went, and the
+ * group only repeated "N tool calls" before showing the same rows one click
+ * later. The rows now sit directly in the box, so one click opens the log.
  */
 const ProcessBoxBody = memo(function ProcessBoxBody({
   items,
@@ -1212,36 +1131,11 @@ const ProcessBoxBody = memo(function ProcessBoxBody({
   items: SplitItem[]
   renderItem: (item: TimelineItem, parts: SplitItem['parts']) => ReactNode
 }) {
-  const units = useMemo(() => groupBoxItems(items), [items])
-  // Keyed by group key so a streaming append does not reshuffle open state.
-  const [openGroups, setOpenGroups] = useState<Set<string>>(new Set())
-  const toggle = (key: string) => {
-    setOpenGroups((prev) => {
-      const next = new Set(prev)
-      if (next.has(key)) next.delete(key)
-      else next.add(key)
-      return next
-    })
-  }
   return (
     <>
-      {units.map((unit) => {
-        if (unit.kind === 'single') {
-          return <Fragment key={unit.key}>{renderItem(unit.item, unit.parts)}</Fragment>
-        }
-        return (
-          <ToolCallGroup
-            key={unit.key}
-            count={unit.calls.reduce((sum, entry) => sum + boxItemToolCalls(entry).length, 0)}
-            open={openGroups.has(unit.key)}
-            onToggle={() => toggle(unit.key)}
-          >
-            {unit.calls.map(({ item, parts }) => (
-              <Fragment key={item.key}>{renderItem(item, parts)}</Fragment>
-            ))}
-          </ToolCallGroup>
-        )
-      })}
+      {items.map(({ item, parts }) => (
+        <Fragment key={item.key}>{renderItem(item, parts)}</Fragment>
+      ))}
     </>
   )
 })
@@ -1288,6 +1182,7 @@ const ProcessDisclosure = memo(function ProcessDisclosure({
   open,
   live,
   failedTurn,
+  continuation = false,
   onToggle,
   bodyRef,
   children,
@@ -1298,15 +1193,27 @@ const ProcessDisclosure = memo(function ProcessDisclosure({
   /** This segment is the one still receiving steps in the live run. */
   live: boolean
   failedTurn: boolean
+  /**
+   * This box resumed the turn AFTER a question card. Its work is the same
+   * turn's work, not a new finished task, so the header says "继续处理"
+   * instead of "已完成". The fold affordance stays: the rows still need an
+   * owner when collapsed.
+   */
+  continuation?: boolean
   onToggle: () => void
   bodyRef?: Ref<HTMLDivElement>
   children: ReactNode
 }) {
   const t = useT()
   // The header states WHERE the work stands, not what it is called: "已处理"
-  // while it runs, "已完成" once it ends. A static label would leave the user
-  // guessing whether the turn is still going.
-  const title = live ? t('conversation.turnProcess.running') : t('conversation.turnProcess.done')
+  // while it runs, "已完成" once it ends, "继续处理" when this box picked the
+  // turn back up after the user answered a question. A static label would
+  // leave the user guessing whether the turn is still going.
+  const title = live
+    ? t('conversation.turnProcess.running')
+    : continuation
+      ? t('conversation.turnProcess.continued')
+      : t('conversation.turnProcess.done')
   return (
     <div
       className={

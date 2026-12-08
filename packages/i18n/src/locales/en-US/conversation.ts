@@ -288,9 +288,11 @@ truncated: "Turn truncated — the response hit the length limit.",
     // Run process (collapsed log of a finished turn)
     turnProcess: {
       title: "Process",
-      // The header speaks in states: "Processing" while it runs, "Done" after.
+      // The header speaks in states: "Processed" while it runs, "Done" after,
+      // "Resumed" when the box picked the turn back up after a question.
       running: "Processed",
       done: "Done",
+      continued: "Resumed",
       // Group row for consecutive tool calls inside the process box. Counts them
       // instead of inferring intent from tool names.
       toolGroup: "{count} tool calls",
