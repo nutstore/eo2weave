@@ -27,6 +27,7 @@
 import { Fragment, memo, type ReactNode, useContext, useRef, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { projectWorkspacePath, chatPath } from '@/lib/route-paths'
+import { formatTokens } from '@/lib/utils'
 import { Bot, ChevronDown, ChevronRight, Database, Split, AlertTriangle, Download, Minus, Plus } from 'lucide-react'
 import type { Turn } from './group-messages'
 import type {
@@ -55,19 +56,6 @@ import { downloadImage } from './image-utils'
 import { Lightbox } from './Lightbox'
 
 // ─── Types ────────────────────────────────────────────────────────────
-
-/**
- * Format token count: 999 → "999", 1234 → "1.23K", 1_234_567 → "1.23M".
- *
- * Must stay in the same units as ConversationUsageBar's formatter: a turn's
- * accumulated cache reads can exceed 1M (one read per LLM call), and rendering
- * that as "2073.6K" reads as a broken number.
- */
-function formatTokens(n: number): string {
-  if (n < 1000) return String(n)
-  if (n < 1_000_000) return (n / 1000).toFixed(n < 10_000 ? 2 : 1) + 'K'
-  return (n / 1_000_000).toFixed(2) + 'M'
-}
 
 interface StreamingState {
   reasoning?: boolean
@@ -368,6 +356,43 @@ function roundToolCalls(round: TimelineItem): ToolCall[] {
     case 'fallback-content':
       return []
   }
+}
+
+/**
+ * The status a round carries, if any. `aborted` is NOT a failure — it is the
+ * user pressing Stop — but it still needs a header marker: when later work
+ * follows, `segmentTurnTimeline` folds its "Generation stopped" text into the
+ * collapsible body, so collapsing the box would hide it entirely.
+ */
+function roundStatus(message: Message): 'failed' | 'stopped' | 'empty' | null {
+  if (message.kind === 'error') return 'failed'
+  if (message.kind === 'aborted') return 'stopped'
+  if (message.kind === 'empty') return 'empty'
+  if (message.stopReason === 'length') return 'failed'
+  return null
+}
+
+/**
+ * The status a process segment holds, if any. Scoped to the segment on purpose:
+ * a turn can hold several boxes (a question card splits them), and only the box
+ * that actually contains the status may say so — a turn-wide flag marked
+ * healthy boxes as failed too.
+ */
+function segmentStatus(
+  items: SplitItem[],
+): 'failed' | 'stopped' | 'empty' | null {
+  let found: 'failed' | 'stopped' | 'empty' | null = null
+  for (const { item, parts } of items) {
+    // Only the process half suppresses its status text (`failureStatus` is null
+    // when `showNarrativeParts` is false). A mixed round that has later work
+    // puts BOTH halves in this box, and the narrative half DOES render the
+    // status — so it must count, or collapsing the box hides the signal.
+    if (parts === 'process' || item.kind !== 'committed') continue
+    const status = roundStatus(item.message)
+    if (status === 'failed') return 'failed'
+    if (status && !found) found = status
+  }
+  return found
 }
 
 /**
@@ -699,9 +724,11 @@ export const AssistantTurnBubble = memo(function AssistantTurnBubble({
   // "process hoisted above the text that explains it" inversion).
   // While streaming the box is open (it IS the progress indicator); once the
   // run ends it closes to its header. Same object, fewer pixels.
-  const processFailed = turn.messages.some(
-    (msg) => msg.kind === 'error' || msg.kind === 'aborted' || msg.kind === 'empty',
-  )
+  // Whether ANY round in this turn ended without success. Drives the
+  // open-by-default state only — the visible marker is scoped per segment (see
+  // `segmentStatus`), because a turn can hold several boxes and a turn-wide
+  // marker accused the healthy ones.
+  const turnIncomplete = turn.messages.some((msg) => roundStatus(msg) !== null)
   const segments = segmentTurnTimeline(timeline)
   const processSegments = segments.filter((seg): seg is Extract<TurnSegment, { kind: 'process' }> => seg.kind === 'process')
   // Completed disk writes remain visible when their raw process calls collapse:
@@ -723,15 +750,16 @@ export const AssistantTurnBubble = memo(function AssistantTurnBubble({
       }).filter((entry) => entry.snapshots.length > 0)
     : []
   // While streaming the box is open (it IS the progress indicator); once the
-  // run ends it closes to its header. A failed turn opens it by default — that
-  // is exactly when the rounds matter. null = user has not overridden it yet.
+  // run ends it closes to its header. A turn with an incomplete round opens its
+  // boxes by default — that is exactly when the rounds matter. null = user has
+  // not overridden it yet.
   // Per-segment open state: the newest (likely still-growing) segment stays
   // open while streaming; closed segments remember the user's override.
   const [closedSegments, setClosedSegments] = useState<Set<string>>(new Set())
   const lastSegmentKey = processSegments[processSegments.length - 1]?.key
   const isSegmentOpen = (key: string): boolean => {
     if (isProcessing) return key === lastSegmentKey ? true : !closedSegments.has(key)
-    return processFailed ? !closedSegments.has(key) : closedSegments.has(key)
+    return turnIncomplete ? !closedSegments.has(key) : closedSegments.has(key)
   }
   const toggleSegment = (key: string) => {
     setClosedSegments((prev) => {
@@ -814,13 +842,14 @@ export const AssistantTurnBubble = memo(function AssistantTurnBubble({
           }
           const commits = commitSnapshotsBySegment.find((entry) => entry.key === seg.key)
           const isLive = !!isProcessing && seg.key === lastSegmentKey
+          const failure = segmentStatus(seg.items)
           return (
             <Fragment key={seg.key}>
               <ProcessDisclosure
                 elapsed={segmentElapsed(seg)}
                 open={isSegmentOpen(seg.key)}
                 live={isLive}
-                failedTurn={processFailed}
+                failure={failure}
                 continuation={seg.continuation}
                 onToggle={() => toggleSegment(seg.key)}
               >
@@ -1129,7 +1158,11 @@ const ProcessBoxBody = memo(function ProcessBoxBody({
   return (
     <>
       {items.map(({ item, parts }) => (
-        <Fragment key={item.key}>{renderItem(item, parts)}</Fragment>
+        // A mixed round contributes TWO entries with the same `item.key` (its
+        // process half and its narrative half), so the bare key collided and
+        // React warned about duplicate children. The parts discriminator makes
+        // it unique without changing the item's identity.
+        <Fragment key={`${item.key}:${parts}`}>{renderItem(item, parts)}</Fragment>
       ))}
     </>
   )
@@ -1168,15 +1201,19 @@ function segmentElapsed(seg: Extract<TurnSegment, { kind: 'process' }>): string 
  * One foldable run-process disclosure at its timeline position. While streaming
  * the live segment stays open (it IS the progress indicator) and its toggle is
  * disabled — collapsing it would fight the auto-open and lie about the chevron.
- * Once the run ends it closes to its header. A failed turn opens segments by
- * default (amber ring marks a failed turn's log). Its `open` state is owned by
- * the parent, which tracks per-segment overrides in `closedSegments`.
+ * Once the run ends it closes to its header. A segment containing a failure
+ * opens by default — that is exactly when the rounds matter. Its `open` state
+ * is owned by the parent, which tracks per-segment overrides in
+ * `closedSegments`.
+ *
+ * No failure styling on this container: the failure signal is a word in the
+ * header below. An amber ring here only repeated it as decoration.
  */
 const ProcessDisclosure = memo(function ProcessDisclosure({
   elapsed,
   open,
   live,
-  failedTurn,
+  failure,
   continuation = false,
   onToggle,
   children,
@@ -1186,7 +1223,12 @@ const ProcessDisclosure = memo(function ProcessDisclosure({
   open: boolean
   /** This segment is the one still receiving steps in the live run. */
   live: boolean
-  failedTurn: boolean
+  /**
+   * The status THIS segment holds, if any — scoped to the segment, not the
+   * turn: a turn can hold several boxes and only the one holding the status
+   * may say so. Drives the header marker below, NOT container styling.
+   */
+  failure: 'failed' | 'stopped' | 'empty' | null
   /**
    * This box resumed the turn AFTER a question card. Its work is the same
    * turn's work, not a new finished task, so the header says "继续处理"
@@ -1208,13 +1250,7 @@ const ProcessDisclosure = memo(function ProcessDisclosure({
       ? t('conversation.turnProcess.continued')
       : t('conversation.turnProcess.done')
   return (
-    <div
-      className={
-        failedTurn
-          ? 'rounded-lg border border-amber-300 bg-amber-50/40 dark:border-amber-700/60 dark:bg-amber-900/10'
-          : ''
-      }
-    >
+    <div>
       <button
         type="button"
         onClick={onToggle}
@@ -1229,6 +1265,23 @@ const ProcessDisclosure = memo(function ProcessDisclosure({
         {/* Arrow trails the label, matching the design: the header reads as a
             sentence that happens to be expandable, not as a tree node. */}
         <span>{title}</span>
+        {/* The failure marker lives in the HEADER, not on the container.
+            segmentTurnTimeline folds a failure-status round into this segment
+            whenever later work exists, so its status text renders inside the
+            collapsible body and disappears when collapsed — which is the state
+            most finished turns are in. The narrative flow does NOT cover for
+            it: `failureStatus` is suppressed on process-only parts, so the
+            folded round's status is reachable only by opening the box. Keeping
+            the signal in the header makes it readable either way. */}
+        {failure && !live && (
+          <span className="text-amber-600 dark:text-amber-400">
+            {failure === 'empty'
+              ? t('conversation.error.emptyTurn')
+              : failure === 'stopped'
+                ? t('conversation.error.aborted')
+                : t('conversation.turnProcess.failed')}
+          </span>
+        )}
         {elapsed && (
           <span className="tabular-nums text-neutral-400 dark:text-neutral-500">{elapsed}</span>
         )}

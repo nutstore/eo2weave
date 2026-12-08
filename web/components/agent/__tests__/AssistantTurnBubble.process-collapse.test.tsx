@@ -77,6 +77,20 @@ const questionMessage = (id: string, timestamp: number): Message => ({
 afterEach(() => cleanup())
 
 /**
+ * Every key `ProcessDisclosure` can render as its header marker. Asserting on
+ * one key at a time let a wrong classification slip through: a healthy segment
+ * mislabeled `empty` rendered `emptyTurn` while the test only checked `failed`.
+ */
+const MARKER_KEYS = [
+  'conversation.turnProcess.failed',
+  'conversation.error.emptyTurn',
+  'conversation.error.aborted',
+] as const
+
+const markerIn = (node: Element | null): string[] =>
+  MARKER_KEYS.filter((key) => (node?.textContent ?? '').includes(key))
+
+/**
  * Open a process box to its tool cards.
  *
  * The box is the only disclosure now: tool calls render directly inside it, so
@@ -253,6 +267,170 @@ describe('AssistantTurnBubble finished-turn process collapse', () => {
     // the calls sit directly inside it.
     expect(container.querySelectorAll('[data-testid="tool-call"]')).toHaveLength(3)
     expect(container.textContent).toContain('provider diagnostic')
+  })
+
+  it('keeps the failure marker visible when the log is collapsed', () => {
+    // A failure-status round is folded into the process segment whenever later
+    // work exists (segmentTurnTimeline), so its status text lives INSIDE the
+    // collapsible body. Without a header marker, collapsing the box left the
+    // turn with no failure signal at all — which is why the old design wrapped
+    // the whole container in an amber ring. The marker replaces that ring.
+    const turn = {
+      type: 'assistant' as const,
+      messages: [
+        {
+          id: 'e1',
+          role: 'assistant' as const,
+          content: null,
+          kind: 'error' as const,
+          errorMessage: 'provider diagnostic',
+          timestamp: 1,
+        },
+        toolMessage('m2', 'read', 2),
+        toolMessage('m3', 'edit', 3),
+      ],
+      timestamp: 1,
+      totalUsage: null,
+    }
+
+    const { container, getByText } = render(
+      <AssistantTurnBubble turn={turn} toolResults={new Map()} />
+    )
+
+    // Failed turns open by default; collapse it to reach the state most
+    // finished turns are actually in.
+    const header = getByText('conversation.turnProcess.done').closest('button')!
+    fireEvent.click(header)
+    expect(header.getAttribute('aria-expanded')).toBe('false')
+
+    // Assert INSIDE the header, not container.textContent: the collapsed body
+    // stays in the DOM (just not rendered), so a textContent check would pass
+    // even if the marker were hidden with it — the exact regression this test
+    // exists to catch.
+    expect(markerIn(header)).toEqual(['conversation.turnProcess.failed'])
+    expect(container.textContent).not.toContain('provider diagnostic')
+  })
+
+  it('marks only the segment that holds the failure', () => {
+    // A question card splits a turn into two boxes. The failure sits in the
+    // FIRST one; the second resumed after the user answered and succeeded. A
+    // turn-wide flag labeled both "Failed", so the healthy box accused work
+    // that had gone fine.
+    const turn = {
+      type: 'assistant' as const,
+      messages: [
+        {
+          id: 'e1',
+          role: 'assistant' as const,
+          content: null,
+          kind: 'error' as const,
+          errorMessage: 'provider diagnostic',
+          timestamp: 1,
+        },
+        toolMessage('m2', 'read', 2),
+        questionMessage('q3', 3),
+        toolMessage('m4', 'edit', 4),
+      ],
+      timestamp: 1,
+      totalUsage: null,
+    }
+
+    const { container, getByText } = render(
+      <AssistantTurnBubble turn={turn} toolResults={new Map()} />
+    )
+
+    // Two boxes: the first ("done") and the continuation opened after the
+    // user answered the question card, whose header says "continued".
+    const first = getByText('conversation.turnProcess.done').closest('button')!
+    const second = getByText('conversation.turnProcess.continued').closest('button')!
+    expect(markerIn(first)).toEqual(['conversation.turnProcess.failed'])
+    expect(markerIn(second)).toEqual([])
+    // Exactly one marker in the whole turn, not one per box.
+    expect(container.textContent!.match(/conversation\.turnProcess\.failed/g)).toHaveLength(1)
+  })
+
+  it('does not label a user cancellation as a failure', () => {
+    // `aborted` is the user pressing Stop. The narrative already says
+    // "Generation stopped"; repeating it as "Failed" reports the user's own
+    // action back to them as an error.
+    const turn = {
+      type: 'assistant' as const,
+      messages: [
+        {
+          id: 'a1',
+          role: 'assistant' as const,
+          content: null,
+          kind: 'aborted' as const,
+          timestamp: 1,
+        },
+        toolMessage('m2', 'read', 2),
+      ],
+      timestamp: 1,
+      totalUsage: null,
+    }
+
+    const { container, getByText } = render(
+      <AssistantTurnBubble turn={turn} toolResults={new Map()} />
+    )
+
+    // An incomplete turn opens by default so the folded status text is
+    // reachable — but the HEADER must not call a cancellation a failure. It
+    // gets its OWN marker instead: the folded "Generation stopped" text is
+    // inside the collapsible body, so collapsing would otherwise hide it.
+    const header = getByText('conversation.turnProcess.done').closest('button')!
+    expect(header.getAttribute('aria-expanded')).toBe('true')
+    expect(markerIn(header)).toEqual(['conversation.error.aborted'])
+    expect(container.textContent).not.toContain('conversation.turnProcess.failed')
+    // The cancellation still reaches the user through the narrative status.
+    expect(container.textContent).toContain('conversation.error.aborted')
+  })
+
+  it('keeps the marker when a MIXED round folds both halves into the box', () => {
+    // A mixed round (text + tool calls) whose text is commentary: when later
+    // work follows, segmentTurnTimeline puts BOTH halves in the same box. The
+    // narrative half renders the status text, so it lands INSIDE the box and
+    // collapsing hides it. Skipping split halves in the status scan left the
+    // header blank here — the exact case this test pins.
+    const turn = {
+      type: 'assistant' as const,
+      messages: [
+        {
+          id: 'm1',
+          role: 'assistant' as const,
+          content: 'Now let me try the next file.',
+          kind: 'error' as const,
+          errorMessage: 'provider diagnostic',
+          timestamp: 1,
+          toolCalls: [{ id: 'm1-tc', type: 'function' as const, function: { name: 'read', arguments: '{}' } }],
+        },
+        toolMessage('m2', 'edit', 2),
+      ],
+      timestamp: 1,
+      totalUsage: null,
+    }
+
+    const { getByText } = render(
+      <AssistantTurnBubble turn={turn} toolResults={new Map()} />
+    )
+
+    const header = getByText('conversation.turnProcess.done').closest('button')!
+    fireEvent.click(header)
+    expect(header.getAttribute('aria-expanded')).toBe('false')
+    // Readable while collapsed, which is the whole point of the marker.
+    expect(markerIn(header)).toEqual(['conversation.turnProcess.failed'])
+  })
+
+  it('shows no failure marker on a turn that did not fail', () => {
+    const turn = {
+      type: 'assistant' as const,
+      messages: [toolMessage('m1', 'read', 1), answerMessage('All done.', 2)],
+      timestamp: 1,
+      totalUsage: null,
+    }
+    const { container } = render(
+      <AssistantTurnBubble turn={turn} toolResults={new Map()} />
+    )
+    expect(markerIn(container)).toEqual([])
   })
 })
 

@@ -36,6 +36,12 @@ export function startHeartbeat(): void {
   // (chrome.alarms → background → content.ts → injected.content.ts → CustomEvent)
   window.addEventListener('cw:schedule-trigger', handleExtensionTrigger)
 
+  // Re-validate stored cron expressions and re-sync extension alarms once at
+  // startup (legacy rows saved before stricter parsing can hold invalid cron).
+  import('@/services/schedule-storage')
+    .then(({ reconcileStoredSchedules }) => reconcileStoredSchedules())
+    .catch(err => console.warn('[ScheduleHeartbeat] Schedule reconcile failed:', err))
+
   // Run immediately on start
   tick().catch(err => console.error('[ScheduleHeartbeat] Initial tick failed:', err))
 }
@@ -89,7 +95,13 @@ async function tick(): Promise<void> {
     const nextRun = getNextRunTime(schedule.schedule.expression, schedule.lastRunAt ?? schedule.createdAt)
     console.info(`[ScheduleHeartbeat] tick: "${schedule.name}" cron="${schedule.schedule.expression}" lastRun=${schedule.lastRunAt ? new Date(schedule.lastRunAt).toISOString() : 'null'} nextRun=${nextRun ? new Date(nextRun).toISOString() : 'null'} due=${nextRun !== null && nextRun <= now}`)
 
-    if (nextRun === null) continue
+    if (nextRun === null) {
+      console.warn(
+        `[ScheduleHeartbeat] Schedule "${schedule.name}" (${schedule.id}) has no computable ` +
+        `next run (cron="${schedule.schedule.expression}") — skipping until it is fixed`
+      )
+      continue
+    }
 
     // If next run is in the future, skip
     if (nextRun > now) continue

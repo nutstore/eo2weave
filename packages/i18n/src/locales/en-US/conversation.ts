@@ -293,6 +293,10 @@ truncated: "Turn truncated — the response hit the length limit.",
       running: "Processed",
       done: "Done",
       continued: "Resumed",
+      // Failure marker on the header. It lives here rather than on a container
+      // ring because a failure round is folded into the process segment, so its
+      // status text is invisible once the box is collapsed.
+      failed: "Failed",
       // Group row for consecutive tool calls inside the process box. Counts them
       // instead of inferring intent from tool names.
       toolGroup: "{count} tool calls",

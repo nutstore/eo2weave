@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
   assertPublicWebUrl,
+  fetchPublicUrl,
   fetchPublicWebUrl,
   PublicUrlRefusedError,
 } from '../../../browser-extension/entrypoints/webmcp/public-http-guard'
@@ -364,13 +365,28 @@ describe('web_fetch redirect discipline (#157, same pattern as #148)', () => {
   })
 })
 
-describe('plugin download guard regression (#198: host allowlist still enforced)', () => {
-  it('still refuses an off-list public host before fetching', async () => {
-    expect(() => assertPublicHttpsDownloadUrl('https://cdn.example.com/a.pdf')).toThrow(/host is not allowed/)
-    expect(() => assertPublicHttpsDownloadUrl('https://example.com/a.pdf')).toThrow(/host is not allowed/)
-    // The two registry transports stay allowed.
-    expect(() => assertPublicHttpsDownloadUrl('https://raw.githubusercontent.com/nutstore/eo2weave/main/a.zip')).not.toThrow()
-    expect(() => assertPublicHttpsDownloadUrl('https://cdn.jsdelivr.net/gh/nutstore/eo2weave@main/a.zip')).not.toThrow()
+describe('plugin download guard regression (no host allowlist, address-space guard intact)', () => {
+  it('accepts any public host but still refuses the private address space', async () => {
+    // A fixed registry-CDN allowlist used to refuse every download whose URL
+    // came from a non-GitHub page tool. Public hosts must pass now…
+    expect(() => assertPublicHttpsDownloadUrl('https://cdn.example.com/a.pdf')).not.toThrow()
+    expect(() => assertPublicHttpsDownloadUrl('https://example.com/a.pdf')).not.toThrow()
+    expect(() => assertPublicHttpsDownloadUrl('https://workspace.example.com/task/api/file/download/1?sign=x')).not.toThrow()
+    // …while the SSRF control stays exactly as strict.
+    for (const url of [
+      'http://cdn.example.com/a.pdf',
+      'https://localhost/a.pdf',
+      'https://printer.local/a.pdf',
+      'https://vault.internal/a.pdf',
+      'https://nas.home.arpa/a.pdf',
+      'https://127.0.0.1/a.pdf',
+      'https://10.0.0.5/a.pdf',
+      'https://169.254.169.254/a.pdf',
+      'https://[::1]/a.pdf',
+      'https://user:pass@cdn.example.com/a.pdf',
+    ]) {
+      expect(() => assertPublicHttpsDownloadUrl(url)).toThrow()
+    }
 
     await withFetch(
       () => ok(),
@@ -379,7 +395,7 @@ describe('plugin download guard regression (#198: host allowlist still enforced)
         await streamPluginDownload(
           {
             transferId: 't1',
-            downloadUrl: 'https://evil.example.com/payload.zip',
+            downloadUrl: 'https://169.254.169.254/latest/meta-data/',
             savePath: '/',
             fileName: 'payload.zip',
           } as never,
@@ -392,22 +408,176 @@ describe('plugin download guard regression (#198: host allowlist still enforced)
     )
   })
 
-  it('still refuses a redirect from an allowlisted host into the metadata endpoint', async () => {
+  it('follows a redirect chain but refuses a landing URL in the private address space', async () => {
+    // Real download endpoints 302 to their CDN as a matter of course, so the
+    // download path follows redirects and validates the FINAL landing URL.
+    // `response.url` is what the browser reports after resolving the chain;
+    // a chain that lands on the metadata endpoint must be refused so its body
+    // never reaches the caller.
     await withFetch(
-      () => redirect(302, 'https://169.254.169.254/latest/meta-data/'),
+      () => ({
+        ok: true,
+        status: 200,
+        type: 'basic' as const,
+        url: 'https://169.254.169.254/latest/meta-data/',
+        headers: new Headers({ 'content-type': 'text/plain' }),
+        text: async () => 'secret',
+        arrayBuffer: async () => new ArrayBuffer(6),
+      }),
+      async (spy) => {
+        const frames: Array<{ type?: string; message?: string }> = []
+        await streamPluginDownload(
+          {
+            transferId: 't1',
+            downloadUrl: 'https://cdn.example.com/a.zip',
+            savePath: '/',
+            fileName: 'a.zip',
+          } as never,
+          (frame) => { frames.push(frame as { type?: string; message?: string }) },
+        )
+        // The public first hop must actually be fetched: a source-level refusal
+        // would pass a "never reached the metadata endpoint" assertion
+        // vacuously and never exercise the landing-URL check this test exists
+        // for. One request, made with redirect: 'follow' — the browser resolves
+        // the hops, so the guard only ever sees the final URL to validate.
+        expect(spy).toHaveBeenCalledTimes(1)
+        expect(requestedUrls(spy)[0]).toBe('https://cdn.example.com/a.zip')
+        expect(spy.mock.calls[0]![1]).toMatchObject({ redirect: 'follow' })
+        expect(frames[0]!.type).toBe('error')
+        expect(frames[0]!.message).toContain('not allowed')
+      },
+    )
+  })
+
+  it('completes a download that redirects to a public CDN host', async () => {
+    // The reported case (#198): a workspace attachment URL answers 302 to its
+    // CDN. The transfer must succeed because both ends are public.
+    //
+    // The mock asserts the request actually asked the browser to follow: a
+    // fixture that returned a final 200 regardless of the init would pass even
+    // if the implementation regressed to `redirect: 'manual'`, which is the
+    // exact failure this test exists to catch.
+    await withFetch(
+      (_url, init) => {
+        if ((init as RequestInit | undefined)?.redirect !== 'follow') {
+          throw new Error(`download must use redirect: 'follow', got ${String((init as RequestInit | undefined)?.redirect)}`)
+        }
+        return {
+          ok: true,
+          status: 200,
+          type: 'basic' as const,
+          url: 'https://www.example-cdn.net/c/dl-file/2026-05/28/a.zip',
+          headers: new Headers({ 'content-type': 'application/zip' }),
+          text: async () => 'payload',
+          arrayBuffer: async () => new TextEncoder().encode('payload').buffer as ArrayBuffer,
+        }
+      },
       async (spy) => {
         const frames: Array<{ type?: string }> = []
         await streamPluginDownload(
           {
             transferId: 't1',
-            downloadUrl: 'https://raw.githubusercontent.com/nutstore/eo2weave/main/a.zip',
+            downloadUrl: 'https://workspace.example.com/task/api/file/download/1?sign=x',
             savePath: '/',
             fileName: 'a.zip',
           } as never,
           (frame) => { frames.push(frame as { type?: string }) },
         )
-        expect(requestedUrls(spy).some(url => url.includes('169.254.169.254'))).toBe(false)
+        expect(spy).toHaveBeenCalledTimes(1)
+        expect(spy.mock.calls[0]![1]).toMatchObject({ redirect: 'follow' })
+        expect(frames.some(frame => frame.type === 'error')).toBe(false)
+        expect(frames.at(-1)!.type).toBe('end')
+      },
+    )
+  })
+
+  it('refuses followRedirects combined with an explicit maxRedirects', async () => {
+    // The browser resolves a followed chain internally, so the caller cannot
+    // count hops. A caller that asked for a cap must not silently get an
+    // uncapped fetch — refuse the combination instead.
+    await withFetch(
+      () => ok(),
+      async (spy) => {
+        await expect(
+          fetchPublicUrl('https://example.com/a', { followRedirects: true, maxRedirects: 3 }),
+        ).rejects.toThrow(/cannot combine followRedirects with an explicit maxRedirects/)
+        // Refused before any request went out.
+        expect(spy).not.toHaveBeenCalled()
+      },
+    )
+  })
+
+  it('refuses followRedirects combined with credential headers', async () => {
+    // Follow mode hands the chain to the browser, which replays `init` on every
+    // hop — including a cross-origin one. `nextHopInit`'s cross-origin stripping
+    // cannot run (the browser owns the hops), so a caller's Authorization would
+    // ride along to whatever origin the server names. Refuse instead of leaking.
+    const credentialHeaderSets: Array<Record<string, string>> = [
+      { authorization: 'Bearer sk-live-secret' },
+      { 'x-api-key': 'key-123' },
+      { cookie: 'session=abc' },
+    ]
+    for (const headers of credentialHeaderSets) {
+      await withFetch(
+        () => ok(),
+        async (spy) => {
+          await expect(
+            fetchPublicUrl('https://example.com/a', { followRedirects: true, init: { headers } }),
+          ).rejects.toThrow(/cannot combine followRedirects with credential headers/)
+          // Refused before any request went out.
+          expect(spy).not.toHaveBeenCalled()
+        },
+      )
+    }
+
+    // A non-credential header is fine: the refusal targets secrets, not all
+    // caller headers.
+    await withFetch(
+      () => ({
+        ok: true,
+        status: 200,
+        type: 'basic' as const,
+        url: 'https://example.com/a',
+        headers: new Headers({ 'content-type': 'text/plain' }),
+        text: async () => 'ok',
+        arrayBuffer: async () => new ArrayBuffer(2),
+      }),
+      async (spy) => {
+        await fetchPublicUrl('https://example.com/a', {
+          followRedirects: true,
+          init: { headers: { 'x-trace-id': 'abc' } },
+        })
+        expect(spy).toHaveBeenCalledTimes(1)
+      },
+    )
+  })
+
+  it('refuses a response whose final URL cannot be read', async () => {
+    // An opaque response reports url: '' — there is nothing to validate, so it
+    // must be refused rather than trusted.
+    await withFetch(
+      () => ({
+        ok: true,
+        status: 200,
+        type: 'opaqueredirect' as const,
+        url: '',
+        headers: new Headers(),
+        text: async () => '',
+        arrayBuffer: async () => new ArrayBuffer(0),
+      }),
+      async () => {
+        const frames: Array<{ type?: string; message?: string }> = []
+        await streamPluginDownload(
+          {
+            transferId: 't1',
+            downloadUrl: 'https://cdn.example.com/a.zip',
+            savePath: '/',
+            fileName: 'a.zip',
+          } as never,
+          (frame) => { frames.push(frame as { type?: string; message?: string }) },
+        )
         expect(frames[0]!.type).toBe('error')
+        expect(frames[0]!.message).toContain('no readable final URL')
       },
     )
   })

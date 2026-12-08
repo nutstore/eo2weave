@@ -7,11 +7,13 @@ import {
 } from '../../../browser-extension/entrypoints/webmcp/plugin-download-transfer'
 
 /**
- * The privileged download path is restricted to a host allowlist (browser
- * fetch cannot pin the connected IP, so DNS control by the download plan must
- * not be exploitable). Tests therefore use the canonical GitHub raw host —
- * the transport every real registry install goes through — instead of
- * arbitrary public hostnames, which the validator now refuses.
+ * The privileged download path refuses URLs that could aim the background
+ * fetch at loopback / private-network endpoints. There is deliberately NO host
+ * allowlist: `plugin_download` is a general protocol whose legitimate hosts are
+ * owned by the calling page tool (workspace attachments, file-discussion
+ * exports, registry packages, …), so any public HTTPS host must pass. The
+ * GitHub raw host is used below only because the mirror-fallback cases need a
+ * URL shape the mirror derivation understands.
  */
 const RAW_BASE = 'https://raw.githubusercontent.com/nutstore/eo2weave/main/registry/packages'
 const rawAsset = (name: string) => `${RAW_BASE}/${name}`
@@ -45,20 +47,18 @@ describe('plugin download URL validation', () => {
     ]) {
       expect(() => assertPublicHttpsDownloadUrl(url)).toThrow()
     }
-    // A public host that is NOT on the download allowlist is refused: the
-    // privileged fetch must never follow a download plan onto a host whose DNS
-    // the plan's author controls.
-    expect(() => assertPublicHttpsDownloadUrl('https://cdn.example.com/a.pdf')).toThrow(/host is not allowed/)
-    // The canonical GitHub raw host is the transport every real registry
-    // install uses, so it must pass.
+    // A public host is allowed regardless of which page tool produced it: the
+    // address-space guard is the control, not a fixed host list (38c7ba1e).
+    expect(() => assertPublicHttpsDownloadUrl('https://cdn.example.com/a.pdf')).not.toThrow()
+    expect(() => assertPublicHttpsDownloadUrl('https://workspace.example.com/task/api/file/download/1?sign=x')).not.toThrow()
+    // The canonical GitHub raw host and its CN mirror keep working.
     expect(() => assertPublicHttpsDownloadUrl(rawAsset('asset.zip'))).not.toThrow()
-    // jsDelivr remains allowlisted as the CN mirror transport.
     expect(() => assertPublicHttpsDownloadUrl('https://cdn.jsdelivr.net/gh/nutstore/eo2weave@main/asset.zip')).not.toThrow()
   })
 
-  // Driven through the predicate directly: at the URL level every non-listed
-  // host is refused first, which would mask a per-family regression. The same
-  // predicate guards the plugin-download and MCP-endpoint paths.
+  // Driven through the predicate directly: it shares the family rules with the
+  // URL-level guard, and asserting it separately keeps a per-family regression
+  // from being masked by the hostname checks.
   it('rejects the full IPv6 private/reserved families and IPv4 oddities (#148 round 7: some link-local addresses pass validation)', () => {
     const blocked = [
       // IPv6 loopback / unspecified, expanded and mapped forms.
@@ -124,16 +124,15 @@ describe('plugin download URL validation', () => {
     }
   })
 
-  it('refuses an opaque-redirect response instead of failing with a misleading status 0 (#148 round 8)', async () => {
-    // In Chrome a 3xx met with redirect:'manual' is filtered to an
-    // opaque-redirect response: status 0, empty header list. The Location
-    // header is unreadable, so the hop loop can never run there — the fetch
-    // must refuse with an explicit redirect error, never attempt a follow.
-    const fetchSpy = vi.fn(async (url: string | URL) => ({
+  it('refuses a response whose final URL cannot be read', async () => {
+    // With redirect: 'follow' the browser resolves the chain itself, so an
+    // opaque response (url: '', no readable target) is the one case that
+    // cannot be validated at all — it must be refused rather than trusted.
+    const fetchSpy = vi.fn(async (_url: string | URL, _init?: RequestInit) => ({
       type: 'opaqueredirect',
       ok: false,
       status: 0,
-      url: String(url),
+      url: '',
       headers: new Headers(), // empty: the browser filtered the headers away
       arrayBuffer: async () => new ArrayBuffer(0),
     }))
@@ -150,26 +149,32 @@ describe('plugin download URL validation', () => {
         } as never,
         (frame) => { frames.push(frame as { type?: string; message?: string }) },
       )
-      // The opaque-redirect is refused on the canonical host, then retried
-      // once on the jsDelivr mirror — exactly one request per candidate and
-      // NEVER a hop against the (unreadable) redirect target.
+      // Refused on the canonical host, then retried once on the jsDelivr
+      // mirror — exactly one request per candidate, each asking the browser
+      // to follow so the landing URL becomes readable.
       const targets = fetchSpy.mock.calls.map(call => String(call[0]))
       expect(targets).toHaveLength(2)
       expect(targets.every(target => target.startsWith('https://raw.githubusercontent.com/') || target.startsWith('https://cdn.jsdelivr.net/'))).toBe(true)
+      for (const call of fetchSpy.mock.calls) {
+        expect((call[1] as RequestInit).redirect).toBe('follow')
+      }
       expect(frames[0]!.type).toBe('error')
-      expect(frames[0]!.message).toContain('redirect')
+      expect(frames[0]!.message).toContain('no readable final URL')
     } finally {
       globalThis.fetch = originalFetch
     }
   })
 
-  it('re-validates every redirect target before following it (#148 round 7: redirects reach private endpoints)', async () => {
-    const fetchSpy = vi.fn(async (url: string | URL) => ({
-      ok: false,
-      status: 302,
-      url: String(url),
-      headers: new Headers({ location: 'https://169.254.169.254/latest/meta-data/' }),
-      arrayBuffer: async () => new ArrayBuffer(0),
+  it('refuses a chain that lands on a private endpoint (#148 round 7: redirects reach private endpoints)', async () => {
+    // The browser follows the 302 internally; the FINAL landing URL is what
+    // the guard validates. A chain onto the metadata endpoint must be refused
+    // so its body never reaches the caller.
+    const fetchSpy = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      url: 'https://169.254.169.254/latest/meta-data/',
+      headers: new Headers({ 'content-type': 'text/plain' }),
+      arrayBuffer: async () => new TextEncoder().encode('secret').buffer as ArrayBuffer,
     }))
     const originalFetch = globalThis.fetch
     globalThis.fetch = fetchSpy as unknown as typeof fetch
@@ -184,41 +189,26 @@ describe('plugin download URL validation', () => {
         } as never,
         (frame) => { frames.push(frame as { type?: string; errorCode?: string; message?: string }) },
       )
-      // The first request goes to the public canonical URL only; the private
-      // redirect target is validated and refused BEFORE any request reaches
-      // it. (The mirror candidate is retried separately, never the redirect.)
-      expect(String(fetchSpy.mock.calls[0]![0])).toBe(rawAsset('asset.pdf'))
-      expect(fetchSpy.mock.calls.some(call => String(call[0]).includes('169.254.169.254'))).toBe(false)
       expect(frames[0]!.type).toBe('error')
+      expect(frames[0]!.message).toContain('not allowed')
       expect(frames[0]!.errorCode).toBe('WEBMCP_PLUGIN_DOWNLOAD_STREAM_FAILED')
     } finally {
       globalThis.fetch = originalFetch
     }
   })
 
-  it('follows public redirect chains and caps the hop count', async () => {
+  it('completes a download whose chain lands on a public CDN host', async () => {
+    // The reported case: a workspace attachment URL answers 302 to its CDN.
+    // Both ends are public, so the transfer must succeed.
     const fetched: string[] = []
     const fetchSpy = vi.fn(async (url: string | URL) => {
       fetched.push(String(url))
-      const hop = fetched.length
-      if (hop <= 2) {
-        return {
-          ok: true,
-          status: 302,
-          url: String(url),
-          // Every hop stays on the allowlisted host: an off-list redirect
-          // target is refused before the next request, so a chain can only
-          // be followed between allowlisted hosts.
-          headers: new Headers({ location: rawAsset(`hop-${hop}.zip`) }),
-          arrayBuffer: async () => new ArrayBuffer(0),
-        }
-      }
       return {
         ok: true,
         status: 200,
-        url: String(url),
-        headers: new Headers(),
-        arrayBuffer: async () => new ArrayBuffer(4),
+        url: 'https://www.example-cdn.net/c/dl-file/2026-05/28/a.pdf',
+        headers: new Headers({ 'content-type': 'application/pdf' }),
+        arrayBuffer: async () => new TextEncoder().encode('payload').buffer as ArrayBuffer,
       }
     })
     const originalFetch = globalThis.fetch
@@ -234,40 +224,9 @@ describe('plugin download URL validation', () => {
         } as never,
         (frame) => { frames.push(frame as { type?: string }) },
       )
-      // 2 redirects followed (each Location validated first), then the 200.
-      expect(fetched).toEqual([rawAsset('a.pdf'), rawAsset('hop-1.zip'), rawAsset('hop-2.zip')])
+      // One request: the browser resolved the chain, we validated the landing.
+      expect(fetched).toEqual([rawAsset('a.pdf')])
       expect(frames.map((f) => f.type)).toEqual(['start', 'chunk', 'end'])
-    } finally {
-      globalThis.fetch = originalFetch
-    }
-  })
-
-  it('refuses a redirect chain longer than 5 hops', async () => {
-    const fetchSpy = vi.fn(async (url: string | URL) => ({
-      ok: true,
-      status: 302,
-      url: String(url),
-      headers: new Headers({ location: rawAsset(`hop-${Math.random()}.zip`) }),
-      arrayBuffer: async () => new ArrayBuffer(0),
-    }))
-    const originalFetch = globalThis.fetch
-    globalThis.fetch = fetchSpy as unknown as typeof fetch
-    try {
-      const frames: Array<{ type?: string; message?: string }> = []
-      await streamPluginDownload(
-        {
-          transferId: 't1',
-          downloadUrl: rawAsset('a.pdf'),
-          savePath: '/',
-          fileName: 'a.pdf',
-        } as never,
-        (frame) => { frames.push(frame as { type?: string; message?: string }) },
-      )
-      // 6 requests per candidate (initial + 5 hops, then refused) × 2
-      // candidates (raw.githubusercontent.com + jsDelivr mirror).
-      expect(fetchSpy).toHaveBeenCalledTimes(12)
-      expect(frames[0]!.type).toBe('error')
-      expect(frames[0]!.message).toContain('redirect')
     } finally {
       globalThis.fetch = originalFetch
     }

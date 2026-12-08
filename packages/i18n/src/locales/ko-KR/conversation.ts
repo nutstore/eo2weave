@@ -252,6 +252,13 @@ truncated: "응답이 길이 제한에 도달하여 잘렸습니다.",
     // 이번 실행 과정(종료된 턴의 접힌 로그)
     turnProcess: {
       title: "과정",
+      running: "처리됨",
+      done: "완료",
+      continued: "재개",
+      // Failure marker in the header. A failed round is folded into the process
+      // segment, so its status text is invisible once the box is collapsed.
+      failed: "실패 있음",
+      toolGroup: "도구 호출 {count}건",
     },
     // 적용 대기 중인 변경(중앙 축 진입점: 바로 적용/버리기)
     pendingChanges: {

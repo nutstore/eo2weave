@@ -252,6 +252,13 @@ truncated: "応答が長さ上限に達したため切り詰められました�
     // 今回のプロセス（終了したターンの折りたたみログ）
     turnProcess: {
       title: "プロセス",
+      running: "処理済み",
+      done: "完了",
+      continued: "再開",
+      // Failure marker in the header. A failed round is folded into the process
+      // segment, so its status text is invisible once the box is collapsed.
+      failed: "失敗あり",
+      toolGroup: "ツール呼び出し {count} 件",
     },
     // 未適用の変更（中央軸の入口：その場で適用/破棄、ドロワーなし）
     pendingChanges: {
