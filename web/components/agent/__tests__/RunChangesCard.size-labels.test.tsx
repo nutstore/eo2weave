@@ -24,8 +24,9 @@ type MetaRecord = {
   afterContentSize: number
 }
 
-const { listSnapshotFilesMock } = vi.hoisted(() => ({
+const { listSnapshotFilesMock, snapshotExistsMock } = vi.hoisted(() => ({
   listSnapshotFilesMock: vi.fn<(snapshotId: string) => Promise<unknown[]>>(),
+  snapshotExistsMock: vi.fn<(snapshotId: string) => Promise<boolean>>(),
 }))
 
 vi.mock('@/sqlite/repositories/fs-overlay.repository', async (importOriginal) => {
@@ -34,6 +35,7 @@ vi.mock('@/sqlite/repositories/fs-overlay.repository', async (importOriginal) =>
     ...actual,
     getFSOverlayRepository: () => ({
       listSnapshotFiles: listSnapshotFilesMock,
+      snapshotExists: snapshotExistsMock,
     }),
   }
 })
@@ -86,6 +88,9 @@ describe('RunChangesCard size labels (rendered component, issue #124)', () => {
   beforeEach(() => {
     mockFiles = []
     listSnapshotFilesMock.mockImplementation(async () => mockFiles)
+    // Default: the snapshot row still exists, so an empty list means "this
+    // flush wrote nothing" and the card keeps rendering.
+    snapshotExistsMock.mockImplementation(async () => true)
   })
   afterEach(() => cleanup())
 
@@ -131,5 +136,27 @@ describe('RunChangesCard size labels (rendered component, issue #124)', () => {
 
   it('the canonical formatter renders 0 bytes as "0 B" (guard against formatter regressions)', () => {
     expect(formatBytes(0)).toBe('0 B')
+  })
+
+  it('renders nothing when the snapshot was pruned out of the DB', async () => {
+    // A transcript keeps the snapshot id forever, but `pruneProjectSnapshots`
+    // deletes old snapshots (and their fs_snapshot_files rows via CASCADE).
+    // Rendering an empty card here would claim "this write recorded no files",
+    // which is a different and alarming statement.
+    mockFiles = []
+    snapshotExistsMock.mockImplementation(async () => false)
+    const { container } = render(<RunChangesCard snapshotId="snap-pruned" />)
+    await vi.waitFor(() => expect(snapshotExistsMock).toHaveBeenCalledWith('snap-pruned'))
+    expect(container.querySelector('[aria-expanded]')).toBeNull()
+    expect(screen.queryByText(/runChanges\.title/)).toBeNull()
+  })
+
+  it('keeps the empty-state card when the snapshot exists but wrote nothing', async () => {
+    // The other half of the distinction: a real snapshot with zero files must
+    // still tell the user so, rather than silently vanishing.
+    mockFiles = []
+    snapshotExistsMock.mockImplementation(async () => true)
+    renderOpen('snap-empty')
+    await vi.waitFor(() => expect(screen.getByText(/runChanges\.noFiles/)).toBeTruthy())
   })
 })
