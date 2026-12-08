@@ -7,6 +7,7 @@ import { CopyIconButton } from '../CopyIconButton'
 import { registerRenderer } from './registry'
 import type { ToolRenderCtx } from './types'
 import { useT } from '@/i18n'
+import { shortPath } from '@/lib/utils'
 
 registerRenderer({
   name: 'read',
@@ -99,11 +100,6 @@ function extractContent(ctx: ToolRenderCtx): string | undefined {
   const data = ctx.result?.data as Record<string, unknown> | undefined
   if (data && typeof data.content === 'string') return data.content
   return undefined
-}
-
-function shortPath(p: string): string {
-  const parts = p.split('/')
-  return parts.length > 3 ? '...' + parts.slice(-3).join('/') : p
 }
 
 function StreamingPlaceholder() {

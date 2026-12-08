@@ -71,3 +71,11 @@ export function formatDuration(ms: number): string {
 
   return `${seconds.toFixed(1)}s`
 }
+
+/**
+ * Abbreviate long slash-delimited paths to their trailing 3 segments.
+ */
+export function shortPath(p: string): string {
+  const parts = p.split('/')
+  return parts.length > 3 ? '...' + parts.slice(-3).join('/') : p
+}

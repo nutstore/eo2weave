@@ -6,6 +6,7 @@
 
 import { CircleAlert, Pencil } from 'lucide-react'
 import { useT } from '@/i18n'
+import { shortPath } from '@/lib/utils'
 import { CopyIconButton } from '../CopyIconButton'
 import { registerRenderer } from './registry'
 import type { ToolRenderCtx } from './types'
@@ -389,11 +390,6 @@ function computeDiff(oldText: string, newText: string): DiffLine[] {
   }
 
   return result
-}
-
-function shortPath(p: string): string {
-  const parts = p.split('/')
-  return parts.length > 3 ? '...' + parts.slice(-3).join('/') : p
 }
 
 function extractError(ctx: ToolRenderCtx): string {
