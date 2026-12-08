@@ -72,6 +72,8 @@ export function parseCron(expression: string): CronParseOutput {
     parts.push('*')
   } else if (parts.length === 6) {
     // Support 6-field format (with seconds)
+    const secondsErr = validateField(parts[0], 0, 59, 'second')
+    if (secondsErr) return { ok: false, error: `second: ${secondsErr}` }
     parts.shift() // drop seconds
   }
 

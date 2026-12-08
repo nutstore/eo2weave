@@ -80,8 +80,8 @@ beforeEach(() => {
 })
 
 describe('runSchedule cron re-validation gate', () => {
-  it('marks a legacy schedule whose expression no longer parses and skips the run', async () => {
-    mocks.loadSchedule.mockResolvedValue(makeSchedule({ schedule: { type: 'cron', expression: '*/15/30' } }))
+  it.each(['*/15/30', '*/15/30 * * * *', '*/15/30 * * * * *'])('marks a legacy schedule whose expression no longer parses and skips the run (%s)', async (expression) => {
+    mocks.loadSchedule.mockResolvedValue(makeSchedule({ schedule: { type: 'cron', expression } }))
 
     await runSchedule('schedule-1')
 

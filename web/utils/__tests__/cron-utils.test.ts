@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { getNextRunTime, parseCron } from '@/utils/cron-utils'
 
 describe('cron expression validation', () => {
-  it.each(['*/5/2 * * * *', '1-10/2/3 * * * *'])('rejects malformed steps in %s', (expression) => {
+  it.each(['*/5/2 * * * * *', '*/5/2 * * * *', '1-10/2/3 * * * *'])('rejects malformed steps in %s', (expression) => {
     expect(parseCron(expression).ok).toBe(false)
     expect(getNextRunTime(expression, new Date(2026, 0, 1).getTime())).toBeNull()
   })
@@ -12,6 +12,18 @@ describe('cron expression validation', () => {
     expect(parseCron('1-10/2 * * * *').ok).toBe(true)
     expect(getNextRunTime('*/15 * * * *', new Date(2026, 0, 1).getTime()))
       .toBe(new Date(2026, 0, 1, 0, 15).getTime())
+  })
+
+  it('validates seconds in six-field expressions while keeping minute precision', () => {
+    expect(parseCron('0 * * * * *')).toMatchObject({
+      ok: true,
+      expression: '* * * * *',
+    })
+    expect(parseCron('60 * * * * *')).toMatchObject({
+      ok: false,
+      error: expect.stringContaining('second'),
+    })
+    expect(parseCron('*/5 * * * * *').ok).toBe(true)
   })
 
   it('only recognizes own special-expression names', () => {
