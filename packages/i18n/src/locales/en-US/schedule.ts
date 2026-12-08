@@ -52,4 +52,5 @@ export const schedule = {
   },
   testSuccess: 'Test run triggered. Check the conversation for results.',
   emptyWorkspace: 'Schedules must be bound to a conversation',
+  invalidCron: 'Cron expression no longer valid',
 } as const

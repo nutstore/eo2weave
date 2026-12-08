@@ -8,7 +8,7 @@
  */
 
 import { generateId } from '@/opfs/utils/opfs-utils'
-import { getNextRunTime } from '@/utils/cron-utils'
+import { getNextRunTime, isValidCron } from '@/utils/cron-utils'
 
 // ---------------------------------------------------------------------------
 // Types
@@ -185,6 +185,68 @@ export async function getEnabledSchedules(): Promise<Schedule[]> {
   return all.filter(s => s.enabled && !s.error)
 }
 
+/**
+ * Error code set when a stored cron expression no longer parses with the
+ * current validator (legacy rows saved before stricter parsing landed).
+ */
+export const SCHEDULE_ERROR_INVALID_CRON = 'INVALID_CRON'
+
+/**
+ * Startup reconciliation: re-validate every stored schedule's cron expression
+ * with the current parser and bring alarms back in sync.
+ *
+ * - Invalid expression on an enabled schedule: mark it with `INVALID_CRON`
+ *   (which excludes it from getEnabledSchedules and stops the extension alarm
+ *   via saveSchedule), then notify so the silent-stop is visible.
+ * - Valid expression: re-sync the alarm so lastRunAt-based scheduling stays
+ *   correct (a stale alarm from a previous session may be missing or wrong).
+ *
+ * Surface-only: stored expressions are never rewritten — the user decides
+ * whether to fix or delete the schedule.
+ */
+export async function reconcileStoredSchedules(): Promise<void> {
+  let schedules: Schedule[]
+  try {
+    schedules = await loadAllSchedules()
+  } catch (err) {
+    console.warn('[ScheduleStorage] Reconcile failed to load schedules:', err)
+    return
+  }
+
+  for (const schedule of schedules) {
+    try {
+      const valid = isValidCron(schedule.schedule.expression)
+      // Mark ANY schedule (enabled or disabled) whose expression no longer
+      // parses: a disabled one would fail silently the moment the user
+      // re-enables it, so the error must be visible before that.
+      if (!schedule.error && !valid) {
+        await saveSchedule({
+          ...schedule,
+          error: SCHEDULE_ERROR_INVALID_CRON,
+          updatedAt: Date.now(),
+        })
+        console.warn(
+          `[ScheduleStorage] Schedule "${schedule.name}" (${schedule.id}) has an invalid ` +
+          `cron expression "${schedule.schedule.expression}" — marked ${SCHEDULE_ERROR_INVALID_CRON}`
+        )
+        // Only enabled schedules pause active behavior — notify for those.
+        if (schedule.enabled) {
+          await showScheduleNotification(
+            `⏰ 定时任务已暂停：${schedule.name}`,
+            `Cron 表达式 "${schedule.schedule.expression}" 不再有效，请编辑或删除该任务。`
+          )
+        }
+      } else if (schedule.enabled && !schedule.error && valid) {
+        // Re-sync the alarm so lastRunAt-based scheduling stays correct.
+        await _syncScheduleAlarm(schedule)
+      }
+    } catch (err) {
+      // One bad schedule must not abort the whole reconciliation pass.
+      console.warn(`[ScheduleStorage] Reconcile failed for schedule ${schedule.id}:`, err)
+    }
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Browser Extension bridge — sync alarms and send notifications
 // ----------------------------------------------------------------------------
@@ -212,6 +274,11 @@ async function _syncScheduleAlarm(schedule: Schedule): Promise<void> {
       const nextRun = getNextRunTime(schedule.schedule.expression, lastAt)
       if (nextRun !== null) {
         await window.__agentWeb.scheduleRegisterAlarm?.(schedule.id, nextRun)
+      } else {
+        // The expression parses but has no computable occurrence (e.g. a
+        // Feb-30 style date). A stale alarm from a previous session must not
+        // keep firing a schedule that can never run.
+        await window.__agentWeb.scheduleClearAlarm?.(schedule.id)
       }
     } else {
       await window.__agentWeb.scheduleClearAlarm?.(schedule.id)
