@@ -18,6 +18,7 @@ import {
   RefreshCw,
 } from 'lucide-react'
 import { useT } from '@/i18n'
+import { useNativeHostPing } from '@/hooks/useNativeHostPing'
 
 // ─── Types & helpers ────────────────────────────────────────────────────────
 
@@ -133,8 +134,18 @@ function ProcessRow({
 
 // ─── Main popover ───────────────────────────────────────────────────────────
 
-export const ProcessesPopover = memo(function ProcessesPopover() {
+export const ProcessesPopover = memo(function ProcessesPopover({
+  variant = 'floating',
+}: {
+  /**
+   * `floating` (default) keeps the bottom-left pill. `inline` renders a plain
+   * row button with the panel anchored to it, for the composer's action row.
+   */
+  variant?: 'floating' | 'inline'
+} = {}) {
+  const inline = variant === 'inline'
   const t = useT()
+  const triggerLabel = t('processes.title', { defaultValue: 'Background processes' })
   const [open, setOpen] = useState(false)
   const [processes, setProcesses] = useState<ProcessRecord[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -147,6 +158,13 @@ export const ProcessesPopover = memo(function ProcessesPopover() {
   const bridgeAvailable =
     typeof window !== 'undefined' &&
     typeof (window as any).__agentWeb?.nativeHostCall === 'function'
+
+  // The shallow bridge check above only proves the EXTENSION injected the
+  // bridge. Background processes need the Rust native host app itself, so gate
+  // on a real ping round-trip: with the extension installed but the app
+  // missing, exec_list would fail with a raw Chrome error on first click.
+  const nativeHostState = useNativeHostPing()
+  const hostReady = nativeHostState === 'available'
 
   const refresh = useCallback(async () => {
     try {
@@ -254,28 +272,40 @@ export const ProcessesPopover = memo(function ProcessesPopover() {
     }
   }, [refresh])
 
-  if (!bridgeAvailable) return null
+  if (!bridgeAvailable || !hostReady) return null
 
   const running = (processes ?? []).filter((p) => p.state === 'running')
   const loading = processes === null && error === null
 
-  return (
+  const content = (
     <>
       {/* Trigger button — floats above AssetsPopover (bottom-left vertical stack) */}
       <button
         ref={triggerRef}
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className={`absolute bottom-11 left-4 z-20 rounded-full p-1.5 shadow-sm backdrop-blur-sm transition-all ${
-          open
-            ? 'bg-primary-600/90 text-white hover:bg-primary-700/90'
-            : 'bg-neutral-800/60 text-white hover:bg-neutral-700/70 dark:bg-neutral-200/60 dark:text-neutral-900 dark:hover:bg-neutral-200/80'
-        } ${running.length > 0 && !open ? 'ring-1 ring-emerald-400/60' : ''}`}
-        title={t('processes.title', { defaultValue: 'Background processes' })}
+        aria-expanded={open}
+        className={
+          inline
+            ? 'relative grid h-7 w-7 place-items-center rounded-md text-neutral-500 transition-colors hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-neutral-800'
+            : `absolute bottom-11 left-4 z-20 rounded-full p-1.5 shadow-sm backdrop-blur-sm transition-all ${
+                open
+                  ? 'bg-primary-600/90 text-white hover:bg-primary-700/90'
+                  : 'bg-neutral-800/60 text-white hover:bg-neutral-700/70 dark:bg-neutral-200/60 dark:text-neutral-900 dark:hover:bg-neutral-200/80'
+              } ${running.length > 0 && !open ? 'ring-1 ring-emerald-400/60' : ''}`
+        }
+        title={triggerLabel}
+        aria-label={triggerLabel}
       >
-        <ServerCog className="h-3.5 w-3.5" />
+        <ServerCog className={inline ? 'h-4 w-4' : 'h-3.5 w-3.5'} />
         {running.length > 0 && !open && (
-          <span className="absolute -top-1 -right-1 flex h-3.5 min-w-[14px] items-center justify-center rounded-full bg-emerald-500 px-0.5 text-[8px] font-bold leading-none text-white">
+          <span
+            className={
+              inline
+                ? 'absolute -right-0.5 -top-0.5 min-w-[14px] rounded-full bg-emerald-500 px-1 text-center text-[10px] leading-[14px] text-white'
+                : 'absolute -top-1 -right-1 flex h-3.5 min-w-[14px] items-center justify-center rounded-full bg-emerald-500 px-0.5 text-[8px] font-bold leading-none text-white'
+            }
+          >
             {running.length > 9 ? '9+' : running.length}
           </span>
         )}
@@ -285,12 +315,16 @@ export const ProcessesPopover = memo(function ProcessesPopover() {
       {open && (
         <div
           ref={panelRef}
-          className="absolute bottom-20 left-4 z-30 w-96 max-h-80 flex flex-col rounded-xl border border-neutral-200 bg-white shadow-2xl dark:border-neutral-700 dark:bg-neutral-800"
+          className={
+            inline
+              ? 'absolute bottom-full right-0 z-30 mb-1 flex max-h-[min(20rem,60vh)] w-96 flex-col rounded-xl border border-neutral-200 bg-white shadow-2xl dark:border-neutral-700 dark:bg-neutral-800'
+              : 'absolute bottom-20 left-4 z-30 w-96 max-h-80 flex flex-col rounded-xl border border-neutral-200 bg-white shadow-2xl dark:border-neutral-700 dark:bg-neutral-800'
+          }
         >
           {/* Header */}
           <div className="flex items-center justify-between border-b border-neutral-100 dark:border-neutral-700 px-3 py-2">
             <span className="text-xs font-semibold uppercase tracking-wider text-secondary">
-              {t('processes.title', { defaultValue: 'Background processes' })}
+              {triggerLabel}
             </span>
             <div className="flex items-center gap-1">
               <button
@@ -361,4 +395,6 @@ export const ProcessesPopover = memo(function ProcessesPopover() {
       )}
     </>
   )
+
+  return inline ? <div className="relative">{content}</div> : content
 })

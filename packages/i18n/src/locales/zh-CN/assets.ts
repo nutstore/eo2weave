@@ -1,6 +1,6 @@
 // 资产面板
 export const assets = {
-    title: "Assets",
+    title: "资源文件",
     preview: "预览",
     download: "下载",
     delete: "删除",

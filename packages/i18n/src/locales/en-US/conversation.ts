@@ -97,6 +97,14 @@ export const conversation = {
       onlineStatus: "Always Online",
       smartConversation: "Smart Conversation",
     },
+    // Action row above the composer
+    contextBar: {
+      summarizePage: "Summarize page",
+      backgroundTasks: "Background processes",
+      files: "Conversation files",
+      filesWithCount: "Conversation files, {count} items",
+      newConversation: "New conversation",
+    },
     // Input
     input: {
       placeholder: "Type a message... (Shift+Enter for new line)",
@@ -280,6 +288,14 @@ truncated: "Turn truncated — the response hit the length limit.",
     // Run process (collapsed log of a finished turn)
     turnProcess: {
       title: "Process",
+      // The header speaks in states: "Processed" while it runs, "Done" after,
+      // "Resumed" when the box picked the turn back up after a question.
+      running: "Processed",
+      done: "Done",
+      continued: "Resumed",
+      // Group row for consecutive tool calls inside the process box. Counts them
+      // instead of inferring intent from tool names.
+      toolGroup: "{count} tool calls",
     },
     // Pending changes (middle-axis entry: apply/discard in place, no drawer)
     pendingChanges: {
@@ -397,6 +413,10 @@ truncated: "Turn truncated — the response hit the length limit.",
     usageBar: {
       title: "Conversation total",
       cost: "~{amount}",
+      chipLabel: "Conversation cost, {amount}; view breakdown",
+      input: "Input",
+      output: "Output",
+      cache: "Cache",
       unknownPricing: "No pricing data for {model}",
       costBreakdown:
         "{model}: input {input} + output {output} + cache {cache}",

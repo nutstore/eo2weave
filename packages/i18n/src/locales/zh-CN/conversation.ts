@@ -97,6 +97,14 @@ export const conversation = {
       onlineStatus: "随时在线",
       smartConversation: "智能对话",
     },
+    // 输入框上方的操作条
+    contextBar: {
+      summarizePage: "总结网页",
+      backgroundTasks: "后台进程",
+      files: "资源文件",
+      filesWithCount: "资源文件，{count} 个",
+      newConversation: "新建对话",
+    },
     // 输入框
     input: {
       placeholder: "输入消息... (Shift+Enter 换行)",
@@ -285,6 +293,12 @@ truncated: "回复因达到长度上限被截断。",
     // 本轮过程（已结束回合的工具调用折叠条）
     turnProcess: {
       title: "过程",
+      // 折叠头按状态说话：运行中「已处理」，结束后「已完成」，提问后重新接手「继续处理」。
+      running: "已处理",
+      done: "已完成",
+      continued: "继续处理",
+      // 折叠区内连续工具调用的分组行。不猜语义（"读取网页"之类），只报数量。
+      toolGroup: "{count} 个工具调用",
     },
     // 待应用变更（中轴入口：就地应用/放弃，不打开抽屉）
     pendingChanges: {
@@ -401,6 +415,10 @@ truncated: "回复因达到长度上限被截断。",
     usageBar: {
       title: "本次对话消耗",
       cost: "约 {amount}",
+      chipLabel: "本次对话费用，{amount}；查看消耗详情",
+      input: "输入",
+      output: "输出",
+      cache: "缓存",
       unknownPricing: "{model} 暂无定价表",
       costBreakdown:
         "模型 {model}：输入 {input} + 输出 {output} + 缓存 {cache}",

@@ -160,12 +160,13 @@ export function SiteHeader({ page, region, copy }: { page: MarketingPageKey; reg
           <Link href="/download" onClick={page === 'download' ? onCurrentPageClick : undefined} {...active('download')}>
             {copy.download}
           </Link>
-          <ExtensionMenu variant="header" copy={copy} />
+          {/* Online use sits to the left of the install CTA, as in the design. */}
           {extensionStatus !== 'connected' && (
             <a className="online-link" href="/projects" target="_blank" rel="noopener noreferrer">
               {copy.online}
             </a>
           )}
+          <ExtensionMenu variant="header" copy={copy} />
         </nav>
       </div>
     </header>

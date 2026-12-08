@@ -45,6 +45,8 @@ import { docsPath } from '@/lib/route-paths'
 import { AgentRichInput, type AgentRichInputHandle, type AgentRichInputValue, type AgentInfo } from './agent/AgentRichInput'
 import { ModelThinkingControls } from './agent/ModelThinkingControls'
 import { ActiveTabIndicator } from './agent/ActiveTabIndicator'
+import { ComposerContextBar } from './agent/ComposerContextBar'
+import { buildSummarizePagePrompt } from './agent/summarize-page-prompt'
 import { AgentDropdown } from './agent/AgentDropdown'
 import { AgentModeSelect } from './agent/AgentModeSelect'
 import { DiskWritePolicySelect } from './agent/DiskWritePolicySelect'
@@ -395,6 +397,21 @@ export function WelcomeScreen({ onStartConversation, onOpenSettings }: WelcomeSc
     useInputDraftStore.getState().clearDraft(draftKey)
   }, [inputValue, pendingAssetCount, onStartConversation, draftKey, step, t, onOpenSettings, selectedProviderUnregistered])
 
+  // Summarize the page the side panel is following. Same contract as
+  // ConversationView: send a prompt rather than prefilling, and let the agent
+  // read the body with page_text_content.
+  const handleSummarizePage = useCallback(
+    (page: { title: string | null; selectedText: string | null }) => {
+      if (step !== 'ready') {
+        toast.warning(t('welcome.sendBlockedNotReady'))
+        if (step === 'api-key' || step === 'select-model') onOpenSettings?.('llm')
+        return
+      }
+      onStartConversation(buildSummarizePagePrompt(page))
+    },
+    [onStartConversation, step, t, onOpenSettings],
+  )
+
   // Pull the persisted draft into the editor on remount. initialText is
   // only consumed when the editor is EMPTY (AgentRichInput's draft effect),
   // so a user typing faster than the restore lands can't be overwritten.
@@ -694,9 +711,6 @@ export function WelcomeScreen({ onStartConversation, onOpenSettings }: WelcomeSc
         {!isLoading && step !== 'welcome' && (
           <>
             <div className="relative" data-tour="welcome-input">
-              {/* Side-panel mode: shows which tab the AI is currently reading.
-                  Renders null outside side-panel mode. */}
-              <ActiveTabIndicator />
               {/* Proactive low-balance warning (prototype: 即将用尽 card).
                   Self-queries rate-limits; hidden at 0 credit — the failed
                   request surfaces the post-failure card instead. Re-queries
@@ -712,6 +726,13 @@ export function WelcomeScreen({ onStartConversation, onOpenSettings }: WelcomeSc
                 onDismiss={() => setMonthlyClaimDismissed(true)}
                 onReopen={() => setMonthlyClaimDismissed(false)}
                 onClaimed={() => requestAnimationFrame(() => richInputRef.current?.focus())}
+              />
+              {/* Composer-attached controls, as ONE row: the page chip on the
+                  left, the action cluster on the right. Placed after the
+                  banners so the row stays glued to the input. */}
+              <ComposerContextBar
+                leading={<ActiveTabIndicator inline onSummarize={handleSummarizePage} />}
+                convId={undefined}
               />
               <AgentRichInput
                 ref={richInputRef}

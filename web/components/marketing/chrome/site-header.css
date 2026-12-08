@@ -42,12 +42,10 @@ site-header { position:relative; z-index:1000; display:block; height:0; }
 .site-header.is-nav-collapsed .header-nav .extension-menu { top:calc(100% + 8px); right:0; left:auto; width:100%; transform:translateY(-6px); }
 .site-header.is-nav-collapsed .header-nav .extension-control.is-open .extension-menu { transform:translateY(0); }
 
-/* Keep online access primary while installation remains available. */
+/* Installation is the primary action; online use is the fallback entry. */
 .site-header .header-nav > .online-link,
-.site-header.is-nav-collapsed .header-nav > .online-link { justify-content:center; border-radius:8px; background:#1b7469; padding:0 14px; color:#fff; font-weight:700; box-shadow:none; }
-.site-header .header-nav > .online-link:hover { background:#125f56; color:#fff; }
-.site-header .extension-control:not(.is-connected) [data-extension-trigger] { border:0; background:transparent; padding:0 12px; color:#536b65; font-weight:600; box-shadow:none; }
-.site-header .extension-control:not(.is-connected) [data-extension-trigger]:hover { background:transparent; color:#1b7469; }
+.site-header.is-nav-collapsed .header-nav > .online-link { justify-content:center; border-radius:8px; background:transparent; padding:0 12px; color:#536b65; font-weight:600; box-shadow:none; }
+.site-header .header-nav > .online-link:hover { background:transparent; color:#1b7469; }
 @media (max-width:640px) {
   .site-header { height:60px; }
   .site-header .header-inner { width:min(100% - 40px,1180px); }

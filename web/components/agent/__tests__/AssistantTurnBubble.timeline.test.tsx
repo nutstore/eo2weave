@@ -150,7 +150,7 @@ describe('AssistantTurnBubble timeline ordering', () => {
     // the self-collapsing reasoning row renders inline, no process box.
     expect(container.textContent).toContain('workflow.thinkingProcess')
     expect(container.textContent).toContain('2common.seconds')
-    expect(container.textContent).not.toContain('conversation.turnProcess.title')
+    expect(container.textContent).not.toContain('conversation.turnProcess.done')
   })
 
   it('does not render bot avatar when showAvatar is false', () => {

@@ -32,6 +32,9 @@ type Variant = 'header' | 'hero' | 'install'
 
 export type ExtensionCopy = {
   install: string
+  /** Browser-aware CTA: "Add to Chrome" / "Add to Edge". */
+  installChrome: string
+  installEdge: string
   useNow: string
   checking: string
   offline: string
@@ -119,7 +122,15 @@ export function ExtensionMenu({
         ? CHROME_STORE
         : '/download#download-options'
   const opensStore = !connected && (isEdge || storeFallback)
-  const label = connected ? copy.useNow : checking ? copy.checking : copy.install
+  // Name the browser in the CTA once it is known ("Add to Chrome"), which is
+  // what the store buttons themselves say. Unknown browsers keep the generic
+  // label — they cannot install from either store anyway.
+  const installLabel = isEdge
+    ? copy.installEdge
+    : browser === 'Chrome'
+      ? copy.installChrome
+      : copy.install
+  const label = connected ? copy.useNow : checking ? copy.checking : installLabel
   const classes = [
     'extension-control',
     connected ? 'is-connected' : '',

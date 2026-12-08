@@ -33,8 +33,6 @@
     :where(.marketing-page-home) .extension-control .button[data-extension-trigger]:hover { background:#125f56; }
     :where(.marketing-page-home) .button.secondary { border-color:#c7ddd7; background:rgba(255,255,255,.7); color:#315950; }
     :where(.marketing-page-home) .button.secondary:hover { border-color:#82bdb2; background:#fff; }
-    :where(.marketing-page-home) .actions .extension-control:not(.is-connected) .button[data-extension-trigger] { border-color:#c7ddd7; background:rgba(255,255,255,.7); color:#315950; box-shadow:none; }
-    :where(.marketing-page-home) .actions .extension-control:not(.is-connected) .button[data-extension-trigger]:hover { border-color:#82bdb2; background:#fff; }
     :where(.marketing-page-home) .section-shell { width:min(var(--max-width),calc(100% - 64px)); margin:0 auto; }
     :where(.marketing-page-home) .section-head { max-width:820px; margin-bottom:54px; }
     :where(.marketing-page-home) .section-label { margin:0 0 16px; color:var(--brand-deep); font-size:14px; font-weight:700; letter-spacing:.12em; }

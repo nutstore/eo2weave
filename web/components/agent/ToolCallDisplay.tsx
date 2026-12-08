@@ -84,6 +84,15 @@ interface ToolCallDisplayProps {
   conversationId?: string
   /** Panel nesting level, so a transcript inside a transcript stops deepening. */
   depth?: number
+  /**
+   * Render as a plain text row instead of a bordered card.
+   *
+   * The process log is a list of steps, not a stack of documents: borders on
+   * every row turn it into a wall of boxes that fights the narration between
+   * them. Used only inside the collapsed process log; every other call site
+   * keeps the card.
+   */
+  bare?: boolean
 }
 
 // ─── Subagent helpers (kept from original) ────────────────────
@@ -292,37 +301,41 @@ export const ToolCallDisplay = memo(function ToolCallDisplay(props: ToolCallDisp
   if (renderer) {
     return (
       <>
-      <div className="my-1.5 rounded-lg border border-neutral-200 bg-neutral-50 text-sm
-        dark:border-neutral-800 dark:bg-neutral-900/50 overflow-hidden
-        hover:border-neutral-300 dark:hover:border-neutral-700 transition-colors">
+      <div className={props.bare
+        ? 'min-w-0 text-xs'
+        : 'my-1.5 rounded-lg border border-neutral-200 bg-neutral-50 text-sm dark:border-neutral-800 dark:bg-neutral-900/50 overflow-hidden hover:border-neutral-300 dark:hover:border-neutral-700 transition-colors'}>
         <button
           type="button"
-          className="flex w-full items-center gap-2.5 px-3 py-2 text-left
-            hover:bg-neutral-100/60 dark:hover:bg-neutral-800/40 transition-colors"
+          className={props.bare
+            ? 'flex w-full items-center gap-1.5 py-1 pr-1 text-left text-xs text-neutral-500 transition-colors hover:text-neutral-700 dark:text-neutral-400 dark:hover:text-neutral-200'
+            : 'flex w-full items-center gap-2.5 px-3 py-2 text-left hover:bg-neutral-100/60 dark:hover:bg-neutral-800/40 transition-colors'}
           onClick={() => setExpanded(!expanded)}
         >
-          {expanded ? (
-            <ChevronDown className="h-3.5 w-3.5 text-neutral-400 shrink-0" />
-          ) : (
-            <ChevronRight className="h-3.5 w-3.5 text-neutral-400 shrink-0" />
-          )}
-          {renderer.icon ?? <Wrench className="h-3.5 w-3.5 text-neutral-500 shrink-0" />}
+          {renderer.icon ?? <Wrench className={props.bare ? 'h-3 w-3 shrink-0' : 'h-3.5 w-3.5 text-neutral-500 shrink-0'} />}
           <span className="flex-1 flex items-center gap-1.5 min-w-0">
             <renderer.Summary {...ctx} />
           </span>
           <span className="shrink-0">
             <StatusIcon ctx={ctx} executingText={t('toolCallDisplay.executing')} />
           </span>
+          {/* Arrow trails the summary, matching the design. */}
+          {expanded ? (
+            <ChevronDown className={props.bare ? 'h-3 w-3 shrink-0' : 'h-3.5 w-3.5 text-neutral-400 shrink-0'} />
+          ) : (
+            <ChevronRight className={props.bare ? 'h-3 w-3 shrink-0' : 'h-3.5 w-3.5 text-neutral-400 shrink-0'} />
+          )}
         </button>
         {!expanded && renderer.Aside && (
           /* empty:hidden — an Aside that yields nothing (no step agents) must not
              leave an empty bordered strip under the header. */
-          <div className="border-t border-neutral-200 px-3 py-1.5 dark:border-neutral-800 empty:hidden">
+          <div className={props.bare
+            ? 'empty:hidden'
+            : 'border-t border-neutral-200 px-3 py-1.5 dark:border-neutral-800 empty:hidden'}>
             <renderer.Aside {...ctx} />
           </div>
         )}
         {expanded && (
-          <div className="border-t border-neutral-200 dark:border-neutral-800">
+          <div className={props.bare ? 'pb-1' : 'border-t border-neutral-200 dark:border-neutral-800'}>
             <renderer.Detail {...ctx} />
           </div>
         )}
@@ -345,11 +358,6 @@ export const ToolCallDisplay = memo(function ToolCallDisplay(props: ToolCallDisp
         className="flex w-full min-w-0 items-center gap-2 px-3 py-2 text-left hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500 dark:hover:bg-neutral-700"
         onClick={() => setExpanded(!expanded)}
       >
-        {expanded ? (
-          <ChevronDown className="h-3.5 w-3.5 text-neutral-400" />
-        ) : (
-          <ChevronRight className="h-3.5 w-3.5 text-neutral-400" />
-        )}
         <Wrench className="h-3.5 w-3.5 text-neutral-500" />
         <code className="font-medium text-neutral-700 dark:text-foreground">{toolName}</code>
         {typeof ctx.args.path === 'string' && (
@@ -358,6 +366,12 @@ export const ToolCallDisplay = memo(function ToolCallDisplay(props: ToolCallDisp
         <span className="ml-auto">
           <StatusIcon ctx={ctx} executingText={t('toolCallDisplay.executing')} />
         </span>
+        {/* Arrow trails the summary, matching the design. */}
+        {expanded ? (
+          <ChevronDown className="h-3.5 w-3.5 text-neutral-400" />
+        ) : (
+          <ChevronRight className="h-3.5 w-3.5 text-neutral-400" />
+        )}
       </button>
       {expanded && (
         <div className="border-t border-neutral-200 px-3 py-2 dark:border-neutral-700">

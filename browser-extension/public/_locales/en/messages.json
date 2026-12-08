@@ -28,8 +28,29 @@
   "extensionDescription": {
     "message": "AI workspace in your browser sidebar, using the current page to help you read, write, analyze, and act with WebMCP authorization."
   },
-  "popupSubtitle": {
-    "message": "Your AI workbench in the browser"
+  "aiAuthorization": {
+    "message": "AI authorization"
+  },
+  "siteToolsTitle": {
+    "message": "Site tools · WebMCP"
+  },
+  "whatIsWebmcp": {
+    "message": "What is WebMCP?"
+  },
+  "webmcpHelpDescription": {
+    "message": "Site tools let EO2Weave act on websites to complete tasks. Turn a switch off at any time to revoke access. Use Site tool packages to enable more sites."
+  },
+  "expandToolList": {
+    "message": "Expand site tool list"
+  },
+  "showMore": {
+    "message": "Show more"
+  },
+  "showLess": {
+    "message": "Show less"
+  },
+  "notAuthorizedHint": {
+    "message": "Click the button below to start."
   },
   "openSidePanel": {
     "message": "Open side panel"
@@ -59,12 +80,6 @@
         "content": "$1"
       }
     }
-  },
-  "manageTools": {
-    "message": "Manage ▾"
-  },
-  "hideTools": {
-    "message": "Hide ▴"
   },
   "checking": {
     "message": "Checking…"
@@ -137,9 +152,6 @@
   },
   "github": {
     "message": "GitHub"
-  },
-  "sidePanelButtonLabel": {
-    "message": "EO2Weave"
   },
   "sidePanelButtonTitle": {
     "message": "Open EO2Weave in the side panel"

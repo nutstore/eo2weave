@@ -6,6 +6,8 @@ type ChromeCopy = { header: HeaderCopy; footer: FooterCopy }
 const extension = {
   cn: {
     install: '安装浏览器插件',
+    installChrome: '添加到 Chrome',
+    installEdge: '添加到 Edge',
     useNow: '立即使用',
     checking: '正在检测…',
     offline: '离线安装包',
@@ -15,6 +17,8 @@ const extension = {
   },
   global: {
     install: 'Install browser extension',
+    installChrome: 'Add to Chrome',
+    installEdge: 'Add to Edge',
     useNow: 'Open EO2Weave',
     checking: 'Checking…',
     offline: 'Offline package',

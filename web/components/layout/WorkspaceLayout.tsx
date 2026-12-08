@@ -1017,6 +1017,7 @@ export function WorkspaceLayout({
                 initialMessage={pendingMessage}
                 onInitialMessageConsumed={handleInitialMessageConsumed}
                 onPreviewAsset={handleAssetPreview}
+                onNewConversation={handleCreateConversation}
               />
             ) : (
               <div className="relative h-full min-h-0 w-full overflow-hidden">
