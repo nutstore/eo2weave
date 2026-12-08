@@ -535,7 +535,6 @@ function nativeHostCall(payload: Record<string, unknown>): Promise<any> {
   return agentWeb.nativeHostCall(payload)
 }
 
-/** Decode a base64 chunk from exec_logs into a string. */
 /** Extract the last localhost:<port> mention from a log string. */
 function parsePortFromLog(log: string): number | undefined {
   const matches = [...log.matchAll(/(?:localhost|127\.0\.0\.1):(\d{2,5})/g)]
