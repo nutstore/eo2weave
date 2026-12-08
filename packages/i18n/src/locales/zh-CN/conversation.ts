@@ -297,6 +297,9 @@ truncated: "回复因达到长度上限被截断。",
       running: "已处理",
       done: "已完成",
       continued: "继续处理",
+      // Failure marker in the header. A failed round is folded into the process
+      // segment, so its status text is invisible once the box is collapsed.
+      failed: "本轮有失败",
       // 折叠区内连续工具调用的分组行。不猜语义（"读取网页"之类），只报数量。
       toolGroup: "{count} 个工具调用",
     },
