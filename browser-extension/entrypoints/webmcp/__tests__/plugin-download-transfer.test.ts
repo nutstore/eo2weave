@@ -8,7 +8,7 @@
  */
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { assertPublicHttpsDownloadUrl, streamPluginDownload } from '../plugin-download-transfer'
+import { streamPluginDownload } from '../plugin-download-transfer'
 import type { WebMCPPluginDownloadFrame, WebMCPPluginDownloadPlan } from '../types'
 
 const RAW = 'https://raw.githubusercontent.com/owner/repo/main/asset.zip'
@@ -24,10 +24,15 @@ function plan(url = RAW): WebMCPPluginDownloadPlan {
   }
 }
 
-function response(body: string, contentType = 'application/zip'): Response {
+function response(body: string, contentType = 'application/zip', url = RAW): Response {
   return {
     ok: true,
     status: 200,
+    // A real Response always reports the URL it came from. The download guard
+    // validates `response.url` (the FINAL landing URL after the browser
+    // resolved any redirects), so a mock without it looks like an opaque
+    // response and is refused.
+    url,
     headers: { get: () => contentType },
     arrayBuffer: async () => new TextEncoder().encode(body).buffer as ArrayBuffer,
   } as unknown as Response
@@ -38,8 +43,22 @@ afterEach(() => {
 })
 
 describe('streamPluginDownload', () => {
-  it('rejects a host with attacker-controlled DNS before fetching', async () => {
-    expect(() => assertPublicHttpsDownloadUrl('https://downloads.example.com/file.zip')).toThrow(/host is not allowed/)
+  it('allows a third-party business host (plugin_download is a general protocol)', async () => {
+    // Regression: a fixed registry-CDN allowlist (38c7ba1e) refused every download
+    // whose URL came from a non-GitHub page tool (workspace attachments,
+    // file-discussion exports). The address-space guard is the actual control;
+    // an arbitrary public HTTPS host must pass.
+    const tried: string[] = []
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      tried.push(String(input))
+      return response('payload')
+    }))
+
+    const frames: WebMCPPluginDownloadFrame[] = []
+    await streamPluginDownload(plan('https://workspace.example.com/task/api/file/download/1?sign=x'), frame => frames.push(frame))
+
+    expect(tried).toEqual(['https://workspace.example.com/task/api/file/download/1?sign=x'])
+    expect(frames.at(-1)?.type).toBe('end')
   })
 
   it('does not try the mirror after the caller cancels a download', async () => {

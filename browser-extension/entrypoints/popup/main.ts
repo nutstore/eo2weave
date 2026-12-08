@@ -281,7 +281,10 @@ if (runtimeToggleEl) {
 // The help note dismisses on any click outside the card, and re-arms when the
 // pointer re-enters the help affordance (matches the design prototype).
 (function () {
-  var wrap = document.querySelector('.help-wrap');
+  // `const`, not `var`: TypeScript does not carry a `var`'s null-narrowing into
+  // the nested listeners below (a `var` could be reassigned anywhere in the
+  // enclosing function), so `wrap.addEventListener` reported 'possibly null'.
+  const wrap = document.querySelector('.help-wrap');
   if (!wrap) return;
   wrap.addEventListener('mouseenter', function () { wrap.classList.remove('is-dismissed'); });
   wrap.addEventListener('focusin', function () { wrap.classList.remove('is-dismissed'); });
