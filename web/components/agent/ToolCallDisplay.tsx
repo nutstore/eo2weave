@@ -366,7 +366,7 @@ export const ToolCallDisplay = memo(function ToolCallDisplay(props: ToolCallDisp
       <button
         type="button"
         className={props.bare
-          ? 'flex w-full min-w-0 items-center gap-1.5 py-1 pr-1 text-left text-xs text-neutral-500 transition-colors hover:text-neutral-700 dark:text-neutral-400 dark:hover:text-neutral-200'
+          ? 'flex w-full min-w-0 items-center gap-1.5 py-1 pr-1 text-left text-xs text-neutral-500 transition-colors hover:text-neutral-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500 dark:text-neutral-400 dark:hover:text-neutral-200'
           : 'flex w-full min-w-0 items-center gap-2 px-3 py-2 text-left hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500 dark:hover:bg-neutral-700'}
         onClick={() => setExpanded(!expanded)}
       >
@@ -495,7 +495,7 @@ function SubagentCard({
       <button
         type="button"
         className={bare
-          ? 'flex w-full min-w-0 items-center gap-1.5 py-1 pr-1 text-left text-xs text-neutral-500 transition-colors hover:text-neutral-700 dark:text-neutral-400 dark:hover:text-neutral-200'
+          ? 'flex w-full min-w-0 items-center gap-1.5 py-1 pr-1 text-left text-xs text-neutral-500 transition-colors hover:text-neutral-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500 dark:text-neutral-400 dark:hover:text-neutral-200'
           : 'flex w-full min-w-0 items-center gap-2 px-3 py-2 text-left hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500 dark:hover:bg-neutral-700'}
         onClick={onToggle}
         aria-expanded={expanded}
@@ -519,7 +519,7 @@ function SubagentCard({
         <div id={detailsId} className={bare
           ? 'min-w-0 py-1'
           : 'min-w-0 border-t border-neutral-200 px-3 py-2 dark:border-neutral-700'}>
-          {agentIds.map(agentId => <SubagentHistoryRow key={agentId} agentId={agentId} conversationId={conversationId} depth={depth}
+          {agentIds.map(agentId => <SubagentHistoryRow key={agentId} agentId={agentId} conversationId={conversationId} depth={depth} bare={bare}
             name={resultTasks.find(task => task.agentId === agentId)?.name} status={resultTasks.find(task => task.agentId === agentId)?.status} />)}
           {rejected.map((item, index) => <p key={item.task_index ?? index} className="break-words py-1 text-xs text-red-600 dark:text-red-400">
             {t('conversation.backgroundTasks.rejected')}: {item.reason}
