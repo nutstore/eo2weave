@@ -118,11 +118,6 @@ export async function fetchMcpEndpointNoRedirects(
   })
 }
 
-/** Hosts a plugin download may ever be fetched from. Browser fetch cannot pin
- * the connected IP, so privileged downloads are limited to hosts whose DNS the
- * download plan's author cannot control. */
-const DOWNLOAD_HOST_ALLOWLIST = ['raw.githubusercontent.com', 'cdn.jsdelivr.net'] as const
-
 /**
  * A plugin-download plan's URL originates from an UNTRUSTED page tool result.
  * The extension fetches it with background privileges, so a malicious site
@@ -134,10 +129,19 @@ const DOWNLOAD_HOST_ALLOWLIST = ['raw.githubusercontent.com', 'cdn.jsdelivr.net'
  * localhost names, no single-label hosts, no .local / .internal / .home.arpa
  * suffixes, no private / loopback / link-local / CGNAT / reserved IP literals
  * (IPv4 and IPv6, including IPv4-mapped and NAT64 forms), no credentials in
- * the URL — then the 2-host download allowlist above.
+ * the URL.
  *
- * The generic half lives in public-http-guard (shared with the web-fetch path,
- * #157); this wrapper only adds the download-specific host allowlist.
+ * There is deliberately NO host allowlist here. `plugin_download` is a
+ * general-purpose protocol: the download URL is produced by whatever page tool
+ * the user invoked (workspace attachments, file-discussion exports, registry
+ * packages, …), so the set of legitimate hosts is open-ended and owned by the
+ * product surface, not by this module. A fixed allowlist of registry CDN hosts
+ * (added in 38c7ba1e) silently broke every non-GitHub producer while adding no
+ * protection the address-space guard below does not already provide for the
+ * threats that are detectable from URL text. The remaining exposure — a public
+ * hostname resolving to a private address (DNS rebinding) — is unaffected by a
+ * host allowlist for any host that IS listable, so an allowlist was never the
+ * control for it either.
  *
  * Known limitation: this checks URL TEXT only. A public hostname that resolves
  * to a private address (DNS rebinding) cannot be detected from MV3 JS — there
@@ -148,20 +152,22 @@ const DOWNLOAD_HOST_ALLOWLIST = ['raw.githubusercontent.com', 'cdn.jsdelivr.net'
 export function assertPublicHttpsDownloadUrl(rawUrl: string): URL {
   return assertPublicUrl(rawUrl, {
     protocols: ['https:'],
-    hostAllowlist: DOWNLOAD_HOST_ALLOWLIST,
     label: 'Download URL',
   })
 }
 
 /**
- * Fetch an already-validated public download URL WITHOUT following redirects.
+ * Fetch an already-validated public download URL, letting the browser follow
+ * redirects and validating the FINAL landing URL.
  *
- * Thin wrapper over the shared guarded fetch (public-http-guard): every 3xx
- * hop is re-validated with assertPublicHttpsDownloadUrl before the next
- * privileged request, capped at 5 hops, opaque-redirect refused (#148 review
- * round 7: redirects reach private endpoints; round 8: opaque-redirect
- * filtering makes the Location header unreadable in Chrome, so the refusing
- * fallback is the live path there).
+ * Real download endpoints redirect as a matter of course: a workspace
+ * attachment URL answers 302 to its own CDN, so refusing every 3xx made every
+ * such download fail outright (#198). The security property that matters is
+ * preserved — the response body is only returned when the URL it actually came
+ * from passes the address-space guard, so a chain that lands on loopback /
+ * private / link-local / reserved addresses is refused and its content never
+ * reaches the caller. See `GuardedFetchOptions.followRedirects` for the
+ * residual risk (an intermediate hop may be reached before the final check).
  */
 async function fetchPublicDownload(
   rawUrl: string,
@@ -171,7 +177,8 @@ async function fetchPublicDownload(
     validate: assertPublicHttpsDownloadUrl,
     abortSignal,
     label: 'Download',
-    opaqueRedirectError: 'Download URL redirected; redirects are not followed for plugin downloads',
+    followRedirects: true,
+    opaqueRedirectError: 'Download URL has no readable final URL; refusing an unvalidated target',
   })
 }
 

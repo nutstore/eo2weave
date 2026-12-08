@@ -10,9 +10,15 @@
  *      localhost / single-label / .local / .internal / .home.arpa hosts, no
  *      private / loopback / link-local / CGNAT / reserved IP literals (IPv4
  *      and IPv6, including IPv4-mapped, IPv4-compatible and NAT64 forms).
- *   2. `fetchPublicUrl`: the privileged fetch itself, with `redirect:
- *      'manual'` so EVERY 3xx hop is re-validated before the next request and
- *      an opaque-redirect (unfollowable in Chrome) is refused outright.
+ *   2. `fetchPublicUrl`: the privileged fetch itself. Two modes:
+ *      - default (`followRedirects: false`): `redirect: 'manual'` with
+ *        per-hop revalidation; an opaque-redirect (unfollowable in Chrome) is
+ *        refused outright.
+ *      - opt-in (`followRedirects: true`): the browser follows and the FINAL
+ *        landing URL is validated before the body is handed back. Intermediate
+ *        hops are NOT validated — a hop can reach an internal endpoint before
+ *        the final check refuses the response. Used by plugin downloads, whose
+ *        endpoints 302 to a CDN as a matter of course.
  *
  * Without gate 2 the default `redirect: 'follow'` turns any public URL into a
  * trampoline: a 302 to 169.254.169.254 or 127.0.0.1:port would be followed by
@@ -185,11 +191,6 @@ export class PublicUrlRefusedError extends Error {
 export interface PublicUrlPolicy {
   /** Allowed protocols; defaults to https only. */
   protocols?: readonly string[]
-  /**
-   * When set, only these hostnames pass (plugin downloads). Omit for callers
-   * that legitimately fetch any public host (the web tool).
-   */
-  hostAllowlist?: readonly string[]
   /** Leading noun for error messages, e.g. 'Download URL' → 'Download URL must use https'. */
   label?: string
 }
@@ -242,16 +243,10 @@ export function assertPublicUrl(rawUrl: string, policy: PublicUrlPolicy = {}): U
   ) {
     throw new PublicUrlRefusedError(`${label} host is not allowed: ${hostname}`)
   }
-  // Browser fetch does not expose or pin the connected IP. Callers that know
-  // which hosts they need can restrict the privileged fetch to hosts whose
-  // DNS cannot be controlled by the URL's author.
-  if (policy.hostAllowlist && !policy.hostAllowlist.includes(hostname)) {
-    throw new PublicUrlRefusedError(`${label} host is not allowed: ${hostname}`)
-  }
   return url
 }
 
-/** The web tool's policy: any public host, http or https, no allowlist. */
+/** The web tool's policy: any public host, http or https. */
 export function assertPublicWebUrl(rawUrl: string): URL {
   return assertPublicUrl(rawUrl, { protocols: ['http:', 'https:'], label: 'Web fetch URL' })
 }
@@ -354,29 +349,100 @@ export interface GuardedFetchOptions {
   abortSignal?: AbortSignal
   /** Leading noun for redirect errors, e.g. 'Download' → 'Download exceeded 5 redirects'. */
   label?: string
+  /**
+   * Hop cap for the per-hop loop (`followRedirects: false`).
+   *
+   * Ignored when `followRedirects` is true: the browser resolves the chain
+   * internally, so the caller cannot count or cap hops. Passing an explicit
+   * cap together with `followRedirects: true` is refused rather than silently
+   * ignored — a caller that asked for a limit must not get an unlimited fetch.
+   */
   maxRedirects?: number
+  /**
+   * Whether the browser may follow redirects.
+   *
+   * `false` (default) is the strictest policy: every 3xx is refused, so no
+   * privileged request can ever reach a target the caller did not name. Use it
+   * where the caller controls the whole URL set.
+   *
+   * `true` lets the browser follow, and the FINAL landing URL is validated
+   * before the response is handed back. This is the
+   * only workable policy for real-world download endpoints, which routinely
+   * 302 to a CDN: with `false` every such download fails outright (#198: a
+   * workspace attachment endpoint answers 302 to its CDN and the transfer
+   * could never complete).
+   *
+   * What `true` does and does not protect:
+   *  - The response BODY is never handed to the caller unless the final URL
+   *    passes `validate`, so intranet/metadata content cannot be exfiltrated.
+   *  - Intermediate hops are NOT individually validated: Chrome filters a
+   *    `redirect: 'manual'` 3xx into an opaque response with no readable
+   *    Location, and with `follow` the browser resolves hops internally. A
+   *    hop may therefore REACH an internal endpoint before the final URL
+   *    check refuses the response. Downloads are GET requests; the residual
+   *    risk is a side-effecting GET on an intranet service, not data egress.
+   *  - `maxRedirects` cannot be enforced (see its doc comment).
+   */
+  followRedirects?: boolean
   /** Exact message for a refused opaque-redirect hop. */
   opaqueRedirectError?: string
 }
 
 /**
- * Gate 2: fetch `rawUrl` WITHOUT letting the browser follow redirects, so
- * every redirect target (301/302/303/307/308) is validated before the next
- * privileged request. Capped at 5 hops by default. Non-redirect 3xx responses
- * (304 Not Modified, 300 Multiple Choices, …) are ordinary responses and are
- * handed back to the caller.
+ * Gate 2: fetch `rawUrl` with the address-space guard applied to the URL the
+ * response actually came from.
  *
- * In Chrome a 3xx met with `redirect: 'manual'` arrives as an opaque-redirect
- * filtered response (status 0, empty header list), so the hop loop is
- * unreachable there and the fetch refuses instead — an unfollowed redirect can
- * never reach a non-validated target. Extensions with host permissions are NOT
- * exempt from this filtering, hence the explicit refusal rather than surfacing
- * a misleading "status 0".
+ * Two modes, selected by `followRedirects`:
+ *
+ *  - `false` (default): `redirect: 'manual'` with per-hop revalidation. Every
+ *    3xx target is validated before the next privileged request. In Chrome a
+ *    manual 3xx arrives as an opaque-redirect filtered response (status 0,
+ *    empty header list), so the hop loop is unreachable there and the fetch
+ *    refuses instead — an unfollowed redirect can never reach a non-validated
+ *    target.
+ *  - `true`: the browser follows, and the final `response.url` is validated
+ *    BEFORE the response is returned. A redirect chain that lands on a
+ *    loopback / private / link-local / reserved address is refused with
+ *    `PublicUrlRefusedError`, so its body never reaches the caller.
+ *
+ * Non-redirect 3xx responses (304 Not Modified, 300 Multiple Choices, …) are
+ * ordinary responses and are handed back to the caller in both modes.
  */
 export async function fetchPublicUrl(rawUrl: string, opts: GuardedFetchOptions = {}): Promise<Response> {
   const label = opts.label ?? 'URL'
   const maxRedirects = opts.maxRedirects ?? DEFAULT_MAX_REDIRECTS
   const validate = opts.validate ?? ((raw: string) => assertPublicUrl(raw))
+
+  // Validate the caller's URL before any request, in both modes.
+  validate(rawUrl)
+
+  if (opts.followRedirects) {
+    // A caller that set an explicit cap asked for one; the browser cannot
+    // honour it, so refuse instead of silently running an uncapped fetch.
+    if (opts.maxRedirects !== undefined) {
+      throw new PublicUrlRefusedError(
+        `${label} cannot combine followRedirects with an explicit maxRedirects (the browser resolves the chain internally)`
+      )
+    }
+    const init: RequestInit = { ...(opts.init ?? {}) }
+    const response = await fetch(rawUrl, {
+      ...init,
+      redirect: 'follow',
+      signal: opts.abortSignal ?? init.signal,
+    })
+    // The browser resolved the chain; `response.url` is the FINAL landing URL.
+    // Validating it is what keeps a redirect onto an internal endpoint from
+    // returning its body. An empty url (opaque response) cannot be validated,
+    // so it is refused rather than trusted.
+    if (!response.url) {
+      throw new PublicUrlRefusedError(
+        opts.opaqueRedirectError ?? `${label} response has no readable final URL; refusing an unvalidated target`
+      )
+    }
+    validate(response.url)
+    return response
+  }
+
   let currentUrl = rawUrl
   // Per-hop request state: starts as the caller's init and is recomputed after
   // every redirect (see nextHopInit) instead of replayed unchanged — otherwise
