@@ -820,6 +820,7 @@ export const AssistantTurnBubble = memo(function AssistantTurnBubble({
                 elapsed={segmentElapsed(seg)}
                 open={isSegmentOpen(seg.key)}
                 live={isLive}
+                failedTurn={processFailed}
                 continuation={seg.continuation}
                 onToggle={() => toggleSegment(seg.key)}
               >
@@ -1180,6 +1181,7 @@ const ProcessDisclosure = memo(function ProcessDisclosure({
   elapsed,
   open,
   live,
+  failedTurn,
   continuation = false,
   onToggle,
   children,
@@ -1189,6 +1191,13 @@ const ProcessDisclosure = memo(function ProcessDisclosure({
   open: boolean
   /** This segment is the one still receiving steps in the live run. */
   live: boolean
+  /**
+   * This turn contains an error / aborted / empty round. Drives the header
+   * marker below — NOT container styling: a failure round is folded into this
+   * segment whenever later work exists, so its status text is only visible
+   * while the box is open.
+   */
+  failedTurn: boolean
   /**
    * This box resumed the turn AFTER a question card. Its work is the same
    * turn's work, not a new finished task, so the header says "继续处理"
@@ -1225,6 +1234,16 @@ const ProcessDisclosure = memo(function ProcessDisclosure({
         {/* Arrow trails the label, matching the design: the header reads as a
             sentence that happens to be expandable, not as a tree node. */}
         <span>{title}</span>
+        {/* The failure marker lives in the HEADER, not on the container.
+            segmentTurnTimeline folds a failure-status round into this segment
+            whenever later work exists, so its status text renders inside the
+            collapsible body and disappears when collapsed — which is the state
+            most finished turns are in. Keeping the signal in the header makes
+            it readable either way, without the amber ring that used to wrap
+            the whole box. */}
+        {failedTurn && !live && (
+          <span className="text-amber-600 dark:text-amber-400">{t('conversation.turnProcess.failed')}</span>
+        )}
         {elapsed && (
           <span className="tabular-nums text-neutral-400 dark:text-neutral-500">{elapsed}</span>
         )}

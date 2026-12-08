@@ -254,6 +254,56 @@ describe('AssistantTurnBubble finished-turn process collapse', () => {
     expect(container.querySelectorAll('[data-testid="tool-call"]')).toHaveLength(3)
     expect(container.textContent).toContain('provider diagnostic')
   })
+
+  it('keeps the failure marker visible when the log is collapsed', () => {
+    // A failure-status round is folded into the process segment whenever later
+    // work exists (segmentTurnTimeline), so its status text lives INSIDE the
+    // collapsible body. Without a header marker, collapsing the box left the
+    // turn with no failure signal at all — which is why the old design wrapped
+    // the whole container in an amber ring. The marker replaces that ring.
+    const turn = {
+      type: 'assistant' as const,
+      messages: [
+        {
+          id: 'e1',
+          role: 'assistant' as const,
+          content: null,
+          kind: 'error' as const,
+          errorMessage: 'provider diagnostic',
+          timestamp: 1,
+        },
+        toolMessage('m2', 'read', 2),
+        toolMessage('m3', 'edit', 3),
+      ],
+      timestamp: 1,
+      totalUsage: null,
+    }
+
+    const { container, getByText } = render(
+      <AssistantTurnBubble turn={turn} toolResults={new Map()} />
+    )
+
+    // Failed turns open by default; collapse it to reach the state most
+    // finished turns are actually in.
+    const header = getByText('conversation.turnProcess.done').closest('button')!
+    fireEvent.click(header)
+    expect(header.getAttribute('aria-expanded')).toBe('false')
+
+    expect(container.textContent).toContain('conversation.turnProcess.failed')
+  })
+
+  it('shows no failure marker on a turn that did not fail', () => {
+    const turn = {
+      type: 'assistant' as const,
+      messages: [toolMessage('m1', 'read', 1), answerMessage('All done.', 2)],
+      timestamp: 1,
+      totalUsage: null,
+    }
+    const { container } = render(
+      <AssistantTurnBubble turn={turn} toolResults={new Map()} />
+    )
+    expect(container.textContent).not.toContain('conversation.turnProcess.failed')
+  })
 })
 
 describe('AssistantTurnBubble interactive rounds stay in the main flow', () => {
