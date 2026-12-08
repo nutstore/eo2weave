@@ -67,6 +67,12 @@ export async function runSchedule(scheduleId: string, options?: { force?: boolea
       error: 'INVALID_CRON',
       updatedAt: Date.now(),
     })
+    if (schedule.notification?.onFailure) {
+      await showScheduleNotification(
+        `⏸️ 定时任务已停用：${schedule.name}`,
+        `Cron 表达式 "${schedule.schedule.expression}" 不再有效，请编辑该任务后重新运行。`
+      )
+    }
     return
   }
 
@@ -217,7 +223,12 @@ export async function runSchedule(scheduleId: string, options?: { force?: boolea
     ...schedule,
     lastRunAt: endedAt,
     lastRunNumber: schedule.lastRunNumber + 1,
-    error: runError ?? null,
+    // A successful/failed run result must not wash away INVALID_CRON: that
+    // marker is only ever cleared by editing the cron expression (ScheduleForm
+    // / manage_schedule tool). Runs can only reach here via force (the gate
+    // above stops scheduled dispatches of invalid expressions), and clearing
+    // the marker would re-arm a schedule that still has no computable run.
+    error: runError ?? (schedule.error === 'INVALID_CRON' ? 'INVALID_CRON' : null),
     // Keep enabled so the next due run can retry after transient recovery,
     // credential setup, or reauthentication.
     enabled: true,

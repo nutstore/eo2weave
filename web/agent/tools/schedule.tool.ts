@@ -160,6 +160,10 @@ async function handleEdit(
       return err(`Invalid cron expression: "${cronExpression}"`)
     }
     updates.schedule = { type: 'cron', expression: cronExpression }
+    // A corrected cron expression re-arms the schedule: clear any stale
+    // error (e.g. INVALID_CRON from stricter parsing) so the fixed schedule
+    // is no longer excluded from getEnabledSchedules().
+    updates.error = null
     changed = true
   }
 

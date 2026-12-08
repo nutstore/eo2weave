@@ -174,9 +174,14 @@ export function ScheduleForm({
 
       let saved: Schedule
       if (isEdit && initialSchedule) {
+        // A corrected cron expression re-arms the schedule: clear any stale
+        // error (e.g. INVALID_CRON from stricter parsing) so the fixed
+        // schedule is no longer excluded from getEnabledSchedules().
+        const cronFixed = cronExpression.trim() !== initialSchedule.schedule.expression
         saved = {
           ...initialSchedule,
           ...scheduleData,
+          error: cronFixed ? null : initialSchedule.error,
           updatedAt: Date.now(),
         }
         await saveSchedule(saved)
