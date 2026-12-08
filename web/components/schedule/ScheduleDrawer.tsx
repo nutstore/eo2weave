@@ -120,7 +120,9 @@ export function ScheduleDrawer({
   const handleRunNow = async (schedule: Schedule) => {
     setRunningIds((prev) => new Set([...prev, schedule.id]))
     try {
-      await triggerSchedule(schedule.id)
+      // User-initiated: bypass the cron gate so a run-now on an INVALID_CRON
+      // schedule still executes (the agent tool's run_now already forces).
+      await triggerSchedule(schedule.id, { force: true })
     } finally {
       await loadSchedules()
       onScheduleChanged?.()
