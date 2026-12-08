@@ -67,10 +67,10 @@ export function ReasoningSection({ reasoning, streaming, startedAt, durationMs, 
           ? 'flex w-full items-center gap-1.5 py-1 text-left text-xs text-neutral-500 transition-colors hover:text-neutral-700 dark:text-neutral-400 dark:hover:text-neutral-200'
           : 'flex w-full items-center gap-2 bg-neutral-50 px-3 py-2 text-left text-xs text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600 dark:bg-neutral-800 dark:text-neutral-500 dark:hover:bg-neutral-700 dark:hover:text-neutral-300'}
       >
-        {open ? <ChevronDown className={bare ? 'h-3 w-3' : 'h-3.5 w-3.5'} /> : <ChevronRight className={bare ? 'h-3 w-3' : 'h-3.5 w-3.5'} />}
         <Brain className={bare ? 'h-3 w-3' : 'h-3.5 w-3.5'} />
         <span>{streaming ? t('workflow.thinking') : t('workflow.thinkingProcess')}</span>
         {elapsedMs !== undefined && <span className={bare ? 'text-neutral-400 dark:text-neutral-500' : 'text-neutral-300 dark:text-neutral-600'}>· {formatElapsedTime(elapsedMs, t)}</span>}
+        {open ? <ChevronDown className={bare ? 'h-3 w-3' : 'h-3.5 w-3.5'} /> : <ChevronRight className={bare ? 'h-3 w-3' : 'h-3.5 w-3.5'} />}
       </button>
       {open && (
         <div className={bare

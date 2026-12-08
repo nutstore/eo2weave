@@ -1184,13 +1184,15 @@ const ToolCallGroup = memo(function ToolCallGroup({
         aria-expanded={open}
         className="flex w-full items-center gap-1.5 py-1 text-left text-xs text-neutral-500 transition-colors hover:text-neutral-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 dark:text-neutral-400 dark:hover:text-neutral-200"
       >
+        {/* Arrow trails the label, matching the design: the row reads as a
+            sentence that happens to be expandable, not as a tree node. */}
+        <Wrench className="h-3 w-3 shrink-0" aria-hidden="true" />
+        <span>{t('conversation.turnProcess.toolGroup', { count })}</span>
         {open ? (
           <ChevronDown className="h-3 w-3 shrink-0" aria-hidden="true" />
         ) : (
           <ChevronRight className="h-3 w-3 shrink-0" aria-hidden="true" />
         )}
-        <Wrench className="h-3 w-3 shrink-0" aria-hidden="true" />
-        <span>{t('conversation.turnProcess.toolGroup', { count })}</span>
       </button>
       {/* Indented so the nested calls read as children of the group row. */}
       {open && <div className="space-y-0 pl-5">{children}</div>}

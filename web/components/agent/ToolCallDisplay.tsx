@@ -311,11 +311,6 @@ export const ToolCallDisplay = memo(function ToolCallDisplay(props: ToolCallDisp
             : 'flex w-full items-center gap-2.5 px-3 py-2 text-left hover:bg-neutral-100/60 dark:hover:bg-neutral-800/40 transition-colors'}
           onClick={() => setExpanded(!expanded)}
         >
-          {expanded ? (
-            <ChevronDown className={props.bare ? 'h-3 w-3 shrink-0' : 'h-3.5 w-3.5 text-neutral-400 shrink-0'} />
-          ) : (
-            <ChevronRight className={props.bare ? 'h-3 w-3 shrink-0' : 'h-3.5 w-3.5 text-neutral-400 shrink-0'} />
-          )}
           {renderer.icon ?? <Wrench className={props.bare ? 'h-3 w-3 shrink-0' : 'h-3.5 w-3.5 text-neutral-500 shrink-0'} />}
           <span className="flex-1 flex items-center gap-1.5 min-w-0">
             <renderer.Summary {...ctx} />
@@ -323,6 +318,12 @@ export const ToolCallDisplay = memo(function ToolCallDisplay(props: ToolCallDisp
           <span className="shrink-0">
             <StatusIcon ctx={ctx} executingText={t('toolCallDisplay.executing')} />
           </span>
+          {/* Arrow trails the summary, matching the design. */}
+          {expanded ? (
+            <ChevronDown className={props.bare ? 'h-3 w-3 shrink-0' : 'h-3.5 w-3.5 text-neutral-400 shrink-0'} />
+          ) : (
+            <ChevronRight className={props.bare ? 'h-3 w-3 shrink-0' : 'h-3.5 w-3.5 text-neutral-400 shrink-0'} />
+          )}
         </button>
         {!expanded && renderer.Aside && (
           /* empty:hidden — an Aside that yields nothing (no step agents) must not
@@ -357,11 +358,6 @@ export const ToolCallDisplay = memo(function ToolCallDisplay(props: ToolCallDisp
         className="flex w-full min-w-0 items-center gap-2 px-3 py-2 text-left hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500 dark:hover:bg-neutral-700"
         onClick={() => setExpanded(!expanded)}
       >
-        {expanded ? (
-          <ChevronDown className="h-3.5 w-3.5 text-neutral-400" />
-        ) : (
-          <ChevronRight className="h-3.5 w-3.5 text-neutral-400" />
-        )}
         <Wrench className="h-3.5 w-3.5 text-neutral-500" />
         <code className="font-medium text-neutral-700 dark:text-foreground">{toolName}</code>
         {typeof ctx.args.path === 'string' && (
@@ -370,6 +366,12 @@ export const ToolCallDisplay = memo(function ToolCallDisplay(props: ToolCallDisp
         <span className="ml-auto">
           <StatusIcon ctx={ctx} executingText={t('toolCallDisplay.executing')} />
         </span>
+        {/* Arrow trails the summary, matching the design. */}
+        {expanded ? (
+          <ChevronDown className="h-3.5 w-3.5 text-neutral-400" />
+        ) : (
+          <ChevronRight className="h-3.5 w-3.5 text-neutral-400" />
+        )}
       </button>
       {expanded && (
         <div className="border-t border-neutral-200 px-3 py-2 dark:border-neutral-700">
