@@ -294,6 +294,15 @@ function isSensitiveHeaderName(name: string): boolean {
   return SENSITIVE_HEADER_NAMES.has(lowered) || SENSITIVE_HEADER_PATTERN.test(lowered)
 }
 
+/** Whether any of these headers would be a credential to leak. */
+function hasSensitiveHeaders(headers: HeadersInit | undefined): boolean {
+  if (!headers) return false
+  for (const name of new Headers(headers).keys()) {
+    if (isSensitiveHeaderName(name)) return true
+  }
+  return false
+}
+
 /**
  * Compute the request for the NEXT hop. Two independent rule sets:
  *
@@ -425,6 +434,16 @@ export async function fetchPublicUrl(rawUrl: string, opts: GuardedFetchOptions =
       )
     }
     const init: RequestInit = { ...(opts.init ?? {}) }
+    // Follow mode hands the chain to the browser, which replays `init` on every
+    // hop — including a cross-origin one. `nextHopInit` cannot run here (the
+    // browser owns the hops), so the caller's credentials would ride along to
+    // whatever origin the server names. Refuse rather than leak them; a caller
+    // that needs to send credentials must use the per-hop mode.
+    if (hasSensitiveHeaders(init.headers)) {
+      throw new PublicUrlRefusedError(
+        `${label} cannot combine followRedirects with credential headers (they would be replayed to a redirect-selected origin)`
+      )
+    }
     const response = await fetch(rawUrl, {
       ...init,
       redirect: 'follow',

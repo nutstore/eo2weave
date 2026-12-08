@@ -192,9 +192,11 @@ const DOWNLOAD_TIMEOUT_MS = 30_000
  *
  * Security discipline is inherited from fetchPublicDownload: every candidate
  * (canonical AND mirror) is validated with assertPublicHttpsDownloadUrl before
- * the privileged fetch, redirects are never followed (opaque-redirect is
- * refused), and the caller's abort signal is threaded through so client
- * disconnect/cancel aborts the in-flight upstream request.
+ * the privileged fetch, the FINAL landing URL is validated before the body is
+ * returned (redirects ARE followed — a chain that lands on a private address
+ * is refused, but an intermediate hop can still reach one), and the caller's
+ * abort signal is threaded through so client disconnect/cancel aborts the
+ * in-flight upstream request.
  */
 async function fetchDownload(
   candidate: string,

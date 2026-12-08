@@ -507,6 +507,51 @@ describe('plugin download guard regression (no host allowlist, address-space gua
     )
   })
 
+  it('refuses followRedirects combined with credential headers', async () => {
+    // Follow mode hands the chain to the browser, which replays `init` on every
+    // hop — including a cross-origin one. `nextHopInit`'s cross-origin stripping
+    // cannot run (the browser owns the hops), so a caller's Authorization would
+    // ride along to whatever origin the server names. Refuse instead of leaking.
+    const credentialHeaderSets: Array<Record<string, string>> = [
+      { authorization: 'Bearer sk-live-secret' },
+      { 'x-api-key': 'key-123' },
+      { cookie: 'session=abc' },
+    ]
+    for (const headers of credentialHeaderSets) {
+      await withFetch(
+        () => ok(),
+        async (spy) => {
+          await expect(
+            fetchPublicUrl('https://example.com/a', { followRedirects: true, init: { headers } }),
+          ).rejects.toThrow(/cannot combine followRedirects with credential headers/)
+          // Refused before any request went out.
+          expect(spy).not.toHaveBeenCalled()
+        },
+      )
+    }
+
+    // A non-credential header is fine: the refusal targets secrets, not all
+    // caller headers.
+    await withFetch(
+      () => ({
+        ok: true,
+        status: 200,
+        type: 'basic' as const,
+        url: 'https://example.com/a',
+        headers: new Headers({ 'content-type': 'text/plain' }),
+        text: async () => 'ok',
+        arrayBuffer: async () => new ArrayBuffer(2),
+      }),
+      async (spy) => {
+        await fetchPublicUrl('https://example.com/a', {
+          followRedirects: true,
+          init: { headers: { 'x-trace-id': 'abc' } },
+        })
+        expect(spy).toHaveBeenCalledTimes(1)
+      },
+    )
+  })
+
   it('refuses a response whose final URL cannot be read', async () => {
     // An opaque response reports url: '' — there is nothing to validate, so it
     // must be refused rather than trusted.
