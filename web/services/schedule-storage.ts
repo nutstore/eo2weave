@@ -8,7 +8,8 @@
  */
 
 import { generateId } from '@/opfs/utils/opfs-utils'
-import { getNextRunTime, isValidCron } from '@/utils/cron-utils'
+import { getNextRunTime, hasComputableOccurrence, isValidCron } from '@/utils/cron-utils'
+import { scheduleText } from '@/services/schedule-i18n'
 
 // ---------------------------------------------------------------------------
 // Types
@@ -218,25 +219,34 @@ export async function reconcileStoredSchedules(): Promise<void> {
       const valid = isValidCron(schedule.schedule.expression)
       // Mark ANY schedule (enabled or disabled) whose expression no longer
       // parses: a disabled one would fail silently the moment the user
-      // re-enables it, so the error must be visible before that.
-      if (!schedule.error && !valid) {
+      // re-enables it, so the error must be visible before that. An
+      // un-runnable parser-valid expression (no occurrence at all, e.g.
+      // Feb 30) gets the same treatment — `isValidCron` alone would leave it
+      // looking healthy while it can never fire.
+      const unrunnable = !valid || !hasComputableOccurrence(schedule.schedule.expression)
+      if (!schedule.error && unrunnable) {
         await saveSchedule({
           ...schedule,
           error: SCHEDULE_ERROR_INVALID_CRON,
           updatedAt: Date.now(),
         })
         console.warn(
-          `[ScheduleStorage] Schedule "${schedule.name}" (${schedule.id}) has an invalid ` +
+          `[ScheduleStorage] Schedule "${schedule.name}" (${schedule.id}) has an unrunnable ` +
           `cron expression "${schedule.schedule.expression}" — marked ${SCHEDULE_ERROR_INVALID_CRON}`
         )
-        // Only enabled schedules pause active behavior — notify for those.
-        if (schedule.enabled) {
+        // Only enabled schedules pause active behavior — notify for those,
+        // and only when the user opted in to failure alerts.
+        if (schedule.enabled && schedule.notification?.onFailure !== false) {
           await showScheduleNotification(
-            `⏰ 定时任务已暂停：${schedule.name}`,
-            `Cron 表达式 "${schedule.schedule.expression}" 不再有效，请编辑或删除该任务。`
+            scheduleText('schedule.notice.pausedTitle', `⏰ 定时任务已暂停：${schedule.name}`, { name: schedule.name }),
+            scheduleText(
+              'schedule.notice.invalidCronBody',
+              `Cron 表达式 "${schedule.schedule.expression}" 不再有效，请编辑或删除该任务。`,
+              { expression: schedule.schedule.expression }
+            )
           )
         }
-      } else if (schedule.enabled && !schedule.error && valid) {
+      } else if (schedule.enabled && !schedule.error && !unrunnable) {
         // Re-sync the alarm so lastRunAt-based scheduling stays correct.
         await _syncScheduleAlarm(schedule)
       }
@@ -274,10 +284,16 @@ async function _syncScheduleAlarm(schedule: Schedule): Promise<void> {
       const nextRun = getNextRunTime(schedule.schedule.expression, lastAt)
       if (nextRun !== null) {
         await window.__agentWeb.scheduleRegisterAlarm?.(schedule.id, nextRun)
+      } else if (hasComputableOccurrence(schedule.schedule.expression)) {
+        // Valid recurrence whose next occurrence is beyond the 2-year alarm
+        // horizon (e.g. Feb 29 just after a leap day): keep any existing
+        // extension alarm armed. Clearing it here would leave the schedule
+        // dark when its (legitimate) occurrence arrives while the app is
+        // closed. The heartbeat still handles it on the page side.
       } else {
-        // The expression parses but has no computable occurrence (e.g. a
-        // Feb-30 style date). A stale alarm from a previous session must not
-        // keep firing a schedule that can never run.
+        // The expression parses but has NO occurrence at all (e.g. a Feb-30
+        // style date). A stale alarm from a previous session must not keep
+        // firing a schedule that can never run.
         await window.__agentWeb.scheduleClearAlarm?.(schedule.id)
       }
     } else {
@@ -290,13 +306,22 @@ async function _syncScheduleAlarm(schedule: Schedule): Promise<void> {
 
 /**
  * Clear a schedule's alarm from the browser extension.
+ *
+ * Best-effort: a failed clear (bridge resolves `{ ok: false }` or rejects) is
+ * logged and swallowed, never thrown into the caller. Alarm sync is auxiliary
+ * state; failing a save/reconcile over a stuck alarm would break the primary
+ * write, and the runner's cron gate stops stale alarms from dispatching
+ * anything harmful regardless.
  */
 async function _clearScheduleAlarm(scheduleId: string): Promise<void> {
   if (typeof window === 'undefined' || !window.__agentWeb) return
   try {
-    await window.__agentWeb.scheduleClearAlarm?.(scheduleId)
-  } catch {
-    // Bridge may not be available — non-fatal
+    const res = await window.__agentWeb.scheduleClearAlarm?.(scheduleId)
+    if (res && !res.ok) {
+      console.warn(`[ScheduleStorage] Failed to clear alarm for ${scheduleId}:`, res.error)
+    }
+  } catch (err) {
+    console.warn(`[ScheduleStorage] Alarm clear rejected for ${scheduleId}:`, err)
   }
 }
 
