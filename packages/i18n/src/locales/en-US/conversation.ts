@@ -288,6 +288,9 @@ truncated: "Turn truncated — the response hit the length limit.",
     // Run process (collapsed log of a finished turn)
     turnProcess: {
       title: "Process",
+      // The header speaks in states: "Processing" while it runs, "Done" after.
+      running: "Processed",
+      done: "Done",
       // Group row for consecutive tool calls inside the process box. Counts them
       // instead of inferring intent from tool names.
       toolGroup: "{count} tool calls",

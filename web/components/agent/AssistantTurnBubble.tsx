@@ -851,6 +851,11 @@ export const AssistantTurnBubble = memo(function AssistantTurnBubble({
                   conversationId,
                   onPreviewAsset,
                   (src: string) => setLightboxSrc(src),
+                  false,
+                  // In the answer flow only reasoning goes borderless: a tool
+                  // card there is a result the user may want to inspect.
+                  false,
+                  true,
                 )}
               </Fragment>
             )
@@ -860,7 +865,6 @@ export const AssistantTurnBubble = memo(function AssistantTurnBubble({
           return (
             <Fragment key={seg.key}>
               <ProcessDisclosure
-                title={t('conversation.turnProcess.title')}
                 elapsed={segmentElapsed(seg)}
                 open={isSegmentOpen(seg.key)}
                 live={isLive}
@@ -882,6 +886,9 @@ export const AssistantTurnBubble = memo(function AssistantTurnBubble({
                       onPreviewAsset,
                       (src: string) => setLightboxSrc(src),
                       !isProcessing,
+                      // Inside the box: plain text rows, not a stack of cards.
+                      true,
+                      true,
                     )
                   }
                 />
@@ -1017,6 +1024,10 @@ function renderTimelineItem(
   onPreviewAsset?: (name: string, blob: Blob) => void,
   onImageClick?: (src: string) => void,
   hideCommitCards = false,
+  /** Inside the process log: tool rows render as plain text, not cards. */
+  bareTools = false,
+  /** Reasoning rows render as plain text wherever they appear. */
+  bareReasoning = false,
 ): ReactNode {
   switch (item.kind) {
     case 'committed':
@@ -1031,6 +1042,8 @@ function renderTimelineItem(
           onPreviewAsset={onPreviewAsset}
           onImageClick={onImageClick}
           hideCommitCards={hideCommitCards}
+          bare={bareTools}
+          bareReasoning={bareReasoning}
         />
       )
 
@@ -1041,6 +1054,8 @@ function renderTimelineItem(
         streamingToolArgs,
         streamingToolArgsByCallId,
         conversationId,
+        bareTools,
+        bareReasoning,
       )
 
     case 'fallback-content':
@@ -1060,6 +1075,7 @@ function renderTimelineItem(
         <ToolCallDisplay
           toolCall={item.toolCall}
           isExecuting={true}
+          bare={bareTools}
           streamingArgs={
             streamingToolArgsByCallId?.[item.toolCall.id] ||
             streamingToolArgs ||
@@ -1077,6 +1093,8 @@ function renderRuntimeStep(
   streamingToolArgs: string | null,
   streamingToolArgsByCallId: Record<string, string> | undefined,
   conversationId: string | null | undefined,
+  bareTools = false,
+  bareReasoning = false,
 ): ReactNode {
   if (step.type === 'reasoning') {
     if (!step.content) return null
@@ -1089,6 +1107,7 @@ function renderRuntimeStep(
         isStreamingContent={false}
         lightweight={true}
         showDivider={false}
+        bare={bareReasoning}
       />
     )
   }
@@ -1120,6 +1139,7 @@ function renderRuntimeStep(
     <ToolCallDisplay
       toolCall={step.toolCall}
       result={step.result ?? toolResults.get(step.toolCall.id)}
+      bare={bareTools}
       isExecuting={step.streaming && !(step.result ?? toolResults.get(step.toolCall.id))}
       streamingArgs={
         step.streaming
@@ -1157,22 +1177,23 @@ const ToolCallGroup = memo(function ToolCallGroup({
 }) {
   const t = useT()
   return (
-    <div className="rounded-md border border-neutral-200/70 dark:border-neutral-700/60">
+    <div className="min-w-0">
       <button
         type="button"
         onClick={onToggle}
         aria-expanded={open}
-        className="flex w-full items-center gap-1.5 px-2 py-1 text-left text-xs text-neutral-500 transition-colors hover:bg-neutral-100/60 hover:text-neutral-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 dark:text-neutral-400 dark:hover:bg-neutral-800/40 dark:hover:text-neutral-200"
+        className="flex w-full items-center gap-1.5 py-1 text-left text-xs text-neutral-500 transition-colors hover:text-neutral-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 dark:text-neutral-400 dark:hover:text-neutral-200"
       >
         {open ? (
           <ChevronDown className="h-3 w-3 shrink-0" aria-hidden="true" />
         ) : (
           <ChevronRight className="h-3 w-3 shrink-0" aria-hidden="true" />
         )}
-        <Wrench className="h-3 w-3 shrink-0 text-neutral-400" aria-hidden="true" />
+        <Wrench className="h-3 w-3 shrink-0" aria-hidden="true" />
         <span>{t('conversation.turnProcess.toolGroup', { count })}</span>
       </button>
-      {open && <div className="space-y-1 border-t border-neutral-200/70 px-1 py-1 dark:border-neutral-700/60">{children}</div>}
+      {/* Indented so the nested calls read as children of the group row. */}
+      {open && <div className="space-y-0 pl-5">{children}</div>}
     </div>
   )
 })
@@ -1261,7 +1282,6 @@ function segmentElapsed(seg: Extract<TurnSegment, { kind: 'process' }>): string 
  * the parent, which tracks per-segment overrides in `closedSegments`.
  */
 const ProcessDisclosure = memo(function ProcessDisclosure({
-  title,
   elapsed,
   open,
   live,
@@ -1270,7 +1290,6 @@ const ProcessDisclosure = memo(function ProcessDisclosure({
   bodyRef,
   children,
 }: {
-  title: string
   /** Human-readable duration of this segment's work ("30 秒"). */
   elapsed?: string
   open: boolean
@@ -1281,12 +1300,17 @@ const ProcessDisclosure = memo(function ProcessDisclosure({
   bodyRef?: Ref<HTMLDivElement>
   children: ReactNode
 }) {
+  const t = useT()
+  // The header states WHERE the work stands, not what it is called: "已处理"
+  // while it runs, "已完成" once it ends. A static label would leave the user
+  // guessing whether the turn is still going.
+  const title = live ? t('conversation.turnProcess.running') : t('conversation.turnProcess.done')
   return (
     <div
       className={
         failedTurn
           ? 'rounded-lg border border-amber-300 bg-amber-50/40 dark:border-amber-700/60 dark:bg-amber-900/10'
-          : 'rounded-lg border border-neutral-200/60 bg-neutral-50/40 dark:border-neutral-700/60 dark:bg-neutral-800/20'
+          : ''
       }
     >
       <button
@@ -1294,10 +1318,10 @@ const ProcessDisclosure = memo(function ProcessDisclosure({
         onClick={onToggle}
         disabled={live}
         aria-expanded={open}
-        className={`flex w-full items-center gap-1.5 px-2.5 py-1.5 text-left text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 ${
+        className={`flex w-full items-center gap-1.5 px-0 py-1 text-left text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 ${
           live
             ? 'cursor-default text-neutral-500 dark:text-neutral-400'
-            : 'text-neutral-500 hover:bg-neutral-100/60 hover:text-neutral-700 dark:text-neutral-400 dark:hover:bg-neutral-800/40 dark:hover:text-neutral-200'
+            : 'text-neutral-500 hover:text-neutral-700 dark:text-neutral-400 dark:hover:text-neutral-200'
         }`}
       >
         {open ? (
@@ -1325,7 +1349,7 @@ const ProcessDisclosure = memo(function ProcessDisclosure({
       {open && (
         <div
           ref={bodyRef}
-          className="max-h-[240px] space-y-1 overflow-y-auto border-t border-neutral-200/60 px-1 py-1 dark:border-neutral-700/60"
+          className="max-h-[240px] space-y-1 overflow-y-auto py-1"
         >
           {children}
         </div>
@@ -1352,6 +1376,7 @@ const StreamingContentSection = memo(function StreamingContentSection({
   lightweight = false,
   showDivider = true,
   renderMarkdownWhileStreaming = false,
+  bare = false,
 }: {
   reasoning?: string
   reasoningStartedAt?: number
@@ -1363,6 +1388,8 @@ const StreamingContentSection = memo(function StreamingContentSection({
   showDivider?: boolean
   /** When true, streamed content renders markdown incrementally (quiet-window promotion). */
   renderMarkdownWhileStreaming?: boolean
+  /** Inside the process log: rows render as plain text, not cards. */
+  bare?: boolean
 }) {
   const streamingMarkdown = useStreamingMarkdown(
     content ?? '',
@@ -1379,6 +1406,7 @@ const StreamingContentSection = memo(function StreamingContentSection({
           streaming={isStreamingReasoning}
           startedAt={reasoningStartedAt}
           durationMs={reasoningDurationMs}
+          bare={bare}
         />
       )}
 
@@ -1427,6 +1455,8 @@ const AssistantStep = memo(function AssistantStep({
   onPreviewAsset,
   onImageClick,
   hideCommitCards,
+  bare = false,
+  bareReasoning = false,
 }: {
   message: Message
   /** Which halves of the round render here — a mixed message contributes its
@@ -1439,6 +1469,10 @@ const AssistantStep = memo(function AssistantStep({
   onPreviewAsset?: (name: string, blob: Blob) => void
   onImageClick?: (src: string) => void
   hideCommitCards?: boolean
+  /** Inside the process log: tool rows render as plain text, not cards. */
+  bare?: boolean
+  /** Reasoning rows render as plain text wherever they appear. */
+  bareReasoning?: boolean
 }) {
   const t = useT()
   const conversationActions = useContext(ConversationActionContext)
@@ -1499,7 +1533,7 @@ const AssistantStep = memo(function AssistantStep({
             </div>
           )}
           {hasReasoning && (
-            <ReasoningSection reasoning={message.reasoning!} durationMs={message.reasoningDurationMs} />
+            <ReasoningSection reasoning={message.reasoning!} durationMs={message.reasoningDurationMs} bare={bareReasoning} />
           )}
 
           {hasContent && (
@@ -1556,13 +1590,14 @@ const AssistantStep = memo(function AssistantStep({
           )}
 
           {hasToolCalls && (
-            <div className="space-y-1">
+            <div className={bare ? 'space-y-0' : 'space-y-1'}>
               {visibleToolCalls.map((tc) => (
                 <ToolCallDisplay
                   key={tc.id}
                   toolCall={tc}
                   result={toolResults.get(tc.id)}
                   hideCommitCard={hideCommitCards}
+                  bare={bare}
                   conversationId={conversationId}
                 />
               ))}
