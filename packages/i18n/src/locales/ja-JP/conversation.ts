@@ -520,6 +520,17 @@ export const toolCallDisplay = {
     // FileEditRenderer — partial apply
     editSkippedLabel: "編集 {index} をスキップしました",
     editSkippedBadge: "スキップ",
+    // SyncToDiskRenderer — what the flush actually wrote
+    syncToDisk: {
+        fileCount: "{count} ファイル",
+        noFiles: "ディスクに書き込まれたファイルはありません",
+        undoable: "元に戻す",
+        filePending: "待機中",
+        fileWritten: "書き込み済み",
+        fileConflict: "競合",
+        fileFailed: "失敗",
+        fileBlocked: "未承認",
+    },
 } as const
 
 // Question Card (ask_user_question tool)

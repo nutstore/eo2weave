@@ -568,6 +568,17 @@ export const toolCallDisplay = {
     // FileEditRenderer — partial apply
     editSkippedLabel: "Edit {index} skipped",
     editSkippedBadge: "skipped",
+    // SyncToDiskRenderer — what the flush actually wrote
+    syncToDisk: {
+        fileCount: "{count} file(s)",
+        noFiles: "No files were written to disk",
+        undoable: "Undo",
+        filePending: "pending",
+        fileWritten: "written",
+        fileConflict: "conflict",
+        fileFailed: "failed",
+        fileBlocked: "not authorized",
+    },
 } as const
 
 // Question Card (ask_user_question tool)

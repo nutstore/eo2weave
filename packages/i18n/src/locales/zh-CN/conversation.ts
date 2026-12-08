@@ -568,6 +568,17 @@ export const toolCallDisplay = {
     // FileEditRenderer — partial apply
     editSkippedLabel: "编辑 {index} 已跳过",
     editSkippedBadge: "已跳过",
+    // SyncToDiskRenderer — what the flush actually wrote
+    syncToDisk: {
+        fileCount: "{count} 个文件",
+        noFiles: "没有文件写入磁盘",
+        undoable: "可撤销",
+        filePending: "待写入",
+        fileWritten: "已落盘",
+        fileConflict: "冲突",
+        fileFailed: "失败",
+        fileBlocked: "未授权",
+    },
 } as const
 
 // Question Card (ask_user_question tool)

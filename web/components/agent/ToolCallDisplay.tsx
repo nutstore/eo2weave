@@ -16,7 +16,7 @@ import { isCodeRunResult } from '@creatorweave/shared/code-output'
 import { useId, useState, memo } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { selectSubagentTasks, useSubagentTaskStore } from '@/store/subagent-task.store'
-import { ChevronDown, ChevronRight, Wrench, CheckCircle2, XCircle, Loader2, Bot } from 'lucide-react'
+import { ChevronDown, ChevronRight, Wrench, CheckCircle2, XCircle, Loader2, Bot, Braces, CornerDownRight } from 'lucide-react'
 import { parse as bestEffortParse } from 'best-effort-json-parser'
 import type { ToolCall } from '@/agent/message-types'
 import { CopyIconButton } from './CopyIconButton'
@@ -58,6 +58,7 @@ import './tool-renderers/ImageGenRenderer'
 import './tool-renderers/PageScreenshotRenderer'
 import './tool-renderers/ReadImageRenderer'
 import './tool-renderers/SearchConversationsRenderer'
+import './tool-renderers/SyncToDiskRenderer'
 
 // ─── Subagent types (kept local) ──────────────────────────────
 
@@ -386,15 +387,24 @@ export const ToolCallDisplay = memo(function ToolCallDisplay(props: ToolCallDisp
         )}
       </button>
       {expanded && (
-        <div className={props.bare ? 'py-1' : 'border-t border-neutral-200 px-3 py-2 dark:border-neutral-700'}>
+        <div className={props.bare
+          ? 'mt-0.5 border-l-2 border-neutral-200 py-1 pl-3 dark:border-neutral-700'
+          : 'border-t border-neutral-200 px-3 py-2 dark:border-neutral-700'}>
           <div className="mb-2">
             <div className="mb-1 flex items-center justify-between">
-              <span className="text-xs font-medium text-neutral-500 text-neutral-400 text-neutral-400 dark:text-neutral-400">{t('toolCallDisplay.arguments')}</span>
+              <span className={props.bare
+                ? 'inline-flex items-center gap-1 text-[10px] font-medium uppercase tracking-wide text-neutral-400 dark:text-neutral-500'
+                : 'text-xs font-medium text-neutral-500 text-neutral-400 text-neutral-400 dark:text-neutral-400'}>
+                {props.bare && <Braces className="h-2.5 w-2.5" aria-hidden="true" />}
+                {t('toolCallDisplay.arguments')}
+              </span>
               <CopyIconButton
                 content={Object.keys(ctx.args).length > 0 ? JSON.stringify(ctx.args, null, 2) : ctx.rawArgs}
               />
             </div>
-            <pre className="max-h-40 overflow-auto rounded bg-white p-2 text-xs text-neutral-600 dark:bg-neutral-900 text-neutral-300 text-neutral-300 dark:text-neutral-300">
+            <pre className={props.bare
+              ? 'max-h-40 overflow-auto whitespace-pre-wrap break-all rounded border border-neutral-200/70 bg-white/70 p-2 text-[11px] leading-relaxed text-neutral-600 dark:border-neutral-700/70 dark:bg-neutral-900/70 dark:text-neutral-300'
+              : 'max-h-40 overflow-auto rounded bg-white p-2 text-xs text-neutral-600 dark:bg-neutral-900 text-neutral-300 text-neutral-300 dark:text-neutral-300'}>
               {Object.keys(ctx.args).length > 0 ? JSON.stringify(ctx.args, null, 2) : ctx.rawArgs}
               {ctx.isStreaming && (
                 <span className="inline-block h-3 w-[2px] animate-pulse bg-neutral-400 align-text-bottom" />
@@ -404,10 +414,17 @@ export const ToolCallDisplay = memo(function ToolCallDisplay(props: ToolCallDisp
           {result && (
             <div>
               <div className="mb-1 flex items-center justify-between">
-                <span className="text-xs font-medium text-neutral-500 text-neutral-400 text-neutral-400 dark:text-neutral-400">{t('toolCallDisplay.result')}</span>
+                <span className={props.bare
+                  ? 'inline-flex items-center gap-1 text-[10px] font-medium uppercase tracking-wide text-neutral-400 dark:text-neutral-500'
+                  : 'text-xs font-medium text-neutral-500 text-neutral-400 text-neutral-400 dark:text-neutral-400'}>
+                  {props.bare && <CornerDownRight className="h-2.5 w-2.5" aria-hidden="true" />}
+                  {t('toolCallDisplay.result')}
+                </span>
                 <CopyIconButton content={result} />
               </div>
-              <pre className="max-h-60 overflow-auto rounded bg-white p-2 text-xs text-neutral-600 dark:bg-neutral-900 text-neutral-300 text-neutral-300 dark:text-neutral-300">
+              <pre className={props.bare
+                ? 'max-h-60 overflow-auto whitespace-pre-wrap break-all rounded border border-neutral-200/70 bg-white/70 p-2 text-[11px] leading-relaxed text-neutral-600 dark:border-neutral-700/70 dark:bg-neutral-900/70 dark:text-neutral-300'
+                : 'max-h-60 overflow-auto rounded bg-white p-2 text-xs text-neutral-600 dark:bg-neutral-900 text-neutral-300 text-neutral-300 dark:text-neutral-300'}>
                 {result}
               </pre>
             </div>
@@ -548,15 +565,24 @@ function SubagentCard({
       )}
 
       {expanded && (
-        <div className={bare ? 'py-1' : 'border-t border-neutral-200 px-3 py-2 dark:border-neutral-700'}>
+        <div className={bare
+          ? 'mt-0.5 border-l-2 border-primary-300 py-1 pl-3 dark:border-primary-700'
+          : 'border-t border-neutral-200 px-3 py-2 dark:border-neutral-700'}>
           <div className="mb-2">
             <div className="mb-1 flex items-center justify-between">
-              <span className="text-xs font-medium text-neutral-500 text-neutral-400 text-neutral-400 dark:text-neutral-400">{t('toolCallDisplay.arguments')}</span>
+              <span className={bare
+                ? 'inline-flex items-center gap-1 rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-blue-600 dark:bg-blue-900/30 dark:text-blue-400'
+                : 'text-xs font-medium text-neutral-500 text-neutral-400 text-neutral-400 dark:text-neutral-400'}>
+                {bare && <Braces className="h-2.5 w-2.5" aria-hidden="true" />}
+                {t('toolCallDisplay.arguments')}
+              </span>
               <CopyIconButton
                 content={Object.keys(ctx.args).length > 0 ? JSON.stringify(ctx.args, null, 2) : ctx.rawArgs}
               />
             </div>
-            <pre className="max-h-40 overflow-auto rounded bg-white p-2 text-xs text-neutral-600 dark:bg-neutral-900 text-neutral-300 text-neutral-300 dark:text-neutral-300">
+            <pre className={bare
+              ? 'max-h-40 overflow-auto whitespace-pre-wrap break-all rounded border border-blue-100 bg-blue-50/40 p-2 text-[11px] leading-relaxed text-neutral-700 dark:border-blue-900/30 dark:bg-blue-900/10 dark:text-neutral-300'
+              : 'max-h-40 overflow-auto rounded bg-white p-2 text-xs text-neutral-600 dark:bg-neutral-900 text-neutral-300 text-neutral-300 dark:text-neutral-300'}>
               {Object.keys(ctx.args).length > 0 ? JSON.stringify(ctx.args, null, 2) : ctx.rawArgs}
               {ctx.isStreaming && (
                 <span className="inline-block h-3 w-[2px] animate-pulse bg-neutral-400 align-text-bottom" />
@@ -566,10 +592,17 @@ function SubagentCard({
           {ctx.rawResult && (
             <div>
               <div className="mb-1 flex items-center justify-between">
-                <span className="text-xs font-medium text-neutral-500 text-neutral-400 text-neutral-400 dark:text-neutral-400">{t('toolCallDisplay.result')}</span>
+                <span className={bare
+                  ? 'inline-flex items-center gap-1 rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400'
+                  : 'text-xs font-medium text-neutral-500 text-neutral-400 text-neutral-400 dark:text-neutral-400'}>
+                  {bare && <CornerDownRight className="h-2.5 w-2.5" aria-hidden="true" />}
+                  {t('toolCallDisplay.result')}
+                </span>
                 <CopyIconButton content={ctx.rawResult} />
               </div>
-              <pre className="max-h-60 overflow-auto rounded bg-white p-2 text-xs text-neutral-600 dark:bg-neutral-900 text-neutral-300 text-neutral-300 dark:text-neutral-300">
+              <pre className={bare
+                ? 'max-h-60 overflow-auto whitespace-pre-wrap break-all rounded border border-emerald-100 bg-emerald-50/40 p-2 text-[11px] leading-relaxed text-neutral-700 dark:border-emerald-900/30 dark:bg-emerald-900/10 dark:text-neutral-300'
+                : 'max-h-60 overflow-auto rounded bg-white p-2 text-xs text-neutral-600 dark:bg-neutral-900 text-neutral-300 text-neutral-300 dark:text-neutral-300'}>
                 {ctx.rawResult}
               </pre>
             </div>

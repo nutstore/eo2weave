@@ -519,6 +519,17 @@ export const toolCallDisplay = {
     // FileEditRenderer — partial apply
     editSkippedLabel: "편집 {index} 건너뜀",
     editSkippedBadge: "건너뜀",
+    // SyncToDiskRenderer — what the flush actually wrote
+    syncToDisk: {
+        fileCount: "{count}개 파일",
+        noFiles: "디스크에 기록된 파일이 없습니다",
+        undoable: "되돌리기",
+        filePending: "대기 중",
+        fileWritten: "기록됨",
+        fileConflict: "충돌",
+        fileFailed: "실패",
+        fileBlocked: "미승인",
+    },
 } as const
 
 // Question Card (ask_user_question tool)
