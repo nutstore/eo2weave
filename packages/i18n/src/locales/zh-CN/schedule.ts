@@ -52,4 +52,5 @@ export const schedule = {
   },
   testSuccess: '测试运行已触发，请查看对话中的运行结果',
   emptyWorkspace: '定时任务必须绑定对话',
+  invalidCron: 'Cron 表达式已失效',
 } as const

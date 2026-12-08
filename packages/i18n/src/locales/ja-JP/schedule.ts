@@ -52,4 +52,5 @@ export const schedule = {
   },
   testSuccess: 'テスト実行がトリガーされました。会話で結果を確認してください。',
   emptyWorkspace: '定時タスクは会話に紐付ける必要があります',
+  invalidCron: 'Cron 式が無効になりました',
 } as const

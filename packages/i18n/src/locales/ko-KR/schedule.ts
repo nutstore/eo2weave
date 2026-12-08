@@ -52,4 +52,5 @@ export const schedule = {
   },
   testSuccess: '테스트 실행이 시작되었습니다. 대화에서 결과를 확인하세요.',
   emptyWorkspace: '예약 작업은 대화에 연결되어야 합니다',
+  invalidCron: 'Cron 식이 더 이상 유효하지 않습니다',
 } as const
