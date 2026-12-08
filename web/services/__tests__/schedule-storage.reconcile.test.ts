@@ -98,16 +98,37 @@ describe('reconcileStoredSchedules', () => {
     expect(mocks.notify).toHaveBeenCalledTimes(1)
   })
 
+  it('clears a stale alarm for a valid expression with no computable next run', async () => {
+    // "0 0 30 2 *" parses (isValidCron === true) but Feb 30 never exists, so
+    // getNextRunTime returns null. An alarm registered by a previous session
+    // must not keep dispatching an un-runnable schedule.
+    await seedSchedules([
+      makeSchedule({ schedule: { type: 'cron', expression: '0 0 30 2 *' } }),
+    ])
+
+    const { reconcileStoredSchedules } = await import('@/services/schedule-storage')
+    await reconcileStoredSchedules()
+
+    expect(mocks.registerAlarm).not.toHaveBeenCalled()
+    expect(mocks.clearAlarm).toHaveBeenCalledWith('sched_1')
+    expect(mocks.notify).not.toHaveBeenCalled()
+  })
+
   it('re-syncs the alarm for an enabled schedule whose expression is still valid', async () => {
     await seedSchedules([makeSchedule({ lastRunAt: 5_000 })])
 
     const { reconcileStoredSchedules } = await import('@/services/schedule-storage')
+    const { getNextRunTime } = await import('@/utils/cron-utils')
     await reconcileStoredSchedules()
 
     const saved = await readStored('sched_1')
     expect(saved.error).toBeNull()
     expect(mocks.clearAlarm).not.toHaveBeenCalled()
-    expect(mocks.registerAlarm).toHaveBeenCalledWith('sched_1', expect.any(Number))
+    // Deadline must be computed from lastRunAt (5_000), not createdAt (1_000)
+    // or Date.now() — an exact comparison catches a wrong-but-numeric value.
+    const expected = getNextRunTime('0 2 * * *', 5_000)
+    expect(expected).not.toBeNull()
+    expect(mocks.registerAlarm).toHaveBeenCalledWith('sched_1', expected)
     expect(mocks.notify).not.toHaveBeenCalled()
   })
 
@@ -131,12 +152,18 @@ describe('reconcileStoredSchedules', () => {
       makeSchedule({ id: 'sched_bad', schedule: { type: 'cron', expression: '*/15/30' } }),
       makeSchedule({ id: 'sched_good' }),
     ])
-    mocks.clearAlarm.mockRejectedValueOnce(new Error('bridge gone'))
+    // Make the in-memory OPFS write itself fail for sched_bad so the failure
+    // is raised from saveSchedule's write (the alarm bridge swallows its own
+    // errors by design, which would mask the intended failure).
+    vi.spyOn(rootHandle as unknown as { getFileHandle: typeof rootHandle.getFileHandle }, 'getFileHandle')
+      .mockImplementationOnce(async () => {
+        throw new Error('disk full')
+      })
 
     const { reconcileStoredSchedules } = await import('@/services/schedule-storage')
     await reconcileStoredSchedules()
 
-    // sched_bad failed mid-save (alarm sync threw), sched_good still got its alarm.
+    // sched_bad failed mid-save, sched_good still got reconciled + its alarm.
     expect(mocks.registerAlarm).toHaveBeenCalledWith('sched_good', expect.any(Number))
     expect((await readStored('sched_good')).error).toBeNull()
   })

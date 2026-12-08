@@ -268,6 +268,11 @@ async function _syncScheduleAlarm(schedule: Schedule): Promise<void> {
       const nextRun = getNextRunTime(schedule.schedule.expression, lastAt)
       if (nextRun !== null) {
         await window.__agentWeb.scheduleRegisterAlarm?.(schedule.id, nextRun)
+      } else {
+        // The expression parses but has no computable occurrence (e.g. a
+        // Feb-30 style date). A stale alarm from a previous session must not
+        // keep firing a schedule that can never run.
+        await window.__agentWeb.scheduleClearAlarm?.(schedule.id)
       }
     } else {
       await window.__agentWeb.scheduleClearAlarm?.(schedule.id)
