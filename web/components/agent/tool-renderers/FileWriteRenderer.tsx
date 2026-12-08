@@ -13,6 +13,7 @@ import { FilePlus, ChevronDown, MessageSquarePlus, X, Send, MessageSquare, Maxim
 import { CopyIconButton } from '../CopyIconButton'
 import { useConversationActions } from '../ConversationActionContext'
 import { registerRenderer } from './registry'
+import { shortPath } from '@/lib/utils'
 import type { ToolRenderCtx } from './types'
 
 registerRenderer({
@@ -577,11 +578,6 @@ function ContentPreview({ singlePath, content, isStreaming }: { singlePath?: str
       )}
     </div>
   )
-}
-
-function shortPath(p: string): string {
-  const parts = p.split('/')
-  return parts.length > 3 ? '...' + parts.slice(-3).join('/') : p
 }
 
 function StreamingPlaceholder() {
