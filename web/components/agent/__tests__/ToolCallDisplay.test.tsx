@@ -322,3 +322,50 @@ describe('sync-to-disk commit card', () => {
     expect(screen.queryByTestId('run-changes-card')).toBeNull()
   })
 })
+
+/**
+ * `bare` is the plain-text process log mode: rows inside it must not look like
+ * cards. Only the registry-renderer branch honoured it at first, so every tool
+ * without a renderer (delete, sync-to-disk, detect_conflicts, sync-to-opfs, the
+ * canvas and page tools) kept a border and a background among the sentences.
+ * These pin the container class for each branch that can land in the log.
+ */
+describe('bare mode across every render branch', () => {
+  const call = (name: string, args: Record<string, unknown> = {}): ToolCall => ({
+    id: `tc-${name}`,
+    type: 'function',
+    function: { name, arguments: JSON.stringify(args) },
+  })
+
+  /** The outermost card element is the first child of the render container. */
+  const rootOf = (container: HTMLElement): Element => container.firstElementChild!
+
+  it('drops the border and background on the generic fallback card', () => {
+    // `delete` has no registered renderer — it is the reported case.
+    const bordered = render(<ToolCallDisplay toolCall={call('delete', { path: 'a.ts' })} result='{"ok":true}' />)
+    expect(rootOf(bordered.container).className).toContain('border')
+    bordered.unmount()
+
+    const bare = render(<ToolCallDisplay toolCall={call('delete', { path: 'a.ts' })} result='{"ok":true}' bare />)
+    expect(rootOf(bare.container).className).not.toContain('border')
+    expect(rootOf(bare.container).className).not.toContain('bg-neutral-50')
+  })
+
+  it('drops the border and background on the subagent card', () => {
+    const bordered = render(<ToolCallDisplay toolCall={call('spawn_subagent', { description: 'run task' })} result='{"data":{}}' />)
+    expect(rootOf(bordered.container).className).toContain('border')
+    bordered.unmount()
+
+    const bare = render(<ToolCallDisplay toolCall={call('spawn_subagent', { description: 'run task' })} result='{"data":{}}' bare />)
+    expect(rootOf(bare.container).className).not.toContain('border')
+    expect(rootOf(bare.container).className).not.toContain('bg-neutral-50')
+  })
+
+  it('keeps the bordered card when bare is not passed', () => {
+    // Every call site outside the process log (MessageBubble, SubagentDetailPanel,
+    // the answer flow) relies on the default staying a card.
+    const { container } = render(<ToolCallDisplay toolCall={call('delete', { path: 'a.ts' })} result='{"ok":true}' />)
+    expect(rootOf(container).className).toContain('rounded')
+    expect(rootOf(container).className).toContain('bg-neutral-50')
+  })
+})
