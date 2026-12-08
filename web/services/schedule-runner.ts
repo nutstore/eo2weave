@@ -16,7 +16,8 @@ import { createUserMessage, type Message } from '@/agent/message-types'
 import { createLLMProvider } from '@/agent/llm/provider-factory'
 import { getToolRegistry } from '@/agent/tool-registry'
 import { loadSchedule, saveSchedule, showScheduleNotification } from '@/services/schedule-storage'
-import { isValidCron } from '@/utils/cron-utils'
+import { scheduleText } from '@/services/schedule-i18n'
+import { hasComputableOccurrence, isValidCron } from '@/utils/cron-utils'
 import { writeRunLog, truncateForLog, type ToolCallEntry, type LLMCallEntry } from '@/services/schedule-run-logger'
 import type { ToolContext } from '@/agent/tools/tool-types'
 import type { PiAIProvider } from '@/agent/llm/pi-ai-provider'
@@ -52,11 +53,36 @@ export async function runSchedule(scheduleId: string, options?: { force?: boolea
     return
   }
 
+  // Honor the MISSED_RUNS marker on scheduled dispatch: the heartbeat records
+  // it (with lastRunAt advanced past the missed window) when occurrences
+  // lapsed while the page was closed, and deliberately leaves the run to the
+  // user. The marker must stop later dispatches too — otherwise a stale
+  // extension alarm firing before the next heartbeat re-read would execute
+  // the catch-up run the user was never asked about. A forced Run Now (the
+  // explicit user decision the marker defers to) bypasses this check; step 5
+  // keeps the marker so the missed window is not silently blessed as done.
+  if (!options?.force && schedule.error?.startsWith('MISSED_RUNS')) {
+    console.info(
+      `[ScheduleRunner] Schedule ${scheduleId} has a MISSED_RUNS marker — ` +
+      `deferring to the user (Run Now), skipping`
+    )
+    return
+  }
+
   // Re-validate the stored cron expression: schedules saved before stricter
   // parsing landed can hold expressions the current parser rejects, and the
   // extension alarm path reaches here without any page-side gate. Marking the
   // schedule (which excludes it from getEnabledSchedules) stops the loop.
-  if (!options?.force && !isValidCron(schedule.schedule.expression)) {
+  // A parser-valid expression with NO occurrence at all (e.g. Feb 30) is
+  // gated the same way: a stale alarm must not dispatch an un-runnable
+  // schedule. Valid-but-far-away recurrences (next occurrence beyond the
+  // search horizon) stay enabled — see hasComputableOccurrence.
+  if (!options?.force && (!isValidCron(schedule.schedule.expression) || !hasComputableOccurrence(schedule.schedule.expression))) {
+    // Only notify when this run is the operation that FIRST stamps the
+    // marker: reconciliation may have already marked the schedule (and sent
+    // the pause notice) between our snapshot load and this write. Notifying
+    // on every stale-alarm hit would spam duplicate pause notices.
+    const firstMark = schedule.error !== 'INVALID_CRON'
     console.warn(
       `[ScheduleRunner] Schedule "${schedule.name}" (${scheduleId}) has an invalid cron ` +
       `expression "${schedule.schedule.expression}" — marking INVALID_CRON and skipping`
@@ -67,10 +93,14 @@ export async function runSchedule(scheduleId: string, options?: { force?: boolea
       error: 'INVALID_CRON',
       updatedAt: Date.now(),
     })
-    if (schedule.notification?.onFailure) {
+    if (firstMark && schedule.notification?.onFailure) {
       await showScheduleNotification(
-        `⏸️ 定时任务已停用：${schedule.name}`,
-        `Cron 表达式 "${schedule.schedule.expression}" 不再有效，请编辑该任务后重新运行。`
+        scheduleText('schedule.notice.disabledTitle', `⏸️ 定时任务已停用：${schedule.name}`, { name: schedule.name }),
+        scheduleText(
+          'schedule.notice.invalidCronFixBody',
+          `Cron 表达式 "${schedule.schedule.expression}" 不再有效，请编辑该任务后重新运行。`,
+          { expression: schedule.schedule.expression }
+        )
       )
     }
     return
@@ -80,9 +110,12 @@ export async function runSchedule(scheduleId: string, options?: { force?: boolea
   // schedule was created. Without this, the headless run would write its
   // summary into a deleted conversation (appendConversationSummary inserts
   // via the DB even when the conversation row is gone) and the schedule
-  // would fire forever on a dead target. Force runs skip this so users can
-  // still re-point a schedule via run-now after editing.
-  if (!options?.force) {
+  // would fire forever on a dead target. Force runs (Run Now) still go
+  // through this check: editing cannot re-point a schedule's bound
+  // conversation (ScheduleForm preserves workspaceId), so a forced run on a
+  // CONV_DELETED schedule has nothing legitimate to run against — bypassing
+  // here would execute on the dead target and re-enable the orphan.
+  {
     try {
       const { getConversationRepository } = await import('@/sqlite/repositories/conversation.repository')
       const conv = await getConversationRepository().findById(schedule.workspaceId)
@@ -91,16 +124,19 @@ export async function runSchedule(scheduleId: string, options?: { force?: boolea
           `[ScheduleRunner] Bound conversation ${schedule.workspaceId} no longer exists — ` +
           `disabling schedule "${schedule.name}" (${scheduleId})`
         )
+        // Keep a previously recorded CONV_DELETED stamp; notify only when
+        // this run is the first to mark it (duplicate-notice guard).
+        const firstMark = schedule.error !== 'CONV_DELETED'
         await saveSchedule({
           ...schedule,
           enabled: false,
           error: 'CONV_DELETED',
           updatedAt: Date.now(),
         })
-        if (schedule.notification?.onFailure) {
+        if (firstMark && schedule.notification?.onFailure) {
           await showScheduleNotification(
-            `⏸️ 定时任务已停用：${schedule.name}`,
-            '绑定的对话已被删除'
+            scheduleText('schedule.notice.disabledTitle', `⏸️ 定时任务已停用：${schedule.name}`, { name: schedule.name }),
+            scheduleText('schedule.notice.convDeletedBody', '绑定的对话已被删除')
           )
         }
         return
@@ -223,15 +259,19 @@ export async function runSchedule(scheduleId: string, options?: { force?: boolea
     ...schedule,
     lastRunAt: endedAt,
     lastRunNumber: schedule.lastRunNumber + 1,
-    // A successful/failed run result must not wash away INVALID_CRON: that
-    // marker is only ever cleared by editing the cron expression (ScheduleForm
-    // / manage_schedule tool). Runs can only reach here via force (the gate
-    // above stops scheduled dispatches of invalid expressions), and clearing
-    // the marker would re-arm a schedule that still has no computable run.
-    error: runError ?? (schedule.error === 'INVALID_CRON' ? 'INVALID_CRON' : null),
-    // Keep enabled so the next due run can retry after transient recovery,
-    // credential setup, or reauthentication.
-    enabled: true,
+    // Preserve markers: INVALID_CRON is only cleared by editing the cron
+    // expression, MISSED_RUNS only by an actual catch-up decision — a
+    // successful/failed run result must not wash either away. Runs can only
+    // reach here via force (the gates above stop scheduled dispatches), and
+    // clearing a marker would re-arm a schedule that has no computable run
+    // (or bless a missed window the user never approved).
+    error: runError ?? (schedule.error === 'INVALID_CRON' || schedule.error?.startsWith('MISSED_RUNS')
+      ? schedule.error
+      : null),
+    // Preserve the loaded enabled state: scheduled dispatch only reaches here
+    // for enabled schedules, and a forced Run Now on a paused schedule must
+    // not silently re-activate its recurring runs.
+    enabled: schedule.enabled,
     updatedAt: Date.now(),
   }
   // Note: next run time is not persisted; computed fresh on each heartbeat tick

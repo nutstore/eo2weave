@@ -53,4 +53,11 @@ export const schedule = {
   testSuccess: '테스트 실행이 시작되었습니다. 대화에서 결과를 확인하세요.',
   emptyWorkspace: '예약 작업은 대화에 연결되어야 합니다',
   invalidCron: 'Cron 식이 더 이상 유효하지 않습니다',
+  notice: {
+    pausedTitle: '예약 작업이 일시 중지되었습니다: {name}',
+    invalidCronBody: 'Cron 식 "{expression}"이(가) 더 이상 유효하지 않습니다. 작업을 편집하거나 삭제하세요.',
+    disabledTitle: '예약 작업이 비활성화되었습니다: {name}',
+    invalidCronFixBody: 'Cron 식 "{expression}"이(가) 더 이상 유효하지 않습니다. 작업을 편집한 후 다시 실행하세요.',
+    convDeletedBody: '연결된 대화가 삭제되었습니다.',
+  },
 } as const
