@@ -371,52 +371,38 @@ function roundToolCalls(round: TimelineItem): ToolCall[] {
 }
 
 /**
- * Whether a round ended without success — its status text would otherwise be
- * hidden inside a collapsed box. Drives open-by-default only.
- *
- * `aborted` belongs here even though it is not a failure: the user pressing
- * Stop still needs to see "Generation stopped", and that text is folded into
- * the process segment whenever later work exists.
+ * The status a round carries, if any. `aborted` is NOT a failure — it is the
+ * user pressing Stop — but it still needs a header marker: when later work
+ * follows, `segmentTurnTimeline` folds its "Generation stopped" text into the
+ * collapsible body, so collapsing the box would hide it entirely.
  */
-function roundIncomplete(message: Message): boolean {
-  return (
-    message.kind === 'error' ||
-    message.kind === 'aborted' ||
-    message.kind === 'empty' ||
-    message.stopReason === 'length'
-  )
-}
-
-/**
- * The failure a round carries, if any. `aborted` is deliberately NOT a failure:
- * it is the user pressing Stop, and the narrative already says "Generation
- * stopped". Labeling a cancellation "Failed" would report the user's own
- * action back to them as an error.
- */
-function roundFailure(message: Message): 'failed' | 'empty' | null {
+function roundStatus(message: Message): 'failed' | 'stopped' | 'empty' | null {
   if (message.kind === 'error') return 'failed'
+  if (message.kind === 'aborted') return 'stopped'
   if (message.kind === 'empty') return 'empty'
   if (message.stopReason === 'length') return 'failed'
   return null
 }
 
 /**
- * Whether a process segment holds a failure round, and which one. Scoped to the
- * segment on purpose: a turn can hold several boxes (a question card splits
- * them), and only the box that actually contains the failure may say so — a
- * turn-wide flag marked healthy boxes as failed too.
+ * The status a process segment holds, if any. Scoped to the segment on purpose:
+ * a turn can hold several boxes (a question card splits them), and only the box
+ * that actually contains the status may say so — a turn-wide flag marked
+ * healthy boxes as failed too.
  */
-function segmentFailure(
+function segmentStatus(
   items: SplitItem[],
-): 'failed' | 'empty' | null {
-  let found: 'failed' | 'empty' | null = null
+): 'failed' | 'stopped' | 'empty' | null {
+  let found: 'failed' | 'stopped' | 'empty' | null = null
   for (const { item, parts } of items) {
-    // A round split across regions keeps its failure text in the narrative
-    // half, so only an unsplit round puts its status inside this box.
-    if (parts !== 'all' || item.kind !== 'committed') continue
-    const failure = roundFailure(item.message)
-    if (failure === 'failed') return 'failed'
-    if (failure) found = failure
+    // Only the process half suppresses its status text (`failureStatus` is null
+    // when `showNarrativeParts` is false). A mixed round that has later work
+    // puts BOTH halves in this box, and the narrative half DOES render the
+    // status — so it must count, or collapsing the box hides the signal.
+    if (parts === 'process' || item.kind !== 'committed') continue
+    const status = roundStatus(item.message)
+    if (status === 'failed') return 'failed'
+    if (status && !found) found = status
   }
   return found
 }
@@ -752,9 +738,9 @@ export const AssistantTurnBubble = memo(function AssistantTurnBubble({
   // run ends it closes to its header. Same object, fewer pixels.
   // Whether ANY round in this turn ended without success. Drives the
   // open-by-default state only — the visible marker is scoped per segment (see
-  // `segmentFailure`), because a turn can hold several boxes and a turn-wide
+  // `segmentStatus`), because a turn can hold several boxes and a turn-wide
   // marker accused the healthy ones.
-  const turnIncomplete = turn.messages.some(roundIncomplete)
+  const turnIncomplete = turn.messages.some((msg) => roundStatus(msg) !== null)
   const segments = segmentTurnTimeline(timeline)
   const processSegments = segments.filter((seg): seg is Extract<TurnSegment, { kind: 'process' }> => seg.kind === 'process')
   // Completed disk writes remain visible when their raw process calls collapse:
@@ -868,7 +854,7 @@ export const AssistantTurnBubble = memo(function AssistantTurnBubble({
           }
           const commits = commitSnapshotsBySegment.find((entry) => entry.key === seg.key)
           const isLive = !!isProcessing && seg.key === lastSegmentKey
-          const failure = segmentFailure(seg.items)
+          const failure = segmentStatus(seg.items)
           return (
             <Fragment key={seg.key}>
               <ProcessDisclosure
@@ -1184,7 +1170,11 @@ const ProcessBoxBody = memo(function ProcessBoxBody({
   return (
     <>
       {items.map(({ item, parts }) => (
-        <Fragment key={item.key}>{renderItem(item, parts)}</Fragment>
+        // A mixed round contributes TWO entries with the same `item.key` (its
+        // process half and its narrative half), so the bare key collided and
+        // React warned about duplicate children. The parts discriminator makes
+        // it unique without changing the item's identity.
+        <Fragment key={`${item.key}:${parts}`}>{renderItem(item, parts)}</Fragment>
       ))}
     </>
   )
@@ -1246,11 +1236,11 @@ const ProcessDisclosure = memo(function ProcessDisclosure({
   /** This segment is the one still receiving steps in the live run. */
   live: boolean
   /**
-   * The failure THIS segment contains, if any — scoped to the segment, not the
-   * turn: a turn can hold several boxes and only the one holding the failure
+   * The status THIS segment holds, if any — scoped to the segment, not the
+   * turn: a turn can hold several boxes and only the one holding the status
    * may say so. Drives the header marker below, NOT container styling.
    */
-  failure: 'failed' | 'empty' | null
+  failure: 'failed' | 'stopped' | 'empty' | null
   /**
    * This box resumed the turn AFTER a question card. Its work is the same
    * turn's work, not a new finished task, so the header says "继续处理"
@@ -1299,7 +1289,9 @@ const ProcessDisclosure = memo(function ProcessDisclosure({
           <span className="text-amber-600 dark:text-amber-400">
             {failure === 'empty'
               ? t('conversation.error.emptyTurn')
-              : t('conversation.turnProcess.failed')}
+              : failure === 'stopped'
+                ? t('conversation.error.aborted')
+                : t('conversation.turnProcess.failed')}
           </span>
         )}
         {elapsed && (
