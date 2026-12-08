@@ -371,6 +371,57 @@ function roundToolCalls(round: TimelineItem): ToolCall[] {
 }
 
 /**
+ * Whether a round ended without success — its status text would otherwise be
+ * hidden inside a collapsed box. Drives open-by-default only.
+ *
+ * `aborted` belongs here even though it is not a failure: the user pressing
+ * Stop still needs to see "Generation stopped", and that text is folded into
+ * the process segment whenever later work exists.
+ */
+function roundIncomplete(message: Message): boolean {
+  return (
+    message.kind === 'error' ||
+    message.kind === 'aborted' ||
+    message.kind === 'empty' ||
+    message.stopReason === 'length'
+  )
+}
+
+/**
+ * The failure a round carries, if any. `aborted` is deliberately NOT a failure:
+ * it is the user pressing Stop, and the narrative already says "Generation
+ * stopped". Labeling a cancellation "Failed" would report the user's own
+ * action back to them as an error.
+ */
+function roundFailure(message: Message): 'failed' | 'empty' | null {
+  if (message.kind === 'error') return 'failed'
+  if (message.kind === 'empty') return 'empty'
+  if (message.stopReason === 'length') return 'failed'
+  return null
+}
+
+/**
+ * Whether a process segment holds a failure round, and which one. Scoped to the
+ * segment on purpose: a turn can hold several boxes (a question card splits
+ * them), and only the box that actually contains the failure may say so — a
+ * turn-wide flag marked healthy boxes as failed too.
+ */
+function segmentFailure(
+  items: SplitItem[],
+): 'failed' | 'empty' | null {
+  let found: 'failed' | 'empty' | null = null
+  for (const { item, parts } of items) {
+    // A round split across regions keeps its failure text in the narrative
+    // half, so only an unsplit round puts its status inside this box.
+    if (parts !== 'all' || item.kind !== 'committed') continue
+    const failure = roundFailure(item.message)
+    if (failure === 'failed') return 'failed'
+    if (failure) found = failure
+  }
+  return found
+}
+
+/**
  * Whether a committed message carries narrative payload — text, failure
  * status, the run-changes card or media. Collapsing must never hide an
  * outcome, so these parts always render in the main flow.
@@ -699,9 +750,11 @@ export const AssistantTurnBubble = memo(function AssistantTurnBubble({
   // "process hoisted above the text that explains it" inversion).
   // While streaming the box is open (it IS the progress indicator); once the
   // run ends it closes to its header. Same object, fewer pixels.
-  const processFailed = turn.messages.some(
-    (msg) => msg.kind === 'error' || msg.kind === 'aborted' || msg.kind === 'empty',
-  )
+  // Whether ANY round in this turn ended without success. Drives the
+  // open-by-default state only — the visible marker is scoped per segment (see
+  // `segmentFailure`), because a turn can hold several boxes and a turn-wide
+  // marker accused the healthy ones.
+  const turnIncomplete = turn.messages.some(roundIncomplete)
   const segments = segmentTurnTimeline(timeline)
   const processSegments = segments.filter((seg): seg is Extract<TurnSegment, { kind: 'process' }> => seg.kind === 'process')
   // Completed disk writes remain visible when their raw process calls collapse:
@@ -723,15 +776,16 @@ export const AssistantTurnBubble = memo(function AssistantTurnBubble({
       }).filter((entry) => entry.snapshots.length > 0)
     : []
   // While streaming the box is open (it IS the progress indicator); once the
-  // run ends it closes to its header. A failed turn opens it by default — that
-  // is exactly when the rounds matter. null = user has not overridden it yet.
+  // run ends it closes to its header. A turn with an incomplete round opens its
+  // boxes by default — that is exactly when the rounds matter. null = user has
+  // not overridden it yet.
   // Per-segment open state: the newest (likely still-growing) segment stays
   // open while streaming; closed segments remember the user's override.
   const [closedSegments, setClosedSegments] = useState<Set<string>>(new Set())
   const lastSegmentKey = processSegments[processSegments.length - 1]?.key
   const isSegmentOpen = (key: string): boolean => {
     if (isProcessing) return key === lastSegmentKey ? true : !closedSegments.has(key)
-    return processFailed ? !closedSegments.has(key) : closedSegments.has(key)
+    return turnIncomplete ? !closedSegments.has(key) : closedSegments.has(key)
   }
   const toggleSegment = (key: string) => {
     setClosedSegments((prev) => {
@@ -814,13 +868,14 @@ export const AssistantTurnBubble = memo(function AssistantTurnBubble({
           }
           const commits = commitSnapshotsBySegment.find((entry) => entry.key === seg.key)
           const isLive = !!isProcessing && seg.key === lastSegmentKey
+          const failure = segmentFailure(seg.items)
           return (
             <Fragment key={seg.key}>
               <ProcessDisclosure
                 elapsed={segmentElapsed(seg)}
                 open={isSegmentOpen(seg.key)}
                 live={isLive}
-                failedTurn={processFailed}
+                failure={failure}
                 continuation={seg.continuation}
                 onToggle={() => toggleSegment(seg.key)}
               >
@@ -1168,20 +1223,19 @@ function segmentElapsed(seg: Extract<TurnSegment, { kind: 'process' }>): string 
  * One foldable run-process disclosure at its timeline position. While streaming
  * the live segment stays open (it IS the progress indicator) and its toggle is
  * disabled — collapsing it would fight the auto-open and lie about the chevron.
- * Once the run ends it closes to its header. A failed turn opens segments by
- * default — that is exactly when the rounds matter. Its `open` state is owned
- * by the parent, which tracks per-segment overrides in `closedSegments`.
+ * Once the run ends it closes to its header. A segment containing a failure
+ * opens by default — that is exactly when the rounds matter. Its `open` state
+ * is owned by the parent, which tracks per-segment overrides in
+ * `closedSegments`.
  *
- * No failure styling on this container: the failure itself is stated in the
- * narrative flow (`failureStatus` in MessageBubble), which always renders
- * because `hasNarrativePayload` counts error/aborted/empty as payload. An
- * amber ring here only repeated that message as decoration.
+ * No failure styling on this container: the failure signal is a word in the
+ * header below. An amber ring here only repeated it as decoration.
  */
 const ProcessDisclosure = memo(function ProcessDisclosure({
   elapsed,
   open,
   live,
-  failedTurn,
+  failure,
   continuation = false,
   onToggle,
   children,
@@ -1192,12 +1246,11 @@ const ProcessDisclosure = memo(function ProcessDisclosure({
   /** This segment is the one still receiving steps in the live run. */
   live: boolean
   /**
-   * This turn contains an error / aborted / empty round. Drives the header
-   * marker below — NOT container styling: a failure round is folded into this
-   * segment whenever later work exists, so its status text is only visible
-   * while the box is open.
+   * The failure THIS segment contains, if any — scoped to the segment, not the
+   * turn: a turn can hold several boxes and only the one holding the failure
+   * may say so. Drives the header marker below, NOT container styling.
    */
-  failedTurn: boolean
+  failure: 'failed' | 'empty' | null
   /**
    * This box resumed the turn AFTER a question card. Its work is the same
    * turn's work, not a new finished task, so the header says "继续处理"
@@ -1238,11 +1291,16 @@ const ProcessDisclosure = memo(function ProcessDisclosure({
             segmentTurnTimeline folds a failure-status round into this segment
             whenever later work exists, so its status text renders inside the
             collapsible body and disappears when collapsed — which is the state
-            most finished turns are in. Keeping the signal in the header makes
-            it readable either way, without the amber ring that used to wrap
-            the whole box. */}
-        {failedTurn && !live && (
-          <span className="text-amber-600 dark:text-amber-400">{t('conversation.turnProcess.failed')}</span>
+            most finished turns are in. The narrative flow does NOT cover for
+            it: `failureStatus` is suppressed on process-only parts, so the
+            folded round's status is reachable only by opening the box. Keeping
+            the signal in the header makes it readable either way. */}
+        {failure && !live && (
+          <span className="text-amber-600 dark:text-amber-400">
+            {failure === 'empty'
+              ? t('conversation.error.emptyTurn')
+              : t('conversation.turnProcess.failed')}
+          </span>
         )}
         {elapsed && (
           <span className="tabular-nums text-neutral-400 dark:text-neutral-500">{elapsed}</span>

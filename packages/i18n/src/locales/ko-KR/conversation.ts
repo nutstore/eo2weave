@@ -255,8 +255,8 @@ truncated: "응답이 길이 제한에 도달하여 잘렸습니다.",
       running: "처리됨",
       done: "완료",
       continued: "재개",
-      // 실패 표시는 헤더에 둡니다. 실패 라운드는 프로세스 단계로 접히기 때문에
-      // 접으면 상태 텍스트가 보이지 않습니다.
+      // Failure marker in the header. A failed round is folded into the process
+      // segment, so its status text is invisible once the box is collapsed.
       failed: "실패 있음",
       toolGroup: "도구 호출 {count}건",
     },

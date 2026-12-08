@@ -289,7 +289,84 @@ describe('AssistantTurnBubble finished-turn process collapse', () => {
     fireEvent.click(header)
     expect(header.getAttribute('aria-expanded')).toBe('false')
 
-    expect(container.textContent).toContain('conversation.turnProcess.failed')
+    // Assert INSIDE the header, not container.textContent: the collapsed body
+    // stays in the DOM (just not rendered), so a textContent check would pass
+    // even if the marker were hidden with it — the exact regression this test
+    // exists to catch.
+    expect(header.textContent).toContain('conversation.turnProcess.failed')
+    expect(container.textContent).not.toContain('provider diagnostic')
+  })
+
+  it('marks only the segment that holds the failure', () => {
+    // A question card splits a turn into two boxes. The failure sits in the
+    // FIRST one; the second resumed after the user answered and succeeded. A
+    // turn-wide flag labeled both "Failed", so the healthy box accused work
+    // that had gone fine.
+    const turn = {
+      type: 'assistant' as const,
+      messages: [
+        {
+          id: 'e1',
+          role: 'assistant' as const,
+          content: null,
+          kind: 'error' as const,
+          errorMessage: 'provider diagnostic',
+          timestamp: 1,
+        },
+        toolMessage('m2', 'read', 2),
+        questionMessage('q3', 3),
+        toolMessage('m4', 'edit', 4),
+      ],
+      timestamp: 1,
+      totalUsage: null,
+    }
+
+    const { container, getByText } = render(
+      <AssistantTurnBubble turn={turn} toolResults={new Map()} />
+    )
+
+    // Two boxes: the first ("done") and the continuation opened after the
+    // user answered the question card, whose header says "continued".
+    const first = getByText('conversation.turnProcess.done').closest('button')!
+    const second = getByText('conversation.turnProcess.continued').closest('button')!
+    expect(first.textContent).toContain('conversation.turnProcess.failed')
+    expect(second.textContent).not.toContain('conversation.turnProcess.failed')
+    // Exactly one marker in the whole turn, not one per box.
+    expect(container.textContent!.match(/conversation\.turnProcess\.failed/g)).toHaveLength(1)
+  })
+
+  it('does not label a user cancellation as a failure', () => {
+    // `aborted` is the user pressing Stop. The narrative already says
+    // "Generation stopped"; repeating it as "Failed" reports the user's own
+    // action back to them as an error.
+    const turn = {
+      type: 'assistant' as const,
+      messages: [
+        {
+          id: 'a1',
+          role: 'assistant' as const,
+          content: null,
+          kind: 'aborted' as const,
+          timestamp: 1,
+        },
+        toolMessage('m2', 'read', 2),
+      ],
+      timestamp: 1,
+      totalUsage: null,
+    }
+
+    const { container, getByText } = render(
+      <AssistantTurnBubble turn={turn} toolResults={new Map()} />
+    )
+
+    // An incomplete turn opens by default so the folded status text is
+    // reachable — but the HEADER must not call a cancellation a failure.
+    const header = getByText('conversation.turnProcess.done').closest('button')!
+    expect(header.getAttribute('aria-expanded')).toBe('true')
+    expect(header.textContent).not.toContain('conversation.turnProcess.failed')
+    expect(container.textContent).not.toContain('conversation.turnProcess.failed')
+    // The cancellation still reaches the user through the narrative status.
+    expect(container.textContent).toContain('conversation.error.aborted')
   })
 
   it('shows no failure marker on a turn that did not fail', () => {
