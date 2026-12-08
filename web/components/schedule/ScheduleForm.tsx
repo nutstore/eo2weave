@@ -176,12 +176,17 @@ export function ScheduleForm({
       if (isEdit && initialSchedule) {
         // A corrected cron expression re-arms the schedule: clear any stale
         // error (e.g. INVALID_CRON from stricter parsing) so the fixed
-        // schedule is no longer excluded from getEnabledSchedules().
+        // schedule is no longer excluded from getEnabledSchedules(). The
+        // runtime gate disables the schedule when it stamps INVALID_CRON, so
+        // re-arming also restores enabled for that case (a schedule the user
+        // disabled themselves keeps enabled: false — it had no INVALID_CRON
+        // stamp while disabled and reconciliation does not mark disabled rows).
         const cronFixed = cronExpression.trim() !== initialSchedule.schedule.expression
         saved = {
           ...initialSchedule,
           ...scheduleData,
           error: cronFixed ? null : initialSchedule.error,
+          enabled: cronFixed && initialSchedule.error === 'INVALID_CRON' ? true : initialSchedule.enabled,
           updatedAt: Date.now(),
         }
         await saveSchedule(saved)
