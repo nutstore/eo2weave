@@ -6,11 +6,14 @@ const mocks = vi.hoisted(() => ({
   saveSchedule: vi.fn<(s: Schedule) => Promise<void>>(),
   notify: vi.fn<() => Promise<void>>(),
   findConv: vi.fn<() => Promise<{ id: string } | null>>(),
+  runLoop: vi.fn<() => Promise<unknown[]>>(),
 }))
 
-vi.mock('@/agent/agent-loop', () => ({ AgentLoop: class { run = vi.fn() } }))
+vi.mock('@/agent/agent-loop', () => ({ AgentLoop: class { run = mocks.runLoop } }))
 vi.mock('@/agent/context-manager', () => ({ ContextManager: vi.fn() }))
-vi.mock('@/agent/llm/provider-factory', () => ({ createLLMProvider: vi.fn() }))
+vi.mock('@/agent/llm/provider-factory', () => ({
+  createLLMProvider: vi.fn(() => ({ maxContextTokens: 200_000 })),
+}))
 vi.mock('@/agent/tool-registry', () => ({ getToolRegistry: vi.fn() }))
 vi.mock('@/services/schedule-storage', () => ({
   loadSchedule: mocks.loadSchedule,
@@ -25,6 +28,27 @@ vi.mock('@/sqlite/repositories/conversation.repository', () => ({
   getConversationRepository: () => ({ findById: mocks.findConv }),
 }))
 vi.mock('@/store/conversation.store', () => ({ useConversationStore: { getState: () => ({ conversations: [] }) } }))
+vi.mock('@/store/settings.store', () => ({
+  useSettingsStore: {
+    getState: () => ({
+      providerType: 'anthropic',
+      maxIterations: 30,
+      customProviders: [],
+      getEffectiveProviderConfig: () => ({
+        apiKeyProviderKey: 'anthropic',
+        baseUrl: 'https://api.anthropic.com',
+        modelName: 'claude-sonnet-4-5',
+      }),
+    }),
+  },
+}))
+// Credential resolution must succeed so the force-run path reaches the agent
+// loop — the point of the test is to prove dispatch, not to re-test the
+// credential layer.
+vi.mock('@/sqlite', () => ({ getApiKeyRepository: () => ({ load: async () => 'test-api-key' }) }))
+vi.mock('@/agent/providers/gateway-dispatch-key', () => ({
+  resolveDispatchApiKey: async () => ({ ok: true, apiKey: 'test-api-key' } as const),
+}))
 
 import { runSchedule } from '@/services/schedule-runner'
 
@@ -81,12 +105,58 @@ describe('runSchedule cron re-validation gate', () => {
 
   it('skips the gate on force runs (Run Now after editing)', async () => {
     mocks.loadSchedule.mockResolvedValue(makeSchedule({ schedule: { type: 'cron', expression: '*/15/30' } }))
+    mocks.runLoop.mockResolvedValue([])
 
     // Force runs bypass the gate AND the orphan check, going straight into
-    // provider building — resolution with no INVALID_CRON write proves it.
+    // provider building. The run completes and advances run metadata —
+    // resolution alone proves nothing, so assert the metadata write.
     await expect(runSchedule('schedule-1', { force: true })).resolves.toBeUndefined()
     expect(mocks.findConv).not.toHaveBeenCalled()
+    expect(mocks.runLoop).toHaveBeenCalled()
+    const finalWrite = mocks.saveSchedule.mock.calls.at(-1)![0]
+    expect(finalWrite.lastRunNumber).toBe(1)
+    expect(finalWrite.lastRunAt).toBeGreaterThan(0)
     const writtenErrors = mocks.saveSchedule.mock.calls.map(c => c[0].error)
     expect(writtenErrors).not.toContain('INVALID_CRON')
+  })
+
+  it('keeps the INVALID_CRON marker through a completed run (no washing away)', async () => {
+    mocks.loadSchedule.mockResolvedValue(
+      makeSchedule({ error: 'INVALID_CRON', enabled: false, schedule: { type: 'cron', expression: '*/15/30' } })
+    )
+    // Force a SUCCESS path: runError stays undefined, so Step 5 exercises the
+    // preserve branch (`runError ?? keep-INVALID_CRON`).
+    mocks.runLoop.mockResolvedValue([])
+
+    await runSchedule('schedule-1', { force: true })
+
+    const finalWrite = mocks.saveSchedule.mock.calls.at(-1)![0]
+    expect(finalWrite.error).toBe('INVALID_CRON')
+  })
+
+  it('notifies when the gate marks a schedule invalid before reconciliation', async () => {
+    // A stale extension alarm can reach runSchedule before startup
+    // reconciliation processes the schedule. The pause must still be visible:
+    // the gate itself delivers the notice, so the later reconcile pass (which
+    // skips already-errored schedules) cannot leave the user uninformed.
+    const schedule = makeSchedule({
+      notification: { onSuccess: false, onFailure: true },
+      schedule: { type: 'cron', expression: '*/15/30' },
+    })
+    mocks.loadSchedule.mockResolvedValue(schedule)
+
+    await runSchedule('schedule-1')
+
+    expect(mocks.notify).toHaveBeenCalledTimes(1)
+    const saved = mocks.saveSchedule.mock.calls[0][0]
+    expect(saved.error).toBe('INVALID_CRON')
+  })
+
+  it('does not notify when the gate fires for a schedule without failure notifications', async () => {
+    mocks.loadSchedule.mockResolvedValue(makeSchedule({ schedule: { type: 'cron', expression: '*/15/30' } }))
+
+    await runSchedule('schedule-1')
+
+    expect(mocks.notify).not.toHaveBeenCalled()
   })
 })
