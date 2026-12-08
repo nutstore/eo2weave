@@ -820,7 +820,6 @@ export const AssistantTurnBubble = memo(function AssistantTurnBubble({
                 elapsed={segmentElapsed(seg)}
                 open={isSegmentOpen(seg.key)}
                 live={isLive}
-                failedTurn={processFailed}
                 continuation={seg.continuation}
                 onToggle={() => toggleSegment(seg.key)}
               >
@@ -1169,14 +1168,18 @@ function segmentElapsed(seg: Extract<TurnSegment, { kind: 'process' }>): string 
  * the live segment stays open (it IS the progress indicator) and its toggle is
  * disabled — collapsing it would fight the auto-open and lie about the chevron.
  * Once the run ends it closes to its header. A failed turn opens segments by
- * default (amber ring marks a failed turn's log). Its `open` state is owned by
- * the parent, which tracks per-segment overrides in `closedSegments`.
+ * default — that is exactly when the rounds matter. Its `open` state is owned
+ * by the parent, which tracks per-segment overrides in `closedSegments`.
+ *
+ * No failure styling on this container: the failure itself is stated in the
+ * narrative flow (`failureStatus` in MessageBubble), which always renders
+ * because `hasNarrativePayload` counts error/aborted/empty as payload. An
+ * amber ring here only repeated that message as decoration.
  */
 const ProcessDisclosure = memo(function ProcessDisclosure({
   elapsed,
   open,
   live,
-  failedTurn,
   continuation = false,
   onToggle,
   children,
@@ -1186,7 +1189,6 @@ const ProcessDisclosure = memo(function ProcessDisclosure({
   open: boolean
   /** This segment is the one still receiving steps in the live run. */
   live: boolean
-  failedTurn: boolean
   /**
    * This box resumed the turn AFTER a question card. Its work is the same
    * turn's work, not a new finished task, so the header says "继续处理"
@@ -1208,13 +1210,7 @@ const ProcessDisclosure = memo(function ProcessDisclosure({
       ? t('conversation.turnProcess.continued')
       : t('conversation.turnProcess.done')
   return (
-    <div
-      className={
-        failedTurn
-          ? 'rounded-lg border border-amber-300 bg-amber-50/40 dark:border-amber-700/60 dark:bg-amber-900/10'
-          : ''
-      }
-    >
+    <div>
       <button
         type="button"
         onClick={onToggle}
