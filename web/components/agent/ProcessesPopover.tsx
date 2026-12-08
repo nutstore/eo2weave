@@ -19,6 +19,7 @@ import {
 } from 'lucide-react'
 import { useT } from '@/i18n'
 import { useNativeHostPing } from '@/hooks/useNativeHostPing'
+import { decodeBase64ToString } from '@/utils/base64'
 
 // ─── Types & helpers ────────────────────────────────────────────────────────
 
@@ -37,17 +38,6 @@ interface ProcessRecord {
 function nativeHostCall(payload: Record<string, unknown>): Promise<any> {
   const agentWeb = (window as any).__agentWeb
   return agentWeb.nativeHostCall(payload)
-}
-
-function decodeBase64ToString(b64: string): string {
-  try {
-    const bin = atob(b64)
-    const bytes = new Uint8Array(bin.length)
-    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
-    return new TextDecoder('utf-8', { fatal: false }).decode(bytes)
-  } catch {
-    return ''
-  }
 }
 
 function formatTime(seconds: number): string {

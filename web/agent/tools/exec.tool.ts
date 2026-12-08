@@ -32,6 +32,7 @@ import { useToolAuthStore } from '@/store/tool-auth.store'
 // mirroring policy-engine where yolo never covers forbidden tools.
 import { isYoloOn } from '@/store/yolo-mode.store'
 import { isNativeHostReachable, probeNativeHost } from '@/lib/native-host-probe'
+import { decodeBase64ToString } from '@/utils/base64'
 
 // ─── Bridge types ──────────────────────────────────────────────
 
@@ -535,17 +536,6 @@ function nativeHostCall(payload: Record<string, unknown>): Promise<any> {
 }
 
 /** Decode a base64 chunk from exec_logs into a string. */
-function decodeBase64ToString(b64: string): string {
-  try {
-    const bin = atob(b64)
-    const bytes = new Uint8Array(bin.length)
-    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
-    return new TextDecoder('utf-8', { fatal: false }).decode(bytes)
-  } catch {
-    return ''
-  }
-}
-
 /** Extract the last localhost:<port> mention from a log string. */
 function parsePortFromLog(log: string): number | undefined {
   const matches = [...log.matchAll(/(?:localhost|127\.0\.0\.1):(\d{2,5})/g)]
