@@ -340,6 +340,11 @@ describe('bare mode across every render branch', () => {
   /** The outermost card element is the first child of the render container. */
   const rootOf = (container: HTMLElement): Element => container.firstElementChild!
 
+  /** No background utility at all — a retained `bg-neutral-*` must fail, in light or dark variants. */
+  const expectNoBackground = (el: Element) => {
+    expect(el.className).not.toMatch(/(?:^|\s)(?:dark:)?bg-/)
+  }
+
   it('drops the border and background on the generic fallback card', () => {
     // `delete` has no registered renderer — it is the reported case.
     const bordered = render(<ToolCallDisplay toolCall={call('delete', { path: 'a.ts' })} result='{"ok":true}' />)
@@ -348,7 +353,7 @@ describe('bare mode across every render branch', () => {
 
     const bare = render(<ToolCallDisplay toolCall={call('delete', { path: 'a.ts' })} result='{"ok":true}' bare />)
     expect(rootOf(bare.container).className).not.toContain('border')
-    expect(rootOf(bare.container).className).not.toContain('bg-neutral-50')
+    expectNoBackground(rootOf(bare.container))
   })
 
   it('drops the border and background on the subagent card', () => {
@@ -358,7 +363,7 @@ describe('bare mode across every render branch', () => {
 
     const bare = render(<ToolCallDisplay toolCall={call('spawn_subagent', { description: 'run task' })} result='{"data":{}}' bare />)
     expect(rootOf(bare.container).className).not.toContain('border')
-    expect(rootOf(bare.container).className).not.toContain('bg-neutral-50')
+    expectNoBackground(rootOf(bare.container))
   })
 
   it('keeps the bordered card when bare is not passed', () => {
