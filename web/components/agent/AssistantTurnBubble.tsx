@@ -24,7 +24,7 @@
  *   Only committed messages are rendered (no runtime steps).
  */
 
-import { Fragment, memo, type ReactNode, type Ref, useContext, useEffect, useRef, useState } from 'react'
+import { Fragment, memo, type ReactNode, useContext, useRef, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { projectWorkspacePath, chatPath } from '@/lib/route-paths'
 import { Bot, ChevronDown, ChevronRight, Database, Split, AlertTriangle, Download, Minus, Plus } from 'lucide-react'
@@ -741,13 +741,9 @@ export const AssistantTurnBubble = memo(function AssistantTurnBubble({
       return next
     })
   }
-  // Keep the newest step visible inside the bounded box while it streams.
-  const processBodyRef = useRef<HTMLDivElement | null>(null)
-  useEffect(() => {
-    if (!isProcessing) return
-    const el = processBodyRef.current
-    if (el) el.scrollTop = el.scrollHeight
-  }, [isProcessing, timeline.length])
+  // No inner scroll region to keep pinned: the process box lays out in full
+  // and the message list owns scrolling (which ConversationMessages already
+  // follows while a turn streams, guarded by isUserAtBottomRef).
 
 
   // Last message with content for copy button
@@ -827,7 +823,6 @@ export const AssistantTurnBubble = memo(function AssistantTurnBubble({
                 failedTurn={processFailed}
                 continuation={seg.continuation}
                 onToggle={() => toggleSegment(seg.key)}
-                bodyRef={isLive ? processBodyRef : undefined}
               >
                 <ProcessBoxBody
                   items={seg.items}
@@ -1184,7 +1179,6 @@ const ProcessDisclosure = memo(function ProcessDisclosure({
   failedTurn,
   continuation = false,
   onToggle,
-  bodyRef,
   children,
 }: {
   /** Human-readable duration of this segment's work ("30 秒"). */
@@ -1201,7 +1195,6 @@ const ProcessDisclosure = memo(function ProcessDisclosure({
    */
   continuation?: boolean
   onToggle: () => void
-  bodyRef?: Ref<HTMLDivElement>
   children: ReactNode
 }) {
   const t = useT()
@@ -1254,10 +1247,13 @@ const ProcessDisclosure = memo(function ProcessDisclosure({
         )}
       </button>
       {open && (
-        <div
-          ref={bodyRef}
-          className="max-h-[240px] space-y-1 overflow-y-auto py-1"
-        >
+        /* No max-height: the user clicked to see the whole log, so it lays out
+           in full and the message list does the only scrolling. A capped box
+           nested a second scroll region inside the first, which is what made a
+           long log feel stuck in a narrow side panel. Individual rows keep
+           their own caps (reasoning, tool args/results) — one oversized result
+           is a different problem from the log being long. */
+        <div className="space-y-1 py-1">
           {children}
         </div>
       )}
