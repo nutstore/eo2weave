@@ -16,6 +16,7 @@ import { createUserMessage, type Message } from '@/agent/message-types'
 import { createLLMProvider } from '@/agent/llm/provider-factory'
 import { getToolRegistry } from '@/agent/tool-registry'
 import { loadSchedule, saveSchedule, showScheduleNotification } from '@/services/schedule-storage'
+import { isValidCron } from '@/utils/cron-utils'
 import { writeRunLog, truncateForLog, type ToolCallEntry, type LLMCallEntry } from '@/services/schedule-run-logger'
 import type { ToolContext } from '@/agent/tools/tool-types'
 import type { PiAIProvider } from '@/agent/llm/pi-ai-provider'
@@ -48,6 +49,24 @@ export async function runSchedule(scheduleId: string, options?: { force?: boolea
 
   if (!schedule.enabled && !options?.force) {
     console.info(`[ScheduleRunner] Schedule ${scheduleId} is disabled, skipping`)
+    return
+  }
+
+  // Re-validate the stored cron expression: schedules saved before stricter
+  // parsing landed can hold expressions the current parser rejects, and the
+  // extension alarm path reaches here without any page-side gate. Marking the
+  // schedule (which excludes it from getEnabledSchedules) stops the loop.
+  if (!options?.force && !isValidCron(schedule.schedule.expression)) {
+    console.warn(
+      `[ScheduleRunner] Schedule "${schedule.name}" (${scheduleId}) has an invalid cron ` +
+      `expression "${schedule.schedule.expression}" — marking INVALID_CRON and skipping`
+    )
+    await saveSchedule({
+      ...schedule,
+      enabled: false,
+      error: 'INVALID_CRON',
+      updatedAt: Date.now(),
+    })
     return
   }
 
