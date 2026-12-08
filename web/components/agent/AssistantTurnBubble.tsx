@@ -1324,15 +1324,8 @@ const ProcessDisclosure = memo(function ProcessDisclosure({
             : 'text-neutral-500 hover:text-neutral-700 dark:text-neutral-400 dark:hover:text-neutral-200'
         }`}
       >
-        {open ? (
-          <ChevronDown className="h-3 w-3 shrink-0" aria-hidden="true" />
-        ) : (
-          <ChevronRight className="h-3 w-3 shrink-0" aria-hidden="true" />
-        )}
-        {/* The header states what happened and how long it took, so a
-            collapsed turn still tells the user the work was done. The step
-            count is deliberately absent: it changes on every step (a re-render
-            that tells the user nothing they can act on). */}
+        {/* Arrow trails the label, matching the design: the header reads as a
+            sentence that happens to be expandable, not as a tree node. */}
         <span>{title}</span>
         {elapsed && (
           <span className="tabular-nums text-neutral-400 dark:text-neutral-500">{elapsed}</span>
@@ -1344,6 +1337,11 @@ const ProcessDisclosure = memo(function ProcessDisclosure({
             className="ml-0.5 h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-primary-500"
             aria-hidden="true"
           />
+        )}
+        {open ? (
+          <ChevronDown className="h-3 w-3 shrink-0" aria-hidden="true" />
+        ) : (
+          <ChevronRight className="h-3 w-3 shrink-0" aria-hidden="true" />
         )}
       </button>
       {open && (
@@ -1412,7 +1410,7 @@ const StreamingContentSection = memo(function StreamingContentSection({
 
       {/* Content */}
       {content && (
-        <div className="rounded-lg bg-white px-4 py-2 text-base text-neutral-800 shadow-sm ring-1 ring-neutral-200 dark:bg-neutral-800 dark:text-neutral-100 dark:ring-neutral-700">
+        <div className="text-base text-neutral-800 dark:text-neutral-100">
           {(() => {
             // Incremental markdown during live stream: use the hook's
             // decision (plain 60fps vs markdown snapshot). Non-streaming
@@ -1542,7 +1540,10 @@ const AssistantStep = memo(function AssistantStep({
               className={
                 isContextSummary
                   ? 'rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-base text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100'
-                  : 'rounded-lg bg-white px-4 py-2 text-base text-neutral-800 shadow-sm ring-1 ring-neutral-200 dark:bg-neutral-800 dark:text-neutral-100 dark:ring-neutral-700'
+                  : // The answer is the page, not a card on it: a white box with a
+                    // ring around it made every reply look like a quoted document
+                    // and fought the process rows above it.
+                    'text-base text-neutral-800 dark:text-neutral-100'
               }
             >
               {isContextSummary && <ContextSummaryCard content={message.content!} />}
