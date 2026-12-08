@@ -233,14 +233,19 @@ function ConversationFooterInner({
           w-8 + gap-3 = 44px) so the chips line up with the answer's content
           column rather than the avatar edge. */}
       {suggestedFollowUps && suggestedFollowUps.length > 0 && onPickFollowUp && (
-        <div className="chips-slide-in flex flex-wrap gap-2 pl-11">
+        <div className="chips-slide-in flex flex-wrap gap-[7px] pl-11">
           {suggestedFollowUps.map((suggestion) => (
             <button
               key={suggestion}
               type="button"
               aria-label={suggestion}
               onClick={() => onPickFollowUp(suggestion)}
-              className="max-w-full truncate rounded-full border border-neutral-200 bg-neutral-50 px-3.5 py-1.5 text-left text-sm text-neutral-700 transition-colors hover:border-neutral-300 hover:bg-neutral-100 active:scale-[0.98] dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-200 dark:hover:border-neutral-600 dark:hover:bg-neutral-700"
+              /* Quiet by default: the border is nearly invisible and the text
+                 sits at neutral-500, so the chips read as a footnote to the
+                 answer rather than as a second call to action. Colour only
+                 arrives on hover. No truncate — a clipped suggestion hides
+                 the very thing it is offering. */
+              className="max-w-full whitespace-normal rounded-full border border-neutral-200/60 bg-white px-3 py-1.5 text-left text-[13px] leading-[1.45] text-neutral-500 transition-colors hover:border-primary-300 hover:bg-primary-50/40 hover:text-primary-700 dark:border-neutral-700/60 dark:bg-transparent dark:text-neutral-400 dark:hover:border-primary-700 dark:hover:bg-primary-950/30 dark:hover:text-primary-300"
             >
               {suggestion}
             </button>
