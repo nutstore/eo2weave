@@ -79,3 +79,12 @@ export function shortPath(p: string): string {
   const parts = p.split('/')
   return parts.length > 3 ? '...' + parts.slice(-3).join('/') : p
 }
+
+/**
+ * Format token count: 999 -> "999", 1234 -> "1.23K", 1_234_567 -> "1.23M".
+ */
+export function formatTokens(n: number): string {
+  if (n < 1000) return String(n)
+  if (n < 1_000_000) return (n / 1000).toFixed(n < 10_000 ? 2 : 1) + 'K'
+  return (n / 1_000_000).toFixed(2) + 'M'
+}

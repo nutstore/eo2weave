@@ -19,12 +19,7 @@ import { downloadImage } from './image-utils'
 import { Lightbox } from './Lightbox'
 import { useT } from '@/i18n'
 import { PageContextCard } from './PageContextCard'
-
-/** Format token count: 999 → "999", 1234 → "1.2K" */
-function formatTokens(n: number): string {
-  if (n < 1000) return String(n)
-  return (n / 1000).toFixed(n < 10000 ? 2 : 1) + 'K'
-}
+import { formatTokens } from '@/lib/utils'
 
 interface StreamingState {
   /** Reasoning is actively streaming */
