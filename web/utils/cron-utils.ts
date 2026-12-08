@@ -58,7 +58,7 @@ const SPECIAL_EXPRESSIONS: Record<string, CronFields> = {
 export function parseCron(expression: string): CronParseOutput {
   const trimmed = expression.trim()
 
-  if (SPECIAL_EXPRESSIONS[trimmed]) {
+  if (Object.prototype.hasOwnProperty.call(SPECIAL_EXPRESSIONS, trimmed)) {
     return {
       ok: true,
       fields: { ...SPECIAL_EXPRESSIONS[trimmed] },
@@ -72,6 +72,8 @@ export function parseCron(expression: string): CronParseOutput {
     parts.push('*')
   } else if (parts.length === 6) {
     // Support 6-field format (with seconds)
+    const secondsErr = validateField(parts[0], 0, 59, 'second')
+    if (secondsErr) return { ok: false, error: `second: ${secondsErr}` }
     parts.shift() // drop seconds
   }
 
@@ -108,7 +110,9 @@ function validateField(value: string, min: number, max: number, name: string): s
   const listParts = value.split(',')
   for (const part of listParts) {
     if (part.includes('/')) {
-      const [rangeStr, stepStr] = part.split('/')
+      const stepParts = part.split('/')
+      if (stepParts.length !== 2) return `${name}: invalid step expression "${part}"`
+      const [rangeStr, stepStr] = stepParts
       if (!/^\d+$/.test(stepStr)) return `${name}: invalid step "${stepStr}"`
       const step = parseInt(stepStr, 10)
       if (step <= 0) return `${name}: step must be positive`

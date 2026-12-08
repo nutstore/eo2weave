@@ -83,8 +83,8 @@ async function readStored(id: string): Promise<Schedule> {
 }
 
 describe('reconcileStoredSchedules', () => {
-  it('marks an enabled legacy schedule with an invalid expression and stops its alarm', async () => {
-    await seedSchedules([makeSchedule({ schedule: { type: 'cron', expression: '*/15/30' } })])
+  it.each(['*/15/30', '*/15/30 * * * *', '*/15/30 * * * * *'])('marks an enabled legacy schedule with an invalid expression and stops its alarm (%s)', async (expression) => {
+    await seedSchedules([makeSchedule({ schedule: { type: 'cron', expression } })])
 
     const { reconcileStoredSchedules, SCHEDULE_ERROR_INVALID_CRON } = await import('@/services/schedule-storage')
     await reconcileStoredSchedules()
