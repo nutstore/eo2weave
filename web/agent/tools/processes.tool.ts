@@ -12,23 +12,13 @@
 
 import type { ToolDefinition, ToolExecutor, ToolPromptDoc } from './tool-types'
 import { toolOkJson, toolErrorJson } from './tool-envelope'
+import { decodeBase64ToString } from '@/utils/base64'
 
 // ─── Helpers (shared with exec.tool.ts semantics) ──────────────
 
 function nativeHostCall(payload: Record<string, unknown>): Promise<any> {
   const agentWeb = (window as any).__agentWeb
   return agentWeb.nativeHostCall(payload)
-}
-
-function decodeBase64ToString(b64: string): string {
-  try {
-    const bin = atob(b64)
-    const bytes = new Uint8Array(bin.length)
-    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
-    return new TextDecoder('utf-8', { fatal: false }).decode(bytes)
-  } catch {
-    return ''
-  }
 }
 
 /** Resolve a native-host scope_id from a root name (same defaulting as exec). */
