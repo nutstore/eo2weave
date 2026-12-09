@@ -25,16 +25,33 @@ import {
 } from '@creatorweave/ui'
 import { useT } from '@/i18n'
 import { formatTokens } from '@/lib/utils'
-import { formatUsageTokens, useConversationUsage } from './useConversationUsage'
+import { formatUsageTokens } from './useConversationUsage'
+import type { ConversationUsage } from './useConversationUsage'
 
 export interface ConversationUsageDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
+  /** The conversation the dialog was opened for — `open` is only honored while it matches. */
+  conversationId: string | null
+  /** Shared aggregation from the entry's `useConversationUsage` call. */
+  usage: ConversationUsage | null
 }
 
-export function ConversationUsageDialog({ open, onOpenChange }: ConversationUsageDialogProps) {
+export function ConversationUsageDialog({
+  open,
+  onOpenChange,
+  conversationId,
+  usage,
+}: ConversationUsageDialogProps) {
   const t = useT()
-  const usage = useConversationUsage()
+
+  // The dialog was opened for a specific conversation. If the active
+  // conversation changed, refuse to render — even for one commit — with the
+  // new conversation's numbers: the effect that resets `open` in the entry
+  // only runs after paint, and a synchronous close would be a setState in
+  // render. Gating here means the worst case is the dialog unmounting for a
+  // frame, never showing another conversation's costs.
+  if (conversationId === null) return null
 
   // The entry that opens this dialog is hidden without usage, so a null here
   // only happens if the conversation was cleared while the dialog was open.

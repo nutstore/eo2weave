@@ -36,7 +36,7 @@ vi.mock('@/i18n', () => ({
 // check the actual formatted values for the fixture (1200→'1.20K', 800→'800').
 vi.mock('../useConversationUsage', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../useConversationUsage')>()
-  return { ...actual, useConversationUsage: () => usageRef.current }
+  return { ...actual }
 })
 
 import { ConversationUsageDialog } from '../ConversationUsageDialog'
@@ -67,8 +67,15 @@ function makeUsage(overrides: Partial<ConversationUsage> = {}): ConversationUsag
   }
 }
 
-function renderDialog() {
-  return render(<ConversationUsageDialog open onOpenChange={() => {}} />)
+function renderDialog(usage: ConversationUsage | null = usageRef.current) {
+  return render(
+    <ConversationUsageDialog
+      open
+      onOpenChange={() => {}}
+      conversationId="conv-1"
+      usage={usage}
+    />,
+  )
 }
 
 describe('ConversationUsageDialog', () => {
@@ -138,6 +145,42 @@ describe('ConversationUsageDialog', () => {
     expect(screen.getAllByText('—').length).toBe(4)
     expect(screen.getByText('conversation.usageBar.unknownPricing model=glm-4.6')).toBeTruthy()
     expect(screen.queryByText('conversation.usageBar.modelLine model=glm-4.6')).toBeNull()
+  })
+
+  it('shows unknown — never the priced model — when the unpriced request has no metadata', () => {
+    // Sourcery round 4: with priced glm-4.6 + a metadata-less unpriced
+    // request, the old `unpricedModelLabel ?? modelLabel` fallback indicted
+    // glm-4.6 — which is actually priced and in the breakdown.
+    usageRef.current = makeUsage({
+      unpricedRequests: 1,
+      totalCost: null,
+      amountLabel: null,
+      unpricedModelLabel: 'unknown',
+      formatted: { input: null, output: null, cache: null, total: null },
+    })
+    renderDialog()
+    expect(screen.getByText('conversation.usageBar.unknownPricing model=unknown')).toBeTruthy()
+    expect(screen.queryByText(/model=glm-4\.6/)).toBeNull()
+  })
+
+  it('renders inside a Radix portal when open — the ENTRY owns the conversation gate', () => {
+    // Division of responsibility (Sourcery round 4, finding 1): the dialog is
+    // presentational; the ENTRY passes `open={open && activeConversationId ===
+    // openedForId}`, so a dialog can never receive open=true for a conversation
+    // it wasn't opened for — that contract is pinned in
+    // TopBar.usage-entry.test.tsx ("closes the open dialog ... synchronously").
+    // Here we only pin that an open dialog portals its content to document.body
+    // (why container.querySelector can't see it).
+    render(
+      <ConversationUsageDialog
+        open
+        onOpenChange={() => {}}
+        conversationId="conv-1"
+        usage={usageRef.current}
+      />,
+    )
+    expect(screen.getByRole('dialog')).toBeTruthy()
+    expect(screen.getByTestId('usage-segments')).toBeTruthy()
   })
 
   it('names only the unpriced models in the notice — priced ones are in the breakdown', () => {

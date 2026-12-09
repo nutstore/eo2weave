@@ -73,29 +73,37 @@ const ActionTooltip = ({
 const ConversationUsageEntry = () => {
   const t = useT()
   const [open, setOpen] = useState(false)
+  // Which conversation the dialog was opened for. `open` alone is not enough:
+  // if the active conversation changes while the dialog is up, the entry's
+  // `setOpen(false)` only lands after the effect runs — one painted frame
+  // would otherwise show the NEW conversation's numbers. Keying the render to
+  // this id closes that gap synchronously.
+  const [openedForId, setOpenedForId] = useState<string | null>(null)
   const activeConversationId = useConversationStore((s) => s.activeConversationId)
-  const prevConversationIdRef = useRef(activeConversationId)
   // Cumulative cost of the active conversation. Lives in the top bar (not
   // over the message area) because the old corner chip only fit in the
   // gutter left by the centered message column — in the side panel it
-  // covered the transcript.
+  // covered the transcript. Its result is passed DOWN to the dialog: the
+  // always-mounted dialog no longer runs a second useConversationUsage
+  // subscription, so streaming scans/aggregates the conversation once.
   const usage = useConversationUsage()
-
   // Switching conversations must never repoint an open dialog at another
   // conversation's numbers: close it instead of silently showing the new one.
   useEffect(() => {
-    if (prevConversationIdRef.current !== activeConversationId) {
-      prevConversationIdRef.current = activeConversationId
+    if (openedForId !== null && activeConversationId !== openedForId) {
       setOpen(false)
     }
-  }, [activeConversationId])
+  }, [activeConversationId, openedForId])
 
   // The entry that opens this dialog is hidden without usage, so a null here
   // only happens if the conversation was cleared while the dialog was open.
   // Without this reset it pops back open on its own the moment usage returns
   // — no click involved.
   useEffect(() => {
-    if (!usage) setOpen(false)
+    if (!usage) {
+      setOpen(false)
+      setOpenedForId(null)
+    }
   }, [usage])
 
   if (!usage) return null
@@ -112,7 +120,10 @@ const ConversationUsageEntry = () => {
             amount: usage.amountLabel ?? '—',
           })}
           aria-haspopup="dialog"
-          onClick={() => setOpen(true)}
+          onClick={() => {
+            setOpenedForId(activeConversationId)
+            setOpen(true)
+          }}
         >
           {/* amountLabel carries the "~" prefix: the number is an estimate
               from published model pricing, never a billed amount, and a bare
@@ -120,7 +131,15 @@ const ConversationUsageEntry = () => {
           {usage.amountLabel ?? '—'}
         </button>
       </ActionTooltip>
-      <ConversationUsageDialog open={open} onOpenChange={setOpen} />
+      <ConversationUsageDialog
+        open={open && activeConversationId === openedForId}
+        onOpenChange={(next) => {
+          setOpen(next)
+          if (!next) setOpenedForId(null)
+        }}
+        conversationId={openedForId}
+        usage={usage}
+      />
     </>
   )
 }

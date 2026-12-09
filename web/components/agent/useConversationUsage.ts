@@ -122,9 +122,26 @@ export function useConversationUsage(): ConversationUsage | null {
     const conv = s.conversations.find((c) => c.id === s.activeConversationId)
     return conv?.messages ?? EMPTY_MESSAGES
   })
+  // Aggregation happens BEFORE the FX hook so the FX gate can follow it:
+  // while the conversation has no usage the entry renders nothing, and the
+  // USD→CNY subscription + network fetch (CNY builds) must not start either.
+  // This is O(messages) per streaming update — the caller (TopBar entry)
+  // isolates it in a child component so the rest of the bar doesn't re-render.
+  const usageExists = useMemo(() => {
+    let total = 0
+    for (const m of messages) {
+      if (m.role !== 'assistant') continue
+      const u = m.usage
+      if (!u) continue
+      total += u.promptTokens + u.completionTokens + (u.cacheReadTokens || 0)
+      if (total > 0) return true
+    }
+    return false
+  }, [messages])
   // Live USD→CNY rate (CN build): starts from cache/static, re-renders when a
   // fresh rate lands. On the international build this is a no-op constant.
-  const fxRate = useUsdToCnyRate()
+  // Disabled while there is no usage → no fetch for a hidden entry.
+  const fxRate = useUsdToCnyRate({ enabled: usageExists })
 
   return useMemo(() => {
     const usage = aggregateConversationUsage(messages)

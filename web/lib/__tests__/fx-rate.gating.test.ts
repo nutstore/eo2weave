@@ -24,7 +24,32 @@ const displayCurrencyRef: { current: 'USD' | 'CNY' } = { current: 'USD' }
 
 import { renderHook } from '@testing-library/react'
 import { getActiveUsdToCnyRate, setActiveUsdToCnyRate } from '../currency'
-import { useUsdToCnyRate } from '../fx-rate'
+import { createFxRateController, useUsdToCnyRate } from '../fx-rate'
+
+/** In-memory Storage stub so the default controller's localStorage cache can never satisfy these tests. */
+function memoryStorage(): Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> {
+  const map = new Map<string, string>()
+  return {
+    getItem: (k) => map.get(k) ?? null,
+    setItem: (k, v) => void map.set(k, v),
+    removeItem: (k) => void map.delete(k),
+  }
+}
+
+/** Swap the module's default controller for one backed by `storage`, restore afterwards. */
+async function withDefaultController<T>(
+  storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>,
+  run: () => Promise<T> | T,
+): Promise<T> {
+  const fx = await import('../fx-rate')
+  const original = fx.__getDefaultControllerForTests()
+  fx.__setDefaultControllerForTests(createFxRateController(storage))
+  try {
+    return await run()
+  } finally {
+    fx.__setDefaultControllerForTests(original)
+  }
+}
 
 describe('useUsdToCnyRate build gating', () => {
   afterEach(() => {
@@ -45,20 +70,49 @@ describe('useUsdToCnyRate build gating', () => {
   })
 
   it('fetches the live rate on a CNY build', async () => {
-    displayCurrencyRef.current = 'CNY'
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () =>
+    await withDefaultController(memoryStorage(), async () => {
+      displayCurrencyRef.current = 'CNY'
+      const fetchSpy = vi.fn(async () =>
         ({ ok: true, json: async () => ({ rates: { CNY: 6.73 } }) }) as Response,
-      ),
-    )
+      )
+      vi.stubGlobal('fetch', fetchSpy)
 
-    const { result } = renderHook(() => useUsdToCnyRate())
-    // First render shows the static rate; the live fetch lands asynchronously.
-    expect(result.current).toBe(getActiveUsdToCnyRate())
-    await vi.waitFor(() => {
-      expect(getActiveUsdToCnyRate()).toBeCloseTo(6.73, 10)
+      const { result } = renderHook(() => useUsdToCnyRate())
+      // First render shows the static rate; the live fetch lands asynchronously.
+      expect(result.current).toBe(getActiveUsdToCnyRate())
+      await vi.waitFor(() => {
+        expect(getActiveUsdToCnyRate()).toBeCloseTo(6.73, 10)
+      })
+      expect(result.current).toBeCloseTo(6.73, 10)
+      // The point of this test: the hook actually CALLED the network, not just
+      // ended up at 6.73 (a fresh cache would satisfy that without a fetch).
+      expect(fetchSpy).toHaveBeenCalledTimes(1)
     })
-    expect(result.current).toBeCloseTo(6.73, 10)
+  })
+
+  it('a fresh cache satisfies useUsdToCnyRate without any network', async () => {
+    displayCurrencyRef.current = 'CNY'
+    const store = new Map<string, string>()
+    store.set(
+      'cw.fx.usd-cny.v1',
+      JSON.stringify({ rate: 6.73, fetchedAt: Date.now(), source: 'test' }),
+    )
+    await withDefaultController(
+      {
+        getItem: (k) => store.get(k) ?? null,
+        setItem: (k, v) => void store.set(k, v),
+        removeItem: (k) => void store.delete(k),
+      },
+      async () => {
+        const fetchSpy = vi.fn()
+        vi.stubGlobal('fetch', fetchSpy)
+
+        const { result } = renderHook(() => useUsdToCnyRate())
+        await vi.waitFor(() => {
+          expect(result.current).toBeCloseTo(6.73, 10)
+        })
+        expect(fetchSpy).not.toHaveBeenCalled()
+      },
+    )
   })
 })

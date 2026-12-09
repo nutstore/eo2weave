@@ -17,9 +17,14 @@ vi.mock('@/i18n', () => ({
   useLocale: () => ['zh-CN', () => {}],
   LOCALE_LABELS: {},
 }))
-vi.mock('@/components/agent/useConversationUsage', () => ({
-  useConversationUsage: () => usageRef.current,
-  formatUsageTokens: () => ({ input: '1.2k', output: '800', cache: '0' }),
+vi.mock('@/components/agent/useConversationUsage', () => {
+  return {
+    useConversationUsage: () => usageRef.current,
+    formatUsageTokens: () => ({ input: '1.2k', output: '800', cache: '0' }),
+  }
+})
+vi.mock('@/lib/fx-rate', () => ({
+  useUsdToCnyRate: vi.fn(() => 7.2),
 }))
 vi.mock('@/components/settings/SettingsDialog', () => ({ SettingsDialog: () => null }))
 vi.mock('../ProjectSwitcher', () => ({ ProjectSwitcher: () => <div data-testid="project-switcher" /> }))
@@ -33,6 +38,17 @@ vi.mock('@/store/conversation.store', () => {
   ;(hook as unknown as { getState: () => typeof state }).getState = () => state
   return { useConversationStore: hook }
 })
+
+/** Captured dialog props from the stub below (name must start with `mock` for vi.mock hoisting). */
+const mockDialogCaptured: { current: { open: boolean; conversationId: string | null } | null } = {
+  current: null,
+}
+vi.mock('@/components/agent/ConversationUsageDialog', () => ({
+  ConversationUsageDialog: (props: { open: boolean; conversationId: string | null }) => {
+    mockDialogCaptured.current = props
+    return <div data-testid="usage-dialog" data-open={String(props.open)} />
+  },
+}))
 
 import { act, fireEvent, render } from '@testing-library/react'
 import { useConversationStore } from '@/store/conversation.store'
@@ -108,23 +124,23 @@ describe('TopBar conversation-usage entry', () => {
     expect(entry.className).not.toContain('hidden')
   })
 
-  it('closes the open dialog when the active conversation switches', async () => {
+  it('closes the open dialog when the active conversation switches — synchronously, not one frame late', async () => {
     // The entry reads the ACTIVE conversation's usage. With the dialog open,
     // switching to another conversation must close it rather than silently
-    // repoint it at the new conversation's numbers. The dialog is stubbed so
-    // its open state is observable without Radix portal indirection.
-    vi.mock('@/components/agent/ConversationUsageDialog', () => ({
-      ConversationUsageDialog: (props: { open: boolean }) => (
-        <div data-testid="usage-dialog" data-open={String(props.open)} />
-      ),
-    }))
-    // Re-import AFTER the mock so the child picks up this file's dialog stub.
+    // repoint it at the new conversation's numbers. Sourcery round 4: the
+    // old close ran in an effect, one painted frame AFTER the dialog had
+    // already rendered the new conversation's numbers. The gate is now
+    // `open && activeConversationId === openedForId`, evaluated during
+    // render — the same render pass that sees the new id already refuses.
+    // The dialog is stubbed so its props are observable without Radix
+    // portal indirection.
     const { TopBar: TopBarWithStub } = await import('../TopBar')
     const view = render(
       <TopBarWithStub isMobile activeProjectName="Project" activeConversationName="Conversation" />,
     )
     fireEvent.click(usageEntry(view.container)!)
     expect(view.container.querySelector('[data-testid="usage-dialog"]')?.getAttribute('data-open')).toBe('true')
+    expect(mockDialogCaptured.current?.open).toBe(true)
 
     act(() => {
       (useConversationStore as unknown as { getState: () => { activeConversationId: string } }).getState().activeConversationId = 'conv-2'
@@ -134,6 +150,8 @@ describe('TopBar conversation-usage entry', () => {
     view.rerender(
       <TopBarWithStub isMobile activeProjectName="Project" activeConversationName="Conversation" />,
     )
+    // Same render pass that sees the new conversation id → already closed.
     expect(view.container.querySelector('[data-testid="usage-dialog"]')?.getAttribute('data-open')).toBe('false')
+    expect(mockDialogCaptured.current?.open).toBe(false)
   })
 })
