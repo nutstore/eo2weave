@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Message } from '../message-types'
 import { internalToPiMessages, piToInternalMessage } from '../loop/message-mappers'
-import { estimateCompressionTokens, projectCompressionHistory, selectCompressionRange, serializeCompressionHistory } from '../loop/compression-history'
+import { estimateCompressionTokens, projectCompressionHistory, resolveSummaryTokenBudget, selectCompressionRange, serializeCompressionHistory } from '../loop/compression-history'
 const message = (id: string, role: Message['role'], content: string): Message => ({ id, role, content, timestamp: Number(id.replace(/\D/g, '')) || 1 })
 const model = { api: 'openai-completions', provider: 'openai', id: 'test', input: ['text'] } as never
 
@@ -12,6 +12,11 @@ it('accounts for uploaded image assets before provider materialization', () => {
 })
 
 describe('compression history quality', () => {
+  it('uses the model output setting without fixed or percentage-based summary caps', () => {
+    expect(resolveSummaryTokenBudget(300000, 65536)).toBe(65536)
+    expect(resolveSummaryTokenBudget(32000, 65536)).toBe(32000)
+    expect(resolveSummaryTokenBudget(300000)).toBe(300000)
+  })
   it('projects an appended checkpoint using its covered ID while retaining anchors and tool pairs', () => {
     const task = message('m1', 'user', 'Keep the final constraint verbatim')
     const old = message('m2', 'assistant', 'old work')

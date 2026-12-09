@@ -23,7 +23,7 @@ export async function compressHistory(input: CompressHistoryInput): Promise<{
   const range = selectCompressionRange(projected, input.effectiveCapacityTokens)
   if (!range) return null
   const content = serializeCompressionHistory(range.messages)
-  const budget = resolveSummaryTokenBudget(input.effectiveCapacityTokens, input.modelMaxOutputTokens, estimateCompressionTokens(range.messages))
+  const budget = resolveSummaryTokenBudget(input.effectiveCapacityTokens, input.modelMaxOutputTokens)
   const started = Date.now()
   const metrics = { droppedGroups: range.messages.length, droppedContentChars: content.length }
   input.callbacks?.onContextCompressionStart?.(metrics)
