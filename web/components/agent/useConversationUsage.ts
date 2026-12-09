@@ -85,12 +85,15 @@ export function aggregateConversationUsage(messages: Message[]): AggregatedUsage
     if (model) models.add(model)
     const pricing = u.pricing ?? resolveUsagePricing(provider, model)
     const cost = u.cost ?? (pricing ? calculateUsageCost(u, pricing) : null)
+    // A total-only record (components all zero, total > 0) cannot be priced
+    // per-component — its cost snapshot sums to $0 against zero components —
+    // so it routes to unpricedRequests and keeps the entry as em-dash +
+    // token total rather than a fabricated ¥0.00.
     // Zero-usage records (usage object present but every count 0 — seen in
     // practice from persisted no-op retries) consumed nothing and have no
     // cost to recover, so they must not trip the em-dash: routing them to
     // unpricedRequests marked a conversation with priced records as
-    // "cost incomplete" and hid the known amounts. Only records with
-    // component tokens carry priceable usage.
+    // "cost incomplete" and hid the known amounts.
     const hasComponentTokens =
       u.promptTokens > 0 || u.completionTokens > 0 || (u.cacheReadTokens || 0) > 0
     if (!hasComponentTokens && !(u.totalTokens > 0)) continue

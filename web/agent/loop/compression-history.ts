@@ -115,6 +115,6 @@ export function selectCompressionRange(messages: Message[], effectiveCapacityTok
   }
 }
 
-export function resolveSummaryTokenBudget(modelCapacity: number, maxOutputTokens?: number, sourceTokens = modelCapacity): number {
-  return Math.max(1, Math.floor(Math.min(maxOutputTokens ?? 16384, 16384, modelCapacity * 0.08, Math.max(128, sourceTokens * 0.2))))
+export function resolveSummaryTokenBudget(modelCapacity: number, maxOutputTokens?: number): number {
+  return Math.max(1, Math.floor(Math.min(maxOutputTokens ?? modelCapacity, modelCapacity)))
 }
