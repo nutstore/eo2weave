@@ -15,12 +15,10 @@
 
 import { X } from 'lucide-react'
 import {
-  BrandButton,
   BrandDialog,
   BrandDialogBody,
   BrandDialogClose,
   BrandDialogContent,
-  BrandDialogFooter,
   BrandDialogHeader,
   BrandDialogTitle,
 } from '@creatorweave/ui'
@@ -185,12 +183,6 @@ export function ConversationUsageDialog({
             {t('conversation.usageBar.estimateNote')}
           </p>
         </BrandDialogBody>
-
-        <BrandDialogFooter>
-          <BrandButton variant="secondary" onClick={() => onOpenChange(false)}>
-            {t('common.close')}
-          </BrandButton>
-        </BrandDialogFooter>
       </BrandDialogContent>
     </BrandDialog>
   )
