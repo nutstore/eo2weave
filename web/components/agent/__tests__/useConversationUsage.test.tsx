@@ -66,6 +66,32 @@ describe('aggregateConversationUsage', () => {
     expect(agg.models).toEqual(['test-model'])
   })
 
+  it('keeps a total-only record: positive totalTokens with no component counts', () => {
+    // Sourcery round-5: some providers report ONLY a total token count with no
+    // input/output/cache breakdown. The old component-sum derivation produced
+    // totalTokens 0 → the hook returned null → the entry vanished even though
+    // the conversation genuinely consumed tokens.
+    const m = pricedMessage('t1')
+    ;(m.usage as { promptTokens: number }).promptTokens = 0
+    ;(m.usage as { completionTokens: number }).completionTokens = 0
+    ;(m.usage as { cacheReadTokens: number }).cacheReadTokens = 0
+    ;(m.usage as { totalTokens: number }).totalTokens = 4200
+    const agg = aggregateConversationUsage([m])
+    expect(agg.storedTotalTokens).toBe(4200)
+  })
+
+  it('uses the larger of stored total vs component sum per record', () => {
+    // Providers may report a total exceeding input+output+cache (untracked
+    // billable classes); the stored total must win without double counting.
+    const a = pricedMessage('a')
+    ;(a.usage as { totalTokens: number }).totalTokens = 2000 // components: 1500 → stored wins
+    const b = pricedMessage('b')
+    ;(b.usage as { totalTokens: number }).totalTokens = 100 // components: 1500 → sum wins
+    const agg = aggregateConversationUsage([a, b])
+    expect(agg.storedTotalTokens).toBe(3500) // 2000 + 1500
+    expect(agg.input).toBe(2000) // component sums stay untouched
+  })
+
   it('counts unpriced requests instead of silently charging them 0', () => {
     const m = pricedMessage()
     ;(m.usage as { pricing?: unknown }).pricing = undefined
@@ -164,6 +190,23 @@ describe('formatUsageTokens', () => {
 describe('useConversationUsage', () => {
   beforeEach(() => {
     messagesRef.current = []
+  })
+
+  it('surfaces a total-only record instead of returning null', () => {
+    // Total-only record: entry must appear with the token total, cost em-dash
+    // (a total without components cannot be priced per-component), no ¥0.00.
+    const m = pricedMessage('t1')
+    ;(m.usage as { promptTokens: number }).promptTokens = 0
+    ;(m.usage as { completionTokens: number }).completionTokens = 0
+    ;(m.usage as { cacheReadTokens: number }).cacheReadTokens = 0
+    ;(m.usage as { totalTokens: number }).totalTokens = 4200
+    messagesRef.current = [m]
+    const { result } = renderHook(() => useConversationUsage())
+    expect(result.current).not.toBeNull()
+    expect(result.current!.totalTokens).toBe(4200)
+    expect(result.current!.totalCost).toBeNull()
+    expect(result.current!.amountLabel).toBeNull()
+    expect(result.current!.formatted.total).toBeNull()
   })
 
   it('returns null when the conversation has no usage', () => {

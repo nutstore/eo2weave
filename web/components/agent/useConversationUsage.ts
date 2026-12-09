@@ -34,6 +34,13 @@ export interface AggregatedUsage {
   input: number
   output: number
   cache: number
+  /**
+   * Best-known total across records: the stored provider-reported
+   * `totalTokens` when it exceeds the component counts, the component sum
+   * otherwise. Some providers report only a total with no input/output/cache
+   * breakdown — dropping that record (component sum 0) hid real usage.
+   */
+  storedTotalTokens: number
   inputCost: number
   outputCost: number
   cacheCost: number
@@ -48,6 +55,7 @@ export function aggregateConversationUsage(messages: Message[]): AggregatedUsage
   let input = 0
   let output = 0
   let cache = 0
+  let storedTotalTokens = 0
   let inputCost = 0
   let outputCost = 0
   let cacheCost = 0
@@ -61,6 +69,13 @@ export function aggregateConversationUsage(messages: Message[]): AggregatedUsage
     input += u.promptTokens
     output += u.completionTokens
     cache += u.cacheReadTokens || 0
+    // The stored provider-reported total can exceed input+output+cache
+    // (untracked reasoning/billable classes); some providers report ONLY the
+    // total. Keep the larger of the two so a total-only record still counts.
+    storedTotalTokens += Math.max(
+      u.totalTokens || 0,
+      u.promptTokens + u.completionTokens + (u.cacheReadTokens || 0)
+    )
     // Historical records without stored provider/model metadata are NOT
     // repriced against the CURRENT settings' model: settings change between
     // sessions, so that fallback would silently misprice old turns with
@@ -70,7 +85,13 @@ export function aggregateConversationUsage(messages: Message[]): AggregatedUsage
     if (model) models.add(model)
     const pricing = u.pricing ?? resolveUsagePricing(provider, model)
     const cost = u.cost ?? (pricing ? calculateUsageCost(u, pricing) : null)
-    if (cost) {
+    // A total-only record (all component counts zero) cannot be priced
+    // per-component: its cost snapshot — if any — sums to $0, and counting it
+    // as priced would fold a fabricated ¥0.00 into the conversation total.
+    // Route it to unpricedRequests so the entry shows an em-dash cost.
+    const hasComponentTokens =
+      u.promptTokens > 0 || u.completionTokens > 0 || (u.cacheReadTokens || 0) > 0
+    if (cost && hasComponentTokens) {
       inputCost += cost.inputUsd
       outputCost += cost.outputUsd
       cacheCost += cost.cacheReadUsd
@@ -89,6 +110,7 @@ export function aggregateConversationUsage(messages: Message[]): AggregatedUsage
     input,
     output,
     cache,
+    storedTotalTokens,
     inputCost,
     outputCost,
     cacheCost,
@@ -128,21 +150,15 @@ export function useConversationUsage(): ConversationUsage | null {
     const conv = s.conversations.find((c) => c.id === s.activeConversationId)
     return conv?.messages ?? EMPTY_MESSAGES
   })
-  // Aggregation happens BEFORE the FX hook so the FX gate can follow it:
-  // while the conversation has no usage the entry renders nothing, and the
-  // USD→CNY subscription + network fetch (CNY builds) must not start either.
-  // This is O(messages) per streaming update — the caller (TopBar entry)
-  // isolates it in a child component so the rest of the bar doesn't re-render.
+  // One O(messages) pass feeds BOTH the FX gate and the totals below. The
+  // previous shape scanned the transcript twice per streaming update — a
+  // usage-existence loop, then `aggregateConversationUsage` in the memo — so
+  // a long streaming conversation did the full scan twice on every chunk.
+  // The caller (TopBar entry) isolates this hook in a child component so the
+  // rest of the bar doesn't re-render.
   const usageExists = useMemo(() => {
-    let total = 0
-    for (const m of messages) {
-      if (m.role !== 'assistant') continue
-      const u = m.usage
-      if (!u) continue
-      total += u.promptTokens + u.completionTokens + (u.cacheReadTokens || 0)
-      if (total > 0) return true
-    }
-    return false
+    const usage = aggregateConversationUsage(messages)
+    return usage.storedTotalTokens > 0
   }, [messages])
   // Live USD→CNY rate (CN build): starts from cache/static, re-renders when a
   // fresh rate lands. On the international build this is a no-op constant.
@@ -151,11 +167,18 @@ export function useConversationUsage(): ConversationUsage | null {
 
   return useMemo(() => {
     const usage = aggregateConversationUsage(messages)
-    const totalTokens = usage.input + usage.output + usage.cache
+    // storedTotalTokens already folds in input+output+cache per record (max of
+    // the two), so a provider that reports ONLY a positive total with no
+    // component breakdown still surfaces — previously those records produced
+    // totalTokens 0 and the entry disappeared entirely.
+    const totalTokens = usage.storedTotalTokens
     if (totalTokens === 0) return null
 
     // Unknown pricing renders an em-dash rather than a number: claiming "free"
-    // for a paid model (GLM, MiniMax) would be a lie.
+    // for a paid model (GLM, MiniMax) would be a lie. A total-only record is
+    // by definition unpriceable per-component (its cost snapshot sums to 0
+    // against zero components), so it lands in unpricedRequests and keeps the
+    // entry as em-dash + token total rather than a fabricated ¥0.00.
     const complete = usage.unpricedRequests === 0
     const totalCost = complete
       ? usage.inputCost + usage.outputCost + usage.cacheCost

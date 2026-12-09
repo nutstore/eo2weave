@@ -46,6 +46,7 @@ function makeUsage(overrides: Partial<ConversationUsage> = {}): ConversationUsag
     input: 1200,
     output: 800,
     cache: 0,
+    storedTotalTokens: 2000,
     inputCost: 0.01,
     outputCost: 0.02,
     cacheCost: 0,
