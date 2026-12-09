@@ -20,6 +20,21 @@ vi.mock('@/store/conversation.store', () => ({
     }),
 }))
 vi.mock('@/lib/fx-rate', () => ({ useUsdToCnyRate: () => 7.2 }))
+// Counting wrapper: the hook's aggregation pass calls `calculateUsageCost`
+// once per priced record, and nothing else in the hook touches it (the
+// formatting path goes through formatCost). Call count per render therefore
+// equals the number of aggregation passes — see the #460 regression test.
+vi.mock('@/agent/usage-cost', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/agent/usage-cost')>()
+  return {
+    ...actual,
+    calculateUsageCost: (...args: Parameters<typeof actual.calculateUsageCost>) => {
+      usageCostCalls.count += 1
+      return actual.calculateUsageCost(...args)
+    },
+  }
+})
+const usageCostCalls = { count: 0 }
 vi.mock('@/lib/currency', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/currency')>()
   // Pin the display currency so the assertions don't depend on the build
@@ -190,6 +205,7 @@ describe('formatUsageTokens', () => {
 describe('useConversationUsage', () => {
   beforeEach(() => {
     messagesRef.current = []
+    usageCostCalls.count = 0
   })
 
   it('surfaces a total-only record instead of returning null', () => {
@@ -239,5 +255,18 @@ describe('useConversationUsage', () => {
     expect(result.current!.formatted.cache).toBeNull()
     expect(result.current!.formatted.total).toBeNull()
     expect(result.current!.unpricedModelLabel).toBe('test-model')
+  })
+
+  it('aggregates exactly once per render pass (issue #460)', () => {
+    // Regression for #460: the hook used to run aggregateConversationUsage
+    // twice per render (usage-existence memo + returned-usage memo), doubling
+    // the streaming-time scan cost. calculateUsageCost runs once per priced
+    // record per aggregation pass, so with 2 priced messages a single render
+    // must produce exactly 2 calls — the old shape produced 4.
+    messagesRef.current = [pricedMessage('a'), pricedMessage('b')]
+    const { result } = renderHook(() => useConversationUsage())
+    expect(result.current).not.toBeNull()
+    expect(result.current!.totalTokens).toBe(3000)
+    expect(usageCostCalls.count).toBe(2)
   })
 })
