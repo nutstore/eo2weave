@@ -110,12 +110,16 @@ const ConversationUsageEntry = () => {
 
   return (
     <>
+      {/* Bordered, like the folder pill beside it: as bare text the amount
+          read as a stray number wedged between two bordered controls. No icon
+          — a glyph plus digits next to the icon buttons read as clutter. The
+          border makes it a row member instead of promoted content. */}
       <ActionTooltip
         label={t('conversation.usageBar.chipLabel', { amount: usage.amountLabel ?? '—' })}
       >
         <button
           type="button"
-          className="h-7 shrink-0 rounded-md px-1.5 text-xs tabular-nums text-tertiary transition-colors hover:bg-muted hover:text-secondary"
+          className="flex h-7 shrink-0 items-center justify-center rounded-md border border-border px-2 text-xs font-normal tabular-nums text-secondary transition-colors hover:bg-muted"
           aria-label={t('conversation.usageBar.chipLabel', {
             amount: usage.amountLabel ?? '—',
           })}
@@ -385,7 +389,7 @@ export function TopBar({
             )}
             {/* Conversation usage — the standalone chats route previously had
                 NO entry, so its users could not open the breakdown even with a
-                priced conversation open. Same bare-amount chip as the other
+                priced conversation open. Same bordered pill as the other
                 branches; reads usage of the ACTIVE conversation via the hook. */}
             <ConversationUsageEntry />
 
@@ -416,9 +420,11 @@ export function TopBar({
                 viewport is < 1024px, see useMobile), so this is the entry that
                 actually shows up there. Sits LEFT of the new-conversation
                 button: the amount is read-only metadata, so it should not
-                crowd the primary action's corner. Bare amount, no icon — the
-                neighbours are icon buttons and a glyph + number next to them
-                read as clutter. The entry stays visible at every width. */}
+                crowd the primary action's corner. No icon — the neighbours
+                are icon buttons and a glyph + number next to them read as
+                clutter — but it keeps the folder pill's chrome so it reads as
+                part of the row instead of floating text. The entry stays
+                visible at every width. */}
             <ConversationUsageEntry />
 
             {/* New conversation — primary action */}
@@ -455,7 +461,7 @@ export function TopBar({
               </div>
             )}
 
-            {/* Conversation usage — same bare-amount treatment as the narrow
+            {/* Conversation usage — same bordered-pill treatment as the narrow
                 branch, so the entry looks identical at every width. */}
             <ConversationUsageEntry />
 
