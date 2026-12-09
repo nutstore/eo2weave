@@ -154,6 +154,7 @@ export const SyncPreviewPanel: React.FC<SyncPreviewPanelProps> = ({
   const mergeSyncResult = useCallback((a: SyncResult, b: SyncResult): SyncResult => ({
     success: a.success + b.success,
     failed: a.failed + b.failed,
+    failedPaths: [...a.failedPaths, ...b.failedPaths],
     skipped: a.skipped + b.skipped,
     conflicts: [...a.conflicts, ...b.conflicts],
   }), [])
@@ -253,6 +254,7 @@ export const SyncPreviewPanel: React.FC<SyncPreviewPanelProps> = ({
       let pendingResult: SyncResult = {
         success: 0,
         failed: 0,
+        failedPaths: [],
         skipped: 0,
         conflicts: [],
       }

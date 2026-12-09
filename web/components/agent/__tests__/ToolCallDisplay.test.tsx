@@ -288,7 +288,10 @@ describe('sync-to-disk commit card', () => {
     function: { name: 'sync-to-disk', arguments: JSON.stringify(args) },
   })
 
-  it('shows what the commit wrote, right under the call that wrote it', () => {
+  it('does not duplicate the file list with a legacy commit card', () => {
+    // SyncToDiskRenderer.Detail already lists every written path. Appending the
+    // legacy RunChangesCard here would show the same files twice once the user
+    // expands both.
     const result = JSON.stringify({
       ok: true,
       tool: 'sync-to-disk',
@@ -296,8 +299,7 @@ describe('sync-to-disk commit card', () => {
       data: { synced: ['a.ts'], synced_count: 1, snapshot_id: 'snap_9' },
     })
     render(<ToolCallDisplay toolCall={syncCall({ summary: 'fix redirect' })} result={result} />)
-    expect(screen.getByTestId('run-changes-card')).toHaveAttribute('data-snapshot', 'snap_9')
-    expect(screen.getByTestId('run-changes-card')).toHaveAttribute('data-paths', 'a.ts')
+    expect(screen.queryByTestId('run-changes-card')).toBeNull()
   })
 
   it('lets the turn render the commit card once outside its process disclosure', () => {
@@ -320,6 +322,24 @@ describe('sync-to-disk commit card', () => {
     })
     render(<ToolCallDisplay toolCall={syncCall()} result={result} />)
     expect(screen.queryByTestId('run-changes-card')).toBeNull()
+  })
+
+  it('renders the file list through the real registry, not the generic JSON fallback', () => {
+    // This file never imports SyncToDiskRenderer directly, so the only way the
+    // file list can appear is through ToolCallDisplay's production side-effect
+    // import + registry dispatch. Removing either would fail this test — the
+    // renderer's own suite imports the module itself and cannot catch that.
+    const result = JSON.stringify({
+      ok: true,
+      tool: 'sync-to-disk',
+      version: 2,
+      data: { synced: ['src/app.ts'], synced_count: 1, snapshot_id: 'snap_registry' },
+    })
+    const { container } = render(<ToolCallDisplay toolCall={syncCall()} result={result} />)
+    fireEvent.click(screen.getByRole('button'))
+    expect(screen.getByText(/src\/app\.ts/)).toBeInTheDocument()
+    // The generic fallback renders the raw envelope as JSON; the renderer must not.
+    expect(container.textContent).not.toContain('"synced_count"')
   })
 })
 

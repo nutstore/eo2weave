@@ -129,6 +129,15 @@ export interface SyncResult {
   success: number
   /** Number of failed syncs */
   failed: number
+  /**
+   * Paths that were attempted and failed.
+   *
+   * `failed` alone cannot tell a caller WHICH files did not make it, and those
+   * paths stay pending — so they look identical to paths that were never
+   * attempted. The sync-to-disk card needs the distinction to avoid labelling a
+   * failed write as "pending".
+   */
+  failedPaths: string[]
   /** Number of skipped syncs (conflicts, etc.) */
   skipped: number
   /** Conflict list */

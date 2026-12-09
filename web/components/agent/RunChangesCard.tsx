@@ -99,16 +99,33 @@ export const RunChangesCard: React.FC<RunChangesCardProps> = ({ snapshotId, sync
   // `defaultExpanded` overrides this for calls whose card would otherwise be
   // buried (see the prop doc).
   const [collapsed, setCollapsed] = useState(!defaultExpanded)
+  // True once we learn the snapshot row itself is gone (pruned by watermark).
+  // The transcript keeps the snapshot id forever, so without this check a
+  // pruned flush renders a permanent "no files recorded" shell that looks like
+  // a bug in the write path rather than history that aged out.
+  const [pruned, setPruned] = useState(false)
 
   // Lazy-load the file list on first mount.
   React.useEffect(() => {
     let cancelled = false
     setLoading(true)
     setError(null)
+    setPruned(false)
     const repo = getFSOverlayRepository()
     repo
       .listSnapshotFiles(snapshotId)
-      .then((rows) => {
+      .then(async (rows) => {
+        if (cancelled) return
+        // An empty list is ambiguous on its own: the flush may have written
+        // nothing, or the snapshot may have been pruned. Only the second case
+        // should hide the card, so ask whether the row still exists.
+        if (rows.length === 0 && !(await repo.snapshotExists(snapshotId))) {
+          if (!cancelled) {
+            setPruned(true)
+            setLoading(false)
+          }
+          return
+        }
         if (!cancelled) {
           setFiles(rows)
           setLoading(false)
@@ -247,6 +264,13 @@ export const RunChangesCard: React.FC<RunChangesCardProps> = ({ snapshotId, sync
   }, [files, visibleFiles])
 
   const hasExpanded = expandedPaths.size > 0
+
+  // The snapshot this card was created for has been pruned: the files it once
+  // listed are gone from the DB, so there is nothing to show and nothing to
+  // undo. Rendering an empty shell would read as "the write recorded no files",
+  // which is a different (and alarming) claim. Render nothing instead — the
+  // tool row in the process log still carries the snapshot id for the record.
+  if (pruned) return null
 
   return (
     <div className="overflow-hidden rounded-lg border border-primary-500/20 bg-primary-50/40 dark:border-primary-500/20 dark:bg-primary-800/20">

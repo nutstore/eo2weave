@@ -85,6 +85,8 @@ interface SyncToDiskOutcome {
   synced: string[]
   skippedConflicts: string[]
   failed: number
+  /** Paths that were attempted and errored — distinct from `unsynced`. */
+  failedPaths: string[]
   unsynced: string[]
   complete: boolean
   excludedDeletions: Array<{ path: string; type: 'delete' | 'unknown' }>
@@ -108,6 +110,7 @@ async function flushPendingToDisk(
     synced: [],
     skippedConflicts: [],
     failed: 0,
+    failedPaths: [],
     unsynced: [],
     complete: true,
     excludedDeletions: [],
@@ -173,6 +176,7 @@ async function flushPendingToDisk(
   }
   if (result.failed > 0) {
     outcome.failed = result.failed
+    outcome.failedPaths = result.failedPaths
   }
   // Successful writes remove their pending entries. Counts alone cannot tell us
   // which path failed, and absence from the conflict list does not mean saved.
@@ -380,6 +384,7 @@ export const syncToDiskExecutor: ToolExecutor = async (args, context) => {
       {
         complete: outcome.complete,
         failed_count: outcome.failed,
+        failed: outcome.failedPaths,
         unsynced_count: outcome.unsynced.length,
         unsynced: outcome.unsynced,
         synced: outcome.synced,

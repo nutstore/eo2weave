@@ -423,6 +423,25 @@ export class FSOverlayRepository {
     }))
   }
 
+  /**
+   * Whether the snapshot row itself still exists.
+   *
+   * Snapshots are pruned by watermark (see `pruneProjectSnapshots`), and their
+   * `fs_snapshot_files` rows go with them via ON DELETE CASCADE. A message in
+   * the transcript keeps the snapshot id forever, so a card that only knows the
+   * id cannot tell "this flush wrote nothing" apart from "this snapshot was
+   * pruned long ago" — both come back as an empty file list. This answers that
+   * question without loading the files.
+   */
+  async snapshotExists(snapshotId: string): Promise<boolean> {
+    const db = getSQLiteDB()
+    const row = await db.queryFirst<{ id: string }>(
+      `SELECT id FROM fs_changesets WHERE id = ?`,
+      [snapshotId]
+    )
+    return row != null
+  }
+
   async listSnapshotFiles(snapshotId: string): Promise<SnapshotFileMetaRecord[]> {
     const db = getSQLiteDB()
     const rows = await db.queryAll<{
