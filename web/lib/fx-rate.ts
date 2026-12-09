@@ -21,11 +21,7 @@
  */
 
 import { useEffect, useState } from 'react'
-import {
-  FX_RATE_FIXED,
-  getActiveUsdToCnyRate,
-  setActiveUsdToCnyRate,
-} from './currency'
+import { DISPLAY_CURRENCY, FX_RATE_FIXED, getActiveUsdToCnyRate, setActiveUsdToCnyRate } from './currency'
 
 /** Refresh interval: FX moves slowly; 12h is plenty for an estimate UI. */
 const FX_TTL_MS = 12 * 60 * 60 * 1000
@@ -205,36 +201,66 @@ export function createFxRateController(
 
 const defaultController = createFxRateController()
 
+/**
+ * Test seams: swap the module-singleton default controller. ONLY for tests —
+ * production code must keep using the shared instance so the single-flight
+ * fetch is actually shared across consumers.
+ */
+export function __setDefaultControllerForTests(controller: FxRateController | null): void {
+  activeDefaultController = controller ?? defaultController
+}
+
+/** Read back what __setDefaultControllerForTests installed (or the shared instance). */
+export function __getDefaultControllerForTests(): FxRateController {
+  return activeDefaultController
+}
+
+let activeDefaultController: FxRateController = defaultController
+
 /** Best cached rate (may be stale); null when never fetched. */
-export const getCachedFxRate = (): FxCache | null => defaultController.getCachedFxRate()
+export const getCachedFxRate = (): FxCache | null =>
+  activeDefaultController.getCachedFxRate()
 
 /** Subscribe to live-rate updates. Returns an unsubscribe function. */
 export const subscribeFxRate = (fn: () => void): (() => void) =>
-  defaultController.subscribeFxRate(fn)
+  activeDefaultController.subscribeFxRate(fn)
 
 /** See createFxRateController.ensureFxRate. */
-export const ensureFxRate = (): Promise<number> => defaultController.ensureFxRate()
+export const ensureFxRate = (): Promise<number> =>
+  activeDefaultController.ensureFxRate()
 
 /**
  * React hook: best-known USD→CNY rate, re-rendering when a live rate lands.
  * Starts with cache/static so there is no undefined state, then updates.
+ *
+ * USD builds never need a conversion rate, so the network fetch (and the
+ * listener churn) only starts on CNY builds — the international build gets a
+ * constant with no FX request at all.
+ *
+ * `enabled: false` additionally holds off the subscription and fetch for a
+ * consumer that is mounted but not showing anything (e.g. the top-bar usage
+ * entry while the conversation has no usage): the request then only starts
+ * once the consumer actually renders a cost.
  */
-export function useUsdToCnyRate(): number {
+export function useUsdToCnyRate(options: { enabled?: boolean } = {}): number {
+  const enabled = DISPLAY_CURRENCY === 'CNY' && options.enabled !== false
+
   // Lazy initializer: sync-hydrate from cache so the very first render
   // already shows the best-known rate (no fetch, no flicker).
   const [rate, setRate] = useState(() => {
-    defaultController.primeFromCache()
+    activeDefaultController.primeFromCache()
     return getActiveUsdToCnyRate()
   })
 
   useEffect(() => {
+    if (!enabled) return
     setRate(getActiveUsdToCnyRate())
     const unsubscribe = subscribeFxRate(() => setRate(getActiveUsdToCnyRate()))
     // Fire-and-forget: joins the in-flight request if another consumer
     // already started one.
     void ensureFxRate()
     return unsubscribe
-  }, [])
+  }, [enabled])
 
   return rate
 }

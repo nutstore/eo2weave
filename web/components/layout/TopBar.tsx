@@ -42,6 +42,8 @@ import { isSidePanelMode } from '@/agent/workspace-assistant-context'
 import { useFlowStore } from '@/store/flow.store'
 import { useConversationStore } from '@/store/conversation.store'
 import { ChatActions } from '@/components/chats/ChatActions'
+import { ConversationUsageDialog } from '@/components/agent/ConversationUsageDialog'
+import { useConversationUsage } from '@/components/agent/useConversationUsage'
 
 /** Stable tooltip wrapper — defined at module level to avoid recreating on every render. */
 const ActionTooltip = ({
@@ -56,6 +58,91 @@ const ActionTooltip = ({
     <TooltipContent side="bottom">{label}</TooltipContent>
   </Tooltip>
 )
+
+/**
+ * Conversation usage — the bare-amount chip plus its breakdown dialog, fully
+ * self-contained.
+ *
+ * Why a dedicated child component: message updates during streaming change
+ * the messages selector identity inside `useConversationUsage`, which would
+ * otherwise re-render the whole TopBar on every streamed delta. Isolating the
+ * subscription here means a streaming conversation re-renders ONLY this entry
+ * (chip + dialog), never the rest of the header. All three TopBar layout
+ * branches render the same chip markup through this single component.
+ */
+const ConversationUsageEntry = () => {
+  const t = useT()
+  const [open, setOpen] = useState(false)
+  // Which conversation the dialog was opened for. `open` alone is not enough:
+  // if the active conversation changes while the dialog is up, the entry's
+  // `setOpen(false)` only lands after the effect runs — one painted frame
+  // would otherwise show the NEW conversation's numbers. Keying the render to
+  // this id closes that gap synchronously.
+  const [openedForId, setOpenedForId] = useState<string | null>(null)
+  const activeConversationId = useConversationStore((s) => s.activeConversationId)
+  // Cumulative cost of the active conversation. Lives in the top bar (not
+  // over the message area) because the old corner chip only fit in the
+  // gutter left by the centered message column — in the side panel it
+  // covered the transcript. Its result is passed DOWN to the dialog: the
+  // always-mounted dialog no longer runs a second useConversationUsage
+  // subscription, so streaming scans/aggregates the conversation once.
+  const usage = useConversationUsage()
+  // Switching conversations must never repoint an open dialog at another
+  // conversation's numbers: close it instead of silently showing the new one.
+  useEffect(() => {
+    if (openedForId !== null && activeConversationId !== openedForId) {
+      setOpen(false)
+    }
+  }, [activeConversationId, openedForId])
+
+  // The entry that opens this dialog is hidden without usage, so a null here
+  // only happens if the conversation was cleared while the dialog was open.
+  // Without this reset it pops back open on its own the moment usage returns
+  // — no click involved.
+  useEffect(() => {
+    if (!usage) {
+      setOpen(false)
+      setOpenedForId(null)
+    }
+  }, [usage])
+
+  if (!usage) return null
+
+  return (
+    <>
+      <ActionTooltip
+        label={t('conversation.usageBar.chipLabel', { amount: usage.amountLabel ?? '—' })}
+      >
+        <button
+          type="button"
+          className="h-7 shrink-0 rounded-md px-1.5 text-xs tabular-nums text-tertiary transition-colors hover:bg-muted hover:text-secondary"
+          aria-label={t('conversation.usageBar.chipLabel', {
+            amount: usage.amountLabel ?? '—',
+          })}
+          aria-haspopup="dialog"
+          onClick={() => {
+            setOpenedForId(activeConversationId)
+            setOpen(true)
+          }}
+        >
+          {/* amountLabel carries the "~" prefix: the number is an estimate
+              from published model pricing, never a billed amount, and a bare
+              "¥0.161" reads as exact. */}
+          {usage.amountLabel ?? '—'}
+        </button>
+      </ActionTooltip>
+      <ConversationUsageDialog
+        open={open && activeConversationId === openedForId}
+        onOpenChange={(next) => {
+          setOpen(next)
+          if (!next) setOpenedForId(null)
+        }}
+        conversationId={openedForId}
+        usage={usage}
+      />
+    </>
+  )
+}
 
 /**
  * The convert entry for a kind='direct' conversation: a small badge button
@@ -296,6 +383,12 @@ export function TopBar({
                 </BrandButton>
               </ActionTooltip>
             )}
+            {/* Conversation usage — the standalone chats route previously had
+                NO entry, so its users could not open the breakdown even with a
+                priced conversation open. Same bare-amount chip as the other
+                branches; reads usage of the ACTIVE conversation via the hook. */}
+            <ConversationUsageEntry />
+
             {activeConversationId && conversationName && (
               <ChatActions id={activeConversationId} title={conversationName} onDeleted={onBackToProjects} extraItems={
                 <>
@@ -319,6 +412,15 @@ export function TopBar({
             {/* Fixed-width slot so the trigger can never spill over the
                 project switcher on the left (regression from 24bd878 where
                 an unconstrained trigger overlapped it on narrow viewports). */}
+            {/* Conversation usage — the side panel takes THIS branch (its
+                viewport is < 1024px, see useMobile), so this is the entry that
+                actually shows up there. Sits LEFT of the new-conversation
+                button: the amount is read-only metadata, so it should not
+                crowd the primary action's corner. Bare amount, no icon — the
+                neighbours are icon buttons and a glyph + number next to them
+                read as clutter. On very narrow phones it collapses away. */}
+            <ConversationUsageEntry />
+
             {/* New conversation — primary action */}
             <ActionTooltip label={t('sidebar.newWorkspace')}>
               <BrandButton
@@ -352,6 +454,10 @@ export function TopBar({
                 <FolderSelector />
               </div>
             )}
+
+            {/* Conversation usage — same bare-amount treatment as the narrow
+                branch, so the entry looks identical at every width. */}
+            <ConversationUsageEntry />
 
             <DropdownMenu>
               <DropdownMenuTrigger asChild>

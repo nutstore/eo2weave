@@ -372,7 +372,14 @@ truncated: "応答が長さ上限に達したため切り詰められました�
     },
     usageBar: {
       title: "チャットの累計消費",
-      cost: "約 {amount}",
+      chipLabel: "チャット費用、{amount}；内訳を表示",
+      cost: "~{amount}",
+      input: "入力",
+      output: "出力",
+      cache: "キャッシュ",
+      total: "合計",
+      modelLine: "モデル {model}",
+      estimateNote: "費用は公開価格に基づく概算です",
       unknownPricing: "{model} の価格データなし",
       costBreakdown:
         "{model}: 入力 {input} + 出力 {output} + キャッシュ {cache}",
