@@ -159,6 +159,11 @@ export function TopBar({
   // message area) because the old corner chip only fit in the gutter left by
   // the centered message column — in the side panel it covered the transcript.
   const usage = useConversationUsage()
+  // The dialog renders null while usage is unavailable; without this reset it
+  // pops back open on its own the moment usage returns — no click involved.
+  useEffect(() => {
+    if (!usage) setUsageOpen(false)
+  }, [usage])
   const t = useT()
   const conversationName = activeConversationName ?? activeWorkspaceName
 
@@ -361,7 +366,7 @@ export function TopBar({
               >
                 <button
                   type="button"
-                  className="h-7 shrink-0 rounded-md px-1.5 text-xs tabular-nums text-tertiary transition-colors hover:bg-muted hover:text-secondary max-[360px]:hidden"
+                  className="h-7 shrink-0 rounded-md px-1.5 text-xs tabular-nums text-tertiary transition-colors hover:bg-muted hover:text-secondary"
                   aria-label={t('conversation.usageBar.chipLabel', {
                     amount: usage.amountLabel ?? '—',
                   })}

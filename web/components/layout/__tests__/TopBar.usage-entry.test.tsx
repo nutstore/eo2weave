@@ -96,4 +96,14 @@ describe('TopBar conversation-usage entry', () => {
     expect(usageEntry(renderTopBar(true).container)).toBeNull()
     expect(usageEntry(renderTopBar(false).container)).toBeNull()
   })
+
+  it('keeps the entry visible at narrow mobile widths — no width-based hiding', () => {
+    // Regression: `max-[360px]:hidden` used to hide the ONLY dialog trigger
+    // on ≤360px viewports with no replacement in the mobile More panel, so
+    // small-phone users could not open the breakdown at all.
+    const { container } = renderTopBar(true)
+    const entry = usageEntry(container)!
+    expect(entry.className).not.toContain('max-[360px]:hidden')
+    expect(entry.className).not.toContain('hidden')
+  })
 })
