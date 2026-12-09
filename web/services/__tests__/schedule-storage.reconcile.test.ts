@@ -98,20 +98,24 @@ describe('reconcileStoredSchedules', () => {
     expect(mocks.notify).toHaveBeenCalledTimes(1)
   })
 
-  it('clears a stale alarm for a valid expression with no computable next run', async () => {
+  it('marks a valid-parse but impossible expression (Feb 30) as INVALID_CRON', async () => {
     // "0 0 30 2 *" parses (isValidCron === true) but Feb 30 never exists, so
-    // getNextRunTime returns null. An alarm registered by a previous session
-    // must not keep dispatching an un-runnable schedule.
+    // getNextRunTime returns null AND no occurrence exists at any horizon.
+    // This is an impossible schedule, not a far-away one: reconciliation must
+    // mark it (stopping alarm + heartbeat dispatch) and notify, not silently
+    // just clear a stale alarm.
     await seedSchedules([
       makeSchedule({ schedule: { type: 'cron', expression: '0 0 30 2 *' } }),
     ])
 
-    const { reconcileStoredSchedules } = await import('@/services/schedule-storage')
+    const { reconcileStoredSchedules, SCHEDULE_ERROR_INVALID_CRON } = await import('@/services/schedule-storage')
     await reconcileStoredSchedules()
 
     expect(mocks.registerAlarm).not.toHaveBeenCalled()
     expect(mocks.clearAlarm).toHaveBeenCalledWith('sched_1')
-    expect(mocks.notify).not.toHaveBeenCalled()
+    const saved = await readStored('sched_1')
+    expect(saved.error).toBe(SCHEDULE_ERROR_INVALID_CRON)
+    expect(mocks.notify).toHaveBeenCalledTimes(1)
   })
 
   it('re-syncs the alarm for an enabled schedule whose expression is still valid', async () => {
@@ -146,6 +150,37 @@ describe('reconcileStoredSchedules', () => {
     expect(saved.error).toBe(SCHEDULE_ERROR_INVALID_CRON)
     // No active behavior was paused, so no notification fires.
     expect(mocks.notify).not.toHaveBeenCalled()
+  })
+
+  it('respects notification.onFailure=false when pausing an enabled schedule', async () => {
+    // The user opted out of failure alerts: reconciliation must still mark the
+    // schedule (stop the loop) but must not send the pause notice.
+    await seedSchedules([
+      makeSchedule({
+        schedule: { type: 'cron', expression: '*/15/30' },
+        notification: { onSuccess: true, onFailure: false },
+      }),
+    ])
+
+    const { reconcileStoredSchedules, SCHEDULE_ERROR_INVALID_CRON } = await import('@/services/schedule-storage')
+    await reconcileStoredSchedules()
+
+    expect((await readStored('sched_1')).error).toBe(SCHEDULE_ERROR_INVALID_CRON)
+    expect(mocks.notify).not.toHaveBeenCalled()
+  })
+
+  it('keeps the alarm for a valid recurrence whose next run is beyond the horizon', async () => {
+    // "0 0 29 2 *" (Feb 29) is feasible but its next occurrence can be years
+    // past the 2-year alarm-planning horizon (e.g. queried just after a leap
+    // day). That is NOT an impossible schedule: clearing the alarm would leave
+    // it dark when the occurrence arrives while the app is closed.
+    await seedSchedules([makeSchedule({ schedule: { type: 'cron', expression: '0 0 29 2 *' } })])
+
+    const { reconcileStoredSchedules } = await import('@/services/schedule-storage')
+    await reconcileStoredSchedules()
+
+    expect((await readStored('sched_1')).error).toBeNull()
+    expect(mocks.clearAlarm).not.toHaveBeenCalled()
   })
 
   it('leaves already-errored schedules untouched', async () => {

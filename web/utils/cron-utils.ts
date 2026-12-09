@@ -184,9 +184,18 @@ function fieldMatches(value: string, unit: number, min: number, max: number): bo
 
 /**
  * Compute the next scheduled run time (in ms, Unix epoch) after `after`.
- * Returns null if the cron has no future occurrence (shouldn't happen for valid crons).
+ * Returns null if no occurrence exists within the search horizon.
+ *
+ * The horizon defaults to 2 years (alarm planning), which is NOT a verdict on
+ * feasibility: a valid recurrence can legitimately have its next occurrence
+ * beyond it (e.g. "0 0 29 2 *" just after a leap day — four years out). Use
+ * `hasComputableOccurrence` for the impossible-vs-beyond-horizon distinction.
  */
-export function getNextRunTime(expression: string, after: number = Date.now()): number | null {
+export function getNextRunTime(
+  expression: string,
+  after: number = Date.now(),
+  horizonYears: number = 2
+): number | null {
   const result = parseCron(expression)
   if (!result.ok) return null
 
@@ -200,9 +209,9 @@ export function getNextRunTime(expression: string, after: number = Date.now()): 
   // Advance to next minute
   current.setMinutes(current.getMinutes() + 1)
 
-  // Safety: don't search more than 2 years ahead
+  // Safety: bounded search horizon (default 2 years)
   const maxDate = new Date(after)
-  maxDate.setFullYear(maxDate.getFullYear() + 2)
+  maxDate.setFullYear(maxDate.getFullYear() + horizonYears)
 
   while (current <= maxDate) {
     const dom = current.getDate()
@@ -270,6 +279,20 @@ export function getNextRunTime(expression: string, after: number = Date.now()): 
 
 function isAllWildcard(value: string): boolean {
   return value === '*'
+}
+
+/**
+ * Feasibility check: does this expression have ANY computable occurrence,
+ * ever? `getNextRunTime`'s 2-year planning horizon conflates "next run is far
+ * away" (valid — e.g. Feb 29 just after a leap day) with "no occurrence can
+ * exist at all" (impossible — e.g. Feb 30). The runtime gate needs the
+ * distinction: only the latter may disable a schedule.
+ *
+ * 8 years covers every Gregorian leap cycle (including the 2100 non-leap
+ * century edge) far beyond the 4-year worst case.
+ */
+export function hasComputableOccurrence(expression: string): boolean {
+  return getNextRunTime(expression, Date.now(), 8) !== null
 }
 
 function findNextMatch(after: number, min: number, max: number, field: string): number | null {

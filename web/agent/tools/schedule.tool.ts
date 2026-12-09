@@ -162,8 +162,13 @@ async function handleEdit(
     updates.schedule = { type: 'cron', expression: cronExpression }
     // A corrected cron expression re-arms the schedule: clear any stale
     // error (e.g. INVALID_CRON from stricter parsing) so the fixed schedule
-    // is no longer excluded from getEnabledSchedules().
+    // is no longer excluded from getEnabledSchedules(). The runtime gate
+    // disables the schedule when it stamps INVALID_CRON, so re-arming also
+    // restores enabled for that case.
     updates.error = null
+    if (schedule.error === 'INVALID_CRON' && !schedule.enabled) {
+      updates.enabled = true
+    }
     changed = true
   }
 

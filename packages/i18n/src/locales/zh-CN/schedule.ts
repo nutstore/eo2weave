@@ -53,4 +53,11 @@ export const schedule = {
   testSuccess: '测试运行已触发，请查看对话中的运行结果',
   emptyWorkspace: '定时任务必须绑定对话',
   invalidCron: 'Cron 表达式已失效',
+  notice: {
+    pausedTitle: '定时任务已暂停：{name}',
+    invalidCronBody: 'Cron 表达式 "{expression}" 不再有效，请编辑或删除该任务。',
+    disabledTitle: '定时任务已停用：{name}',
+    invalidCronFixBody: 'Cron 表达式 "{expression}" 不再有效，请编辑该任务后重新运行。',
+    convDeletedBody: '绑定的对话已被删除',
+  },
 } as const

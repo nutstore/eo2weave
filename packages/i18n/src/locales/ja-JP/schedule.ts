@@ -53,4 +53,11 @@ export const schedule = {
   testSuccess: 'テスト実行がトリガーされました。会話で結果を確認してください。',
   emptyWorkspace: '定時タスクは会話に紐付ける必要があります',
   invalidCron: 'Cron 式が無効になりました',
+  notice: {
+    pausedTitle: '定時タスクを一時停止しました：{name}',
+    invalidCronBody: 'Cron 式 "{expression}" が無効になりました。タスクを編集または削除してください。',
+    disabledTitle: '定時タスクを無効化しました：{name}',
+    invalidCronFixBody: 'Cron 式 "{expression}" が無効になりました。タスクを編集してから再実行してください。',
+    convDeletedBody: '紐付けられた会話が削除されました。',
+  },
 } as const
