@@ -103,15 +103,16 @@ describe('runSchedule cron re-validation gate', () => {
     expect(writtenErrors).not.toContain('INVALID_CRON')
   })
 
-  it('skips the gate on force runs (Run Now after editing)', async () => {
+  it('runs a force past the cron gate (Run Now after editing), orphan check still applied', async () => {
     mocks.loadSchedule.mockResolvedValue(makeSchedule({ schedule: { type: 'cron', expression: '*/15/30' } }))
     mocks.runLoop.mockResolvedValue([])
 
-    // Force runs bypass the gate AND the orphan check, going straight into
-    // provider building. The run completes and advances run metadata —
-    // resolution alone proves nothing, so assert the metadata write.
+    // Force bypasses the cron gate but NOT the orphan check — the bound
+    // conversation must still exist before a run executes. The run completes
+    // and advances run metadata — resolution alone proves nothing, so assert
+    // the metadata write.
     await expect(runSchedule('schedule-1', { force: true })).resolves.toBeUndefined()
-    expect(mocks.findConv).not.toHaveBeenCalled()
+    expect(mocks.findConv).toHaveBeenCalledWith('chat-1')
     expect(mocks.runLoop).toHaveBeenCalled()
     const finalWrite = mocks.saveSchedule.mock.calls.at(-1)![0]
     expect(finalWrite.lastRunNumber).toBe(1)
@@ -134,6 +135,26 @@ describe('runSchedule cron re-validation gate', () => {
     expect(finalWrite.error).toBe('INVALID_CRON')
   })
 
+  it('preserves the enabled state through a run (Run Now must not re-activate a paused schedule)', async () => {
+    mocks.loadSchedule.mockResolvedValue(makeSchedule({ enabled: false }))
+    mocks.runLoop.mockResolvedValue([])
+
+    await runSchedule('schedule-1', { force: true })
+
+    const finalWrite = mocks.saveSchedule.mock.calls.at(-1)![0]
+    expect(finalWrite.enabled).toBe(false)
+  })
+
+  it('keeps enabled=true after a scheduled run of an enabled schedule', async () => {
+    mocks.loadSchedule.mockResolvedValue(makeSchedule({ enabled: true }))
+    mocks.runLoop.mockResolvedValue([])
+
+    await runSchedule('schedule-1')
+
+    const finalWrite = mocks.saveSchedule.mock.calls.at(-1)![0]
+    expect(finalWrite.enabled).toBe(true)
+  })
+
   it('notifies when the gate marks a schedule invalid before reconciliation', async () => {
     // A stale extension alarm can reach runSchedule before startup
     // reconciliation processes the schedule. The pause must still be visible:
@@ -150,6 +171,89 @@ describe('runSchedule cron re-validation gate', () => {
     expect(mocks.notify).toHaveBeenCalledTimes(1)
     const saved = mocks.saveSchedule.mock.calls[0][0]
     expect(saved.error).toBe('INVALID_CRON')
+  })
+
+  it('does not notify when the schedule was already marked INVALID_CRON (no duplicate pause)', async () => {
+    // Reconciliation may have already marked the schedule and sent the pause
+    // notice; a stale alarm hitting the gate afterwards must not send a
+    // second notice for the same pause.
+    mocks.loadSchedule.mockResolvedValue(
+      makeSchedule({ error: 'INVALID_CRON', enabled: true, schedule: { type: 'cron', expression: '*/15/30' } })
+    )
+
+    await runSchedule('schedule-1')
+
+    expect(mocks.notify).not.toHaveBeenCalled()
+    // Still re-stamps (idempotent write) and skips the run.
+    const saved = mocks.saveSchedule.mock.calls[0][0]
+    expect(saved.error).toBe('INVALID_CRON')
+  })
+
+  it('gates a parser-valid expression with no occurrence at all (e.g. Feb 30)', async () => {
+    // "0 0 30 2 *" parses fine but Feb 30 never exists: a stale alarm must not
+    // dispatch a schedule that can never run.
+    mocks.loadSchedule.mockResolvedValue(makeSchedule({ schedule: { type: 'cron', expression: '0 0 30 2 *' } }))
+
+    await runSchedule('schedule-1')
+
+    const saved = mocks.saveSchedule.mock.calls[0][0]
+    expect(saved.error).toBe('INVALID_CRON')
+    expect(saved.enabled).toBe(false)
+  })
+
+  it('keeps a schedule enabled when its expression is valid but beyond the horizon (Feb 29)', async () => {
+    // Feb 29 just after a leap day: the next occurrence lies beyond the 2-year
+    // planning horizon, but the recurrence is feasible — the gate must NOT
+    // disable it.
+    mocks.loadSchedule.mockResolvedValue(makeSchedule({ schedule: { type: 'cron', expression: '0 0 29 2 *' } }))
+
+    await runSchedule('schedule-1')
+
+    // Passed the gate: reached the orphan check, no INVALID_CRON stamp.
+    expect(mocks.findConv).toHaveBeenCalledWith('chat-1')
+    const writtenErrors = mocks.saveSchedule.mock.calls.map(c => c[0].error)
+    expect(writtenErrors).not.toContain('INVALID_CRON')
+  })
+
+  it('skips scheduled dispatch of a MISSED_RUNS schedule (overdue runs stay deferred)', async () => {
+    // The heartbeat stamps MISSED_RUNS and defers to the user; a stale
+    // extension alarm firing before the next heartbeat re-read must not
+    // execute the catch-up run the user never approved.
+    mocks.loadSchedule.mockResolvedValue(makeSchedule({ error: 'MISSED_RUNS:3' }))
+
+    await runSchedule('schedule-1')
+
+    expect(mocks.runLoop).not.toHaveBeenCalled()
+    expect(mocks.saveSchedule).not.toHaveBeenCalled()
+  })
+
+  it('lets a forced run through a MISSED_RUNS marker while preserving the marker', async () => {
+    // Run Now is the explicit user decision the marker defers to; the run
+    // proceeds but the marker survives (a successful run must not bless the
+    // missed window as done).
+    mocks.loadSchedule.mockResolvedValue(makeSchedule({ error: 'MISSED_RUNS:3' }))
+    mocks.runLoop.mockResolvedValue([])
+
+    await runSchedule('schedule-1', { force: true })
+
+    expect(mocks.runLoop).toHaveBeenCalled()
+    const finalWrite = mocks.saveSchedule.mock.calls.at(-1)![0]
+    expect(finalWrite.error).toBe('MISSED_RUNS:3')
+  })
+
+  it('stops a forced run on a CONV_DELETED schedule (Run Now must not revive an orphan)', async () => {
+    // Force bypasses the cron gate but NOT the orphan check: editing cannot
+    // re-point a schedule's bound conversation, so a forced run against a
+    // deleted conversation has nothing legitimate to execute on.
+    mocks.loadSchedule.mockResolvedValue(makeSchedule({ error: 'CONV_DELETED' }))
+    mocks.findConv.mockResolvedValue(null)
+
+    await runSchedule('schedule-1', { force: true })
+
+    expect(mocks.runLoop).not.toHaveBeenCalled()
+    const saved = mocks.saveSchedule.mock.calls.at(-1)![0]
+    expect(saved.enabled).toBe(false)
+    expect(saved.error).toBe('CONV_DELETED')
   })
 
   it('does not notify when the gate fires for a schedule without failure notifications', async () => {

@@ -53,4 +53,11 @@ export const schedule = {
   testSuccess: 'Test run triggered. Check the conversation for results.',
   emptyWorkspace: 'Schedules must be bound to a conversation',
   invalidCron: 'Cron expression no longer valid',
+  notice: {
+    pausedTitle: 'Schedule paused: {name}',
+    invalidCronBody: 'Cron expression "{expression}" is no longer valid. Edit or delete this schedule.',
+    disabledTitle: 'Schedule disabled: {name}',
+    invalidCronFixBody: 'Cron expression "{expression}" is no longer valid. Edit the schedule, then run it again.',
+    convDeletedBody: 'The bound conversation was deleted.',
+  },
 } as const
