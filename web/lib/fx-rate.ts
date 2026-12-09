@@ -21,11 +21,7 @@
  */
 
 import { useEffect, useState } from 'react'
-import {
-  FX_RATE_FIXED,
-  getActiveUsdToCnyRate,
-  setActiveUsdToCnyRate,
-} from './currency'
+import { DISPLAY_CURRENCY, FX_RATE_FIXED, getActiveUsdToCnyRate, setActiveUsdToCnyRate } from './currency'
 
 /** Refresh interval: FX moves slowly; 12h is plenty for an estimate UI. */
 const FX_TTL_MS = 12 * 60 * 60 * 1000
@@ -218,8 +214,14 @@ export const ensureFxRate = (): Promise<number> => defaultController.ensureFxRat
 /**
  * React hook: best-known USD→CNY rate, re-rendering when a live rate lands.
  * Starts with cache/static so there is no undefined state, then updates.
+ *
+ * USD builds never need a conversion rate, so the network fetch (and the
+ * listener churn) only starts on CNY builds — the international build gets a
+ * constant with no FX request at all.
  */
 export function useUsdToCnyRate(): number {
+  const enabled = DISPLAY_CURRENCY === 'CNY'
+
   // Lazy initializer: sync-hydrate from cache so the very first render
   // already shows the best-known rate (no fetch, no flicker).
   const [rate, setRate] = useState(() => {
@@ -228,13 +230,14 @@ export function useUsdToCnyRate(): number {
   })
 
   useEffect(() => {
+    if (!enabled) return
     setRate(getActiveUsdToCnyRate())
     const unsubscribe = subscribeFxRate(() => setRate(getActiveUsdToCnyRate()))
     // Fire-and-forget: joins the in-flight request if another consumer
     // already started one.
     void ensureFxRate()
     return unsubscribe
-  }, [])
+  }, [enabled])
 
   return rate
 }
