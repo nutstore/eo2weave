@@ -19,7 +19,6 @@
 
 import { useMemo } from 'react'
 import { useConversationStore } from '@/store/conversation.store'
-import { useSettingsStore } from '@/store/settings.store'
 import { DISPLAY_CURRENCY, formatCost } from '@/lib/currency'
 import { useUsdToCnyRate } from '@/lib/fx-rate'
 import { calculateUsageCost, resolveUsagePricing } from '@/agent/usage-cost'
@@ -45,11 +44,7 @@ export interface AggregatedUsage {
   models: string[]
 }
 
-export function aggregateConversationUsage(
-  messages: Message[],
-  fallbackProvider: string,
-  fallbackModel: string
-): AggregatedUsage {
+export function aggregateConversationUsage(messages: Message[]): AggregatedUsage {
   let input = 0
   let output = 0
   let cache = 0
@@ -66,8 +61,12 @@ export function aggregateConversationUsage(
     input += u.promptTokens
     output += u.completionTokens
     cache += u.cacheReadTokens || 0
-    const provider = u.provider || fallbackProvider
-    const model = u.model || fallbackModel
+    // Historical records without stored provider/model metadata are NOT
+    // repriced against the CURRENT settings' model: settings change between
+    // sessions, so that fallback would silently misprice old turns with
+    // today's rates. Such records stay unpriced instead — the em-dash.
+    const provider = u.provider
+    const model = u.model
     if (model) models.add(model)
     const pricing = u.pricing ?? resolveUsagePricing(provider, model)
     const cost = u.cost ?? (pricing ? calculateUsageCost(u, pricing) : null)
@@ -123,14 +122,12 @@ export function useConversationUsage(): ConversationUsage | null {
     const conv = s.conversations.find((c) => c.id === s.activeConversationId)
     return conv?.messages ?? EMPTY_MESSAGES
   })
-  const providerType = useSettingsStore((s) => s.providerType)
-  const modelName = useSettingsStore((s) => s.modelName)
   // Live USD→CNY rate (CN build): starts from cache/static, re-renders when a
   // fresh rate lands. On the international build this is a no-op constant.
   const fxRate = useUsdToCnyRate()
 
   return useMemo(() => {
-    const usage = aggregateConversationUsage(messages, providerType, modelName)
+    const usage = aggregateConversationUsage(messages)
     const totalTokens = usage.input + usage.output + usage.cache
     if (totalTokens === 0) return null
 
@@ -166,7 +163,7 @@ export function useConversationUsage(): ConversationUsage | null {
         total: totalCost === null ? null : money(totalCost),
       },
     }
-  }, [messages, modelName, providerType, fxRate])
+  }, [messages, fxRate])
 }
 
 /** Token counts for the breakdown rows, formatted with the shared helper. */

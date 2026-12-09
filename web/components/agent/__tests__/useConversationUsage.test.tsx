@@ -19,10 +19,6 @@ vi.mock('@/store/conversation.store', () => ({
       conversations: [{ id: 'conv-1', messages: messagesRef.current }],
     }),
 }))
-vi.mock('@/store/settings.store', () => ({
-  useSettingsStore: (selector: (s: { providerType: string; modelName: string }) => unknown) =>
-    selector({ providerType: 'llm-gateway', modelName: 'test-model' }),
-}))
 vi.mock('@/lib/fx-rate', () => ({ useUsdToCnyRate: () => 7.2 }))
 vi.mock('@/lib/currency', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/currency')>()
@@ -59,7 +55,7 @@ function pricedMessage(id = 'm1'): Message {
 describe('aggregateConversationUsage', () => {
   it('sums tokens and costs across assistant messages with usage', () => {
     const messages = [pricedMessage('a'), pricedMessage('b')]
-    const agg = aggregateConversationUsage(messages, 'llm-gateway', 'test-model')
+    const agg = aggregateConversationUsage(messages)
     expect(agg.input).toBe(2000)
     expect(agg.output).toBe(1000)
     expect(agg.cache).toBe(0)
@@ -74,7 +70,7 @@ describe('aggregateConversationUsage', () => {
     const m = pricedMessage()
     ;(m.usage as { pricing?: unknown }).pricing = undefined
     ;(m.usage as { cost?: unknown }).cost = undefined
-    const agg = aggregateConversationUsage([m], 'llm-gateway', 'test-model')
+    const agg = aggregateConversationUsage([m])
     expect(agg.unpricedRequests).toBe(1)
     // The unpriced model is tracked separately so the notice can name it
     // without indicting priced models in a mixed conversation.
@@ -87,20 +83,34 @@ describe('aggregateConversationUsage', () => {
     ;(unpriced.usage as { model?: string }).model = 'mystery-model'
     ;(unpriced.usage as { pricing?: unknown }).pricing = undefined
     ;(unpriced.usage as { cost?: unknown }).cost = undefined
-    const agg = aggregateConversationUsage(
-      [priced, unpriced],
-      'llm-gateway',
-      'test-model'
-    )
+    const agg = aggregateConversationUsage([priced, unpriced])
     expect(agg.unpricedRequests).toBe(1)
     expect(agg.unpricedModels).toEqual(['mystery-model'])
     expect(agg.models).toEqual(['test-model', 'mystery-model'])
   })
 
+  it('never reprices metadata-less records with the current settings model', () => {
+    // A usage record whose provider/model were never stored is HISTORICAL
+    // data: pricing it against whatever model happens to be selected NOW
+    // would silently misprice old turns whenever settings changed. It must
+    // land in unpricedRequests (em-dash) instead.
+    const m = pricedMessage()
+    ;(m.usage as { provider?: string }).provider = undefined
+    ;(m.usage as { model?: string }).model = undefined
+    ;(m.usage as { pricing?: unknown }).pricing = undefined
+    ;(m.usage as { cost?: unknown }).cost = undefined
+    const agg = aggregateConversationUsage([m])
+    expect(agg.unpricedRequests).toBe(1)
+    expect(agg.unpricedModels).toEqual([])
+    expect(agg.models).toEqual([])
+    expect(agg.inputCost).toBe(0)
+    expect(agg.outputCost).toBe(0)
+  })
+
   it('ignores non-assistant messages and messages without usage', () => {
     const user: Message = { id: 'u1', role: 'user', content: 'hi' } as Message
     const assistant: Message = { id: 'a1', role: 'assistant', content: '' } as Message
-    const agg = aggregateConversationUsage([user, assistant], 'llm-gateway', 'test-model')
+    const agg = aggregateConversationUsage([user, assistant])
     expect(agg.input).toBe(0)
     expect(agg.output).toBe(0)
     expect(agg.models).toEqual([])
@@ -109,11 +119,7 @@ describe('aggregateConversationUsage', () => {
 
 describe('formatUsageTokens', () => {
   it('formats counts with the shared formatter, not fixed labels', () => {
-    const agg = aggregateConversationUsage(
-      [pricedMessage()],
-      'llm-gateway',
-      'test-model'
-    )
+    const agg = aggregateConversationUsage([pricedMessage()])
     const f = formatUsageTokens(agg)
     expect(f.input).toBe('1.00K') // 1000 → formatTokens boundary case
     expect(f.output).toBe('500')
