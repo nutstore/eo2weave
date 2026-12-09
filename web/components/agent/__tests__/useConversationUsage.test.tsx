@@ -107,6 +107,23 @@ describe('aggregateConversationUsage', () => {
     expect(agg.input).toBe(2000) // component sums stay untouched
   })
 
+  it('skips all-zero usage records instead of flagging the conversation unpriced', () => {
+    // Sourcery round 6 (#461): a persisted record with a usage object whose
+    // every count is 0 consumed nothing — no cost is recoverable for it — so
+    // it must NOT count into unpricedRequests and force the em-dash on a
+    // conversation that also has priced records.
+    const zero = pricedMessage('z1')
+    ;(zero.usage as { promptTokens: number }).promptTokens = 0
+    ;(zero.usage as { completionTokens: number }).completionTokens = 0
+    ;(zero.usage as { cacheReadTokens: number }).cacheReadTokens = 0
+    ;(zero.usage as { totalTokens: number }).totalTokens = 0
+    const agg = aggregateConversationUsage([pricedMessage('p'), zero])
+    expect(agg.unpricedRequests).toBe(0)
+    expect(agg.unpricedModels).toEqual([])
+    expect(agg.inputCost).toBeCloseTo(0.001, 10) // priced record only
+    expect(agg.storedTotalTokens).toBe(1500) // the zero record adds nothing
+  })
+
   it('counts unpriced requests instead of silently charging them 0', () => {
     const m = pricedMessage()
     ;(m.usage as { pricing?: unknown }).pricing = undefined
