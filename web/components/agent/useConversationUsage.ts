@@ -1,0 +1,161 @@
+/**
+ * Conversation-level cumulative usage — tokens and cost across every turn.
+ *
+ * Extracted from `ConversationUsageBar` when the cost entry moved out of the
+ * message area. The old chip was `position:absolute; right:16px; top:8px`
+ * inside the message area, which only worked while the message column
+ * (`mx-auto max-w-3xl`) was narrower than its container: the chip lived in the
+ * leftover right-hand gutter. In the side panel the column fills the width, the
+ * gutter disappears, and the chip sat on top of the transcript — worse, the
+ * scroller is `absolute inset-0` underneath it, so message text slid *under*
+ * the chip while reading.
+ *
+ * The entry now lives in the top bar's ⋯ menu (see `ConversationUsageDialog`):
+ * zero footprint over the messages, full detail one click away.
+ *
+ * Kept as a hook so any surface can render the same numbers without threading
+ * `messages` through the layout.
+ */
+
+import { useMemo } from 'react'
+import { useConversationStore } from '@/store/conversation.store'
+import { useSettingsStore } from '@/store/settings.store'
+import { DISPLAY_CURRENCY, formatCost } from '@/lib/currency'
+import { useUsdToCnyRate } from '@/lib/fx-rate'
+import { calculateUsageCost, resolveUsagePricing } from '@/agent/usage-cost'
+import { formatTokens } from '@/lib/utils'
+import type { Message } from '@/agent/message-types'
+
+const EMPTY_MESSAGES: Message[] = []
+
+// ── Aggregation ──────────────────────────────────────────────────
+
+export interface AggregatedUsage {
+  /** Prompt tokens excluding cache hits */
+  input: number
+  output: number
+  cache: number
+  inputCost: number
+  outputCost: number
+  cacheCost: number
+  /** Requests whose model has no pricing table — makes the total unknown */
+  unpricedRequests: number
+  models: string[]
+}
+
+export function aggregateConversationUsage(
+  messages: Message[],
+  fallbackProvider: string,
+  fallbackModel: string
+): AggregatedUsage {
+  let input = 0
+  let output = 0
+  let cache = 0
+  let inputCost = 0
+  let outputCost = 0
+  let cacheCost = 0
+  let unpricedRequests = 0
+  const models = new Set<string>()
+  for (const m of messages) {
+    if (m.role !== 'assistant') continue
+    const u = m.usage
+    if (!u) continue
+    input += u.promptTokens
+    output += u.completionTokens
+    cache += u.cacheReadTokens || 0
+    const provider = u.provider || fallbackProvider
+    const model = u.model || fallbackModel
+    if (model) models.add(model)
+    const pricing = u.pricing ?? resolveUsagePricing(provider, model)
+    const cost = u.cost ?? (pricing ? calculateUsageCost(u, pricing) : null)
+    if (cost) {
+      inputCost += cost.inputUsd
+      outputCost += cost.outputUsd
+      cacheCost += cost.cacheReadUsd
+    } else {
+      unpricedRequests += 1
+    }
+  }
+  return {
+    input,
+    output,
+    cache,
+    inputCost,
+    outputCost,
+    cacheCost,
+    unpricedRequests,
+    models: [...models],
+  }
+}
+
+// ── Hook ─────────────────────────────────────────────────────────
+
+export interface ConversationUsage extends AggregatedUsage {
+  totalTokens: number
+  /** null when any request in the conversation has no pricing table */
+  totalCost: number | null
+  modelLabel: string
+  /** Formatted "~¥0.16" label; null when pricing is unknown */
+  amountLabel: string | null
+  /** Per-part labels for the breakdown dialog. */
+  formatted: {
+    input: string
+    output: string
+    cache: string
+    total: string | null
+  }
+}
+
+/**
+ * Cumulative usage of the active conversation, or `null` when it has no usage
+ * yet (callers use that to hide the entry entirely rather than show "~¥0.00").
+ */
+export function useConversationUsage(): ConversationUsage | null {
+  const messages = useConversationStore((s) => {
+    if (!s.activeConversationId) return EMPTY_MESSAGES
+    const conv = s.conversations.find((c) => c.id === s.activeConversationId)
+    return conv?.messages ?? EMPTY_MESSAGES
+  })
+  const providerType = useSettingsStore((s) => s.providerType)
+  const modelName = useSettingsStore((s) => s.modelName)
+  // Live USD→CNY rate (CN build): starts from cache/static, re-renders when a
+  // fresh rate lands. On the international build this is a no-op constant.
+  const fxRate = useUsdToCnyRate()
+
+  return useMemo(() => {
+    const usage = aggregateConversationUsage(messages, providerType, modelName)
+    const totalTokens = usage.input + usage.output + usage.cache
+    if (totalTokens === 0) return null
+
+    // Unknown pricing renders an em-dash rather than a number: claiming "free"
+    // for a paid model (GLM, MiniMax) would be a lie.
+    const totalCost =
+      usage.unpricedRequests === 0
+        ? usage.inputCost + usage.outputCost + usage.cacheCost
+        : null
+    const money = (usd: number) => formatCost(usd, DISPLAY_CURRENCY, fxRate)
+
+    return {
+      ...usage,
+      totalTokens,
+      totalCost,
+      modelLabel: usage.models.length > 0 ? usage.models.join(', ') : 'unknown',
+      amountLabel: totalCost === null ? null : money(totalCost),
+      formatted: {
+        input: money(usage.inputCost),
+        output: money(usage.outputCost),
+        cache: money(usage.cacheCost),
+        total: totalCost === null ? null : money(totalCost),
+      },
+    }
+  }, [messages, modelName, providerType, fxRate])
+}
+
+/** Token counts for the breakdown rows, formatted with the shared helper. */
+export function formatUsageTokens(usage: AggregatedUsage) {
+  return {
+    input: formatTokens(usage.input),
+    output: formatTokens(usage.output),
+    cache: formatTokens(usage.cache),
+  }
+}

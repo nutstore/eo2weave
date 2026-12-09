@@ -417,11 +417,14 @@ truncated: "回复因达到长度上限被截断。",
     // 对话级累计消耗条
     usageBar: {
       title: "本次对话消耗",
-      cost: "约 {amount}",
+      cost: "~{amount}",
       chipLabel: "本次对话费用，{amount}；查看消耗详情",
       input: "输入",
       output: "输出",
       cache: "缓存",
+      total: "合计",
+      modelLine: "模型 {model}",
+      estimateNote: "费用为估算值，按模型公开定价计算",
       unknownPricing: "{model} 暂无定价表",
       costBreakdown:
         "模型 {model}：输入 {input} + 输出 {output} + 缓存 {cache}",

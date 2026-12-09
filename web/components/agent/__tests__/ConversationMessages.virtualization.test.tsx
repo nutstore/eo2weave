@@ -123,19 +123,6 @@ vi.mock('../AssistantTurnBubble', () => ({
   AssistantTurnBubble: () => <div data-testid="assistant-turn" />,
 }))
 
-/**
- * Spy on the real ConversationUsageBar instead of mocking it: the bar is now
- * owned by ConversationView (outside the scroller), so mocking it away here
- * would silently detach these tests from the layout we actually ship.
- */
-const usageBarSpy = vi.fn()
-vi.mock('../ConversationUsageBar', () => ({
-  ConversationUsageBar: (props: { messages: Message[] }) => {
-    usageBarSpy(props)
-    return <div data-testid="usage-bar" />
-  },
-}))
-
 vi.mock('../QueuedMessageCard', () => ({
   QueuedMessageCard: () => <div data-testid="queued-card" />,
 }))
@@ -191,7 +178,6 @@ describe('ConversationMessages virtualization', () => {
     virtuosoSpy.mockClear()
     virtuosoScrollToIndexSpy.mockClear()
     virtuosoScrollToSpy.mockClear()
-    usageBarSpy.mockClear()
     atBottomStateChangeHandlers.length = 0
   })
 
@@ -203,14 +189,10 @@ describe('ConversationMessages virtualization', () => {
     expect(container.querySelectorAll('[data-testid="assistant-turn"]')).toHaveLength(45)
     // data-turn-index is only stamped on user turns (MessageNavBar contract)
     expect(container.querySelectorAll('[data-turn-index]')).toHaveLength(45)
-    // The usage bar is NOT inside the message list anymore — ConversationView
-    // renders it outside the scroller (sticky-in-Virtuoso-header regressed it).
-    expect(container.querySelector('[data-testid="usage-bar"]')).toBeNull()
-    expect(usageBarSpy).not.toHaveBeenCalled()
     expect(virtuosoSpy).not.toHaveBeenCalled()
   })
 
-  it('renders long conversations through Virtuoso with an internal spacing header (usage bar moved out)', async () => {
+  it('renders long conversations through Virtuoso with an internal spacing header', async () => {
     // 55 pairs → 110 messages, above the threshold
     const { container } = renderConversation(makeMessages(55))
     await waitFor(() => {
@@ -236,8 +218,6 @@ describe('ConversationMessages virtualization', () => {
     const virtualScroller = container.querySelector('[data-testid="virtuoso-mock"]')!
     expect(virtualScroller.parentElement?.parentElement?.className).not.toMatch(/\bpy-/)
     expect(container.querySelector('[data-testid="scroll-container"]')?.querySelector('[class="h-3 sm:h-4"]')).not.toBeNull()
-    expect(container.querySelector('[data-testid="usage-bar"]')).toBeNull()
-    expect(usageBarSpy).not.toHaveBeenCalled()
     expect(container.querySelectorAll('[data-testid="message-bubble"]')).toHaveLength(55)
     // followOutput / atBottomStateChange wired
     expect(typeof virtuosoSpy.mock.calls[0][0].followOutput).toBe('function')

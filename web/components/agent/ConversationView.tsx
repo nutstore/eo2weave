@@ -39,7 +39,6 @@ import { useInitialMessage } from './useInitialMessage'
 import { ConversationMessages } from './ConversationMessages'
 import type { ConversationMessagesHandle } from './ConversationMessages'
 import { VIRTUALIZATION_THRESHOLD } from '@/components/agent/virtualization-constants'
-import { ConversationUsageBar } from './ConversationUsageBar'
 import { ConversationEmptyState } from './ConversationEmptyState'
 import { AgentDropdown } from './AgentDropdown'
 import { ModelThinkingControls } from './ModelThinkingControls'
@@ -68,8 +67,6 @@ import { ErrorActionCard, AlertGlyph } from './ErrorActionCard'
  * would re-aggregate usage for the whole conversation.
  */
 const MCPTaskCards = dynamic(() => import('@/components/mcp/MCPTaskCards'), { ssr: false })
-
-const ConversationUsageBarMemo = memo(ConversationUsageBar)
 
 interface ConversationViewProps {
   initialMessage?: string | null
@@ -481,19 +478,13 @@ export function ConversationView({
       onError={handleErrorBoundaryError}
     >
       <div className="flex h-full min-h-0 w-full min-w-0 flex-col overflow-hidden bg-white dark:bg-neutral-950">
-        {/* Cumulative token usage across all turns — a corner chip pinned to
-            the top-right of the message area, opening a breakdown popover.
-            Rendered OUTSIDE the scroll container so it stays put while the
-            message list scrolls (a sticky element only pins within its own
-            parent box, which is how the old Virtuoso-header regression
-            happened). Conditionally rendered (returns null until a
-            conversation has usage) and memoized so long-conversation
-            streaming does not re-render it on every token. */}
-        {/* Messages area — `relative` anchors the conversation-usage chip to
-            the top-right corner of the message area (design's `.project-usage`
-            is `position:absolute; top:8px; right:16px`). */}
+        {/* Messages area. `relative` now only anchors the scroll container:
+            the cumulative-usage chip that used to sit at the top-right corner
+            moved into the top bar's ⋯ menu. It only had room because the
+            centered message column (`mx-auto max-w-3xl`) left a right-hand
+            gutter — in the side panel the column fills the container, so the
+            chip covered the transcript and the scroller ran underneath it. */}
         <div ref={messagesAreaRef} className="relative min-h-0 flex-1">
-          {activeMessages.length > 0 && <ConversationUsageBarMemo messages={activeMessages} />}
           <div ref={scrollContainerRef} className="custom-scrollbar absolute inset-0 overflow-y-auto">
           {activeMessages.length === 0 && !isProcessing ? (
             <ConversationEmptyState />

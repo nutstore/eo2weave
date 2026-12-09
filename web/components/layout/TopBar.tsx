@@ -42,6 +42,8 @@ import { isSidePanelMode } from '@/agent/workspace-assistant-context'
 import { useFlowStore } from '@/store/flow.store'
 import { useConversationStore } from '@/store/conversation.store'
 import { ChatActions } from '@/components/chats/ChatActions'
+import { ConversationUsageDialog } from '@/components/agent/ConversationUsageDialog'
+import { useConversationUsage } from '@/components/agent/useConversationUsage'
 
 /** Stable tooltip wrapper — defined at module level to avoid recreating on every render. */
 const ActionTooltip = ({
@@ -149,9 +151,14 @@ export function TopBar({
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [settingsInitialTab, setSettingsInitialTab] = useState<SettingsTab | undefined>(undefined)
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false)
+  const [usageOpen, setUsageOpen] = useState(false)
   const mobileMorePanelRef = useRef<HTMLDivElement | null>(null)
   const flowPanelOpen = useFlowStore((s) => s.panelOpen)
   const activeConversationId = useConversationStore((s) => s.activeConversationId)
+  // Cumulative cost of the active conversation. Lives here (not over the
+  // message area) because the old corner chip only fit in the gutter left by
+  // the centered message column — in the side panel it covered the transcript.
+  const usage = useConversationUsage()
   const t = useT()
   const conversationName = activeConversationName ?? activeWorkspaceName
 
@@ -319,6 +326,34 @@ export function TopBar({
             {/* Fixed-width slot so the trigger can never spill over the
                 project switcher on the left (regression from 24bd878 where
                 an unconstrained trigger overlapped it on narrow viewports). */}
+            {/* Conversation usage — the side panel takes THIS branch (its
+                viewport is < 1024px, see useMobile), so this is the entry that
+                actually shows up there. Sits LEFT of the new-conversation
+                button: the amount is read-only metadata, so it should not
+                crowd the primary action's corner. Bare amount, no icon — the
+                neighbours are icon buttons and a glyph + number next to them
+                read as clutter. On very narrow phones it collapses away. */}
+            {usage && (
+              <ActionTooltip
+                label={t('conversation.usageBar.chipLabel', { amount: usage.amountLabel ?? '—' })}
+              >
+                <button
+                  type="button"
+                  className="h-7 shrink-0 rounded-md px-1.5 text-xs tabular-nums text-tertiary transition-colors hover:bg-muted hover:text-secondary max-[360px]:hidden"
+                  aria-label={t('conversation.usageBar.chipLabel', {
+                    amount: usage.amountLabel ?? '—',
+                  })}
+                  aria-haspopup="dialog"
+                  onClick={() => setUsageOpen(true)}
+                >
+                  {/* amountLabel carries the "~" prefix: the number is
+                      an estimate from published model pricing, never a billed
+                      amount, and a bare "¥0.161" reads as exact. */}
+                  {usage.amountLabel ?? '—'}
+                </button>
+              </ActionTooltip>
+            )}
+
             {/* New conversation — primary action */}
             <ActionTooltip label={t('sidebar.newWorkspace')}>
               <BrandButton
@@ -351,6 +386,26 @@ export function TopBar({
               <div className="shrink-0">
                 <FolderSelector />
               </div>
+            )}
+
+            {/* Conversation usage — same bare-amount treatment as the narrow
+                branch, so the entry looks identical at every width. */}
+            {usage && (
+              <ActionTooltip
+                label={t('conversation.usageBar.chipLabel', { amount: usage.amountLabel ?? '—' })}
+              >
+                <button
+                  type="button"
+                  className="h-7 shrink-0 rounded-md px-1.5 text-xs tabular-nums text-tertiary transition-colors hover:bg-muted hover:text-secondary"
+                  aria-label={t('conversation.usageBar.chipLabel', {
+                    amount: usage.amountLabel ?? '—',
+                  })}
+                  aria-haspopup="dialog"
+                  onClick={() => setUsageOpen(true)}
+                >
+                  {usage.amountLabel ?? '—'}
+                </button>
+              </ActionTooltip>
             )}
 
             <DropdownMenu>
@@ -511,6 +566,7 @@ export function TopBar({
       </TooltipProvider>
 
       <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} initialTab={settingsInitialTab} />
+      <ConversationUsageDialog open={usageOpen} onOpenChange={setUsageOpen} />
     </>
   )
 }

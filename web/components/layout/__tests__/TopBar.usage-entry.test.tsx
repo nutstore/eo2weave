@@ -1,0 +1,85 @@
+/**
+ * TopBar usage entry — the cost shortcut must exist in BOTH header layouts.
+ *
+ * Regression: the entry was first added only to the desktop branch of TopBar.
+ * The side panel renders the `isMobile` branch (useMobile = viewport < 1024px),
+ * so in the very place the cost chip had been covering the transcript, the new
+ * entry was invisible. These tests assert the entry on both branches.
+ */
+import { render } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+const usageRef: {
+  current: { amountLabel: string | null; formatted: { total: string | null } } | null
+} = { current: null }
+
+vi.mock('@/i18n', () => ({
+  useT: () => (key: string) => key,
+  useLocale: () => ['zh-CN', () => {}],
+  LOCALE_LABELS: {},
+}))
+vi.mock('@/components/agent/useConversationUsage', () => ({
+  useConversationUsage: () => usageRef.current,
+  formatUsageTokens: () => ({ input: '1.2k', output: '800', cache: '0' }),
+}))
+vi.mock('@/components/settings/SettingsDialog', () => ({ SettingsDialog: () => null }))
+vi.mock('../ProjectSwitcher', () => ({ ProjectSwitcher: () => <div data-testid="project-switcher" /> }))
+vi.mock('../FolderSelector', () => ({ FolderSelector: () => <div data-testid="folder-selector" /> }))
+vi.mock('@/components/chats/ChatActions', () => ({ ChatActions: () => <div /> }))
+vi.mock('@/agent/workspace-assistant-context', () => ({ isSidePanelMode: () => true }))
+vi.mock('@/store/flow.store', () => ({ useFlowStore: (selector: (s: unknown) => unknown) => selector({ panelOpen: false }) }))
+vi.mock('@/store/conversation.store', () => {
+  const state = { activeConversationId: 'conv-1', conversations: [] }
+  const hook = (selector: (s: typeof state) => unknown) => selector(state)
+  ;(hook as unknown as { getState: () => typeof state }).getState = () => state
+  return { useConversationStore: hook }
+})
+
+import { TopBar } from '../TopBar'
+
+function renderTopBar(isMobile: boolean) {
+  return render(
+    <TopBar isMobile={isMobile} activeProjectName="Project" activeConversationName="Conversation" />,
+  )
+}
+
+/** The usage entry is the only header control that opens a dialog. */
+function usageEntry(container: HTMLElement) {
+  return container.querySelector('[aria-haspopup="dialog"]')
+}
+
+describe('TopBar conversation-usage entry', () => {
+  beforeEach(() => {
+    usageRef.current = { amountLabel: '~¥0.161', formatted: { total: '¥0.161' } }
+  })
+
+  it('renders the entry in the narrow branch — the one the side panel uses', () => {
+    const { container } = renderTopBar(true)
+    const entry = usageEntry(container)
+    expect(entry).toBeTruthy()
+    // Bare amount, no icon — but WITH the "~" marker: the figure is an
+    // estimate from published pricing, not a billed amount.
+    expect(entry?.textContent).toBe('~¥0.161')
+    expect(entry?.querySelector('svg')).toBeNull()
+  })
+
+  it('sits to the left of the new-conversation button in the narrow branch', () => {
+    const { container } = renderTopBar(true)
+    const entry = usageEntry(container)!
+    const newConversation = container.querySelector('[aria-label="sidebar.newWorkspace"]')!
+    expect(newConversation).toBeTruthy()
+    // Node.DOCUMENT_POSITION_FOLLOWING (4): the primary action comes after it.
+    expect(entry.compareDocumentPosition(newConversation) & 4).toBe(4)
+  })
+
+  it('renders the entry in the wide branch too', () => {
+    const { container } = renderTopBar(false)
+    expect(usageEntry(container)).toBeTruthy()
+  })
+
+  it('stays hidden while the conversation has no usage', () => {
+    usageRef.current = null
+    expect(usageEntry(renderTopBar(true).container)).toBeNull()
+    expect(usageEntry(renderTopBar(false).container)).toBeNull()
+  })
+})
