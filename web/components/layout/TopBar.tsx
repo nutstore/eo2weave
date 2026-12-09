@@ -60,6 +60,72 @@ const ActionTooltip = ({
 )
 
 /**
+ * Conversation usage — the bare-amount chip plus its breakdown dialog, fully
+ * self-contained.
+ *
+ * Why a dedicated child component: message updates during streaming change
+ * the messages selector identity inside `useConversationUsage`, which would
+ * otherwise re-render the whole TopBar on every streamed delta. Isolating the
+ * subscription here means a streaming conversation re-renders ONLY this entry
+ * (chip + dialog), never the rest of the header. All three TopBar layout
+ * branches render the same chip markup through this single component.
+ */
+const ConversationUsageEntry = () => {
+  const t = useT()
+  const [open, setOpen] = useState(false)
+  const activeConversationId = useConversationStore((s) => s.activeConversationId)
+  const prevConversationIdRef = useRef(activeConversationId)
+  // Cumulative cost of the active conversation. Lives in the top bar (not
+  // over the message area) because the old corner chip only fit in the
+  // gutter left by the centered message column — in the side panel it
+  // covered the transcript.
+  const usage = useConversationUsage()
+
+  // Switching conversations must never repoint an open dialog at another
+  // conversation's numbers: close it instead of silently showing the new one.
+  useEffect(() => {
+    if (prevConversationIdRef.current !== activeConversationId) {
+      prevConversationIdRef.current = activeConversationId
+      setOpen(false)
+    }
+  }, [activeConversationId])
+
+  // The entry that opens this dialog is hidden without usage, so a null here
+  // only happens if the conversation was cleared while the dialog was open.
+  // Without this reset it pops back open on its own the moment usage returns
+  // — no click involved.
+  useEffect(() => {
+    if (!usage) setOpen(false)
+  }, [usage])
+
+  if (!usage) return null
+
+  return (
+    <>
+      <ActionTooltip
+        label={t('conversation.usageBar.chipLabel', { amount: usage.amountLabel ?? '—' })}
+      >
+        <button
+          type="button"
+          className="h-7 shrink-0 rounded-md px-1.5 text-xs tabular-nums text-tertiary transition-colors hover:bg-muted hover:text-secondary"
+          aria-label={t('conversation.usageBar.chipLabel', {
+            amount: usage.amountLabel ?? '—',
+          })}
+          aria-haspopup="dialog"
+          onClick={() => setOpen(true)}
+        >
+          {/* amountLabel carries the "~" prefix: the number is an estimate
+              from published model pricing, never a billed amount, and a bare
+              "¥0.161" reads as exact. */}
+          {usage.amountLabel ?? '—'}
+        </button>
+      </ActionTooltip>
+      <ConversationUsageDialog open={open} onOpenChange={setOpen} />
+    </>
+  )
+}
+
+/**
  * The convert entry for a kind='direct' conversation: a small badge button
  * that upgrades the standalone chat to a project conversation (folder
  * authorization + kind flip via convertDirectToProject). Shared by BOTH
@@ -151,19 +217,9 @@ export function TopBar({
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [settingsInitialTab, setSettingsInitialTab] = useState<SettingsTab | undefined>(undefined)
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false)
-  const [usageOpen, setUsageOpen] = useState(false)
   const mobileMorePanelRef = useRef<HTMLDivElement | null>(null)
   const flowPanelOpen = useFlowStore((s) => s.panelOpen)
   const activeConversationId = useConversationStore((s) => s.activeConversationId)
-  // Cumulative cost of the active conversation. Lives here (not over the
-  // message area) because the old corner chip only fit in the gutter left by
-  // the centered message column — in the side panel it covered the transcript.
-  const usage = useConversationUsage()
-  // The dialog renders null while usage is unavailable; without this reset it
-  // pops back open on its own the moment usage returns — no click involved.
-  useEffect(() => {
-    if (!usage) setUsageOpen(false)
-  }, [usage])
   const t = useT()
   const conversationName = activeConversationName ?? activeWorkspaceName
 
@@ -312,23 +368,7 @@ export function TopBar({
                 NO entry, so its users could not open the breakdown even with a
                 priced conversation open. Same bare-amount chip as the other
                 branches; reads usage of the ACTIVE conversation via the hook. */}
-            {usage && (
-              <ActionTooltip
-                label={t('conversation.usageBar.chipLabel', { amount: usage.amountLabel ?? '—' })}
-              >
-                <button
-                  type="button"
-                  className="h-7 shrink-0 rounded-md px-1.5 text-xs tabular-nums text-tertiary transition-colors hover:bg-muted hover:text-secondary"
-                  aria-label={t('conversation.usageBar.chipLabel', {
-                    amount: usage.amountLabel ?? '—',
-                  })}
-                  aria-haspopup="dialog"
-                  onClick={() => setUsageOpen(true)}
-                >
-                  {usage.amountLabel ?? '—'}
-                </button>
-              </ActionTooltip>
-            )}
+            <ConversationUsageEntry />
 
             {activeConversationId && conversationName && (
               <ChatActions id={activeConversationId} title={conversationName} onDeleted={onBackToProjects} extraItems={
@@ -360,26 +400,7 @@ export function TopBar({
                 crowd the primary action's corner. Bare amount, no icon — the
                 neighbours are icon buttons and a glyph + number next to them
                 read as clutter. On very narrow phones it collapses away. */}
-            {usage && (
-              <ActionTooltip
-                label={t('conversation.usageBar.chipLabel', { amount: usage.amountLabel ?? '—' })}
-              >
-                <button
-                  type="button"
-                  className="h-7 shrink-0 rounded-md px-1.5 text-xs tabular-nums text-tertiary transition-colors hover:bg-muted hover:text-secondary"
-                  aria-label={t('conversation.usageBar.chipLabel', {
-                    amount: usage.amountLabel ?? '—',
-                  })}
-                  aria-haspopup="dialog"
-                  onClick={() => setUsageOpen(true)}
-                >
-                  {/* amountLabel carries the "~" prefix: the number is
-                      an estimate from published model pricing, never a billed
-                      amount, and a bare "¥0.161" reads as exact. */}
-                  {usage.amountLabel ?? '—'}
-                </button>
-              </ActionTooltip>
-            )}
+            <ConversationUsageEntry />
 
             {/* New conversation — primary action */}
             <ActionTooltip label={t('sidebar.newWorkspace')}>
@@ -417,23 +438,7 @@ export function TopBar({
 
             {/* Conversation usage — same bare-amount treatment as the narrow
                 branch, so the entry looks identical at every width. */}
-            {usage && (
-              <ActionTooltip
-                label={t('conversation.usageBar.chipLabel', { amount: usage.amountLabel ?? '—' })}
-              >
-                <button
-                  type="button"
-                  className="h-7 shrink-0 rounded-md px-1.5 text-xs tabular-nums text-tertiary transition-colors hover:bg-muted hover:text-secondary"
-                  aria-label={t('conversation.usageBar.chipLabel', {
-                    amount: usage.amountLabel ?? '—',
-                  })}
-                  aria-haspopup="dialog"
-                  onClick={() => setUsageOpen(true)}
-                >
-                  {usage.amountLabel ?? '—'}
-                </button>
-              </ActionTooltip>
-            )}
+            <ConversationUsageEntry />
 
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -593,7 +598,6 @@ export function TopBar({
       </TooltipProvider>
 
       <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} initialTab={settingsInitialTab} />
-      <ConversationUsageDialog open={usageOpen} onOpenChange={setUsageOpen} />
     </>
   )
 }

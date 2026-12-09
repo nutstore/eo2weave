@@ -6,7 +6,6 @@
  * so in the very place the cost chip had been covering the transcript, the new
  * entry was invisible. These tests assert the entry on both branches.
  */
-import { render } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const usageRef: {
@@ -35,6 +34,8 @@ vi.mock('@/store/conversation.store', () => {
   return { useConversationStore: hook }
 })
 
+import { act, fireEvent, render } from '@testing-library/react'
+import { useConversationStore } from '@/store/conversation.store'
 import { TopBar } from '../TopBar'
 
 function renderTopBar(isMobile: boolean) {
@@ -105,5 +106,34 @@ describe('TopBar conversation-usage entry', () => {
     const entry = usageEntry(container)!
     expect(entry.className).not.toContain('max-[360px]:hidden')
     expect(entry.className).not.toContain('hidden')
+  })
+
+  it('closes the open dialog when the active conversation switches', async () => {
+    // The entry reads the ACTIVE conversation's usage. With the dialog open,
+    // switching to another conversation must close it rather than silently
+    // repoint it at the new conversation's numbers. The dialog is stubbed so
+    // its open state is observable without Radix portal indirection.
+    vi.mock('@/components/agent/ConversationUsageDialog', () => ({
+      ConversationUsageDialog: (props: { open: boolean }) => (
+        <div data-testid="usage-dialog" data-open={String(props.open)} />
+      ),
+    }))
+    // Re-import AFTER the mock so the child picks up this file's dialog stub.
+    const { TopBar: TopBarWithStub } = await import('../TopBar')
+    const view = render(
+      <TopBarWithStub isMobile activeProjectName="Project" activeConversationName="Conversation" />,
+    )
+    fireEvent.click(usageEntry(view.container)!)
+    expect(view.container.querySelector('[data-testid="usage-dialog"]')?.getAttribute('data-open')).toBe('true')
+
+    act(() => {
+      (useConversationStore as unknown as { getState: () => { activeConversationId: string } }).getState().activeConversationId = 'conv-2'
+    })
+    // The mock store has no pub/sub, so push the new id through a re-render
+    // (the real store would do this itself on setActiveConversation).
+    view.rerender(
+      <TopBarWithStub isMobile activeProjectName="Project" activeConversationName="Conversation" />,
+    )
+    expect(view.container.querySelector('[data-testid="usage-dialog"]')?.getAttribute('data-open')).toBe('false')
   })
 })
