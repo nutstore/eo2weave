@@ -524,6 +524,7 @@ export const toolCallDisplay = {
         fileCount: "{count}개 파일",
         noFiles: "디스크에 기록된 파일이 없습니다",
         showAllFiles: "나머지 {count}개 표시",
+        reversible: "되돌릴 수 있음",
         filePending: "대기 중",
         fileWritten: "기록됨",
         fileConflict: "충돌",

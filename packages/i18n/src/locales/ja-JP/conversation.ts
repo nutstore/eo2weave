@@ -525,6 +525,7 @@ export const toolCallDisplay = {
         fileCount: "{count} ファイル",
         noFiles: "ディスクに書き込まれたファイルはありません",
         showAllFiles: "残り {count} 件を表示",
+        reversible: "元に戻せます",
         filePending: "待機中",
         fileWritten: "書き込み済み",
         fileConflict: "競合",

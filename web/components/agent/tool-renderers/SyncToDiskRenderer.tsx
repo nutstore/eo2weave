@@ -300,16 +300,16 @@ registerRenderer({
           </button>
         )}
 
-        {/* Snapshot reference. Deliberately NOT labelled "undo":
-            `snapshot_restore` replays this snapshot's after-content (and deletes
-            paths for delete ops) rather than reversing it, so pointing a user at
-            it as an undo would be a false promise. It is shown as a record id
-            they can hand to snapshot_restore knowingly — and only while that
-            record still exists, since pruning deletes old snapshots. */}
+        {/* Snapshot reference. Labelled "reversible" because `snapshot_restore`
+            now supports `reverse: true`, which undoes the flush using the
+            captured before-content — without that flag it would merely replay
+            the same bytes, so the label depends on the capability existing. */}
         {snapshotId && snapshotAlive === true && (
           <div className="flex items-center gap-1 text-[10px] text-neutral-400 dark:text-neutral-500">
             <RotateCcw className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
             <span className="font-mono">{snapshotId}</span>
+            <span aria-hidden="true">·</span>
+            <span>{t('toolCallDisplay.syncToDisk.reversible')}</span>
           </div>
         )}
       </div>

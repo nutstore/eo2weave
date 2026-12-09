@@ -573,6 +573,7 @@ export const toolCallDisplay = {
         fileCount: "{count} file(s)",
         noFiles: "No files were written to disk",
         showAllFiles: "Show the other {count}",
+        reversible: "reversible",
         filePending: "pending",
         fileWritten: "written",
         fileConflict: "conflict",

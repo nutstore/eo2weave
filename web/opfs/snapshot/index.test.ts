@@ -708,6 +708,128 @@ describe('opfs/git snapshotRestore', () => {
     expect(result.restored).toBe(2)
   })
 
+  it('reverses a modify by writing the captured before-content', async () => {
+    // The default replays the snapshot; `reverse` must undo it. For a modify
+    // that means the file goes back to its pre-snapshot bytes, not to `new`.
+    listSnapshotOpsMock.mockResolvedValue([
+      {
+        id: 'op_mod',
+        workspaceId: 'ws_1',
+        snapshotId: 'snap_1',
+        path: 'src/a.ts',
+        type: 'modify',
+        status: 'pending',
+        fsMtime: 0,
+        createdAt: 0,
+        updatedAt: 0,
+      },
+    ])
+    getSnapshotFileContentMock.mockResolvedValue({
+      snapshotId: 'snap_1',
+      workspaceId: 'ws_1',
+      path: 'src/a.ts',
+      opType: 'modify',
+      beforeContentKind: 'text',
+      beforeContentText: 'old',
+      beforeContentBlob: null,
+      afterContentKind: 'text',
+      afterContentText: 'new',
+      afterContentBlob: null,
+    })
+
+    const result = await snapshotRestore('ws_1', {
+      paths: ['src/a.ts'],
+      snapshotId: 'snap_1',
+      reverse: true,
+    })
+
+    expect(workspaceWriteFileMock).toHaveBeenCalledWith('src/a.ts', 'old', undefined)
+    expect(workspaceWriteFileMock).not.toHaveBeenCalledWith('src/a.ts', 'new', undefined)
+    expect(result.reverted).toBe(1)
+    expect(result.restored).toBe(0)
+    expect(result.message).toBe('Reverted 1 of 1 file(s) from snapshot')
+  })
+
+  it('reverses a create by removing the file that did not exist before', async () => {
+    // beforeContentKind 'none' is the "did not exist" signal. Undoing a create
+    // by writing its after-content would be the replay bug all over again.
+    listSnapshotOpsMock.mockResolvedValue([
+      {
+        id: 'op_add',
+        workspaceId: 'ws_1',
+        snapshotId: 'snap_1',
+        path: 'src/new.ts',
+        type: 'create',
+        status: 'pending',
+        fsMtime: 0,
+        createdAt: 0,
+        updatedAt: 0,
+      },
+    ])
+    getSnapshotFileContentMock.mockResolvedValue({
+      snapshotId: 'snap_1',
+      workspaceId: 'ws_1',
+      path: 'src/new.ts',
+      opType: 'create',
+      beforeContentKind: 'none',
+      beforeContentText: null,
+      beforeContentBlob: null,
+      afterContentKind: 'text',
+      afterContentText: 'brand new',
+      afterContentBlob: null,
+    })
+
+    const result = await snapshotRestore('ws_1', {
+      paths: ['src/new.ts'],
+      snapshotId: 'snap_1',
+      reverse: true,
+    })
+
+    expect(workspaceDeleteFileMock).toHaveBeenCalledWith('src/new.ts', undefined)
+    expect(workspaceWriteFileMock).not.toHaveBeenCalled()
+    expect(result.reverted).toBe(1)
+  })
+
+  it('reverses a delete by restoring the content it removed', async () => {
+    // The replay path deletes the file again for a delete op; reversal has to
+    // bring the bytes back instead.
+    listSnapshotOpsMock.mockResolvedValue([
+      {
+        id: 'op_del',
+        workspaceId: 'ws_1',
+        snapshotId: 'snap_1',
+        path: 'src/gone.ts',
+        type: 'delete',
+        status: 'pending',
+        fsMtime: 0,
+        createdAt: 0,
+        updatedAt: 0,
+      },
+    ])
+    getSnapshotFileContentMock.mockResolvedValue({
+      snapshotId: 'snap_1',
+      workspaceId: 'ws_1',
+      path: 'src/gone.ts',
+      opType: 'delete',
+      beforeContentKind: 'text',
+      beforeContentText: 'still here',
+      beforeContentBlob: null,
+      afterContentKind: 'none',
+      afterContentText: null,
+      afterContentBlob: null,
+    })
+
+    const result = await snapshotRestore('ws_1', {
+      paths: ['src/gone.ts'],
+      snapshotId: 'snap_1',
+      reverse: true,
+    })
+
+    expect(workspaceWriteFileMock).toHaveBeenCalledWith('src/gone.ts', 'still here', undefined)
+    expect(workspaceDeleteFileMock).not.toHaveBeenCalled()
+    expect(result.reverted).toBe(1)
+  })
+
   it('unstages all approved pending ops when paths is empty', async () => {
     queryAllMock.mockResolvedValue([
       { id: 'op1', path: 'src/a.ts' },

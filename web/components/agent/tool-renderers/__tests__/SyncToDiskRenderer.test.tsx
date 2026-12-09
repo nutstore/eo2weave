@@ -117,7 +117,7 @@ describe('SyncToDiskRenderer', () => {
     expect(badges[0].textContent).toBe('written')
   })
 
-  it('shows the snapshot id as a record, never as an "undo" affordance', async () => {
+  it('shows the snapshot id as a reversible handle only when the snapshot exists', async () => {
     const Detail = renderer!.Detail
 
     const written = render(
@@ -129,13 +129,13 @@ describe('SyncToDiskRenderer', () => {
     )
     // The id appears only after the existence check resolves.
     await waitFor(() => expect(screen.getByText('changeset_written')).toBeInTheDocument())
-    // `snapshot_restore` REPLAYS a snapshot's after-content instead of reversing
-    // it, so the card must not claim this id undoes the flush.
-    expect(screen.queryByText(/undo/i)).toBeNull()
+    // `snapshot_restore(snapshot_id, reverse: true)` undoes the flush from the
+    // captured before-content, so the label is now a real promise.
+    expect(screen.getByText('reversible')).toBeInTheDocument()
     written.unmount()
 
     // A conflict-only flush still gets a snapshot record; the id is shown as a
-    // record there too, and no undo affordance appears either way.
+    // record there too.
     render(
       <Detail
         {...makeCtx({
@@ -144,7 +144,6 @@ describe('SyncToDiskRenderer', () => {
       />,
     )
     await waitFor(() => expect(screen.getByText('changeset_conflict')).toBeInTheDocument())
-    expect(screen.queryByText(/undo/i)).toBeNull()
   })
 
   it('hides the snapshot id once pruning has removed the snapshot row', async () => {
