@@ -8,6 +8,17 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+// `currency.ts` reads NEXT_PUBLIC_USD_TO_CNY_RATE once at module load into the
+// FX_RATE_FIXED constant — a per-test vi.stubEnv would land after that and have
+// no effect. vi.hoisted runs BEFORE any static import is evaluated, so the
+// variable is gone by the time currency.ts computes FX_RATE_FIXED; without
+// this, a fixed-rate build environment short-circuits ensureFxRate and
+// 'fetches the live rate on a CNY build' fails even though fixed-rate mode is
+// working as configured.
+vi.hoisted(() => {
+  delete process.env.NEXT_PUBLIC_USD_TO_CNY_RATE
+})
+
 vi.mock('../currency', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../currency')>()
   // Pin the display currency per test via the exported mutable holder below —
