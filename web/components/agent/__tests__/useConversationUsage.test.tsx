@@ -1,0 +1,133 @@
+/**
+ * useConversationUsage — real aggregation/formatting, mocked stores.
+ *
+ * Complements the TopBar/Dialog tests, which mock this hook entirely and
+ * assert on fixed label strings. Those pin PLACEMENT and structure; these pin
+ * the NUMBERS: what comes out for a known set of messages must match
+ * aggregateConversationUsage + formatTokens + formatCost, not a constant.
+ */
+import { renderHook } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Message } from '@/agent/message-types'
+
+const messagesRef: { current: Message[] } = { current: [] }
+
+vi.mock('@/store/conversation.store', () => ({
+  useConversationStore: (selector: (s: { activeConversationId: string; conversations: { id: string; messages: Message[] }[] }) => unknown) =>
+    selector({
+      activeConversationId: 'conv-1',
+      conversations: [{ id: 'conv-1', messages: messagesRef.current }],
+    }),
+}))
+vi.mock('@/store/settings.store', () => ({
+  useSettingsStore: (selector: (s: { providerType: string; modelName: string }) => unknown) =>
+    selector({ providerType: 'llm-gateway', modelName: 'test-model' }),
+}))
+vi.mock('@/lib/fx-rate', () => ({ useUsdToCnyRate: () => 7.2 }))
+vi.mock('@/lib/currency', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/currency')>()
+  // Pin the display currency so the assertions don't depend on the build
+  // region the test runner happens to inherit.
+  return { ...actual, DISPLAY_CURRENCY: 'CNY' as const }
+})
+
+import { aggregateConversationUsage, formatUsageTokens, useConversationUsage } from '../useConversationUsage'
+
+/** Priced request: 1k prompt (no cache) + 500 completion tokens. */
+function pricedMessage(id = 'm1'): Message {
+  return {
+    id,
+    role: 'assistant',
+    content: '',
+    usage: {
+      promptTokens: 1000,
+      completionTokens: 500,
+      totalTokens: 1500,
+      cacheReadTokens: 0,
+      provider: 'llm-gateway',
+      model: 'test-model',
+      pricing: {
+        inputPerMillionUsd: 1, // $1 / Mtok
+        outputPerMillionUsd: 3, // $3 / Mtok
+        cacheReadPerMillionUsd: 0,
+        source: 'provider',
+      },
+    },
+  } as unknown as Message
+}
+
+describe('aggregateConversationUsage', () => {
+  it('sums tokens and costs across assistant messages with usage', () => {
+    const messages = [pricedMessage('a'), pricedMessage('b')]
+    const agg = aggregateConversationUsage(messages, 'llm-gateway', 'test-model')
+    expect(agg.input).toBe(2000)
+    expect(agg.output).toBe(1000)
+    expect(agg.cache).toBe(0)
+    // (2000/1M)*$1 + (1000/1M)*$3 = $0.002 + $0.003
+    expect(agg.inputCost).toBeCloseTo(0.002, 10)
+    expect(agg.outputCost).toBeCloseTo(0.003, 10)
+    expect(agg.unpricedRequests).toBe(0)
+    expect(agg.models).toEqual(['test-model'])
+  })
+
+  it('counts unpriced requests instead of silently charging them 0', () => {
+    const m = pricedMessage()
+    ;(m.usage as { pricing?: unknown }).pricing = undefined
+    ;(m.usage as { cost?: unknown }).cost = undefined
+    const agg = aggregateConversationUsage([m], 'llm-gateway', 'test-model')
+    expect(agg.unpricedRequests).toBe(1)
+  })
+
+  it('ignores non-assistant messages and messages without usage', () => {
+    const user: Message = { id: 'u1', role: 'user', content: 'hi' } as Message
+    const assistant: Message = { id: 'a1', role: 'assistant', content: '' } as Message
+    const agg = aggregateConversationUsage([user, assistant], 'llm-gateway', 'test-model')
+    expect(agg.input).toBe(0)
+    expect(agg.output).toBe(0)
+    expect(agg.models).toEqual([])
+  })
+})
+
+describe('formatUsageTokens', () => {
+  it('formats counts with the shared formatter, not fixed labels', () => {
+    const agg = aggregateConversationUsage(
+      [pricedMessage()],
+      'llm-gateway',
+      'test-model'
+    )
+    const f = formatUsageTokens(agg)
+    expect(f.input).toBe('1.00K') // 1000 → formatTokens boundary case
+    expect(f.output).toBe('500')
+  })
+})
+
+describe('useConversationUsage', () => {
+  beforeEach(() => {
+    messagesRef.current = []
+  })
+
+  it('returns null when the conversation has no usage', () => {
+    messagesRef.current = []
+    const { result } = renderHook(() => useConversationUsage())
+    expect(result.current).toBeNull()
+  })
+
+  it('prefixes the chip label with "~" — the top bar renders it bare', () => {
+    messagesRef.current = [pricedMessage()]
+    const { result } = renderHook(() => useConversationUsage())
+    expect(result.current).not.toBeNull()
+    // (1000/1M)*$1 + (500/1M)*$3 = $0.0025 → ¥0.018 at the pinned 7.2 rate.
+    expect(result.current!.amountLabel).toMatch(/^~¥/)
+    expect(result.current!.amountLabel).toBe('~¥0.018')
+  })
+
+  it('returns a null amountLabel when any request is unpriced', () => {
+    const m = pricedMessage()
+    ;(m.usage as { pricing?: unknown }).pricing = undefined
+    ;(m.usage as { cost?: unknown }).cost = undefined
+    messagesRef.current = [m]
+    const { result } = renderHook(() => useConversationUsage())
+    expect(result.current!.totalCost).toBeNull()
+    expect(result.current!.amountLabel).toBeNull()
+  })
+})

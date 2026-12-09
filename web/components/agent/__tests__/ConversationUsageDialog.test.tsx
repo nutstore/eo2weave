@@ -17,11 +17,27 @@ import type { ConversationUsage } from '../useConversationUsage'
 
 const usageRef: { current: ConversationUsage | null } = { current: null }
 
-vi.mock('@/i18n', () => ({ useT: () => (key: string) => key }))
-vi.mock('../useConversationUsage', () => ({
-  useConversationUsage: () => usageRef.current,
-  formatUsageTokens: () => ({ input: '1.2k', output: '800', cache: '0' }),
+// Interpolation-aware t(): renders `key model=glm-4.6` so a regression that
+// drops the model name from the translation call fails the assertion — a
+// key-only mock would pass while users saw no model identified.
+vi.mock('@/i18n', () => ({
+  useT: () => (key: string, params?: Record<string, unknown>) => {
+    if (!params) return key
+    const rendered = Object.entries(params)
+      .map(([k, v]) => `${k}=${String(v)}`)
+      .join(' ')
+    return `${key} ${rendered}`
+  },
 }))
+// Partial mock: only the HOOK is mocked (tests pin dialog structure against a
+// controlled usage object). formatUsageTokens stays REAL — a key-only mock of
+// it returned fixed labels ('1.2k'/'800'/'0') that would pass even if the
+// dialog displayed wrong counts; with the real formatter the assertions below
+// check the actual formatted values for the fixture (1200→'1.20K', 800→'800').
+vi.mock('../useConversationUsage', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../useConversationUsage')>()
+  return { ...actual, useConversationUsage: () => usageRef.current }
+})
 
 import { ConversationUsageDialog } from '../ConversationUsageDialog'
 
@@ -62,11 +78,15 @@ describe('ConversationUsageDialog', () => {
     renderDialog()
     expect(screen.getByText('conversation.usageBar.title')).toBeTruthy()
     expect(screen.getByText('conversation.usageBar.input')).toBeTruthy()
-    expect(screen.getByText('1.2k')).toBeTruthy()
+    // Real formatter over the fixture: 1200 → '1.20K', 800 → '800' (n<1000 →
+    // raw digits), 0 → '0'. Fixed mock labels used to make these pass blind.
+    expect(screen.getByText('1.20K')).toBeTruthy()
     expect(screen.getByText('¥0.010')).toBeTruthy()
     expect(screen.getByText('conversation.usageBar.output')).toBeTruthy()
+    expect(screen.getByText('800')).toBeTruthy()
     expect(screen.getByText('¥0.020')).toBeTruthy()
     expect(screen.getByText('conversation.usageBar.cache')).toBeTruthy()
+    expect(screen.getByText('0')).toBeTruthy()
     expect(screen.getByText('¥0.000')).toBeTruthy()
   })
 
@@ -74,7 +94,9 @@ describe('ConversationUsageDialog', () => {
     renderDialog()
     expect(screen.getByText('conversation.usageBar.total')).toBeTruthy()
     expect(screen.getByText('¥0.030')).toBeTruthy()
-    expect(screen.getByText('conversation.usageBar.modelLine')).toBeTruthy()
+    // The mock renders `key param=value`: assert the model name was actually
+    // passed to the translation, not just that the key was rendered.
+    expect(screen.getByText('conversation.usageBar.modelLine model=glm-4.6')).toBeTruthy()
     // The numbers come from published pricing, not a bill — the dialog says so.
     expect(screen.getByText('conversation.usageBar.estimateNote')).toBeTruthy()
   })
@@ -110,8 +132,8 @@ describe('ConversationUsageDialog', () => {
     })
     renderDialog()
     expect(screen.getByText('—')).toBeTruthy()
-    expect(screen.getByText('conversation.usageBar.unknownPricing')).toBeTruthy()
-    expect(screen.queryByText('conversation.usageBar.modelLine')).toBeNull()
+    expect(screen.getByText('conversation.usageBar.unknownPricing model=glm-4.6')).toBeTruthy()
+    expect(screen.queryByText('conversation.usageBar.modelLine model=glm-4.6')).toBeNull()
   })
 
   it('renders nothing when the conversation has no usage', () => {
