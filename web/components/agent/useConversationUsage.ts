@@ -140,7 +140,11 @@ export function useConversationUsage(): ConversationUsage | null {
       totalTokens,
       totalCost,
       modelLabel: usage.models.length > 0 ? usage.models.join(', ') : 'unknown',
-      amountLabel: totalCost === null ? null : money(totalCost),
+      // "~" prefix: the chip renders this label BARE in the top bar with no
+      // estimate note beside it, so the marker must ride in the label itself
+      // — a bare "¥0.161" reads as a billed amount. The dialog's per-part
+      // rows stay unprefixed; its estimateNote covers them.
+      amountLabel: totalCost === null ? null : `~${money(totalCost)}`,
       formatted: {
         input: money(usage.inputCost),
         output: money(usage.outputCost),
