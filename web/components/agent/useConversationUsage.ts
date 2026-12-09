@@ -76,7 +76,13 @@ export function aggregateConversationUsage(messages: Message[]): AggregatedUsage
       cacheCost += cost.cacheReadUsd
     } else {
       unpricedRequests += 1
-      if (model) unpricedModels.add(model)
+      // Metadata-less records get an 'unknown' sentinel instead of being
+      // dropped from the set: dropping them left unpricedModels empty in a
+      // conversation that ALSO had priced requests, and the dialog's
+      // unpricedModelLabel ?? modelLabel fallback then named a PRICED model
+      // as the one missing pricing. The literal matches the hook's existing
+      // 'unknown' modelLabel fallback.
+      unpricedModels.add(model ?? 'unknown')
     }
   }
   return {

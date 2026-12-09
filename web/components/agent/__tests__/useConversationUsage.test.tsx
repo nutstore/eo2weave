@@ -101,10 +101,45 @@ describe('aggregateConversationUsage', () => {
     ;(m.usage as { cost?: unknown }).cost = undefined
     const agg = aggregateConversationUsage([m])
     expect(agg.unpricedRequests).toBe(1)
-    expect(agg.unpricedModels).toEqual([])
+    // The record itself carries no model name, so the set holds the
+    // 'unknown' sentinel (added 2026-12 round 4: dropping it here left the
+    // dialog's fallback naming a PRICED model as unpriced in mixed runs).
+    expect(agg.unpricedModels).toEqual(['unknown'])
     expect(agg.models).toEqual([])
     expect(agg.inputCost).toBe(0)
     expect(agg.outputCost).toBe(0)
+  })
+
+  it('names the unknown sentinel, not a priced model, in a mixed conversation with a metadata-less request', () => {
+    // The Sourcery round-4 case: priced glm-4.6 + unpriced record with NO
+    // model metadata. Dropping the metadata-less request from unpricedModels
+    // made unpricedModelLabel null → the dialog fell back to modelLabel and
+    // indicted glm-4.6, which is actually priced.
+    const priced = pricedMessage('p1') // test-model, priced
+    const metadataless = pricedMessage('u1')
+    ;(metadataless.usage as { provider?: string }).provider = undefined
+    ;(metadataless.usage as { model?: string }).model = undefined
+    ;(metadataless.usage as { pricing?: unknown }).pricing = undefined
+    ;(metadataless.usage as { cost?: unknown }).cost = undefined
+    const agg = aggregateConversationUsage([priced, metadataless])
+    expect(agg.unpricedRequests).toBe(1)
+    expect(agg.unpricedModels).toEqual(['unknown'])
+    expect(agg.models).toEqual(['test-model'])
+  })
+
+  it('surfaces the unknown sentinel through useConversationUsage.unpricedModelLabel', () => {
+    const priced = pricedMessage('p1')
+    const metadataless = pricedMessage('u1')
+    ;(metadataless.usage as { provider?: string }).provider = undefined
+    ;(metadataless.usage as { model?: string }).model = undefined
+    ;(metadataless.usage as { pricing?: unknown }).pricing = undefined
+    ;(metadataless.usage as { cost?: unknown }).cost = undefined
+    messagesRef.current = [priced, metadataless]
+    const { result } = renderHook(() => useConversationUsage())
+    expect(result.current!.totalCost).toBeNull()
+    // Must NOT be 'test-model' — that model IS priced and is in the breakdown.
+    expect(result.current!.unpricedModelLabel).toBe('unknown')
+    expect(result.current!.unpricedModelLabel).not.toBe(result.current!.modelLabel)
   })
 
   it('ignores non-assistant messages and messages without usage', () => {

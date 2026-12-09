@@ -169,7 +169,12 @@ export function ConversationUsageDialog({
           <p className="pt-1 text-xs text-neutral-400 dark:text-neutral-500">
             {unknown
               ? t('conversation.usageBar.unknownPricing', {
-                  model: usage.unpricedModelLabel ?? usage.modelLabel,
+                  // unpricedModelLabel covers every unpriced request: named
+                  // models AND the 'unknown' sentinel for metadata-less
+                  // records. It can only be null if no request was unpriced,
+                  // in which case `unknown` is false and this branch never
+                  // renders — no priced model is ever named as unpriced.
+                  model: usage.unpricedModelLabel ?? 'unknown',
                 })
               : t('conversation.usageBar.modelLine', { model: usage.modelLabel })}
           </p>

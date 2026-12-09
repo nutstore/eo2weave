@@ -143,7 +143,10 @@ describe('ConversationUsageDialog', () => {
     // THREE dashes now: the per-part rows must not format a partial sum as an
     // amount (an all-unpriced run used to read ¥0.00, i.e. free) plus the total.
     expect(screen.getAllByText('—').length).toBe(4)
-    expect(screen.getByText('conversation.usageBar.unknownPricing model=glm-4.6')).toBeTruthy()
+    // makeUsage() has unpricedModels: [] but unpricedRequests: 1 — the
+    // metadata-less case, so the notice shows the 'unknown' sentinel rather
+    // than falling back to the priced glm-4.6 (Sourcery round 4, finding 2).
+    expect(screen.getByText('conversation.usageBar.unknownPricing model=unknown')).toBeTruthy()
     expect(screen.queryByText('conversation.usageBar.modelLine model=glm-4.6')).toBeNull()
   })
 
