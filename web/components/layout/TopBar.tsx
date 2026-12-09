@@ -303,6 +303,28 @@ export function TopBar({
                 </BrandButton>
               </ActionTooltip>
             )}
+            {/* Conversation usage — the standalone chats route previously had
+                NO entry, so its users could not open the breakdown even with a
+                priced conversation open. Same bare-amount chip as the other
+                branches; reads usage of the ACTIVE conversation via the hook. */}
+            {usage && (
+              <ActionTooltip
+                label={t('conversation.usageBar.chipLabel', { amount: usage.amountLabel ?? '—' })}
+              >
+                <button
+                  type="button"
+                  className="h-7 shrink-0 rounded-md px-1.5 text-xs tabular-nums text-tertiary transition-colors hover:bg-muted hover:text-secondary"
+                  aria-label={t('conversation.usageBar.chipLabel', {
+                    amount: usage.amountLabel ?? '—',
+                  })}
+                  aria-haspopup="dialog"
+                  onClick={() => setUsageOpen(true)}
+                >
+                  {usage.amountLabel ?? '—'}
+                </button>
+              </ActionTooltip>
+            )}
+
             {activeConversationId && conversationName && (
               <ChatActions id={activeConversationId} title={conversationName} onDeleted={onBackToProjects} extraItems={
                 <>

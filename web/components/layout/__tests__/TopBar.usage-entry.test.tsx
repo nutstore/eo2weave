@@ -77,6 +77,20 @@ describe('TopBar conversation-usage entry', () => {
     expect(usageEntry(container)).toBeTruthy()
   })
 
+  it('renders the entry on the standalone chats route — previously absent there', () => {
+    // The chats branch renders BEFORE both usage branches in the JSX, which
+    // used to leave standalone-chat users with no way to open the breakdown.
+    const { container } = render(
+      <TopBar
+        routeSpace="chats"
+        onNewConversation={() => {}}
+        activeProjectName="Project"
+        activeConversationName="Conversation"
+      />,
+    )
+    expect(usageEntry(container)).toBeTruthy()
+  })
+
   it('stays hidden while the conversation has no usage', () => {
     usageRef.current = null
     expect(usageEntry(renderTopBar(true).container)).toBeNull()
