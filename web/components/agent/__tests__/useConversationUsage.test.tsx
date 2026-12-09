@@ -76,6 +76,25 @@ describe('aggregateConversationUsage', () => {
     ;(m.usage as { cost?: unknown }).cost = undefined
     const agg = aggregateConversationUsage([m], 'llm-gateway', 'test-model')
     expect(agg.unpricedRequests).toBe(1)
+    // The unpriced model is tracked separately so the notice can name it
+    // without indicting priced models in a mixed conversation.
+    expect(agg.unpricedModels).toEqual(['test-model'])
+  })
+
+  it('tracks which requests were unpriced per model in a mixed conversation', () => {
+    const priced = pricedMessage('p1')
+    const unpriced = pricedMessage('u1')
+    ;(unpriced.usage as { model?: string }).model = 'mystery-model'
+    ;(unpriced.usage as { pricing?: unknown }).pricing = undefined
+    ;(unpriced.usage as { cost?: unknown }).cost = undefined
+    const agg = aggregateConversationUsage(
+      [priced, unpriced],
+      'llm-gateway',
+      'test-model'
+    )
+    expect(agg.unpricedRequests).toBe(1)
+    expect(agg.unpricedModels).toEqual(['mystery-model'])
+    expect(agg.models).toEqual(['test-model', 'mystery-model'])
   })
 
   it('ignores non-assistant messages and messages without usage', () => {
@@ -129,5 +148,12 @@ describe('useConversationUsage', () => {
     const { result } = renderHook(() => useConversationUsage())
     expect(result.current!.totalCost).toBeNull()
     expect(result.current!.amountLabel).toBeNull()
+    // Per-part sums go null too: formatting a partial sum as an amount reads
+    // as a total, and an all-unpriced run would have shown ¥0.00 = free.
+    expect(result.current!.formatted.input).toBeNull()
+    expect(result.current!.formatted.output).toBeNull()
+    expect(result.current!.formatted.cache).toBeNull()
+    expect(result.current!.formatted.total).toBeNull()
+    expect(result.current!.unpricedModelLabel).toBe('test-model')
   })
 })

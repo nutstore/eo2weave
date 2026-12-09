@@ -50,10 +50,12 @@ function makeUsage(overrides: Partial<ConversationUsage> = {}): ConversationUsag
     outputCost: 0.02,
     cacheCost: 0,
     unpricedRequests: 0,
+    unpricedModels: [],
     models: ['glm-4.6'],
     totalTokens: 2000,
     totalCost: 0.03,
     modelLabel: 'glm-4.6',
+    unpricedModelLabel: null,
     amountLabel: '¥0.030',
     formatted: {
       input: '¥0.010',
@@ -124,16 +126,34 @@ describe('ConversationUsageDialog', () => {
       totalCost: null,
       amountLabel: null,
       formatted: {
-        input: '¥0.010',
-        output: '¥0.020',
-        cache: '¥0.000',
+        input: null,
+        output: null,
+        cache: null,
         total: null,
       },
     })
     renderDialog()
-    expect(screen.getByText('—')).toBeTruthy()
+    // THREE dashes now: the per-part rows must not format a partial sum as an
+    // amount (an all-unpriced run used to read ¥0.00, i.e. free) plus the total.
+    expect(screen.getAllByText('—').length).toBe(4)
     expect(screen.getByText('conversation.usageBar.unknownPricing model=glm-4.6')).toBeTruthy()
     expect(screen.queryByText('conversation.usageBar.modelLine model=glm-4.6')).toBeNull()
+  })
+
+  it('names only the unpriced models in the notice — priced ones are in the breakdown', () => {
+    usageRef.current = makeUsage({
+      unpricedRequests: 1,
+      models: ['glm-4.6', 'deepseek-v4'],
+      unpricedModels: ['deepseek-v4'],
+      unpricedModelLabel: 'deepseek-v4',
+      totalCost: null,
+      amountLabel: null,
+      formatted: { input: null, output: null, cache: null, total: null },
+    })
+    renderDialog()
+    // glm-4.6's costs ARE included; indicting the whole list mislabels it.
+    expect(screen.getByText('conversation.usageBar.unknownPricing model=deepseek-v4')).toBeTruthy()
+    expect(screen.queryByText(/model=glm-4.6/)).toBeNull()
   })
 
   it('renders nothing when the conversation has no usage', () => {

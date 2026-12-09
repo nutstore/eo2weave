@@ -40,6 +40,8 @@ export interface AggregatedUsage {
   cacheCost: number
   /** Requests whose model has no pricing table — makes the total unknown */
   unpricedRequests: number
+  /** Models of those unpriced requests — the dialog's notice names these */
+  unpricedModels: string[]
   models: string[]
 }
 
@@ -56,6 +58,7 @@ export function aggregateConversationUsage(
   let cacheCost = 0
   let unpricedRequests = 0
   const models = new Set<string>()
+  const unpricedModels = new Set<string>()
   for (const m of messages) {
     if (m.role !== 'assistant') continue
     const u = m.usage
@@ -74,6 +77,7 @@ export function aggregateConversationUsage(
       cacheCost += cost.cacheReadUsd
     } else {
       unpricedRequests += 1
+      if (model) unpricedModels.add(model)
     }
   }
   return {
@@ -84,6 +88,7 @@ export function aggregateConversationUsage(
     outputCost,
     cacheCost,
     unpricedRequests,
+    unpricedModels: [...unpricedModels],
     models: [...models],
   }
 }
@@ -95,13 +100,15 @@ export interface ConversationUsage extends AggregatedUsage {
   /** null when any request in the conversation has no pricing table */
   totalCost: number | null
   modelLabel: string
+  /** Models with no pricing data — the dialog's notice names only these */
+  unpricedModelLabel: string | null
   /** Formatted "~¥0.16" label; null when pricing is unknown */
   amountLabel: string | null
-  /** Per-part labels for the breakdown dialog. */
+  /** Per-part labels for the breakdown dialog; null while incomplete */
   formatted: {
-    input: string
-    output: string
-    cache: string
+    input: string | null
+    output: string | null
+    cache: string | null
     total: string | null
   }
 }
@@ -129,10 +136,10 @@ export function useConversationUsage(): ConversationUsage | null {
 
     // Unknown pricing renders an em-dash rather than a number: claiming "free"
     // for a paid model (GLM, MiniMax) would be a lie.
-    const totalCost =
-      usage.unpricedRequests === 0
-        ? usage.inputCost + usage.outputCost + usage.cacheCost
-        : null
+    const complete = usage.unpricedRequests === 0
+    const totalCost = complete
+      ? usage.inputCost + usage.outputCost + usage.cacheCost
+      : null
     const money = (usd: number) => formatCost(usd, DISPLAY_CURRENCY, fxRate)
 
     return {
@@ -140,15 +147,22 @@ export function useConversationUsage(): ConversationUsage | null {
       totalTokens,
       totalCost,
       modelLabel: usage.models.length > 0 ? usage.models.join(', ') : 'unknown',
+      // Only the models actually missing pricing — in a mixed conversation the
+      // priced ones ARE in the breakdown, so the notice must not indict them.
+      unpricedModelLabel:
+        usage.unpricedModels.length > 0 ? usage.unpricedModels.join(', ') : null,
       // "~" prefix: the chip renders this label BARE in the top bar with no
       // estimate note beside it, so the marker must ride in the label itself
       // — a bare "¥0.161" reads as a billed amount. The dialog's per-part
       // rows stay unprefixed; its estimateNote covers them.
       amountLabel: totalCost === null ? null : `~${money(totalCost)}`,
+      // Per-part sums stay null while any request is unpriced — a partial sum
+      // formatted as an amount reads as a total, and an all-unpriced run
+      // would show ¥0.00, i.e. free.
       formatted: {
-        input: money(usage.inputCost),
-        output: money(usage.outputCost),
-        cache: money(usage.cacheCost),
+        input: complete ? money(usage.inputCost) : null,
+        output: complete ? money(usage.outputCost) : null,
+        cache: complete ? money(usage.cacheCost) : null,
         total: totalCost === null ? null : money(totalCost),
       },
     }

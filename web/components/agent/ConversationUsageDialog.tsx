@@ -119,19 +119,19 @@ export function ConversationUsageDialog({ open, onOpenChange }: ConversationUsag
           {row(
             t('conversation.usageBar.input'),
             tokens.input,
-            usage.formatted.input,
+            usage.formatted.input ?? '—',
             'bg-blue-500 dark:bg-blue-400'
           )}
           {row(
             t('conversation.usageBar.output'),
             tokens.output,
-            usage.formatted.output,
+            usage.formatted.output ?? '—',
             'bg-emerald-500 dark:bg-emerald-400'
           )}
           {row(
             t('conversation.usageBar.cache'),
             tokens.cache,
-            usage.formatted.cache,
+            usage.formatted.cache ?? '—',
             'bg-violet-500 dark:bg-violet-400'
           )}
 
@@ -151,7 +151,9 @@ export function ConversationUsageDialog({ open, onOpenChange }: ConversationUsag
 
           <p className="pt-1 text-xs text-neutral-400 dark:text-neutral-500">
             {unknown
-              ? t('conversation.usageBar.unknownPricing', { model: usage.modelLabel })
+              ? t('conversation.usageBar.unknownPricing', {
+                  model: usage.unpricedModelLabel ?? usage.modelLabel,
+                })
               : t('conversation.usageBar.modelLine', { model: usage.modelLabel })}
           </p>
           {/* These figures are derived from published per-token pricing, not
