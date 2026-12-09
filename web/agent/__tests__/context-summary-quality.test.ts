@@ -100,8 +100,19 @@ describe('typed context summarizer', () => {
     await generateContextSummaryWithLLM({ provider: { chat, maxContextTokens: 10000, getModel: () => ({ maxTokens: 128 }) } as never, droppedContent: 'history', maxSummaryTokens: 1000, compressedMemoryPrefix: 'Memory:' })
     expect(chat.mock.calls[0][0].maxTokens).toBe(128)
   })
-  it('rejects incomplete output rather than storing it as a checkpoint', async () => {
-    await expect(generateContextSummaryWithLLM({ provider: { chat: async () => response('length'), maxContextTokens: 10000 } as never, droppedContent: 'history', maxSummaryTokens: 1000, compressedMemoryPrefix: 'Memory:' })).rejects.toThrow(/incomplete|length/i)
+  it('accepts non-empty output stopped by the token limit', async () => {
+    const result = await generateContextSummaryWithLLM({ provider: { chat: async () => response('length', 'partial checkpoint'), maxContextTokens: 10000 } as never, droppedContent: 'history', maxSummaryTokens: 1000, compressedMemoryPrefix: 'Memory:' })
+    expect(result).toEqual({ summary: 'partial checkpoint', mode: 'llm' })
+  })
+  it('rejects empty or failed output even if it stopped at the token limit', async () => {
+    for (const [reason, content] of [['length', ''], ['error', 'partial checkpoint']] as const) {
+      await expect(generateContextSummaryWithLLM({ provider: { chat: async () => response(reason, content), maxContextTokens: 10000 } as never, droppedContent: 'history', maxSummaryTokens: 1000, compressedMemoryPrefix: 'Memory:' })).rejects.toThrow()
+    }
+  })
+  it('uses the model output limit without a separate 20% context cap when the request fits', async () => {
+    const chat = vi.fn(async (_request: ChatCompletionRequest) => response())
+    await generateContextSummaryWithLLM({ provider: { chat, maxContextTokens: 100000, getModel: () => ({ maxTokens: 65536 }) } as never, droppedContent: 'history', maxSummaryTokens: 65536, compressedMemoryPrefix: 'Memory:' })
+    expect(chat.mock.calls[0][0].maxTokens).toBe(65536)
   })
   it('counts large tool schema data fields and preserves complete tool argument data when chunking', async () => {
     const requests: ChatCompletionRequest[] = []

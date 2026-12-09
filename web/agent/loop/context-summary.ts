@@ -60,7 +60,7 @@ function sourceProvenance(messages: Message[]): string {
 
 export async function generateContextSummaryWithLLM(input: ContextSummaryInput): Promise<{ summary: string | null; mode: CompressionSummaryMode }> {
   const capacity = input.provider.maxContextTokens || 128000
-  const maxTokens = Math.max(1, Math.min(input.maxSummaryTokens, input.provider.getModel?.().maxTokens ?? Infinity, Math.floor(capacity * 0.2)))
+  const maxTokens = Math.max(1, Math.min(input.maxSummaryTokens, input.provider.getModel?.().maxTokens ?? Infinity, Math.floor(capacity * 0.95)))
   const system = input.systemPrompt ?? CONTEXT_SUMMARY_SYSTEM_PROMPT
   const directive = `${input.systemPrompt ? `${CONTEXT_SUMMARY_SYSTEM_PROMPT}\n\n` : ''}${DIRECTIVE}`
   const overhead: ChatMessage[] = [{ role: 'system', content: system }]
@@ -74,7 +74,7 @@ export async function generateContextSummaryWithLLM(input: ContextSummaryInput):
     const response = await input.provider.chat(request, input.signal)
     input.signal?.throwIfAborted()
     const choice = response.choices[0]
-    if (choice?.finish_reason !== 'stop' || choice.message?.tool_calls?.length) throw new Error(`The model returned an incomplete context summary (${choice?.finish_reason ?? 'missing output'}).`)
+    if (!['stop', 'length'].includes(choice?.finish_reason ?? '') || choice?.message?.tool_calls?.length) throw new Error(`The model returned an incomplete context summary (${choice?.finish_reason ?? 'missing output'}).`)
     const summary = choice.message?.content?.trim()
     if (!summary) throw new Error('The model returned an empty context summary. Please try again.')
     return summary
