@@ -24,8 +24,10 @@
  *               reason: approving deletions is a separate explicit grant)
  */
 
+import { useEffect, useState } from 'react'
 import { HardDriveDownload, FileText, RotateCcw, AlertTriangle } from 'lucide-react'
 import { useT } from '@/i18n'
+import { getFSOverlayRepository } from '@/sqlite/repositories/fs-overlay.repository'
 import { registerRenderer } from './registry'
 import type { ToolRenderCtx } from './types'
 
@@ -34,6 +36,8 @@ import type { ToolRenderCtx } from './types'
 interface SyncToDiskData {
   complete?: boolean
   failed_count?: number
+  /** Paths that were attempted and errored. Absent on older envelopes. */
+  failed?: unknown
   unsynced_count?: number
   unsynced?: unknown
   synced?: unknown
@@ -50,6 +54,14 @@ interface SyncFileRow {
   path: string
   status: FileStatus
 }
+
+/**
+ * Above this many rows the list renders a slice plus a "show all" toggle.
+ * A flush can legitimately touch hundreds of paths, and the card lives inline
+ * in the conversation — mounting an unbounded list would stall rendering of
+ * everything below it.
+ */
+const ROW_COLLAPSE_THRESHOLD = 20
 
 // ── Extraction ──────────────────────────────────────────────────────
 
@@ -80,6 +92,10 @@ function extractRows(data: SyncToDiskData | null): SyncFileRow[] {
   }
 
   for (const path of stringList(data.skipped_conflicts)) push(path, 'conflict')
+  // Failed paths stay pending in the backend, so they also appear in
+  // `unsynced`. Classify them first: "failed" is the true story, and pushing
+  // them as "pending" would tell the user the write simply has not happened yet.
+  for (const path of stringList(data.failed)) push(path, 'failed')
   for (const path of stringList(data.unsynced)) push(path, 'unsynced')
   for (const path of stringList(data.applied_deletions)) push(path, 'written')
   for (const path of stringList(data.synced)) push(path, 'written')
@@ -184,6 +200,30 @@ registerRenderer({
 
   Detail(ctx) {
     const t = useT()
+    // Rows are built lazily: this component renders for every sync-to-disk call
+    // in the transcript, and a flush can touch hundreds of paths. Building the
+    // row list only when the user actually expands the card keeps a long
+    // conversation from paying that cost on every render.
+    const [showAll, setShowAll] = useState(false)
+    // The envelope carries the snapshot id from the moment of the flush, but
+    // `pruneProjectSnapshots` can delete that row later. Showing an id whose
+    // snapshot is gone would point the user at a record they cannot inspect.
+    const [snapshotAlive, setSnapshotAlive] = useState<boolean | null>(null)
+
+    // Hooks must run before any early return below. The lookup is cheap and only
+    // fires when the envelope actually carries an id.
+    const envelopeSnapshotId = typeof extractData(ctx)?.snapshot_id === 'string'
+      ? (extractData(ctx)!.snapshot_id as string)
+      : undefined
+    useEffect(() => {
+      if (!envelopeSnapshotId) return
+      let cancelled = false
+      getFSOverlayRepository()
+        .snapshotExists(envelopeSnapshotId)
+        .then((alive) => { if (!cancelled) setSnapshotAlive(alive) })
+        .catch(() => { if (!cancelled) setSnapshotAlive(false) })
+      return () => { cancelled = true }
+    }, [envelopeSnapshotId])
 
     if (ctx.isError) {
       const message = extractError(ctx)
@@ -209,7 +249,6 @@ registerRenderer({
     const data = extractData(ctx)
     const rows = extractRows(data)
     const snapshotId = typeof data?.snapshot_id === 'string' ? data.snapshot_id : undefined
-    const written = rows.filter((r) => r.status === 'written')
 
     if (rows.length === 0) {
       return (
@@ -219,6 +258,11 @@ registerRenderer({
       )
     }
 
+    const visibleRows = rows.length > ROW_COLLAPSE_THRESHOLD && !showAll
+      ? rows.slice(0, ROW_COLLAPSE_THRESHOLD)
+      : rows
+    const hiddenCount = rows.length - visibleRows.length
+
     return (
       <div className="space-y-2 px-3 py-2">
         {/* No summary line here: the collapsed row above already shows the
@@ -227,7 +271,7 @@ registerRenderer({
 
         {/* One row per path. Attention-worthy statuses sort first (see extractRows). */}
         <ul className="overflow-hidden rounded-md border border-neutral-200 dark:border-neutral-700">
-          {rows.map((row) => (
+          {visibleRows.map((row) => (
             <li
               key={`${row.status}:${row.path}`}
               className="flex items-center gap-2 border-b border-neutral-100 px-2 py-1.5 last:border-b-0 dark:border-neutral-800"
@@ -246,14 +290,26 @@ registerRenderer({
           ))}
         </ul>
 
-        {/* Undo handle. Deliberately quiet: it is only interesting when the user
-            wants to roll back, but it must be present exactly then. */}
-        {snapshotId && written.length > 0 && (
+        {hiddenCount > 0 && (
+          <button
+            type="button"
+            className="text-[11px] font-medium text-primary-600 transition-colors hover:underline dark:text-primary-400"
+            onClick={() => setShowAll(true)}
+          >
+            {t('toolCallDisplay.syncToDisk.showAllFiles', { count: hiddenCount })}
+          </button>
+        )}
+
+        {/* Snapshot reference. Deliberately NOT labelled "undo":
+            `snapshot_restore` replays this snapshot's after-content (and deletes
+            paths for delete ops) rather than reversing it, so pointing a user at
+            it as an undo would be a false promise. It is shown as a record id
+            they can hand to snapshot_restore knowingly — and only while that
+            record still exists, since pruning deletes old snapshots. */}
+        {snapshotId && snapshotAlive === true && (
           <div className="flex items-center gap-1 text-[10px] text-neutral-400 dark:text-neutral-500">
             <RotateCcw className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
             <span className="font-mono">{snapshotId}</span>
-            <span aria-hidden="true">·</span>
-            <span>{t('toolCallDisplay.syncToDisk.undoable')}</span>
           </div>
         )}
       </div>

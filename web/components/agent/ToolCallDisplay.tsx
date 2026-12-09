@@ -28,13 +28,10 @@ import { useExtensionStore } from '@/store/extension.store'
 import { isMobileDeviceForExtension } from '@/lib/extension-distribution'
 import { getPendingQuestion, removePendingQuestion } from '@/store/pending-question.store'
 import { useT } from '@/i18n'
-import { useWorkspacePreferencesStore } from '@/store/workspace-preferences.store'
 import { getRenderer } from './tool-renderers/registry'
 import type { ToolRenderCtx } from './tool-renderers/types'
 import { isShowcaseTool } from '@/agent/tools/tool-capabilities'
 import { SubagentHistoryRow, SubagentStatusBadge } from './subagent-card-parts'
-import { RunChangesCard } from './RunChangesCard'
-import { getSyncCommitResult } from './sync-commit-result'
 
 // Side-effect imports: each file calls registerRenderer() on load
 import './tool-renderers/RunCodeRenderer'
@@ -194,19 +191,6 @@ export const ToolCallDisplay = memo(function ToolCallDisplay(props: ToolCallDisp
   const ctx = buildCtx(props)
   const toolName = toolCall.function.name
 
-  // sync-to-disk is the ONLY thing that writes pending changes to the real disk,
-  // so "what did this commit touch" belongs right here, under the call that did
-  // it — not appended to the end of the run by the store (that older card is
-  // legacy, see createRunChangesMessage).
-  const commitResult = props.hideCommitCard ? null : getSyncCommitResult(toolName, result)
-  // The hook must be called unconditionally: it used to sit on the right of
-  // `toolName === 'sync-to-disk' &&`, so it was skipped for every other tool and
-  // the hook count varied between renders of the same component (React's
-  // "rendered more hooks than during the previous render" crash). Read it here
-  // and combine the boolean afterwards.
-  const diskWritePolicy = useWorkspacePreferencesStore((s) => s.diskWritePolicy)
-  // A direct disk write should immediately show the files it changed.
-  const directWriteCommit = toolName === 'sync-to-disk' && diskWritePolicy === 'direct'
   const [expanded, setExpanded] = useState(
     // Showcase tools carry the user-visible deliverable (the generated image),
     // so their cards open by default — a collapsed card would hide the outcome
@@ -342,11 +326,10 @@ export const ToolCallDisplay = memo(function ToolCallDisplay(props: ToolCallDisp
           </div>
         )}
       </div>
-      {commitResult && (
-        <div className="my-1.5">
-          <RunChangesCard snapshotId={commitResult.snapshotId} syncedPaths={commitResult.syncedPaths} defaultExpanded={directWriteCommit} />
-        </div>
-      )}
+      {/* No RunChangesCard here: SyncToDiskRenderer.Detail already lists every
+          path the flush wrote, so appending the legacy card would show the same
+          files twice. The card is still used by the turn-level commit summary
+          (AssistantTurnBubble) and by every other call site. */}
       </>
     )
   }
@@ -432,11 +415,6 @@ export const ToolCallDisplay = memo(function ToolCallDisplay(props: ToolCallDisp
         </div>
       )}
     </div>
-      {commitResult && (
-        <div className="my-1.5">
-          <RunChangesCard snapshotId={commitResult.snapshotId} syncedPaths={commitResult.syncedPaths} defaultExpanded={directWriteCommit} />
-        </div>
-      )}
     </>
   )
 })

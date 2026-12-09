@@ -572,7 +572,7 @@ export const toolCallDisplay = {
     syncToDisk: {
         fileCount: "{count} file(s)",
         noFiles: "No files were written to disk",
-        undoable: "Undo",
+        showAllFiles: "Show the other {count}",
         filePending: "pending",
         fileWritten: "written",
         fileConflict: "conflict",

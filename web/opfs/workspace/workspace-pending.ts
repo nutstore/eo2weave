@@ -310,6 +310,7 @@ export class WorkspacePendingManager {
     const result: SyncResult = {
       success: 0,
       failed: 0,
+      failedPaths: [],
       skipped: 0,
       conflicts: [],
     }
@@ -340,6 +341,7 @@ export class WorkspacePendingManager {
           const hasMarkers = await this.hasUnresolvedConflictMarkers(change.path, cacheManager)
           if (hasMarkers) {
             result.failed++
+            result.failedPaths.push(change.path)
             const currentFsMtime = disk
               ? await this.safeReadNativeMtimeViaExec(disk, nativePath)
               : await this.safeReadNativeMtime(directoryHandle, nativePath)
@@ -363,6 +365,7 @@ export class WorkspacePendingManager {
           : await this.checkNativeConflict(directoryHandle, change, pathTransform, disk)
         if (conflictCheck.isConflict) {
           result.failed++
+          result.failedPaths.push(change.path)
           const message =
             conflictCheck.reason ||
             `检测到冲突：${change.path} 在草稿创建后已被磁盘更新，请先处理冲突后再审批。`
@@ -419,6 +422,7 @@ export class WorkspacePendingManager {
             this.removePendingPath(change.path)
           } else {
             result.failed++
+            result.failedPaths.push(change.path)
             await repo.keepOpPending(change.id, 'No cached content found')
             await repo.recordSyncItem(batchId, change.id, change.path, 'failed', 'No cached content')
           }
@@ -441,6 +445,7 @@ export class WorkspacePendingManager {
             this.removePendingPath(change.path)
           } else {
             result.failed++
+            result.failedPaths.push(change.path)
             const notFoundMessage = this.getErrorMessage(err, 'NotFoundError')
             await repo.keepOpPending(change.id, notFoundMessage)
             await repo.recordSyncItem(
@@ -453,6 +458,7 @@ export class WorkspacePendingManager {
           }
         } else {
           result.failed++
+          result.failedPaths.push(change.path)
           const msg = `Sync failed for ${change.path}: ${this.getErrorMessage(err)}`
           await repo.keepOpPending(change.id, msg)
           await repo.recordSyncItem(batchId, change.id, change.path, 'failed', msg)

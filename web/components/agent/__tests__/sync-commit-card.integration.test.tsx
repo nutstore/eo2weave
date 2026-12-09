@@ -43,7 +43,7 @@ vi.mock('@/store/conversation-context.store', () => ({
 }))
 vi.mock('@/store/workspace-preferences.store', () => ({ isConfirmWritePolicy: () => false }))
 vi.mock('@/sqlite/repositories/fs-overlay.repository', () => ({
-  getFSOverlayRepository: () => ({ listSnapshotFiles: async () => mocks.snapshotFiles, getSnapshotFileContent: mocks.getContent }),
+  getFSOverlayRepository: () => ({ listSnapshotFiles: async () => mocks.snapshotFiles, getSnapshotFileContent: mocks.getContent, snapshotExists: async () => true }),
 }))
 vi.mock('@/i18n', () => ({ useT: () => (key: string) => key }))
 vi.mock('@/components/sync/LazyDiffViewer', () => ({ default: () => <div /> }))

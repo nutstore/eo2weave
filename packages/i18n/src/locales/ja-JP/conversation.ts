@@ -524,7 +524,7 @@ export const toolCallDisplay = {
     syncToDisk: {
         fileCount: "{count} ファイル",
         noFiles: "ディスクに書き込まれたファイルはありません",
-        undoable: "元に戻す",
+        showAllFiles: "残り {count} 件を表示",
         filePending: "待機中",
         fileWritten: "書き込み済み",
         fileConflict: "競合",

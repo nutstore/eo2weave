@@ -572,7 +572,7 @@ export const toolCallDisplay = {
     syncToDisk: {
         fileCount: "{count} 个文件",
         noFiles: "没有文件写入磁盘",
-        undoable: "可撤销",
+        showAllFiles: "展开其余 {count} 个",
         filePending: "待写入",
         fileWritten: "已落盘",
         fileConflict: "冲突",

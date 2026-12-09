@@ -1,5 +1,14 @@
-import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { render, screen, waitFor } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+// The renderer asks the overlay repository whether the snapshot still exists
+// before showing its id. Mock it so these tests stay synchronous and can also
+// pin the pruned-snapshot case.
+const { snapshotExistsMock } = vi.hoisted(() => ({ snapshotExistsMock: vi.fn() }))
+vi.mock('@/sqlite/repositories/fs-overlay.repository', () => ({
+  getFSOverlayRepository: () => ({ snapshotExists: snapshotExistsMock }),
+}))
+
 import '../SyncToDiskRenderer'
 import { getRenderer } from '../registry'
 import type { ToolRenderCtx } from '../types'
@@ -31,6 +40,11 @@ function okEnvelope(data: Record<string, unknown>) {
 
 describe('SyncToDiskRenderer', () => {
   const renderer = getRenderer('sync-to-disk')
+
+  beforeEach(() => {
+    snapshotExistsMock.mockReset()
+    snapshotExistsMock.mockResolvedValue(true)
+  })
 
   it('is registered, so the generic JSON fallback never renders this tool', () => {
     expect(renderer).toBeDefined()
@@ -103,7 +117,7 @@ describe('SyncToDiskRenderer', () => {
     expect(badges[0].textContent).toBe('written')
   })
 
-  it('shows the snapshot id as the undo handle only when something was written', () => {
+  it('shows the snapshot id as a record, never as an "undo" affordance', async () => {
     const Detail = renderer!.Detail
 
     const written = render(
@@ -113,12 +127,15 @@ describe('SyncToDiskRenderer', () => {
         })}
       />,
     )
-    expect(screen.getByText('changeset_written')).toBeInTheDocument()
-    expect(screen.getByText('Undo')).toBeInTheDocument()
+    // The id appears only after the existence check resolves.
+    await waitFor(() => expect(screen.getByText('changeset_written')).toBeInTheDocument())
+    // `snapshot_restore` REPLAYS a snapshot's after-content instead of reversing
+    // it, so the card must not claim this id undoes the flush.
+    expect(screen.queryByText(/undo/i)).toBeNull()
     written.unmount()
 
-    // A conflict-only flush produced a snapshot record but wrote nothing —
-    // offering "undo" there would misrepresent what happened.
+    // A conflict-only flush still gets a snapshot record; the id is shown as a
+    // record there too, and no undo affordance appears either way.
     render(
       <Detail
         {...makeCtx({
@@ -126,7 +143,49 @@ describe('SyncToDiskRenderer', () => {
         })}
       />,
     )
-    expect(screen.queryByText('changeset_conflict')).toBeNull()
+    await waitFor(() => expect(screen.getByText('changeset_conflict')).toBeInTheDocument())
+    expect(screen.queryByText(/undo/i)).toBeNull()
+  })
+
+  it('hides the snapshot id once pruning has removed the snapshot row', async () => {
+    // `pruneProjectSnapshots` deletes old changesets; the envelope still carries
+    // the id from flush time. Showing it would point at a record that is gone.
+    snapshotExistsMock.mockResolvedValue(false)
+    const Detail = renderer!.Detail
+    render(
+      <Detail
+        {...makeCtx({
+          result: okEnvelope({ synced: ['a.ts'], snapshot_id: 'changeset_pruned' }),
+        })}
+      />,
+    )
+    await waitFor(() => expect(snapshotExistsMock).toHaveBeenCalledWith('changeset_pruned'))
+    expect(screen.queryByText('changeset_pruned')).toBeNull()
+    // The file list is still the point of the card — only the id disappears.
+    expect(screen.getByText(/a\.ts/)).toBeInTheDocument()
+  })
+
+  it('classifies failed paths as failed rather than pending', () => {
+    // Failed writes stay pending in the backend, so they also show up in
+    // `unsynced`. The card must report the true story, not "has not happened yet".
+    const Detail = renderer!.Detail
+    render(
+      <Detail
+        {...makeCtx({
+          result: okEnvelope({
+            failed_count: 1,
+            failed: ['broken.ts'],
+            unsynced: ['broken.ts', 'never-tried.ts'],
+            synced: [],
+            snapshot_id: 'changeset_failed',
+          }),
+        })}
+      />,
+    )
+    expect(screen.getByText('failed')).toBeInTheDocument()
+    expect(screen.getByText('pending')).toBeInTheDocument()
+    // One row per path — the failed path must not appear twice.
+    expect(screen.getAllByText(/broken\.ts/)).toHaveLength(1)
   })
 
   it('falls back to an explicit empty state when nothing was synced', () => {

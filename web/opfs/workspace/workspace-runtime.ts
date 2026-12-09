@@ -737,6 +737,7 @@ export class WorkspaceRuntime {
     const aggregated: SyncResult = {
       success: 0,
       failed: 0,
+      failedPaths: [],
       skipped: 0,
       conflicts: [],
     }
@@ -783,6 +784,7 @@ export class WorkspaceRuntime {
         const result = await this.syncToDiskSingleRoot(handle, rootPaths, forceOverwrite, pathTransform)
         aggregated.success += result.success
         aggregated.failed += result.failed
+        aggregated.failedPaths.push(...result.failedPaths)
         aggregated.skipped += result.skipped
         aggregated.conflicts.push(...result.conflicts)
         continue
@@ -808,6 +810,7 @@ export class WorkspaceRuntime {
       )
       aggregated.success += result.success
       aggregated.failed += result.failed
+      aggregated.failedPaths.push(...result.failedPaths)
       aggregated.skipped += result.skipped
       aggregated.conflicts.push(...result.conflicts)
     }
