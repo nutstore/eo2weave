@@ -205,6 +205,48 @@ describe('snapshot.tool envelope + validation', () => {
     )
   })
 
+  it('snapshot_restore forwards reverse=true so a flush can actually be undone', async () => {
+    const raw = await snapshotRestoreExecutor(
+      { snapshot_id: 'changeset_1', reverse: true },
+      context
+    )
+    expect(JSON.parse(raw).ok).toBe(true)
+    expect(mocked.snapshotRestoreMock).toHaveBeenCalledWith(
+      'ws_1',
+      expect.objectContaining({ snapshotId: 'changeset_1', reverse: true })
+    )
+  })
+
+  it('snapshot_restore defaults reverse to false, keeping replay semantics', async () => {
+    const raw = await snapshotRestoreExecutor({ snapshot_id: 'changeset_1' }, context)
+    expect(JSON.parse(raw).ok).toBe(true)
+    expect(mocked.snapshotRestoreMock).toHaveBeenCalledWith(
+      'ws_1',
+      expect.objectContaining({ snapshotId: 'changeset_1', reverse: false })
+    )
+  })
+
+  it('snapshot_restore rejects reverse without a snapshot_id', async () => {
+    // Reversal is defined against one snapshot's captured before-content; with
+    // no id there is nothing to undo, and silently falling back to "discard
+    // pending changes" would do something else entirely.
+    const raw = await snapshotRestoreExecutor({ reverse: true }, context)
+    const parsed = JSON.parse(raw)
+    expect(parsed.ok).toBe(false)
+    expect(parsed.error.code).toBe('invalid_arguments')
+    expect(mocked.snapshotRestoreMock).not.toHaveBeenCalled()
+  })
+
+  it('snapshot_restore rejects a non-boolean reverse', async () => {
+    const raw = await snapshotRestoreExecutor(
+      { snapshot_id: 'changeset_1', reverse: 'yes' },
+      context
+    )
+    const parsed = JSON.parse(raw)
+    expect(parsed.ok).toBe(false)
+    expect(parsed.error.code).toBe('invalid_arguments')
+  })
+
   it('returns no_active_workspace when workspace missing (snapshot_status)', async () => {
     const raw = await snapshotStatusExecutor({}, { directoryHandle: null } as ToolContext)
     const parsed = JSON.parse(raw)

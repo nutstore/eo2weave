@@ -560,7 +560,11 @@ export const snapshotRestoreDefinition: ToolDefinition = {
     name: 'snapshot_restore',
     description:
       'Restore/undo OPFS pending changes or restore from a previous snapshot. NOT real git. ' +
-      'Use staged=true to unstage files (like git restore --staged).',
+      'Use staged=true to unstage files (like git restore --staged). ' +
+      'With snapshot_id, the default replays that snapshot (files end up looking the way they did ' +
+      'AT it, like git checkout <commit> -- path); pass reverse=true to instead UNDO what that ' +
+      'snapshot did, using the captured before-content (like git revert). reverse=true is the way ' +
+      'to roll back a sync-to-disk flush.',
     parameters: {
       type: 'object',
       properties: {
@@ -577,6 +581,12 @@ export const snapshotRestoreDefinition: ToolDefinition = {
         snapshot_id: {
           type: 'string',
           description: 'Restore from specific snapshot. If omitted, restores from latest.',
+        },
+        reverse: {
+          type: 'boolean',
+          description:
+            'Undo the snapshot\'s changes instead of replaying them. Creates are removed, ' +
+            'modifies/deletes are restored to their prior content. Requires snapshot_id.',
         },
         format: {
           type: 'string',
@@ -612,12 +622,26 @@ export const snapshotRestoreExecutor: ToolExecutor = async (args, context) => {
     if (args.staged !== undefined && typeof args.staged !== 'boolean') {
       return toolErrorJson('snapshot_restore', 'invalid_arguments', 'staged must be boolean')
     }
+    if (args.reverse !== undefined && typeof args.reverse !== 'boolean') {
+      return toolErrorJson('snapshot_restore', 'invalid_arguments', 'reverse must be boolean')
+    }
+    const reverse = args.reverse === true
+    // Reversal is defined relative to a specific snapshot's captured before-
+    // content; without an id there is nothing to reverse.
+    if (reverse && !snapshotId) {
+      return toolErrorJson(
+        'snapshot_restore',
+        'invalid_arguments',
+        'reverse requires snapshot_id — there is no snapshot to undo otherwise'
+      )
+    }
 
     const result = await snapshotRestore(workspaceId, {
       paths,
       staged: staged || false,
       worktree: !staged,
       snapshotId,
+      reverse,
       directoryHandle: null,
     })
 

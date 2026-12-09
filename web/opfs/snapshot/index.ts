@@ -122,6 +122,8 @@ export interface SnapshotRestoreResult {
   restored: number
   discarded: number
   unstaged?: number
+  /** Paths whose changes were undone (only when `reverse` was requested). */
+  reverted?: number
   unresolved?: string[]
   unmatchedPatterns?: string[]
   message: string
@@ -690,6 +692,19 @@ export async function snapshotRestore(
     staged?: boolean
     worktree?: boolean
     snapshotId?: string
+    /**
+     * Undo the snapshot's changes instead of replaying them.
+     *
+     * Default (`false`) is git-checkout semantics: make the files look the way
+     * they did AT that snapshot — write `after_content`, delete delete-ops.
+     *
+     * `true` is git-revert semantics: undo what the snapshot did, using the
+     * captured `before_content` — a create is removed, a modify/delete is
+     * restored to its prior bytes. Without this there is no way to roll back a
+     * `sync-to-disk` flush, because replaying it just writes the same bytes
+     * again.
+     */
+    reverse?: boolean
     directoryHandle?: FileSystemDirectoryHandle | null
   }
 ): Promise<SnapshotRestoreResult> {
@@ -699,10 +714,12 @@ export async function snapshotRestore(
   const hasPathFilter = paths.length > 0
   const staged = options?.staged || false
   const worktree = options?.worktree !== false
+  const reverse = options?.reverse === true
 
   let restored = 0
   let discarded = 0
   let unstaged = 0
+  let reverted = 0
   let total = hasPathFilter ? paths.length : 0
   let usedSnapshotRestore = false
   let usedWorktreeDiscard = false
@@ -757,6 +774,26 @@ export async function snapshotRestore(
       for (const op of targetOps) matchedPaths.add(op.path)
 
       for (const op of targetOps) {
+        if (reverse) {
+          // Undo what this snapshot did, using the captured before-content.
+          // A create did not exist beforehand, so undoing it means removing the
+          // file; a modify/delete had prior bytes, so undoing it writes them
+          // back. `beforeContentKind === 'none'` is the same "did not exist"
+          // signal, which covers creates whose op_type was recorded loosely.
+          const snapshotFile = await repo.getSnapshotFileContent(targetSnapshotId, op.path)
+          const content = resolveSnapshotBeforeContent(snapshotFile)
+          if (content === null) {
+            // Nothing to restore to: the path did not exist before this
+            // snapshot, so removing it is the correct reversal.
+            await workspace.deleteFile(op.path, options?.directoryHandle)
+            reverted++
+            continue
+          }
+          await workspace.writeFile(op.path, content, options?.directoryHandle)
+          reverted++
+          continue
+        }
+
         if (op.type === 'delete') {
           await workspace.deleteFile(op.path, options?.directoryHandle)
           restored++
@@ -808,6 +845,7 @@ export async function snapshotRestore(
     restored,
     discarded,
     ...(unstaged > 0 ? { unstaged } : {}),
+    ...(reverted > 0 ? { reverted } : {}),
     ...(unresolved.length > 0 ? { unresolved } : {}),
     ...(unmatchedPatterns.length > 0 ? { unmatchedPatterns } : {}),
     message: formatRestoreMessage({
@@ -815,6 +853,8 @@ export async function snapshotRestore(
       restored,
       discarded,
       unstaged,
+      reverted,
+      reverse,
       unresolved: unresolved.length,
       total,
       usedSnapshotRestore,
@@ -861,18 +901,28 @@ function formatRestoreMessage(params: {
   restored: number
   discarded: number
   unstaged: number
+  reverted: number
+  reverse: boolean
   unresolved: number
   total: number
   usedSnapshotRestore: boolean
   usedWorktreeDiscard: boolean
 }): string {
-  const { staged, restored, discarded, unstaged, unresolved, total, usedSnapshotRestore, usedWorktreeDiscard } =
+  const { staged, restored, discarded, unstaged, reverted, reverse, unresolved, total, usedSnapshotRestore, usedWorktreeDiscard } =
     params
   if (staged) {
     return `Unstaged ${unstaged} of ${total} path(s)`
   }
   if (usedWorktreeDiscard) {
     return `Discarded ${discarded} of ${total} file(s) from working tree`
+  }
+  // Reversal is a different operation from restoring-to-a-state, so it gets its
+  // own wording: telling a user "restored from snapshot" after an undo would
+  // read as though the snapshot had been applied again.
+  if (reverse) {
+    return unresolved > 0
+      ? `Reverted ${reverted} of ${total} file(s) from snapshot, ${unresolved} unresolved`
+      : `Reverted ${reverted} of ${total} file(s) from snapshot`
   }
   if (restored > 0 && discarded > 0) {
     return `Restored ${restored}, discarded ${discarded} of ${total} file(s)`
@@ -917,6 +967,21 @@ function resolveSnapshotAfterContent(snapshotFile: SnapshotFileRecord | null): s
   }
   if (snapshotFile.afterContentKind === 'binary' && snapshotFile.afterContentBlob) {
     return snapshotFile.afterContentBlob.slice().buffer
+  }
+  return null
+}
+
+/**
+ * Content to write when UNDOING a snapshot entry. `null` means "this path did
+ * not exist before the snapshot", which the caller turns into a delete.
+ */
+function resolveSnapshotBeforeContent(snapshotFile: SnapshotFileRecord | null): string | ArrayBuffer | null {
+  if (!snapshotFile) return null
+  if (snapshotFile.beforeContentKind === 'text') {
+    return snapshotFile.beforeContentText || ''
+  }
+  if (snapshotFile.beforeContentKind === 'binary' && snapshotFile.beforeContentBlob) {
+    return snapshotFile.beforeContentBlob.slice().buffer
   }
   return null
 }
