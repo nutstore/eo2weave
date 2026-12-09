@@ -1,12 +1,13 @@
 /**
- * ConversationUsageDialog — the breakdown behind the top bar's usage entry.
+ * ConversationUsageDialog — the breakdown behind both cost entries.
  *
- * Replaces the always-on corner chip that used to float over the message area.
- * That chip only had room because the message column (`mx-auto max-w-3xl`) left
- * a right-hand gutter on wide screens; in the side panel the column fills the
- * container and the chip covered the transcript. Now the top bar's ⋯ menu shows
- * the amount inline and this dialog carries the detail — same information, no
- * footprint over the messages.
+ * Two entries open this dialog, and they are mutually exclusive by viewport:
+ *  - wide viewports (>= 1024px): `ConversationUsageChip`, pinned to the
+ *    message area's top-right corner, where the centered message column
+ *    (`mx-auto max-w-3xl`) leaves the gutter it sits in.
+ *  - narrow viewports / side panel: `ConversationUsageEntry` in TopBar, because
+ *    there the column fills the container and a corner chip would cover the
+ *    transcript.
  *
  * All numbers come from `useConversationUsage`, which aggregates every
  * assistant message in the active conversation.
@@ -14,12 +15,10 @@
 
 import { X } from 'lucide-react'
 import {
-  BrandButton,
   BrandDialog,
   BrandDialogBody,
   BrandDialogClose,
   BrandDialogContent,
-  BrandDialogFooter,
   BrandDialogHeader,
   BrandDialogTitle,
 } from '@creatorweave/ui'
@@ -184,12 +183,6 @@ export function ConversationUsageDialog({
             {t('conversation.usageBar.estimateNote')}
           </p>
         </BrandDialogBody>
-
-        <BrandDialogFooter>
-          <BrandButton variant="secondary" onClick={() => onOpenChange(false)}>
-            {t('common.close')}
-          </BrandButton>
-        </BrandDialogFooter>
       </BrandDialogContent>
     </BrandDialog>
   )

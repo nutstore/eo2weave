@@ -50,6 +50,8 @@ import { MessageNavBar } from './MessageNavBar'
 import { ComposerContextBar } from './ComposerContextBar'
 import { buildSummarizePagePrompt } from './summarize-page-prompt'
 import { ConversationActionContext } from './ConversationActionContext'
+import { ConversationUsageChip } from './ConversationUsageChip'
+import { useMobile } from '@/components/mobile/useMobile'
 import { supportsImageInput } from '@/agent/llm/pi-ai-model-resolver'
 import { captureTab, isPageActionAvailable } from '@/agent/tools/page-action-bridge'
 import { useAssetStore } from '@/store/asset.store'
@@ -103,6 +105,10 @@ export function ConversationView({
   const [monthlyClaimDismissed, setMonthlyClaimDismissed] = useState(false)
   const conversationMessagesRef = useRef<ConversationMessagesHandle>(null)
   const messagesAreaRef = useRef<HTMLDivElement>(null)
+  // The cost chip lives over the message area on wide viewports and in the top
+  // bar below this breakpoint — same 1024px signal TopBar uses for its layout
+  // branch, so exactly one of the two entries is ever mounted.
+  const isMobile = useMobile()
   const richInputRef = useRef<AgentRichInputHandle>(null)
   const modelName = useSettingsStore((s) => s.modelName)
   const providerType = useSettingsStore((s) => s.providerType)
@@ -478,12 +484,13 @@ export function ConversationView({
       onError={handleErrorBoundaryError}
     >
       <div className="flex h-full min-h-0 w-full min-w-0 flex-col overflow-hidden bg-white dark:bg-neutral-950">
-        {/* Messages area. `relative` now only anchors the scroll container:
-            the cumulative-usage chip that used to sit at the top-right corner
-            moved into the top bar's ⋯ menu. It only had room because the
-            centered message column (`mx-auto max-w-3xl`) left a right-hand
-            gutter — in the side panel the column fills the container, so the
-            chip covered the transcript and the scroller ran underneath it. */}
+        {/* Messages area. `relative` anchors two things: the scroll container
+            that fills it, and the cumulative-usage chip pinned to its top-right
+            corner. The chip needs a right-hand gutter to sit in — the centered
+            message column (`mx-auto max-w-3xl`) leaves one on wide viewports,
+            but in the side panel the column fills the container and the chip
+            covered the transcript. So the chip is wide-viewport only; below
+            this breakpoint the top bar carries the same entry. */}
         <div ref={messagesAreaRef} className="relative min-h-0 flex-1">
           <div ref={scrollContainerRef} className="custom-scrollbar absolute inset-0 overflow-y-auto">
           {activeMessages.length === 0 && !isProcessing ? (
@@ -512,6 +519,10 @@ export function ConversationView({
             />
           )}
         </div>
+
+        {/* Wide viewports only: below 1024px the top bar shows the same entry
+            instead (see TopBar's narrow branch). */}
+        {!isMobile && <ConversationUsageChip />}
 
         {/* Scroll-to-bottom floating button — isolated component to avoid re-rendering ConversationView on scroll.
             Issue #141: in virtualized mode its visibility follows Virtuoso's atBottomStateChange

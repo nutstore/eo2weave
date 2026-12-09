@@ -387,11 +387,11 @@ export function TopBar({
                 </BrandButton>
               </ActionTooltip>
             )}
-            {/* Conversation usage — the standalone chats route previously had
-                NO entry, so its users could not open the breakdown even with a
-                priced conversation open. Same bordered pill as the other
-                branches; reads usage of the ACTIVE conversation via the hook. */}
-            <ConversationUsageEntry />
+            {/* Conversation usage — only below 1024px. On wide viewports the
+                cost stays where the design puts it: the corner chip over the
+                message area (ConversationUsageChip). The side panel is the one
+                place the header is the only surface with room. */}
+            {isMobile && <ConversationUsageEntry />}
 
             {activeConversationId && conversationName && (
               <ChatActions id={activeConversationId} title={conversationName} onDeleted={onBackToProjects} extraItems={
@@ -461,9 +461,10 @@ export function TopBar({
               </div>
             )}
 
-            {/* Conversation usage — same bordered-pill treatment as the narrow
-                branch, so the entry looks identical at every width. */}
-            <ConversationUsageEntry />
+            {/* Conversation usage — deliberately NOT here: on wide viewports
+                the amounts belong to the message area, not the chrome (see
+                ConversationUsageChip, mounted by ConversationView). Only the
+                narrow branch below renders an entry in the header. */}
 
             <DropdownMenu>
               <DropdownMenuTrigger asChild>

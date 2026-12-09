@@ -1,10 +1,14 @@
 /**
- * TopBar usage entry — the cost shortcut must exist in BOTH header layouts.
+ * TopBar usage entry — the cost shortcut exists in the NARROW header only.
  *
- * Regression: the entry was first added only to the desktop branch of TopBar.
- * The side panel renders the `isMobile` branch (useMobile = viewport < 1024px),
- * so in the very place the cost chip had been covering the transcript, the new
- * entry was invisible. These tests assert the entry on both branches.
+ * Regression history, in two steps:
+ *  1. the entry was first added only to the desktop branch, so the side panel —
+ *     the very place the old corner chip had been covering the transcript —
+ *     showed nothing;
+ *  2. it was then added to every branch, which pushed the amount into the
+ *     header on wide viewports too, where the message-area chip still fits and
+ *     belongs. So: narrow branch only, wide viewports use
+ *     ConversationUsageChip (asserted in ConversationUsageChip.test.tsx).
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -89,15 +93,32 @@ describe('TopBar conversation-usage entry', () => {
     expect(entry.compareDocumentPosition(newConversation) & 4).toBe(4)
   })
 
-  it('renders the entry in the wide branch too', () => {
+  it('renders NO entry in the wide branch — the message-area chip owns that width', () => {
+    // Scope correction: PR #458 put the entry in every branch, which pulled a
+    // message-area detail into the header even on wide viewports where the
+    // corner chip still fits its gutter. The header entry is now narrow-only;
+    // ConversationView mounts ConversationUsageChip when !isMobile.
     const { container } = renderTopBar(false)
-    expect(usageEntry(container)).toBeTruthy()
+    expect(usageEntry(container)).toBeNull()
   })
 
-  it('renders the entry on the standalone chats route — previously absent there', () => {
+  it('renders the entry on the standalone chats route, narrow only', () => {
     // The chats branch renders BEFORE both usage branches in the JSX, which
     // used to leave standalone-chat users with no way to open the breakdown.
-    const { container } = render(
+    // It keeps the entry for the same reason the project branches do — but
+    // still only below 1024px, where the message area has no gutter.
+    const narrow = render(
+      <TopBar
+        isMobile
+        routeSpace="chats"
+        onNewConversation={() => {}}
+        activeProjectName="Project"
+        activeConversationName="Conversation"
+      />,
+    )
+    expect(usageEntry(narrow.container)).toBeTruthy()
+
+    const wide = render(
       <TopBar
         routeSpace="chats"
         onNewConversation={() => {}}
@@ -105,7 +126,7 @@ describe('TopBar conversation-usage entry', () => {
         activeConversationName="Conversation"
       />,
     )
-    expect(usageEntry(container)).toBeTruthy()
+    expect(usageEntry(wide.container)).toBeNull()
   })
 
   it('stays hidden while the conversation has no usage', () => {
