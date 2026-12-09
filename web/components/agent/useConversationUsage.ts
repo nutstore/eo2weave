@@ -85,12 +85,18 @@ export function aggregateConversationUsage(messages: Message[]): AggregatedUsage
     if (model) models.add(model)
     const pricing = u.pricing ?? resolveUsagePricing(provider, model)
     const cost = u.cost ?? (pricing ? calculateUsageCost(u, pricing) : null)
-    // A total-only record (all component counts zero) cannot be priced
-    // per-component: its cost snapshot — if any — sums to $0, and counting it
-    // as priced would fold a fabricated ¥0.00 into the conversation total.
-    // Route it to unpricedRequests so the entry shows an em-dash cost.
+    // A total-only record (components all zero, total > 0) cannot be priced
+    // per-component — its cost snapshot sums to $0 against zero components —
+    // so it routes to unpricedRequests and keeps the entry as em-dash +
+    // token total rather than a fabricated ¥0.00.
+    // Zero-usage records (usage object present but every count 0 — seen in
+    // practice from persisted no-op retries) consumed nothing and have no
+    // cost to recover, so they must not trip the em-dash: routing them to
+    // unpricedRequests marked a conversation with priced records as
+    // "cost incomplete" and hid the known amounts.
     const hasComponentTokens =
       u.promptTokens > 0 || u.completionTokens > 0 || (u.cacheReadTokens || 0) > 0
+    if (!hasComponentTokens && !(u.totalTokens > 0)) continue
     if (cost && hasComponentTokens) {
       inputCost += cost.inputUsd
       outputCost += cost.outputUsd
@@ -150,23 +156,22 @@ export function useConversationUsage(): ConversationUsage | null {
     const conv = s.conversations.find((c) => c.id === s.activeConversationId)
     return conv?.messages ?? EMPTY_MESSAGES
   })
-  // One O(messages) pass feeds BOTH the FX gate and the totals below. The
-  // previous shape scanned the transcript twice per streaming update — a
-  // usage-existence loop, then `aggregateConversationUsage` in the memo — so
-  // a long streaming conversation did the full scan twice on every chunk.
+  // Exactly ONE O(messages) aggregation per render, shared by the FX gate and
+  // the totals below. The previous shape scanned the transcript twice per
+  // streaming update — a usage-existence loop, then a second aggregation in
+  // the returned-usage memo — so a long streaming conversation did the full
+  // scan twice on every chunk (issue #460).
   // The caller (TopBar entry) isolates this hook in a child component so the
   // rest of the bar doesn't re-render.
-  const usageExists = useMemo(() => {
-    const usage = aggregateConversationUsage(messages)
-    return usage.storedTotalTokens > 0
-  }, [messages])
+  const aggregated = useMemo(() => aggregateConversationUsage(messages), [messages])
+  const usageExists = aggregated.storedTotalTokens > 0
   // Live USD→CNY rate (CN build): starts from cache/static, re-renders when a
   // fresh rate lands. On the international build this is a no-op constant.
   // Disabled while there is no usage → no fetch for a hidden entry.
   const fxRate = useUsdToCnyRate({ enabled: usageExists })
 
   return useMemo(() => {
-    const usage = aggregateConversationUsage(messages)
+    const usage = aggregated
     // storedTotalTokens already folds in input+output+cache per record (max of
     // the two), so a provider that reports ONLY a positive total with no
     // component breakdown still surfaces — previously those records produced
@@ -209,7 +214,7 @@ export function useConversationUsage(): ConversationUsage | null {
         total: totalCost === null ? null : money(totalCost),
       },
     }
-  }, [messages, fxRate])
+  }, [aggregated, fxRate])
 }
 
 /** Token counts for the breakdown rows, formatted with the shared helper. */

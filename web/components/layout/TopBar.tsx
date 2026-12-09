@@ -418,7 +418,7 @@ export function TopBar({
                 button: the amount is read-only metadata, so it should not
                 crowd the primary action's corner. Bare amount, no icon — the
                 neighbours are icon buttons and a glyph + number next to them
-                read as clutter. On very narrow phones it collapses away. */}
+                read as clutter. The entry stays visible at every width. */}
             <ConversationUsageEntry />
 
             {/* New conversation — primary action */}

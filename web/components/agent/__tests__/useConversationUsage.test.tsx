@@ -20,6 +20,21 @@ vi.mock('@/store/conversation.store', () => ({
     }),
 }))
 vi.mock('@/lib/fx-rate', () => ({ useUsdToCnyRate: () => 7.2 }))
+// Counting wrapper: the hook's aggregation pass calls `calculateUsageCost`
+// once per priced record, and nothing else in the hook touches it (the
+// formatting path goes through formatCost). Call count per render therefore
+// equals the number of aggregation passes — see the #460 regression test.
+vi.mock('@/agent/usage-cost', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/agent/usage-cost')>()
+  return {
+    ...actual,
+    calculateUsageCost: (...args: Parameters<typeof actual.calculateUsageCost>) => {
+      usageCostCalls.count += 1
+      return actual.calculateUsageCost(...args)
+    },
+  }
+})
+const usageCostCalls = { count: 0 }
 vi.mock('@/lib/currency', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/currency')>()
   // Pin the display currency so the assertions don't depend on the build
@@ -90,6 +105,23 @@ describe('aggregateConversationUsage', () => {
     const agg = aggregateConversationUsage([a, b])
     expect(agg.storedTotalTokens).toBe(3500) // 2000 + 1500
     expect(agg.input).toBe(2000) // component sums stay untouched
+  })
+
+  it('skips all-zero usage records instead of flagging the conversation unpriced', () => {
+    // Sourcery round 6 (#461): a persisted record with a usage object whose
+    // every count is 0 consumed nothing — no cost is recoverable for it — so
+    // it must NOT count into unpricedRequests and force the em-dash on a
+    // conversation that also has priced records.
+    const zero = pricedMessage('z1')
+    ;(zero.usage as { promptTokens: number }).promptTokens = 0
+    ;(zero.usage as { completionTokens: number }).completionTokens = 0
+    ;(zero.usage as { cacheReadTokens: number }).cacheReadTokens = 0
+    ;(zero.usage as { totalTokens: number }).totalTokens = 0
+    const agg = aggregateConversationUsage([pricedMessage('p'), zero])
+    expect(agg.unpricedRequests).toBe(0)
+    expect(agg.unpricedModels).toEqual([])
+    expect(agg.inputCost).toBeCloseTo(0.001, 10) // priced record only
+    expect(agg.storedTotalTokens).toBe(1500) // the zero record adds nothing
   })
 
   it('counts unpriced requests instead of silently charging them 0', () => {
@@ -190,6 +222,7 @@ describe('formatUsageTokens', () => {
 describe('useConversationUsage', () => {
   beforeEach(() => {
     messagesRef.current = []
+    usageCostCalls.count = 0
   })
 
   it('surfaces a total-only record instead of returning null', () => {
@@ -239,5 +272,18 @@ describe('useConversationUsage', () => {
     expect(result.current!.formatted.cache).toBeNull()
     expect(result.current!.formatted.total).toBeNull()
     expect(result.current!.unpricedModelLabel).toBe('test-model')
+  })
+
+  it('aggregates exactly once per render pass (issue #460)', () => {
+    // Regression for #460: the hook used to run aggregateConversationUsage
+    // twice per render (usage-existence memo + returned-usage memo), doubling
+    // the streaming-time scan cost. calculateUsageCost runs once per priced
+    // record per aggregation pass, so with 2 priced messages a single render
+    // must produce exactly 2 calls — the old shape produced 4.
+    messagesRef.current = [pricedMessage('a'), pricedMessage('b')]
+    const { result } = renderHook(() => useConversationUsage())
+    expect(result.current).not.toBeNull()
+    expect(result.current!.totalTokens).toBe(3000)
+    expect(usageCostCalls.count).toBe(2)
   })
 })
