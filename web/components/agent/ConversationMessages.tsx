@@ -229,11 +229,9 @@ function ConversationFooterInner({
     <>
       {/* Follow-up suggestions for the turn that just finished. Placed here so
           they sit directly under that answer and scroll away with it, instead
-          of permanently stacking above the composer. Indented by pl-11 (avatar
-          w-8 + gap-3 = 44px) so the chips line up with the answer's content
-          column rather than the avatar edge. */}
+          of permanently stacking above the composer. */}
       {suggestedFollowUps && suggestedFollowUps.length > 0 && onPickFollowUp && (
-        <div className="chips-slide-in flex flex-wrap gap-[7px] pl-11">
+        <div className="chips-slide-in flex flex-wrap gap-[7px]">
           {suggestedFollowUps.map((suggestion) => (
             <button
               key={suggestion}

@@ -28,7 +28,8 @@ import { Fragment, memo, type ReactNode, useContext, useRef, useState } from 're
 import { useParams, useRouter } from 'next/navigation'
 import { projectWorkspacePath, chatPath } from '@/lib/route-paths'
 import { formatTokens } from '@/lib/utils'
-import { Bot, ChevronDown, ChevronRight, Database, Split, AlertTriangle, Download, Minus, Plus } from 'lucide-react'
+import { ChevronDown, ChevronRight, Database, Split, AlertTriangle, Download, Minus, Plus } from 'lucide-react'
+import { AgentIdentity } from './AgentIdentity'
 import type { Turn } from './group-messages'
 import type {
   DraftAssistantStep,
@@ -804,15 +805,11 @@ export const AssistantTurnBubble = memo(function AssistantTurnBubble({
   }
 
   return (
-    <div className={showAvatar ? 'flex gap-3' : ''}>
-      {showAvatar && (
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-neutral-700">
-          <Bot className="h-4 w-4" />
-        </div>
-      )}
+    <div className="flex flex-col gap-1.5">
+      {showAvatar && <AgentIdentity />}
 
       {/* Steps column */}
-      <div className={showAvatar ? 'w-[90%] min-w-0 space-y-2' : 'w-full min-w-0 space-y-2'}>
+      <div className="w-full min-w-0 space-y-2">
         {/* Timeline segments — each process disclosure sits at its real
             timeline position; narration flows between the boxes, so
             top-to-bottom reading is the true causal order. */}
@@ -886,7 +883,7 @@ export const AssistantTurnBubble = memo(function AssistantTurnBubble({
 
         {/* Waiting indicator */}
         {isWaiting && !currentToolCall && !isStreamingReasoning && !isStreamingContent && (
-          <div className="inline-block rounded-lg bg-white px-4 py-2 text-base text-neutral-800 shadow-sm ring-1 ring-neutral-200 dark:bg-neutral-800 dark:text-neutral-100 dark:ring-neutral-700">
+          <div className="inline-block max-w-full text-base text-neutral-800 dark:text-neutral-100">
             <span className="flex items-center gap-1.5">
               <span
                 className="h-1.5 w-1.5 animate-pulse rounded-full bg-neutral-400 dark:bg-neutral-500"
