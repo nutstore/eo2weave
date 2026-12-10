@@ -1,13 +1,5 @@
 import { useState, useCallback, useMemo, memo } from 'react'
-import {
-  FolderTree,
-  History,
-  ChevronRight,
-  ChevronDown,
-  FolderOpen,
-  Loader2,
-  RefreshCw,
-} from 'lucide-react'
+import { Icon } from '@/components/icons/hgi'
 import { BrandButton } from '@creatorweave/ui'
 import { useOPFSStore } from '@/store/opfs.store'
 import { useFolderAccessStore } from '@/store/folder-access.store'
@@ -138,11 +130,11 @@ const RootFileTreePanel = memo(function RootFileTreePanel({
             onClick={() => onToggleCollapse(root.name)}
           >
             {collapsed && !shouldReveal ? (
-              <ChevronRight className="h-3 w-3 shrink-0 text-tertiary" />
+              <Icon name="chevronRight" className="h-3 w-3 shrink-0 text-tertiary" />
             ) : (
-              <ChevronDown className="h-3 w-3 shrink-0 text-tertiary" />
+              <Icon name="chevronDown" className="h-3 w-3 shrink-0 text-tertiary" />
             )}
-            <FolderTree className="h-3 w-3 shrink-0 text-warning" />
+            <Icon name="folder" className="h-3 w-3 shrink-0 text-warning" />
             <span className="truncate">{root.name}</span>
           </button>
           {/* The name takes the remaining width and is what truncates; the
@@ -162,7 +154,7 @@ const RootFileTreePanel = memo(function RootFileTreePanel({
               bumpSkillsScanVersion()
             }}
           >
-            <RefreshCw className="h-3 w-3" />
+            <Icon name="refresh" className="h-3 w-3" />
           </button>
         </div>
       </div>
@@ -278,32 +270,33 @@ export const ResourceTabPanel = memo(function ResourceTabPanel({
 
   return (
     <div
-      className="border-subtle flex h-full flex-col overflow-hidden border-t bg-white dark:bg-card"
+      className="border-subtle flex h-full flex-col overflow-hidden border-t dark:bg-card"
     >
-      {/* Tab buttons */}
-      <div className="border-subtle flex items-center gap-0.5 border-b px-1.5 py-1">
+      {/* Tab buttons — pill row, no divider under it: the design separates the
+          two panels, not the tab bar from its content. */}
+      <div className="mb-0.5 flex shrink-0 items-center gap-1 px-1.5 pt-1">
         <BrandButton
           variant="ghost"
-          className={`h-7 gap-1 px-2 py-1 text-xs ${
+          className={`h-9 gap-1.5 rounded-lg px-2 text-[13px] ${
             resourceTab === 'files'
-              ? 'bg-primary-50 text-primary-700 dark:bg-primary-100/30 dark:text-primary-700'
-              : ''
+              ? 'bg-hover font-semibold text-foreground'
+              : 'text-tertiary hover:bg-hover hover:text-secondary'
           }`}
           onClick={() => onTabChange('files')}
         >
-          <FolderTree className="h-3 w-3" />
+          <Icon name="folder" className="h-3.5 w-3.5" />
           {t('sidebar.files')}
         </BrandButton>
         <BrandButton
           variant="ghost"
-          className={`h-7 gap-1 px-2 py-1 text-xs ${
+          className={`h-9 gap-1.5 rounded-lg px-2 text-[13px] ${
             resourceTab === 'snapshots'
-              ? 'bg-primary-50 text-primary-700 dark:bg-primary-100/30 dark:text-primary-700'
-              : ''
+              ? 'bg-hover font-semibold text-foreground'
+              : 'text-tertiary hover:bg-hover hover:text-secondary'
           }`}
           onClick={() => onTabChange('snapshots')}
         >
-          <History className="h-3 w-3" />
+          <Icon name="clock" className="h-3.5 w-3.5" />
           {t('sidebar.snapshots')}
         </BrandButton>
         {/* Plugins tab hidden for now */}
@@ -322,28 +315,28 @@ export const ResourceTabPanel = memo(function ResourceTabPanel({
       </div>
 
       {/* Tab content */}
-      <div className="flex-1 overflow-hidden" data-tour="file-tree">
+      <div className="border-subtle flex-1 overflow-hidden border-t bg-white dark:border-border dark:bg-card" data-tour="file-tree">
         {resourceTab === 'files' && (
           roots.length === 1 && roots[0]?.id === '__opfs__' && opfsDisplayableCount === 0 ? (
-            <div className="flex h-full items-center justify-center p-6">
-              <div className="max-w-sm text-sm leading-7 text-muted-foreground">
+            <div className="flex h-full flex-col justify-center px-1 py-5">
+              <div className="w-full max-w-sm">
                 {/* text-balance: the title is long enough to wrap in a narrow
                     sidebar; without balancing, the last character can end up
                     alone on the second line (an orphan). Balance keeps the
                     two lines even. */}
-                <h3 className="mb-4 text-center text-base font-semibold leading-6 text-balance text-secondary dark:text-secondary-foreground">
+                <h3 className="mb-2.5 w-full text-center text-[13px] font-semibold leading-5 text-balance text-secondary">
                   {t('sidebar.localFilesEmpty.title', { brand: t('projectHome.brand') })}
                 </h3>
-                <ul className="list-disc space-y-2 pl-5">
+                <ul className="w-full list-disc pl-[18px] text-[13px] leading-[1.65] text-muted-foreground">
                   <li>{t('sidebar.localFilesEmpty.authorizedHint')}</li>
-                  <li>{t('sidebar.localFilesEmpty.unlinkedHint')}</li>
+                  <li className="mt-1">{t('sidebar.localFilesEmpty.unlinkedHint')}</li>
                 </ul>
                 {/* Real mount entry (#82): same directory picker as the topbar
                     FolderSelector's addFolder. Hidden when the runtime has no
                     directory picker (side-panel handoff/mobile) — the text
                     hints above stay as the guidance there. */}
                 {canPickDirectory && (
-                  <div className="mt-5 flex justify-center">
+                  <div className="mt-4 flex justify-center">
                     <BrandButton
                       variant="outline"
                       className="h-9 gap-2 px-4 text-sm"
@@ -351,8 +344,8 @@ export const ResourceTabPanel = memo(function ResourceTabPanel({
                       disabled={isAddingFolder}
                     >
                       {isAddingFolder
-                        ? <Loader2 className="h-4 w-4 animate-spin" />
-                        : <FolderOpen className="h-4 w-4" />}
+                        ? <Icon name="loading" className="h-4 w-4 animate-spin" />
+                        : <Icon name="folderOpen" className="h-4 w-4" />}
                       {t('projectRoots.chooseLocalFolder')}
                     </BrandButton>
                   </div>

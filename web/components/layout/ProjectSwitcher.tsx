@@ -80,10 +80,10 @@ export function ProjectSwitcher({
         <button
           type="button"
           className={cn(
-            'inline-flex items-center gap-1 rounded-md bg-muted px-2 py-1 text-xs text-secondary',
-            'hover:bg-muted/80 focus:outline-none focus:ring-1 focus:ring-primary/40',
+            'inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-secondary',
+            'hover:bg-muted focus:outline-none focus:ring-1 focus:ring-primary/40',
             'transition-colors',
-            'dark:bg-muted dark:text-muted'
+            'dark:text-muted'
           )}
         >
           <span className="max-w-[120px] truncate">{activeProjectName}</span>

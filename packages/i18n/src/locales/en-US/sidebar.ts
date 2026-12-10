@@ -8,6 +8,7 @@ export const sidebar = {
     collapseSidebar: "Collapse Sidebar",
     closeSidebar: "Close Sidebar",
     workspace: "Chat",
+    workspaceWithCount: "Chats ({count})",
     clearWorkspace: "Clear current project chat",
     clear: "Clear",
     activeTab: "Active",

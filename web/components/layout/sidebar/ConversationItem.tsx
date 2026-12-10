@@ -2,10 +2,6 @@ import { memo } from 'react'
 import Link from 'next/link'
 import { useSubagentTaskStore, selectBackgroundSubagentCount } from '@/store/subagent-task.store'
 import {
-  Plus,
-  Trash2,
-  Pencil,
-  Clock,
   Pin,
   PinOff,
   Download,
@@ -14,6 +10,7 @@ import {
   Sparkles,
   Copy,
 } from 'lucide-react'
+import { Icon } from '@/components/icons/hgi'
 import {
   BrandButton,
   ContextMenu,
@@ -72,20 +69,16 @@ export const NewWorkspaceButton = memo(function NewWorkspaceButton({
   isActive?: boolean
 }) {
   return (
-    // Top padding keeps the button off the header's bottom border — without
-    // it the "new conversation" row sits flush against the list container.
-    <div className="px-2 pb-1 pt-2">
+    // Top padding keeps the button off the panel head — without it the
+    // "new conversation" row sits flush against the title row.
+    <div className="px-3 pb-1.5">
       <BrandButton
         variant="ghost"
         aria-current={isActive ? 'true' : undefined}
-        className={`h-7 w-full justify-start gap-1.5 px-2 text-xs ${
-          isActive
-            ? 'bg-primary-50 font-semibold text-primary-700 dark:bg-primary-100/30 dark:text-primary-700'
-            : 'bg-muted'
-        }`}
+        className="h-9 w-full justify-start gap-1.5 rounded-[7px] bg-primary-50 px-2.5 text-[13px] font-semibold text-primary-700 hover:bg-primary-100 hover:text-primary-800 dark:bg-primary-100/20 dark:text-primary-300 dark:hover:bg-primary-100/30"
         onClick={onClick}
       >
-        <Plus className="h-3 w-3" />
+        <Icon name="chatAdd" className="h-4 w-4" />
         {label}
       </BrandButton>
     </div>
@@ -142,10 +135,10 @@ export const ConversationItem = memo(function ConversationItem({
           role="listitem"
           aria-current={isActive ? 'page' : undefined}
           aria-label={workspaceLabel}
-          className={`group relative flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1 ${
+          className={`group relative flex min-h-9 cursor-pointer items-center gap-2 rounded-[7px] py-[5px] pl-2.5 pr-1.5 text-[13px] leading-[1.35] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1 ${
             isActive
-              ? 'bg-primary-50 font-semibold text-primary-700 dark:bg-primary-100/30 dark:text-primary-700'
-              : 'hover:bg-hover text-secondary'
+              ? 'bg-hover font-semibold text-foreground'
+              : 'text-secondary hover:bg-hover hover:text-foreground'
           }`}
           onClick={(e) => {
             if (isEditing) {
@@ -176,16 +169,17 @@ export const ConversationItem = memo(function ConversationItem({
               title={t('conversation.backgroundTasks.summary', { count: backgroundCount })}>↳ {backgroundCount}</span>
           )}
 
-          {/* Action buttons - visible on hover */}
+          {/* Action buttons — bare icons over the row's own hover surface, no
+              pill/border (design: the row itself is the affordance). */}
           {!isEditing && (
-            <div className={`absolute right-1 top-1/2 -translate-y-1/2 flex items-center rounded-md border border-border bg-muted p-0.5 shadow-sm transition-opacity ${
+            <div className={`absolute right-1.5 top-1/2 flex -translate-y-1/2 items-center gap-px rounded-md bg-hover transition-opacity ${
                               isActive
                                 ? 'opacity-100'
                                 : 'opacity-0 group-hover:opacity-100 focus-within:opacity-100'
                             }`}>
               <button
                 type="button"
-                className="rounded p-1 text-secondary transition-colors hover:bg-muted hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:hover:text-primary-700"
+                className="grid h-[26px] w-[26px] place-items-center rounded text-tertiary transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                 onClick={(e) => {
                   e.stopPropagation()
                   e.preventDefault()
@@ -194,12 +188,11 @@ export const ConversationItem = memo(function ConversationItem({
                 title={t('sidebar.renameWorkspace')}
                 aria-label={t('sidebar.renameWorkspace')}
               >
-                <Pencil className="h-3.5 w-3.5" />
+                <Icon name="edit" className="h-[15px] w-[15px]" />
               </button>
-              <div className="mx-0.5 h-3 w-px bg-border" />
               <button
                 type="button"
-                className="rounded p-1 text-secondary transition-colors hover:bg-danger/10 hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:hover:bg-danger/20"
+                className="grid h-[26px] w-[26px] place-items-center rounded text-tertiary transition-colors hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                 onClick={(e) => {
                   e.stopPropagation()
                   e.preventDefault()
@@ -208,7 +201,7 @@ export const ConversationItem = memo(function ConversationItem({
                 title={t('sidebar.deleteWorkspace')}
                 aria-label={t('sidebar.deleteWorkspace')}
               >
-                <Trash2 className="h-3.5 w-3.5" />
+                <Icon name="delete" className="h-[15px] w-[15px]" />
               </button>
             </div>
           )}
@@ -216,9 +209,10 @@ export const ConversationItem = memo(function ConversationItem({
           {/* Schedule indicator — BEFORE the title so hover action buttons
               (absolute, right-aligned) can never cover it */}
           {hasSchedule && !isEditing && (
-            <Clock
+            <Icon
+              name="clock"
               className="h-3 w-3 shrink-0 text-primary-400"
-              aria-label={t('sidebar.scheduleIndicator')}
+              label={t('sidebar.scheduleIndicator')}
             />
           )}
           {isEditing ? (

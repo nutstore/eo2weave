@@ -8,6 +8,7 @@ export const sidebar = {
     collapseSidebar: "折叠侧栏",
     closeSidebar: "关闭侧栏",
     workspace: "对话",
+    workspaceWithCount: "对话（{count}）",
     clearWorkspace: "清空当前项目对话",
     clear: "清空",
     activeTab: "活跃",
