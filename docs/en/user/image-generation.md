@@ -9,16 +9,20 @@ EO2Weave can generate images right inside a conversation: describe what you want
 
 ## Which providers are supported (important)
 
-**Image generation currently works only with OpenRouter-style providers.**
+**Image generation currently has two available paths: OpenRouter-style providers, or Codex authorized through the browser extension.**
 
 | Your provider | Image generation | Notes |
 |---------------|------------------|-------|
 | OpenRouter (or an OpenRouter-style relay whose model list contains image models) | ✅ Yes | Image models appear in the model selector |
-| OpenAI / Anthropic / GLM / DeepSeek / Codex / Ollama, etc. | ❌ Not yet | The image generation UI stays hidden |
+| Codex (authorized through the browser extension) | ✅ Yes | Available once image generation is enabled on the extension side; uses `gpt-image-2` |
+| OpenAI / Anthropic / GLM / DeepSeek / Ollama, etc. | ❌ Not yet | The image generation UI stays hidden |
 
-**How to check**: image models are discovered from your provider's model list. After expanding the provider card and refreshing the model list, if the image-model selector in the top bar does not appear, your provider is not supported yet.
+**How to check**:
 
-> Why: image generation relies on exactly matching an image model inside the provider's model list. Only OpenRouter-style `/models` endpoints return image models (e.g. the `google/gemini-3.1-flash-image` family). Other providers have no image models to match, so the feature stays hidden rather than erroring out.
+- With an OpenRouter-style provider, image models are discovered from your provider's model list. After expanding the provider card and refreshing the model list, if the image-model selector in the top bar does not appear, your provider is not supported yet.
+- With Codex, the browser extension must be authorized and image generation must be enabled on the extension side; otherwise the entry point stays hidden.
+
+> Why: the OpenRouter path relies on exactly matching an image model inside the provider's model list. Only OpenRouter-style `/models` endpoints return image models (e.g. the `google/gemini-3.1-flash-image` family). Other providers have no image models to match, so the feature stays hidden rather than erroring out. The Codex path uses a separate channel provided by the extension, so it does not need an image model in the model list.
 >
 > Support for custom relays (manually entering an image model ID) is planned.
 
@@ -57,13 +61,17 @@ Generated images are stored in your browser's local asset directory (OPFS) and n
 
 ### I don't see the "Generate an image" chip?
 
-The most common reason is an **unsupported provider** (see the table above). Make sure you use OpenRouter or a compatible relay, and that:
+The most common reason is an **unsupported provider** (see the table above). Check both cases:
+
+**With OpenRouter or a compatible relay**, make sure:
 
 1. Your API key is saved in Settings → LLM Providers
 2. You expanded the provider card and **refreshed the model list** (the feature depends on the fetched model list)
 3. The image-model selector (🖼️) appears in the top bar
 
-Only when all three are true does the chip appear above the input box — by design: the entry point only shows up when it can actually work, never as a button that errors out.
+**With Codex**, make sure the browser extension is installed and authorized, and that image generation is enabled on the extension side.
+
+Only when the relevant conditions are met does the chip appear above the input box — by design: the entry point only shows up when it can actually work, never as a button that errors out.
 
 ### Generation fails with "model unavailable"?
 
