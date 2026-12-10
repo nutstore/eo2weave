@@ -102,7 +102,7 @@ describe('ContextUsageBar popover mounting', () => {
     expect(popover.textContent).toContain('conversation.usage.triggersAtBudget')
     expect(
       screen.getByRole('button', { name: /contextUsage/ }).getAttribute('aria-label'),
-    ).toContain('100.2K / 300K')
+    ).toContain('100K / 300K')
   })
 
   it('offers the tier slider for large windows', () => {

@@ -90,15 +90,14 @@ export function formatTokens(n: number): string {
 }
 
 /**
- * Budget-style token count: one decimal, and no trailing ".0".
+ * Budget-style token count: whole K/M, never a decimal.
  *
- * Context budgets are round numbers by construction (300K, 314.6K), so "300K"
- * reads better than "300.0K" — while a real window of 314572 still shows its
- * fractional part instead of rounding to a misleading "315K".
+ * These numbers are labels, not measurements — "315K 上下文" scans instantly
+ * where "314.6K" reads as a figure to be checked. Precision lives in the
+ * tooltip/aria-label path when it matters.
  */
 export function formatTokensCompact(n: number): string {
-  const trim = (value: string) => value.replace(/\.0$/, '')
-  if (n >= 1_000_000) return trim((n / 1_000_000).toFixed(1)) + 'M'
-  if (n >= 1000) return trim((n / 1000).toFixed(1)) + 'K'
+  if (n >= 1_000_000) return `${Math.round(n / 1_000_000)}M`
+  if (n >= 1000) return `${Math.round(n / 1000)}K`
   return String(n)
 }
