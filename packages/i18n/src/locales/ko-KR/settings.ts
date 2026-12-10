@@ -440,16 +440,14 @@ export const settings = {
     // 컨텍스트 압축
     contextCompression: "컨텍스트 압축",
     contextCompressionHint:
-      "대화가 모델의 컨텍스트 윈도에 가까워지면 오래된 메시지가 자동으로 요약됩니다.",
+      "대화가 선택한 컨텍스트 예산에 가까워지면 오래된 메시지가 자동으로 요약됩니다.",
     compressionRatioTrigger: "비율 트리거",
-    compressionRatioFixed: "85%(고정)",
-    compressionAbsoluteCap: "조기 압축 기준",
-    compressionAbsoluteCapHint: "이 토큰 수에서 미리 압축합니다. 기본값은 400k이며 변경하거나 끌 수 있습니다.",
+    compressionRatioFixed: "90%(고정)",
+    contextBudgetSmallModelHint:
+      "이 모델은 윈도가 작아(≤200K) 단계 선택이 없습니다. 윈도의 90%에서 압축합니다.",
     compressionTriggerExplain:
-      "모델 윈도의 85%와 조기 기준 중 작은 값을 사용하며 출력 공간을 예약합니다.",
+      "트리거는 선택한 컨텍스트 예산의 90%이며 출력 공간을 예약합니다.",
     compressionEffectiveTrigger: "현재 모델의 예상 압축 기준: {tokens} tokens.",
-    compressionAbsoluteCapOffWarning:
-      "조기 압축 기준이 꺼져 있습니다. 모델 윈도와 출력 예약 공간에 따라 자동 압축합니다.",
 
     // 사고 모드
     thinkingMode: "사고 모드",

@@ -120,12 +120,11 @@ export interface RunFlowOptions {
   /** Abort signal */
   abortSignal?: AbortSignal
   /**
-   * Absolute compression cap from Settings → Advanced. Flow nodes run their own
-   * AgentLoop, so they must receive the same trigger as the main chat loop
+   * Context-budget tier from Settings. Flow nodes run their own AgentLoop, so
+   * they must receive the same trigger as the main chat loop
    * (see resolveCompressionTriggerTokens).
    */
-  compressionAbsoluteCapEnabled?: boolean
-  compressionAbsoluteCap?: number
+  contextBudgetRatio?: number | null
 
   // Progress callbacks
   onNodeStart?: (nodeId: string, kind: FlowNode['kind']) => void
@@ -211,8 +210,7 @@ export async function runFlow(options: RunFlowOptions): Promise<FlowRunResult> {
             nodes: flow.nodes,
             abortSignal,
             loopTargets,
-            compressionAbsoluteCapEnabled: options.compressionAbsoluteCapEnabled,
-            compressionAbsoluteCap: options.compressionAbsoluteCap,
+            contextBudgetRatio: options.contextBudgetRatio,
             onNodeStart: options.onNodeStart,
             onNodeComplete: options.onNodeComplete,
             onNodeError: options.onNodeError,
@@ -318,9 +316,8 @@ interface ExecuteNodeParams {
   /** All upstream outputs keyed by node label (for multi-input fan-in). */
   upstreamOutputs?: Record<string, string>
   abortSignal?: AbortSignal
-  /** Same absolute compression cap as the main chat loop (Settings → Advanced). */
-  compressionAbsoluteCapEnabled?: boolean
-  compressionAbsoluteCap?: number
+  /** Same context-budget tier as the main chat loop (Settings → Advanced). */
+  contextBudgetRatio?: number | null
   loopTargets: Map<string, string>
   /** The flow's node list — lets review nodes locate their retry target. */
   nodes: FlowNode[]
@@ -340,8 +337,7 @@ async function executeNode(
   const variables = outputStore.toVariables()
   // Every per-node agent must compress on the same trigger as the main chat loop.
   const compression = {
-    enabled: params.compressionAbsoluteCapEnabled,
-    cap: params.compressionAbsoluteCap,
+    ratio: params.contextBudgetRatio,
   }
 
   params.onNodeStart?.(node.id, node.kind)
@@ -785,7 +781,7 @@ async function runAgentNode(
   userMessage: string,
   context: ToolContext,
   abortSignal?: AbortSignal,
-  compression?: { enabled?: boolean; cap?: number }
+  compression?: { ratio?: number | null }
 ): Promise<{ output: string; trace: FlowNodeTraceStep[] }> {
   const provider = createLLMProvider({
     apiKey: llm.apiKey,
@@ -800,8 +796,7 @@ async function runAgentNode(
     reserveTokens: 8192,
     enableSummarization: true,
     maxMessageGroups: 50,
-    compressionAbsoluteCapEnabled: compression?.enabled,
-    compressionAbsoluteCap: compression?.cap,
+    contextBudgetRatio: compression?.ratio,
   })
 
   const toolRegistry = getToolRegistry()

@@ -447,16 +447,14 @@ export const settings = {
     // コンテキスト圧縮
     contextCompression: "コンテキスト圧縮",
     contextCompressionHint:
-      "会話がモデルのコンテキストウィンドウに近づくと、古いメッセージは自動的に要約されます。",
+      "会話が選択したコンテキスト予算に近づくと、古いメッセージは自動的に要約されます。",
     compressionRatioTrigger: "比率トリガー",
-    compressionRatioFixed: "85%（固定）",
-    compressionAbsoluteCap: "早期圧縮のしきい値",
-    compressionAbsoluteCapHint: "このトークン数で早期圧縮します。既定は400kで、変更や無効化ができます。",
+    compressionRatioFixed: "90%（固定）",
+    contextBudgetSmallModelHint:
+      "このモデルはウィンドウが小さい（≤200K）ため、段階選択はありません。ウィンドウの90%で圧縮します。",
     compressionTriggerExplain:
-      "モデルウィンドウの85%と早期しきい値の小さい方を使用し、出力用の領域を確保します。",
+      "トリガーは選択したコンテキスト予算の90%で、出力用の領域を確保します。",
     compressionEffectiveTrigger: "現在のモデルの予想トリガー：{tokens} tokens。",
-    compressionAbsoluteCapOffWarning:
-      "早期しきい値は無効です。モデルウィンドウと出力用の領域に応じて自動圧縮します。",
 
     // 思考モード
     thinkingMode: "思考モード",

@@ -444,17 +444,14 @@ export const settings = {
     // Context compression
     contextCompression: "Context Compression",
     contextCompressionHint:
-      "Older messages are summarized automatically as the conversation approaches the model's context window.",
+      "Older messages are summarized automatically as the conversation approaches the selected context budget.",
     compressionRatioTrigger: "Ratio trigger",
-    compressionRatioFixed: "85% (fixed)",
-    compressionAbsoluteCap: "Early compression threshold",
-    compressionAbsoluteCapHint:
-      "Compress earlier at this token count. Defaults to 400k; adjustable or optional.",
+    compressionRatioFixed: "90% (fixed)",
+    contextBudgetSmallModelHint:
+      "This model's window is small (≤200K), so there is no budget choice: compression fires at 90% of the window.",
     compressionTriggerExplain:
-      "Uses the lower of 85% of the model window and the early threshold, with space reserved for output.",
+      "The trigger is 90% of the selected context budget, with space reserved for output.",
     compressionEffectiveTrigger: "Estimated trigger for this model: {tokens} tokens.",
-    compressionAbsoluteCapOffWarning:
-      "Early compression threshold is off. Compression follows the model window and output reservation.",
 
     // Thinking Mode
     thinkingMode: "Thinking Mode",

@@ -423,8 +423,7 @@ export async function executePiCoreLoop(
           maxContextTokens: contextConfig.maxContextTokens,
           reserveTokens: contextConfig.reserveTokens ?? 0,
           compressionEnabled: contextConfig.enableSummarization,
-          compressionAbsoluteCapEnabled: contextConfig.compressionAbsoluteCapEnabled,
-          compressionAbsoluteCap: contextConfig.compressionAbsoluteCap,
+          contextBudgetRatio: contextConfig.contextBudgetRatio,
           generateContextSummaryWithLLM: (content, budget, messages) => input.generateContextSummaryWithLLM(
             content, budget, messages, { systemPrompt: context.systemPrompt, tools: summaryTools }),
           onSummaryInjected: (summary, cutoffTimestamp, throughMessageId, preservedMessageIds) => {

@@ -431,16 +431,14 @@ export const settings = {
     maxIterationsUnlimitedHint: "单次 Agent Loop 不限制 assistant 回合数",
     // 上下文压缩
     contextCompression: "上下文压缩",
-    contextCompressionHint: "对话接近模型上下文窗口时，旧消息会被自动摘要。",
+    contextCompressionHint: "对话接近所选上下文预算时，旧消息会被自动摘要。",
     compressionRatioTrigger: "比例触发",
-    compressionRatioFixed: "85%（固定）",
-    compressionAbsoluteCap: "提前压缩阈值",
-    compressionAbsoluteCapHint: "达到该 token 数时提前压缩。默认 400k，可调整或关闭。",
+    compressionRatioFixed: "90%（固定）",
+    contextBudgetSmallModelHint:
+      "该模型窗口较小（≤200K），不提供档位选择，按窗口的 90% 触发压缩。",
     compressionTriggerExplain:
-      "触发点取模型窗口的 85% 与提前压缩阈值中较小者，并为输出预留空间。",
+      "触发点 = 所选上下文预算的 90%，并为输出预留空间。",
     compressionEffectiveTrigger: "当前模型预计触发点：{tokens} tokens。",
-    compressionAbsoluteCapOffWarning:
-      "已关闭提前压缩阈值，将根据模型窗口和输出预留空间自动压缩。",
 
     // 思考模式
     thinkingMode: "思考模式",

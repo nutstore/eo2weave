@@ -349,8 +349,7 @@ export class AgentLoop {
         effectiveCapacityTokens: Math.min(available, resolveCompressionTriggerTokens({
           maxContextTokens: capacity,
           reserveTokens: config.reserveTokens,
-          absoluteCapEnabled: config.compressionAbsoluteCapEnabled,
-          absoluteCap: config.compressionAbsoluteCap,
+          contextBudgetRatio: config.contextBudgetRatio,
         })),
         modelMaxOutputTokens: model.maxTokens,
         signal,

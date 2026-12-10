@@ -11,6 +11,7 @@
  */
 
 import { AgentLoop } from '@/agent/agent-loop'
+import { NO_CONTEXT_BUDGET_RATIO } from '@/agent/loop/context-compression'
 import { ContextManager } from '@/agent/context-manager'
 import { createUserMessage, type Message } from '@/agent/message-types'
 import { createLLMProvider } from '@/agent/llm/provider-factory'
@@ -369,10 +370,10 @@ async function buildRuntimeDeps(schedule: NonNullable<Awaited<ReturnType<typeof 
     // (trimMessages) would be the only alternative and it loses information.
     enableSummarization: true,
     maxMessageGroups: 20,
-    // Headless runs stay on the ratio gate. ContextManager treats an unset flag
-    // as "cap on", so omitting this would silently apply the 200K cap here —
-    // and would ignore a user who turned the cap off.
-    compressionAbsoluteCapEnabled: false,
+    // Headless runs stay on the plain window-ratio gate: a schedule has no
+    // composer to show a budget slider in, so it must not silently inherit a
+    // tier the user picked for interactive chats.
+    contextBudgetRatio: NO_CONTEXT_BUDGET_RATIO,
   })
 
   // ── Tool Context ─────────────────────────────────────────────────────

@@ -3,45 +3,117 @@ import type { ChatMessage } from '../llm/llm-provider'
 import type { Message } from '../message-types'
 
 /**
- * Compression trigger threshold as a fraction of the model's context window.
- * When real token usage exceeds this ratio, context compression is activated.
- * Adjust this value to control when compression kicks in (default: 0.85).
+ * Compression trigger threshold as a fraction of the SELECTED context budget.
+ * When real token usage exceeds this ratio of the budget, compression fires.
  */
-export const COMPRESSION_TRIGGER_RATIO = 0.85
+export const COMPRESSION_TRIGGER_RATIO = 0.9
 
-/** Default optional early-compression threshold, independent of model capacity. */
-export const DEFAULT_COMPRESSION_ABSOLUTE_CAP = 400_000
+/**
+ * Context-budget tiers offered for large-window models, as fractions of the
+ * model's advertised window: a 1M window offers 300K / 600K / 900K.
+ *
+ * The user picks a budget and compression fires at
+ * `COMPRESSION_TRIGGER_RATIO × budget`, so a 300K budget compresses at 270K.
+ */
+export const CONTEXT_BUDGET_TIERS = [0.3, 0.6, 0.9] as const
 
-export interface CompressionTriggerInput {
-  /** The model's advertised context window. */
-  maxContextTokens: number
-  /** Capacity reserved for the next model response. */
-  reserveTokens?: number
-  /**
-   * Whether the absolute cap is enabled (Settings toggle). Only an EXPLICIT
-   * `false` turns it off: `undefined` means "on", so a caller that predates the
-   * setting cannot silently land on the unbounded ratio-only gate. Pass `false`
-   * deliberately where the cap must not apply (headless schedules).
-   */
-  absoluteCapEnabled?: boolean
-  /** Absolute cap in tokens; ignored when disabled or non-positive. */
-  absoluteCap?: number
+/**
+ * Ratio meaning "no budget below the window", i.e. the plain window-ratio gate.
+ * Headless paths (scheduled runs) pass this so they never inherit a tier the
+ * user picked for interactive chats.
+ */
+export const NO_CONTEXT_BUDGET_RATIO = 1
+
+/**
+ * Windows at or below this are small models: they get no tier choice and keep
+ * the plain ratio gate (90% of the whole window). A 30% tier of a 128K window
+ * would be 38K — barely more than the system prompt plus the tool schemas.
+ */
+export const CONTEXT_BUDGET_TIER_MIN_WINDOW = 200_000
+
+/**
+ * The absolute cap this feature replaced, i.e. the old gate
+ * `min(trigger ratio × window, 400K)`. Kept only to derive the default tier,
+ * so an untouched setting lands near the gate users already had.
+ */
+const LEGACY_COMPRESSION_CAP = 400_000
+
+/** Whether this window offers the tier choice at all. */
+export function hasContextBudgetTiers(maxContextTokens: number): boolean {
+  return maxContextTokens > CONTEXT_BUDGET_TIER_MIN_WINDOW
+}
+
+/** Tier budgets in tokens for a window; empty for small windows. */
+export function resolveContextBudgetTiers(maxContextTokens: number): number[] {
+  if (!hasContextBudgetTiers(maxContextTokens)) return []
+  return CONTEXT_BUDGET_TIERS.map((ratio) => Math.max(1, Math.floor(maxContextTokens * ratio)))
 }
 
 /**
- * Tokens at which compression starts: min(ratio × window, absolute cap).
+ * Ratio of the tier closest to the pre-tier gate, used until the user picks
+ * one: 1M → 300K, 400K → 360K, 256K → 230K.
+ */
+export function resolveDefaultContextBudgetRatio(maxContextTokens: number): number {
+  const legacy = Math.min(
+    Math.floor(maxContextTokens * COMPRESSION_TRIGGER_RATIO),
+    LEGACY_COMPRESSION_CAP,
+  )
+  let best: number = CONTEXT_BUDGET_TIERS[0]
+  let bestDistance = Number.POSITIVE_INFINITY
+  for (const ratio of CONTEXT_BUDGET_TIERS) {
+    const distance = Math.abs(maxContextTokens * ratio - legacy)
+    if (distance < bestDistance) {
+      bestDistance = distance
+      best = ratio
+    }
+  }
+  return best
+}
+
+export interface ContextBudgetInput {
+  /** The model's advertised context window. */
+  maxContextTokens: number
+  /** Selected tier as a fraction of the window; null/undefined = default tier. */
+  contextBudgetRatio?: number | null
+}
+
+/**
+ * Fraction of the window the conversation may use: the selected tier, or the
+ * whole window for small models (which have no tiers).
+ */
+export function resolveContextBudgetRatio(input: ContextBudgetInput): number {
+  if (!hasContextBudgetTiers(input.maxContextTokens)) return NO_CONTEXT_BUDGET_RATIO
+  const configured = input.contextBudgetRatio
+  if (configured === NO_CONTEXT_BUDGET_RATIO) return NO_CONTEXT_BUDGET_RATIO
+  // Only an offered tier may drive the budget: a hand-edited snapshot must not
+  // land on a budget the slider cannot show.
+  if (typeof configured === 'number' && (CONTEXT_BUDGET_TIERS as readonly number[]).includes(configured)) {
+    return configured
+  }
+  return resolveDefaultContextBudgetRatio(input.maxContextTokens)
+}
+
+/** The budget in tokens the conversation may use. */
+export function resolveContextBudgetTokens(input: ContextBudgetInput): number {
+  return Math.max(1, Math.floor(input.maxContextTokens * resolveContextBudgetRatio(input)))
+}
+
+export interface CompressionTriggerInput extends ContextBudgetInput {
+  /** Capacity reserved for the next model response. */
+  reserveTokens?: number
+}
+
+/**
+ * Tokens at which compression starts: `COMPRESSION_TRIGGER_RATIO × budget`,
+ * never above what a single request can actually carry.
  *
- * Every compression gate must go through this function. A ratio-only gate
- * leaves a path that grows unbounded on models with very large windows.
+ * Every compression gate must go through this function.
  */
 export function resolveCompressionTriggerTokens(input: CompressionTriggerInput): number {
   const safetyTokens = Math.ceil(input.maxContextTokens * 0.05)
   const inputLimit = Math.max(1, input.maxContextTokens - Math.max(0, input.reserveTokens ?? 0) - safetyTokens)
-  const ratioTrigger = Math.min(Math.floor(input.maxContextTokens * COMPRESSION_TRIGGER_RATIO), inputLimit)
-  if (input.absoluteCapEnabled === false) return ratioTrigger
-  const cap = Math.floor(input.absoluteCap ?? DEFAULT_COMPRESSION_ABSOLUTE_CAP)
-  if (!Number.isFinite(cap) || cap <= 0) return ratioTrigger
-  return Math.min(ratioTrigger, cap)
+  const budget = resolveContextBudgetTokens(input)
+  return Math.max(1, Math.min(Math.floor(budget * COMPRESSION_TRIGGER_RATIO), inputLimit))
 }
 
 export interface CompressionBaselineState {

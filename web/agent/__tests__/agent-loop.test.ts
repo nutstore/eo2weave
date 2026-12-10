@@ -392,7 +392,7 @@ describe('AgentLoop', () => {
         return (async function* () {
           convertedMessages = await config.convertToLlm([
             { role: 'user', content: 'earlier requirement', timestamp: Date.now() - 2_000 },
-            { ...assistantMessage('earlier implementation '.repeat(4000)), usage: { input: 90_000, output: 1, totalTokens: 110_000 }, timestamp: Date.now() - 1_000 },
+            { ...assistantMessage('earlier implementation '.repeat(4000)), usage: { input: 119_000, output: 1_000, totalTokens: 120_000 }, timestamp: Date.now() - 1_000 },
             { role: 'user', content: 'Continue with the original requirement', timestamp: Date.now() },
           ])
           yield { type: 'message_start', message: assistantMessage('') }
@@ -441,7 +441,7 @@ describe('AgentLoop', () => {
         return (async function* () {
           await config.convertToLlm([
             { role: 'user', content: 'critical requirement', timestamp: Date.now() - 2_000 },
-            { ...assistantMessage('implementation detail '.repeat(4000)), usage: { input: 90_000, output: 1, totalTokens: 110_000 }, timestamp: Date.now() - 1_000 },
+            { ...assistantMessage('implementation detail '.repeat(4000)), usage: { input: 119_000, output: 1_000, totalTokens: 120_000 }, timestamp: Date.now() - 1_000 },
             { role: 'user', content: 'Continue with the original requirement', timestamp: Date.now() },
           ])
           yield { type: 'message_start', message: assistantMessage('') }

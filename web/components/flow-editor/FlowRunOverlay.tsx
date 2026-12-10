@@ -82,8 +82,7 @@ export function useFlowRun(options: UseFlowRunOptions): FlowRunHandle {
         llm,
         userInput,
         abortSignal: abortController.signal,
-        compressionAbsoluteCapEnabled: useSettingsStore.getState().compressionAbsoluteCapEnabled,
-        compressionAbsoluteCap: useSettingsStore.getState().compressionAbsoluteCap,
+        contextBudgetRatio: useSettingsStore.getState().contextBudgetRatio,
         onNodeStart: (nodeId) => {
           useFlowStore.getState().setRunState({
             nodeStatuses: { ...useFlowStore.getState().nodeStatuses, [nodeId]: 'running' },

@@ -364,6 +364,10 @@ truncated: "応答が長さ上限に達したため切り詰められました�
       nearLimit: "上限に近い",
       comfortable: "余裕あり",
       contextUsage: "コンテキスト使用量",
+      contextBudget: "{tokens} コンテキスト",
+      contextBudgetDefault: "既定",
+      contextBudgetAria: "コンテキスト予算：{tokens}",
+      contextBudgetSmallModel: "小さいウィンドウのモデルはウィンドウの90%で圧縮します",
       tokenUsage:
         "入力 {promptTokens} + 出力 {completionTokens} = {totalTokens} tokens",
       input: "入力トークン（キャッシュ除く）",

@@ -23,6 +23,9 @@ import { createPortal } from 'react-dom'
 import { useT } from '@/i18n'
 import { cn } from '@/lib/utils'
 import type { ContextWindowUsage } from '@/agent/message-types'
+import { hasContextBudgetTiers, resolveContextBudgetTokens } from '@/agent/loop/context-compression'
+import { useSettingsStore } from '@/store/settings.store'
+import { ContextBudgetSlider } from './ContextBudgetSlider'
 
 interface ContextUsageBarProps {
   contextWindowUsage: ContextWindowUsage | null
@@ -38,6 +41,8 @@ export function ContextUsageBar({
 }: ContextUsageBarProps) {
   const t = useT()
   const popoverId = useId()
+  const contextBudgetRatio = useSettingsStore((state) => state.contextBudgetRatio)
+  const setContextBudgetRatio = useSettingsStore((state) => state.setContextBudgetRatio)
   const [open, setOpen] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const popoverRef = useRef<HTMLDivElement>(null)
@@ -144,16 +149,23 @@ export function ContextUsageBar({
   const reserveTokens = contextWindowUsage.reserveTokens
   const modelMaxTokens =
     contextWindowUsage.modelMaxTokens ?? contextWindowUsage.maxTokens + reserveTokens
+  // Usage is measured against the SELECTED budget, not the raw window: a 300K
+  // budget on a 1M model is what the conversation may actually fill, and it is
+  // the number the compression trigger is computed from.
+  const budgetTokens = resolveContextBudgetTokens({
+    maxContextTokens: modelMaxTokens,
+    contextBudgetRatio,
+  })
   const displayPercent = Math.max(
     0,
-    Math.min(100, (contextWindowUsage.usedTokens / modelMaxTokens) * 100),
+    Math.min(100, (contextWindowUsage.usedTokens / budgetTokens) * 100),
   )
   const tone = getUsageTone(displayPercent)
-  const amount = `${formatTokenCompact(contextWindowUsage.usedTokens)} / ${formatTokenCompact(modelMaxTokens)}`
+  const amount = `${formatTokenCompact(contextWindowUsage.usedTokens)} / ${formatTokenCompact(budgetTokens)}`
 
   const tooltip = t('conversation.tokenBudget', {
-    effectiveBudget: contextWindowUsage.maxTokens,
-    modelMaxTokens,
+    effectiveBudget: Math.max(0, budgetTokens - reserveTokens),
+    modelMaxTokens: budgetTokens,
     reserveTokens,
   })
 
@@ -201,8 +213,9 @@ export function ContextUsageBar({
         <div
           ref={popoverRef}
           id={popoverId}
-          role="tooltip"
-          className="pointer-events-none fixed z-50 w-max max-w-[260px] rounded-lg border border-neutral-200 bg-white px-2.5 py-2 shadow-lg dark:border-neutral-700 dark:bg-neutral-900"
+          role="dialog"
+          aria-label={t('conversation.usage.contextUsage')}
+          className="pointer-events-auto fixed z-50 w-[264px] rounded-lg border border-neutral-200 bg-white px-2.5 py-2 shadow-lg dark:border-neutral-700 dark:bg-neutral-900"
           style={position ? { top: position.top, left: position.left } : { visibility: 'hidden', top: 0, left: 0 }}
         >
           <div className="flex items-baseline gap-1.5">
@@ -218,6 +231,19 @@ export function ContextUsageBar({
           </div>
           <div className="mt-1 text-[10px] leading-snug text-neutral-400 dark:text-neutral-500">
             {tooltip}
+          </div>
+          <div className="mt-2 border-t border-neutral-200 pt-2 dark:border-neutral-700">
+            {hasContextBudgetTiers(modelMaxTokens) ? (
+              <ContextBudgetSlider
+                maxContextTokens={modelMaxTokens}
+                ratio={contextBudgetRatio}
+                onRatioChange={setContextBudgetRatio}
+              />
+            ) : (
+              <p className="text-[10px] leading-snug text-neutral-400 dark:text-neutral-500">
+                {t('conversation.usage.contextBudgetSmallModel')}
+              </p>
+            )}
           </div>
         </div>,
         document.body,

@@ -86,17 +86,17 @@ describe('convert-bridge', () => {
     await convertAgentMessagesToLlm(input({ agentMessages: pi(history()), compressionBaseline: { summary: 'FIRST_CHECKPOINT', cutoffTimestamp: 0 }, generateContextSummaryWithLLM: generate }))
     expect(generate.mock.calls[0]).toEqual([expect.stringContaining('FIRST_CHECKPOINT'), expect.any(Number), expect.arrayContaining([expect.objectContaining({ kind: 'context_summary', content: 'FIRST_CHECKPOINT' })])])
   })
-  it('honors an explicit absolute cap and its off switch', async () => {
+  it('gates on the selected context-budget tier, not the raw window', async () => {
     const generate = vi.fn(async () => ({ summary: 'Checkpoint', mode: 'llm' as const }))
-    const common = { agentMessages: pi(history(6000)), compressionAbsoluteCap: 5000, generateContextSummaryWithLLM: generate }
-    await convertAgentMessagesToLlm(input({ ...common, compressionAbsoluteCapEnabled: true }))
+    // 201K window: the 300K-equivalent lowest tier is 60K (54K gate) and the
+    // highest tier is 180K (162K gate).
+    const large = { maxContextTokens: 201_000, provider: { maxContextTokens: 201_000, estimateTokens: () => 1 } as never }
+    const agentMessages = pi(history(60_000, 170_000))
+    // 60K of real usage clears the lowest tier's gate…
+    await convertAgentMessagesToLlm(input({ ...large, agentMessages, contextBudgetRatio: 0.3, generateContextSummaryWithLLM: generate }))
     expect(generate).toHaveBeenCalledOnce()
-    await convertAgentMessagesToLlm(input({ ...common, compressionAbsoluteCapEnabled: false }))
-    expect(generate).toHaveBeenCalledOnce()
-  })
-  it('allows ratio compaction with the absolute cap disabled for scheduled runs', async () => {
-    const generate = vi.fn(async () => ({ summary: 'Checkpoint', mode: 'llm' as const }))
-    await convertAgentMessagesToLlm(input({ agentMessages: pi(history()), compressionEnabled: true, compressionAbsoluteCapEnabled: false, generateContextSummaryWithLLM: generate }))
+    // …and sits below the highest tier's gate, so the same history passes.
+    await convertAgentMessagesToLlm(input({ ...large, agentMessages, contextBudgetRatio: 0.9, generateContextSummaryWithLLM: generate }))
     expect(generate).toHaveBeenCalledOnce()
   })
   it('honors a path that disables summarization', async () => {

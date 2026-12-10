@@ -20,7 +20,7 @@ import {
   subscribeToProviderRegistry,
 } from '@/agent/providers/types'
 import { getModelContextWindow } from '@/agent/providers/model-store'
-import { DEFAULT_COMPRESSION_ABSOLUTE_CAP } from '@/agent/loop/context-compression'
+import { CONTEXT_BUDGET_TIERS } from '@/agent/loop/context-compression'
 import type { ExtendedThinkingLevel } from '@/agent/llm/pi-ai-custom-openai-fetch'
 import {
   resolveDefaultModelSelection,
@@ -115,12 +115,13 @@ export interface SettingsState {
   maxTokens: number
   maxIterations: number
   /**
-   * Absolute context-compression cap (Settings → Advanced). When enabled, the
-   * compression trigger is min(85% of the window, cap) — see
-   * resolveCompressionTriggerTokens. Disabled = ratio only.
+   * Context budget the conversation may use, as a fraction of the model's
+   * window (Settings → Advanced and the context-usage popover). `null` = the
+   * default tier. Large windows offer 30% / 60% / 90%; small windows (≤200K)
+   * have no tiers and always use the whole window. Compression fires at 90% of
+   * this budget — see resolveCompressionTriggerTokens.
    */
-  compressionAbsoluteCapEnabled: boolean
-  compressionAbsoluteCap: number
+  contextBudgetRatio: number | null
   enableThinking: boolean
   thinkingLevel: ExtendedThinkingLevel
 
@@ -199,8 +200,7 @@ export interface SettingsState {
   removeCustomProviderModel: (providerId: string, model: string) => void
   setCustomProviderApiMode: (providerId: string, apiMode: import('@/store/settings.store').CustomApiMode) => void
   setTemperature: (temp: number) => void
-  setCompressionAbsoluteCapEnabled: (enabled: boolean) => void
-  setCompressionAbsoluteCap: (tokens: number) => void
+  setContextBudgetRatio: (ratio: number | null) => void
   setMaxIterations: (iterations: number) => void
   setEnableThinking: (v: boolean) => void
   setThinkingLevel: (v: ExtendedThinkingLevel) => void
@@ -520,22 +520,17 @@ function mergeSnapshotOverCurrent(
 let lastRevisionlessEventTimestamp = 0
 
 /** Persist schema version — must match the persist config's `version` below. */
-const SETTINGS_PERSIST_VERSION = 6
+const SETTINGS_PERSIST_VERSION = 7
 
 /**
- * Allowed range for the absolute compression cap. The migrate, the setter and
- * the Settings input all clamp to this range; keep them on one definition so a
- * hand-edited snapshot cannot land outside what the UI can display.
+ * Normalise the persisted context-budget ratio: only an offered tier survives;
+ * anything else (missing, hand-edited, or left over from the pre-tier schema)
+ * becomes `null`, which means "use the default tier".
  */
-export const COMPRESSION_ABSOLUTE_CAP_MIN = 32_000
-export const COMPRESSION_ABSOLUTE_CAP_MAX = 1_000_000
-
-/** Clamp a cap value into the allowed range (caller checks it is a number). */
-function clampCompressionAbsoluteCap(tokens: number): number {
-  return Math.max(
-    COMPRESSION_ABSOLUTE_CAP_MIN,
-    Math.min(COMPRESSION_ABSOLUTE_CAP_MAX, Math.round(tokens)),
-  )
+function normalizeContextBudgetRatio(ratio: unknown): number | null {
+  const value = typeof ratio === 'number' ? ratio : Number(ratio)
+  if (!Number.isFinite(value)) return null
+  return CONTEXT_BUDGET_TIERS.find((tier) => tier === value) ?? null
 }
 
 /** True when persist middleware writes to storage are currently suppressed. */
@@ -1003,8 +998,7 @@ export const useSettingsStore = create<SettingsState, [['zustand/persist', unkno
       temperature: 0.7,
       maxTokens: 4096,
       maxIterations: 20,
-      compressionAbsoluteCapEnabled: true,
-      compressionAbsoluteCap: DEFAULT_COMPRESSION_ABSOLUTE_CAP,
+      contextBudgetRatio: null,
       // First-run defaults (v4): thinking ON at 'high'. Existing installs keep
       // their persisted values — the persist migrate (version < 4) restores
       // whatever was stored, so these defaults only apply to fresh installs.
@@ -1229,14 +1223,8 @@ export const useSettingsStore = create<SettingsState, [['zustand/persist', unkno
       },
 
       setTemperature: (temperature) => set({ temperature }),
-      setCompressionAbsoluteCapEnabled: (compressionAbsoluteCapEnabled) =>
-        set({ compressionAbsoluteCapEnabled }),
-      setCompressionAbsoluteCap: (compressionAbsoluteCap) => {
-        // A cleared/non-numeric number input must keep the previous value, not
-        // poison the setting with NaN.
-        if (!Number.isFinite(compressionAbsoluteCap)) return
-        set({ compressionAbsoluteCap: clampCompressionAbsoluteCap(compressionAbsoluteCap) })
-      },
+      setContextBudgetRatio: (contextBudgetRatio) =>
+        set({ contextBudgetRatio: normalizeContextBudgetRatio(contextBudgetRatio) }),
       setMaxIterations: (maxIterations) =>
         set({
           maxIterations:
@@ -1681,17 +1669,14 @@ export const useSettingsStore = create<SettingsState, [['zustand/persist', unkno
         if (version < 3) {
           delete next.enableSchedules
         }
-        if (version < 5) {
-          // v5 added the absolute compression cap. Backfill it for old
-          // snapshots and sanitise hand-edited values: a non-finite or
-          // non-positive cap must not reach the trigger maths (the resolver
-          // ignores those and falls back to the ratio; here a corrupt value
-          // must not silently become the most aggressive cap).
-          const rawCap = Number(next.compressionAbsoluteCap)
-          next.compressionAbsoluteCap = Number.isFinite(rawCap) && rawCap > 0
-            ? clampCompressionAbsoluteCap(rawCap)
-            : DEFAULT_COMPRESSION_ABSOLUTE_CAP
-          next.compressionAbsoluteCapEnabled = next.compressionAbsoluteCapEnabled !== false
+        if (version < 7) {
+          // v7 replaced the absolute compression cap with context-budget
+          // tiers. The old cap has no tier equivalent, and carrying it forward
+          // would keep compressing at a budget the UI can no longer show — drop
+          // it and let the default tier decide.
+          delete next.compressionAbsoluteCap
+          delete next.compressionAbsoluteCapEnabled
+          next.contextBudgetRatio = null
         }
         return next as unknown as PersistedSettingsState
       },
@@ -1704,8 +1689,7 @@ export const useSettingsStore = create<SettingsState, [['zustand/persist', unkno
         temperature: state.temperature,
         maxTokens: state.maxTokens,
         maxIterations: state.maxIterations,
-        compressionAbsoluteCapEnabled: state.compressionAbsoluteCapEnabled,
-        compressionAbsoluteCap: state.compressionAbsoluteCap,
+        contextBudgetRatio: state.contextBudgetRatio,
         enableThinking: state.enableThinking,
         thinkingLevel: state.thinkingLevel,
         enableWebMCP: state.enableWebMCP,
@@ -1855,8 +1839,7 @@ interface PersistedSettingsState {
   temperature: number
   maxTokens: number
   maxIterations: number
-  compressionAbsoluteCapEnabled: boolean
-  compressionAbsoluteCap: number
+  contextBudgetRatio: number | null
   enableThinking: boolean
   thinkingLevel: ExtendedThinkingLevel
   enableWebMCP: boolean
@@ -1926,8 +1909,7 @@ function restoreCurrentSnapshotToStorage(): void {
       temperature: current.temperature as number,
       maxTokens: current.maxTokens as number,
       maxIterations: current.maxIterations as number,
-      compressionAbsoluteCapEnabled: current.compressionAbsoluteCapEnabled as boolean,
-      compressionAbsoluteCap: current.compressionAbsoluteCap as number,
+      contextBudgetRatio: current.contextBudgetRatio as number | null,
       enableThinking: current.enableThinking as boolean,
       thinkingLevel: current.thinkingLevel as PersistedSettingsState['thinkingLevel'],
       enableWebMCP: current.enableWebMCP as boolean,

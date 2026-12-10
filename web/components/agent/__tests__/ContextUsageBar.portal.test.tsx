@@ -1,5 +1,5 @@
 /**
- * ContextUsageBar popover mounting.
+ * ContextUsageBar popover mounting + context-budget control.
  *
  * Regression: the detail card was an `absolute` child of the ring, so it was
  * clipped by the composer's `overflow-hidden rounded-2xl` container — the card
@@ -9,16 +9,20 @@
  * is NOT a descendant of the composer subtree. That is what makes it immune to
  * ancestor overflow clipping, and it is the same approach every other composer
  * dropdown uses (AgentModeSelect, DiskWritePolicySelect, AgentDropdown).
+ *
+ * The popover is a `dialog`, not a `tooltip`: it hosts the context-budget
+ * slider, so it must accept pointer events.
  */
 import { fireEvent, render, screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ContextUsageBar } from '../ContextUsageBar'
+import { useSettingsStore } from '@/store/settings.store'
 
 vi.mock('@/i18n', () => ({
   useT: () => (key: string) => key,
 }))
 
-const usage = {
+const largeWindowUsage = {
   usedTokens: 100_200,
   maxTokens: 1_000_000,
   reserveTokens: 2_000,
@@ -26,7 +30,19 @@ const usage = {
   modelMaxTokens: 1_000_000,
 }
 
+const smallWindowUsage = {
+  usedTokens: 40_000,
+  maxTokens: 128_000,
+  reserveTokens: 2_000,
+  usagePercent: 31,
+  modelMaxTokens: 128_000,
+}
+
 describe('ContextUsageBar popover mounting', () => {
+  beforeEach(() => {
+    useSettingsStore.setState({ contextBudgetRatio: null })
+  })
+
   it('renders nothing without usage data', () => {
     const { container } = render(
       <ContextUsageBar contextWindowUsage={null} isProcessing={false} />,
@@ -38,13 +54,13 @@ describe('ContextUsageBar popover mounting', () => {
     // Simulate the real composer: an ancestor that clips overflow.
     render(
       <div data-testid="composer" style={{ overflow: 'hidden' }}>
-        <ContextUsageBar contextWindowUsage={usage} isProcessing={false} />
+        <ContextUsageBar contextWindowUsage={largeWindowUsage} isProcessing={false} />
       </div>,
     )
 
     fireEvent.click(screen.getByRole('button', { name: /contextUsage/ }))
 
-    const popover = screen.getByRole('tooltip')
+    const popover = screen.getByRole('dialog')
     const composer = screen.getByTestId('composer')
 
     // The whole point: an in-tree popover would be clipped by the composer.
@@ -52,44 +68,67 @@ describe('ContextUsageBar popover mounting', () => {
     expect(popover.parentElement).toBe(document.body)
     // Fixed positioning is what lets it escape the composer's coordinate space.
     expect(popover.className).toContain('fixed')
+    // The slider lives inside, so the card must accept pointer events.
+    expect(popover.className).toContain('pointer-events-auto')
   })
 
-  it('shows the percentage and token counts in the popover', () => {
-    render(<ContextUsageBar contextWindowUsage={usage} isProcessing={false} />)
+  it('measures usage against the selected budget, not the raw window', () => {
+    render(<ContextUsageBar contextWindowUsage={largeWindowUsage} isProcessing={false} />)
 
     fireEvent.click(screen.getByRole('button', { name: /contextUsage/ }))
 
-    const popover = screen.getByRole('tooltip')
-    expect(popover.textContent).toContain('100.2K')
-    expect(popover.textContent).toContain('1.0M')
+    // Default tier on a 1M window is 300K, so the denominator is 300K.
+    const popover = screen.getByRole('dialog')
+    expect(popover.textContent).toContain('100.2K / 300.0K')
     expect(popover.textContent).toContain('conversation.usage.contextUsage')
   })
 
+  it('offers the tier slider for large windows', () => {
+    render(<ContextUsageBar contextWindowUsage={largeWindowUsage} isProcessing={false} />)
+    fireEvent.click(screen.getByRole('button', { name: /contextUsage/ }))
+
+    const popover = screen.getByRole('dialog')
+    expect(popover.querySelector('[role="slider"]')).toBeTruthy()
+    expect(popover.textContent).toContain('conversation.usage.contextBudget')
+    expect(popover.textContent).toContain('conversation.usage.contextBudgetDefault')
+  })
+
+  it('hides the slider for small windows', () => {
+    render(<ContextUsageBar contextWindowUsage={smallWindowUsage} isProcessing={false} />)
+    fireEvent.click(screen.getByRole('button', { name: /contextUsage/ }))
+
+    const popover = screen.getByRole('dialog')
+    expect(popover.querySelector('[role="slider"]')).toBeNull()
+    expect(popover.textContent).toContain('conversation.usage.contextBudgetSmallModel')
+    // No tiers: the whole window is the budget.
+    expect(popover.textContent).toContain('40.0K / 128.0K')
+  })
+
   it('toggles on click and closes on Escape', () => {
-    render(<ContextUsageBar contextWindowUsage={usage} isProcessing={false} />)
+    render(<ContextUsageBar contextWindowUsage={largeWindowUsage} isProcessing={false} />)
     const trigger = screen.getByRole('button', { name: /contextUsage/ })
 
-    expect(screen.queryByRole('tooltip')).toBeNull()
+    expect(screen.queryByRole('dialog')).toBeNull()
 
     fireEvent.click(trigger)
-    expect(screen.getByRole('tooltip')).toBeTruthy()
+    expect(screen.getByRole('dialog')).toBeTruthy()
     expect(trigger.getAttribute('aria-expanded')).toBe('true')
 
     fireEvent.keyDown(document, { key: 'Escape' })
-    expect(screen.queryByRole('tooltip')).toBeNull()
+    expect(screen.queryByRole('dialog')).toBeNull()
 
     fireEvent.click(trigger)
     fireEvent.click(trigger)
-    expect(screen.queryByRole('tooltip')).toBeNull()
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
   it('closes on an outside click', () => {
-    render(<ContextUsageBar contextWindowUsage={usage} isProcessing={false} />)
+    render(<ContextUsageBar contextWindowUsage={largeWindowUsage} isProcessing={false} />)
     fireEvent.click(screen.getByRole('button', { name: /contextUsage/ }))
-    expect(screen.getByRole('tooltip')).toBeTruthy()
+    expect(screen.getByRole('dialog')).toBeTruthy()
 
     fireEvent.mouseDown(document.body)
 
-    expect(screen.queryByRole('tooltip')).toBeNull()
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 })
