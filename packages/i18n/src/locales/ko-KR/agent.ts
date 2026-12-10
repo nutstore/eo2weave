@@ -7,7 +7,7 @@ export const agent = {
     createNew: "새 에이전트 생성...",
     noAgents: "사용 가능한 에이전트 없음",
     dropdownGuide: '여러 에이전트가 필요하신가요? 채팅에서 "…하는 에이전트 만들어 줘"라고 입력하세요.',
-    defaultAgentName: "기본 에이전트",
+    defaultAgentName: "Default",
     dropdownGuideCompact: "에이전트를 만들어 역할별로 협업",
     create: "생성",
     delete: "{id} 삭제",
