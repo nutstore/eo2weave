@@ -186,13 +186,15 @@ export function ConversationView({
       chipsTimerRef.current = setTimeout(() => {
         setChipsVisible(true)
         // The chips live in the scroll area now, so revealing them grows the
-        // content below the last turn. If the user was already at the bottom,
-        // keep them there — otherwise the chips appear just off-screen and the
-        // feature looks broken. When the user has scrolled up to read history,
-        // leave their position alone.
-        if (isUserAtBottomRef?.current) {
+        // content below the last turn. Issue #468: when the user never
+        // scrolled during the run, the completion positioning has already
+        // rested the viewport at the answer's first line — do NOT re-pin to
+        // the bottom (that would undo it and land at the answer's end).
+        // When the user HAS scrolled up to read history, leave their
+        // position alone (unchanged behaviour).
+        if (!conversationMessagesRef.current?.hasRunScrollIntent()) {
           requestAnimationFrame(() => {
-            conversationMessagesRef.current?.scrollToLastTurn('smooth')
+            conversationMessagesRef.current?.settleAtAnswerStart()
           })
         }
       }, 1200)

@@ -1331,6 +1331,109 @@ describe('virtualized load-follow pin', () => {
   })
 })
 
+describe('completion positioning (issue #468)', () => {
+  /** Capture rAF callbacks so completion positioning can be stepped. */
+  function stubFrames() {
+    const frames: FrameRequestCallback[] = []
+    const raf = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+      frames.push(callback)
+      return frames.length
+    })
+    return {
+      frames,
+      frame: () => act(() => { frames.shift()?.(performance.now()) }),
+      raf,
+    }
+  }
+
+  /** Render a VIRTUALIZED conversation mid-run, ready to complete. */
+  function renderRunning(options: { isUserAtBottomRef?: React.MutableRefObject<boolean> } = {}) {
+    const isUserAtBottomRef = options.isUserAtBottomRef ?? { current: true }
+    virtuosoScrollToIndexSpy.mockClear()
+    virtuosoScrollToSpy.mockClear()
+    const rendered = render(makeVirtualUi(55, { isProcessing: true, isUserAtBottomRef }))
+    const scroller = rendered.container.querySelector('[data-testid="scroll-container"]') as HTMLElement
+    return {
+      scroller,
+      rerender: rendered.rerender,
+      /** Simulate the run settling (isProcessing true → false). */
+      complete: () => rendered.rerender(makeVirtualUi(56, { isProcessing: false, isUserAtBottomRef })),
+    }
+  }
+
+  it('no user scroll during the run: completion rests the viewport at the answer start', () => {
+    const { frame, raf } = stubFrames()
+    const { complete } = renderRunning()
+    complete()
+    // The position settles a frame AFTER the run flips to idle. The first
+    // queued frame belongs to the load-pin tick (it re-queues itself); the
+    // settle callback runs on the next frame.
+    frame()
+    frame()
+    // 56 pairs → 112 turns, the completed answer is the LAST turn (index 111).
+    expect(virtuosoScrollToIndexSpy).toHaveBeenCalledWith({ index: 111, align: 'start' })
+    raf.mockRestore()
+  })
+
+  it('a wheel gesture during the run keeps the completion position untouched', () => {
+    const { complete, scroller } = renderRunning()
+    // The user browses mid-run: a real wheel gesture inside the conversation
+    // (targeted at the scroller, as the mount-time input handlers require).
+    act(() => {
+      scroller.dispatchEvent(new WheelEvent('wheel', { bubbles: true }))
+    })
+    complete()
+    const completions = virtuosoScrollToIndexSpy.mock.calls.filter(
+      (call) => (call[0] as { align?: string })?.align === 'start',
+    )
+    expect(completions).toHaveLength(0)
+  })
+
+  it('a scroll key during the run counts as intent too', () => {
+    const { complete } = renderRunning()
+    act(() => {
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageUp', bubbles: true }))
+    })
+    complete()
+    expect(virtuosoScrollToIndexSpy).not.toHaveBeenCalled()
+  })
+
+  it('completion without a trailing assistant turn does not scroll', () => {
+    virtuosoScrollToIndexSpy.mockClear()
+    const messages = makeMessages(55)
+    messages.push({
+      id: 'u-lone',
+      role: 'user',
+      content: 'lone question',
+      timestamp: 99999,
+    } as Message)
+    const noop = vi.fn()
+    const messagesEndRef = { current: null as HTMLDivElement | null }
+    const ui = (isProcessing: boolean) => (
+      <div className="overflow-y-auto" data-testid="scroll-container">
+        <ConversationMessages
+          activeMessages={messages}
+          sendScrollRequest={1}
+          toolResults={new Map()}
+          isProcessing={isProcessing}
+          status={isProcessing ? 'streaming' : 'idle'}
+          onDeleteAgentLoop={noop}
+          onEditAndResend={noop}
+          onRegenerate={undefined}
+          onCancel={noop}
+          messagesEndRef={messagesEndRef}
+          isUserAtBottomRef={{ current: true }}
+          conversationId="conv-1"
+          mentionAgents={[]}
+        />
+      </div>
+    )
+    const { rerender } = render(ui(true))
+    rerender(ui(false))
+    expect(virtuosoScrollToIndexSpy).not.toHaveBeenCalled()
+  })
+})
+
 /** Render a virtualized conversation with configurable props (issue #141 tests). */
 function makeVirtualUi(
   pairs: number,

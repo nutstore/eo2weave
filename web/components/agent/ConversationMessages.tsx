@@ -394,6 +394,19 @@ export interface ConversationMessagesHandle {
    * off) instead of the never-confirmed optimistic value.
    */
   previewVirtualAtBottom: (atBottom: boolean) => void
+  /**
+   * Issue #468: whether the user expressed scroll intent during the last
+   * run (real input only — wheel, scrollbar drag, touch scroll, scroll
+   * keys). The post-run chips reveal in ConversationView consults this
+   * before adjusting the viewport.
+   */
+  hasRunScrollIntent: () => boolean
+  /**
+   * Issue #468: rest the viewport at the first line of the last (answer)
+   * turn — the completion-positioning jump, exposed so the chips reveal can
+   * re-assert it after its own reveal grows the content.
+   */
+  settleAtAnswerStart: () => void
 }
 
 /** Build runtime props for an AssistantTurnBubble. Returns undefined values when not active. */
@@ -751,6 +764,10 @@ export const ConversationMessages = memo(forwardRef(function ConversationMessage
     if (!scrollParent) return
     const abortPin = () => {
       pinAbortedRef.current = true
+      // Issue #468: the same real-input gestures also record per-run intent
+      // for the completion positioning — a user who scrolled during a run
+      // keeps their position when it completes.
+      runScrollIntentRef.current = true
       initialPinStopRef.current?.()
     }
     const onGesture = (event: Event) => {
@@ -877,6 +894,68 @@ export const ConversationMessages = memo(forwardRef(function ConversationMessage
     return stop
   }, [shouldVirtualize, scrollParent, turns.length, isUserAtBottomRef])
 
+  // ── Completion positioning (issue #468) ──
+  // During a run the viewport is deliberately bottom-pinned (followOutput +
+  // the two pin loops above). When the run completes, a user who never
+  // touched the scrollbar lands at the very END of the answer and has to
+  // scroll back up to its first line. The other AI-product convention is the
+  // opposite: rest at the answer's start. A user who DID scroll during the
+  // run has expressed intent and keeps their position.
+  // `runScrollIntentRef` is per-run intent, recorded ONLY from real input
+  // events (wheel, scrollbar drag, touch scroll, scroll keys) — never from
+  // `scroll` events, which the pin loops themselves fire while streaming.
+  // The existing mount-time handlers (below) already capture exactly these
+  // gestures for the load pin; route them into the per-run flag too.
+  const runScrollIntentRef = useRef(false)
+  const wasProcessingRef = useRef(isProcessing)
+  useEffect(() => {
+    const rising = isProcessing && !wasProcessingRef.current
+    const falling = !isProcessing && wasProcessingRef.current
+    wasProcessingRef.current = isProcessing
+    if (rising) {
+      // Fresh run: reset intent. The send guard loop re-seeds
+      // isUserAtBottom = true at send time, so intent must start clean too.
+      runScrollIntentRef.current = false
+    }
+    if (!falling) return
+    // The user never expressed scroll intent: rest the viewport at the
+    // FIRST line of the completed answer (the reasoning-end / answer-start
+    // boundary), after the streaming-draft → persisted-turn swap settles.
+    // Queue hand-off (a queued run starting right after this one) flips
+    // isProcessing back to true before the layout settles; the completion
+    // scroll then never fires and the next run keeps pinning — correct.
+    let cancelled = false
+    let raf = 0
+    let attempts = 0
+    const settle = () => {
+      if (cancelled) return
+      const lastTurn = turns[turns.length - 1]
+      if (!lastTurn || lastTurn.type !== 'assistant') return
+      const index = turns.length - 1
+      attempts++
+      if (shouldVirtualize && virtuosoRef.current) {
+        virtuosoRef.current.scrollToIndex({ index, align: 'start' })
+      } else {
+        const el = document.querySelector(`[data-turn-index="${index}"]`)
+        const container = rootRef.current?.closest('[class*="overflow-y-auto"]') as HTMLElement | null
+        if (el && container) {
+          container.scrollTop = (el as HTMLElement).offsetTop
+        } else {
+          raf = requestAnimationFrame(settle)
+          return
+        }
+      }
+      // The persisted-turn swap changes item height after this jump;
+      // re-check once on the next frame and correct.
+      if (attempts < 2) raf = requestAnimationFrame(settle)
+    }
+    raf = requestAnimationFrame(settle)
+    return () => {
+      cancelled = true
+      cancelAnimationFrame(raf)
+    }
+  }, [isProcessing, shouldVirtualize, turns])
+
   // ── Expose navigation handle to parent ──
   useImperativeHandle(ref, useCallback(() => ({
     getUserNavItems: () => {
@@ -949,6 +1028,27 @@ export const ConversationMessages = memo(forwardRef(function ConversationMessage
     previewVirtualAtBottom: (atBottom: boolean) => {
       if (isUserAtBottomRef) isUserAtBottomRef.current = atBottom
       setIsUserAtBottom(atBottom)
+    },
+    // Issue #468: per-run scroll intent, recorded by the mount-time input
+    // handlers (abortPin). Read-only from outside.
+    hasRunScrollIntent: () => runScrollIntentRef.current,
+    // Issue #468: the completion-positioning jump, exposed so the post-run
+    // chips reveal can re-assert it after growing the content. Same logic as
+    // the falling-edge effect above; safe to call any time there is an
+    // assistant turn to align to.
+    settleAtAnswerStart: () => {
+      const lastTurn = turns[turns.length - 1]
+      if (!lastTurn || lastTurn.type !== 'assistant') return
+      const index = turns.length - 1
+      if (shouldVirtualize && virtuosoRef.current) {
+        virtuosoRef.current.scrollToIndex({ index, align: 'start' })
+        return
+      }
+      const el = document.querySelector(`[data-turn-index="${index}"]`)
+      const container = rootRef.current?.closest('[class*="overflow-y-auto"]') as HTMLElement | null
+      if (el && container) {
+        container.scrollTo({ top: (el as HTMLElement).offsetTop, behavior: 'smooth' })
+      }
     },
   }), [turns, shouldVirtualize, isProcessing, handleVirtualAtBottomChange]))
 
