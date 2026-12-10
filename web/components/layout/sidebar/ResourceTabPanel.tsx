@@ -127,37 +127,44 @@ const RootFileTreePanel = memo(function RootFileTreePanel({
           render a different header (uppercase title + branch + refresh), so
           the panel changed appearance purely because a second root was
           mounted. The list now always renders root rows. */}
-      <div className="flex w-full items-center gap-1">
-        <button
-          type="button"
-          className="flex min-w-0 max-w-full shrink-0 items-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-semibold text-secondary hover:bg-hover"
-          onClick={() => onToggleCollapse(root.name)}
-        >
-          {collapsed && !shouldReveal ? (
-            <ChevronRight className="h-3 w-3 shrink-0 text-tertiary" />
-          ) : (
-            <ChevronDown className="h-3 w-3 shrink-0 text-tertiary" />
-          )}
-          <FolderTree className="h-3 w-3 shrink-0 text-warning" />
-          <span className="truncate">{root.name}</span>
-        </button>
-        {/* The folder name keeps its space; the branch label takes only the
-            remainder and is what truncates (same priority as the old header). */}
-        <GitBranchBadge info={gitBranch} className="mr-1 min-w-0 flex-1 justify-end overflow-hidden" />
-        <button
-          type="button"
-          className="mr-1 shrink-0 rounded-md p-1 text-tertiary transition-colors hover:bg-hover hover:text-secondary"
-          title={t('common.refresh')}
-          aria-label={t('common.refresh')}
-          onClick={() => {
-            // The tree panel's own refresh used to rescan project skills; the
-            // root row is now the only refresh affordance (issue #234 review).
-            setRefreshSignal((s) => s + 1)
-            bumpSkillsScanVersion()
-          }}
-        >
-          <RefreshCw className="h-3 w-3" />
-        </button>
+      {/* Vertical breathing room lives on this wrapper, not on the row: the
+          row needs a hover background spanning its full width, and padding on
+          the same element would inset that background instead. */}
+      <div className="px-2 pt-1.5">
+        <div className="flex w-full items-center gap-1.5 rounded-md px-1.5 py-1.5 text-xs font-semibold text-secondary transition-colors hover:bg-hover">
+          <button
+            type="button"
+            className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
+            onClick={() => onToggleCollapse(root.name)}
+          >
+            {collapsed && !shouldReveal ? (
+              <ChevronRight className="h-3 w-3 shrink-0 text-tertiary" />
+            ) : (
+              <ChevronDown className="h-3 w-3 shrink-0 text-tertiary" />
+            )}
+            <FolderTree className="h-3 w-3 shrink-0 text-warning" />
+            <span className="truncate">{root.name}</span>
+          </button>
+          {/* The name takes the remaining width and is what truncates; the
+              branch badge keeps its natural size because this row is the only
+              place the branch is shown, so cutting it off loses information
+              the name can recover from the tooltip. */}
+          <GitBranchBadge info={gitBranch} className="min-w-0 shrink-0 justify-end overflow-hidden" />
+          <button
+            type="button"
+            className="shrink-0 rounded p-1 text-tertiary transition-colors hover:bg-border hover:text-secondary"
+            title={t('common.refresh')}
+            aria-label={t('common.refresh')}
+            onClick={() => {
+              // The tree panel's own refresh used to rescan project skills; the
+              // root row is now the only refresh affordance (issue #234 review).
+              setRefreshSignal((s) => s + 1)
+              bumpSkillsScanVersion()
+            }}
+          >
+            <RefreshCw className="h-3 w-3" />
+          </button>
+        </div>
       </div>
       <div hidden={collapsed && !shouldReveal}>
         <FileTreePanel

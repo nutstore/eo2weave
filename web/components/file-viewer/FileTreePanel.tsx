@@ -262,12 +262,12 @@ const TreeNodeRow = memo(function TreeNodeRow({
         ref={rowRef}
         data-tree-path={node.path}
         data-git-ignored={gitIgnored || undefined}
-        className={`group flex cursor-pointer items-center gap-2 rounded-md h-7 pr-3 text-xs transition-colors ${
+        className={`group flex cursor-pointer items-center gap-2 rounded-md h-[26px] pr-2 text-xs transition-colors ${
           selected
             ? 'bg-primary-50 text-primary-700 dark:bg-primary-100/30 dark:text-primary-700'
             : 'hover:bg-hover text-secondary'
         } ${gitIgnored ? 'opacity-50 grayscale' : ''}`}
-        style={{ paddingLeft: `${indent + 4}px` }}
+        style={{ paddingLeft: `${indent + 6}px` }}
         onClick={onClick}
         onContextMenu={handleContextMenu}
         title={gitIgnored ? `${node.path} • Git ignored` : node.path}
@@ -1155,7 +1155,7 @@ export const FileTreePanel = memo(function FileTreePanel({
 
       {/* Tree */}
       <div className="custom-scrollbar flex-1 overflow-y-auto">
-        <div className="px-1.5 py-1.5">
+        <div className="p-2">
           {loading && rootNodes.length === 0 ? (
             <div className="text-tertiary p-4 text-center text-xs">{t('common.loading')}</div>
           ) : loadError && rootNodes.length === 0 ? (
