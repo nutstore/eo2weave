@@ -1849,7 +1849,7 @@ export default defineBackground(() => {
       return false
     }
 
-    if (message.type === 'cw_side_panel_toggle') {
+    if (message.type === 'cw_side_panel_toggle' || message.type === 'cw_side_panel_open') {
       const tabId = _sender?.tab?.id
       if (typeof tabId !== 'number') return false
 
@@ -1868,6 +1868,16 @@ export default defineBackground(() => {
       // before hydration finishes) awaits the hydration promise; that read
       // is ~ms and stays inside the transient-activation window.
       const decide = (open: boolean): void => {
+        if (open && message.type === 'cw_side_panel_open') {
+          // Opening from a site must preserve the current conversation.
+          const windowId = _sender?.tab?.windowId
+          const args: chrome.sidePanel.OpenOptions =
+            typeof windowId === 'number' ? { windowId } : { tabId }
+          chrome.sidePanel.open(args).catch((err: unknown) => {
+            console.warn('[CreatorWeave] Side panel open failed:', err)
+          })
+          return
+        }
         if (open) {
           chrome.sidePanel.setOptions({ enabled: false })
           setGlobalPanelOpen(false)
