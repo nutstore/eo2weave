@@ -435,7 +435,7 @@ export const settings = {
     compressionRatioTrigger: "比例触发",
     compressionRatioFixed: "90%（固定）",
     contextBudgetSmallModelHint:
-      "该模型窗口较小（≤200K），不提供档位选择，按窗口的 90% 触发压缩。",
+      "该模型窗口小于 1M，不提供档位选择，按窗口的 90% 触发压缩。",
     compressionTriggerExplain:
       "触发点 = 所选上下文预算的 90%，并为输出预留空间。",
     compressionEffectiveTrigger: "当前模型预计触发点：{tokens} tokens。",

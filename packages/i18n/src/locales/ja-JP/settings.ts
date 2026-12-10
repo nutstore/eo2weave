@@ -451,7 +451,7 @@ export const settings = {
     compressionRatioTrigger: "比率トリガー",
     compressionRatioFixed: "90%（固定）",
     contextBudgetSmallModelHint:
-      "このモデルはウィンドウが小さい（≤200K）ため、段階選択はありません。ウィンドウの90%で圧縮します。",
+      "このモデルはウィンドウが1M未満のため、段階選択はありません。ウィンドウの90%で圧縮します。",
     compressionTriggerExplain:
       "トリガーは選択したコンテキスト予算の90%で、出力用の領域を確保します。",
     compressionEffectiveTrigger: "現在のモデルの予想トリガー：{tokens} tokens。",

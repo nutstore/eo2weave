@@ -25,11 +25,12 @@ export const CONTEXT_BUDGET_TIERS = [0.3, 0.6, 0.9] as const
 export const NO_CONTEXT_BUDGET_RATIO = 1
 
 /**
- * Windows at or below this are small models: they get no tier choice and keep
- * the plain ratio gate (90% of the whole window). A 30% tier of a 128K window
- * would be 38K — barely more than the system prompt plus the tool schemas.
+ * Windows below this are small models: they get no tier choice and keep the
+ * plain ratio gate (90% of the whole window). Tiers exist to let a user cap a
+ * huge window for cost, and a 30% tier of a 400K window (120K) is not the
+ * 300K/600K/900K shape this feature was designed around.
  */
-export const CONTEXT_BUDGET_TIER_MIN_WINDOW = 200_000
+export const CONTEXT_BUDGET_TIER_MIN_WINDOW = 1_000_000
 
 /**
  * The absolute cap this feature replaced, i.e. the old gate
@@ -40,7 +41,7 @@ const LEGACY_COMPRESSION_CAP = 400_000
 
 /** Whether this window offers the tier choice at all. */
 export function hasContextBudgetTiers(maxContextTokens: number): boolean {
-  return maxContextTokens > CONTEXT_BUDGET_TIER_MIN_WINDOW
+  return maxContextTokens >= CONTEXT_BUDGET_TIER_MIN_WINDOW
 }
 
 /** Tier budgets in tokens for a window; empty for small windows. */

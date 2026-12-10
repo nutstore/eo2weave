@@ -17,21 +17,23 @@ describe('context budget tiers', () => {
     expect(CONTEXT_BUDGET_TIERS).toEqual([0.3, 0.6, 0.9])
   })
 
-  it('offers no tiers for small windows', () => {
-    expect(hasContextBudgetTiers(CONTEXT_BUDGET_TIER_MIN_WINDOW)).toBe(false)
-    expect(hasContextBudgetTiers(CONTEXT_BUDGET_TIER_MIN_WINDOW + 1)).toBe(true)
-    expect(resolveContextBudgetTiers(128_000)).toEqual([])
-    // A small window has no budget choice: the whole window is the budget.
-    expect(resolveContextBudgetTokens({ maxContextTokens: 128_000 })).toBe(128_000)
-    expect(resolveContextBudgetRatio({ maxContextTokens: 128_000, contextBudgetRatio: 0.3 })).toBe(1)
+  it('offers no tiers below a 1M window', () => {
+    expect(hasContextBudgetTiers(CONTEXT_BUDGET_TIER_MIN_WINDOW - 1)).toBe(false)
+    expect(hasContextBudgetTiers(CONTEXT_BUDGET_TIER_MIN_WINDOW)).toBe(true)
+    for (const window of [128_000, 256_000, 400_000]) {
+      expect(resolveContextBudgetTiers(window)).toEqual([])
+      // No budget choice: the whole window is the budget, even if a tier ratio
+      // was persisted while a large-window model was selected.
+      expect(resolveContextBudgetTokens({ maxContextTokens: window })).toBe(window)
+      expect(resolveContextBudgetRatio({ maxContextTokens: window, contextBudgetRatio: 0.3 })).toBe(1)
+    }
   })
 
   it('defaults to the tier closest to the pre-tier gate', () => {
-    // The old gate was min(90% of window, 400K): 1M → 400K (300K tier),
-    // 400K → 360K (900K tier), 256K → 230K (900K tier).
+    // The old gate was min(90% of window, 400K): 1M → 400K, which is the 300K
+    // tier; 2M → 400K, which is the 600K tier.
     expect(resolveDefaultContextBudgetRatio(1_000_000)).toBe(0.3)
-    expect(resolveDefaultContextBudgetRatio(400_000)).toBe(0.9)
-    expect(resolveDefaultContextBudgetRatio(256_000)).toBe(0.9)
+    expect(resolveDefaultContextBudgetRatio(2_000_000)).toBe(0.3)
   })
 
   it('honours an explicit tier and falls back for anything else', () => {

@@ -88,14 +88,12 @@ describe('convert-bridge', () => {
   })
   it('gates on the selected context-budget tier, not the raw window', async () => {
     const generate = vi.fn(async () => ({ summary: 'Checkpoint', mode: 'llm' as const }))
-    // 201K window: the 300K-equivalent lowest tier is 60K (54K gate) and the
-    // highest tier is 180K (162K gate).
-    const large = { maxContextTokens: 201_000, provider: { maxContextTokens: 201_000, estimateTokens: () => 1 } as never }
-    const agentMessages = pi(history(60_000, 170_000))
-    // 60K of real usage clears the lowest tier's gate…
+    // 1M window: the lowest tier is 300K (270K gate) and the highest is 900K
+    // (810K gate). 300K of real usage clears the first and not the second.
+    const large = { maxContextTokens: 1_000_000, provider: { maxContextTokens: 1_000_000, estimateTokens: () => 1 } as never }
+    const agentMessages = pi(history(300_000, 900_000))
     await convertAgentMessagesToLlm(input({ ...large, agentMessages, contextBudgetRatio: 0.3, generateContextSummaryWithLLM: generate }))
     expect(generate).toHaveBeenCalledOnce()
-    // …and sits below the highest tier's gate, so the same history passes.
     await convertAgentMessagesToLlm(input({ ...large, agentMessages, contextBudgetRatio: 0.9, generateContextSummaryWithLLM: generate }))
     expect(generate).toHaveBeenCalledOnce()
   })

@@ -301,37 +301,6 @@ describe('ContextManager', () => {
       expect(compressedSummary).toBeDefined()
     })
 
-    it('should compress at the selected tier instead of the window ratio', () => {
-      // 201K window: the lowest tier is 60K, so the gate is 54K — far below the
-      // 181K window-ratio gate. 60 x 3000 chars ≈ 60K tokens clears it.
-      const messages: ChatMessage[] = []
-      for (let i = 0; i < 60; i++) {
-        messages.push(createMessage('user', `Message ${i} ${'x'.repeat(2990)}`))
-      }
-      const hasCompressedMemory = (msgs: ChatMessage[]) =>
-        msgs.some(
-          (m) => m.role === 'system' && typeof m.content === 'string' && m.content.includes('Compressed memory')
-        )
-
-      const lowTier = new ContextManager({
-        maxContextTokens: 201_000,
-        reserveTokens: 4_000,
-        enableSummarization: true,
-        maxMessageGroups: 400,
-        contextBudgetRatio: 0.3,
-      })
-      expect(hasCompressedMemory(lowTier.trimMessages(messages, { createSummary: true }).messages)).toBe(true)
-
-      const highTier = new ContextManager({
-        maxContextTokens: 201_000,
-        reserveTokens: 4_000,
-        enableSummarization: true,
-        maxMessageGroups: 400,
-        contextBudgetRatio: 0.9,
-      })
-      expect(hasCompressedMemory(highTier.trimMessages(messages, { createSummary: true }).messages)).toBe(false)
-    })
-
     it('should bound the trim budget by the selected tier for huge windows', () => {
       // 1M window, 32K reserve: the 900K tier's gate (810K) would let a 300K-token
       // history through untouched, so only a manager that bounds `budget` by the

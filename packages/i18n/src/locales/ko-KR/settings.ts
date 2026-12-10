@@ -444,7 +444,7 @@ export const settings = {
     compressionRatioTrigger: "비율 트리거",
     compressionRatioFixed: "90%(고정)",
     contextBudgetSmallModelHint:
-      "이 모델은 윈도가 작아(≤200K) 단계 선택이 없습니다. 윈도의 90%에서 압축합니다.",
+      "이 모델은 윈도가 1M 미만이라 단계 선택이 없습니다. 윈도의 90%에서 압축합니다.",
     compressionTriggerExplain:
       "트리거는 선택한 컨텍스트 예산의 90%이며 출력 공간을 예약합니다.",
     compressionEffectiveTrigger: "현재 모델의 예상 압축 기준: {tokens} tokens.",

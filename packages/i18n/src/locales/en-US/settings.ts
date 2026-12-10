@@ -448,7 +448,7 @@ export const settings = {
     compressionRatioTrigger: "Ratio trigger",
     compressionRatioFixed: "90% (fixed)",
     contextBudgetSmallModelHint:
-      "This model's window is small (≤200K), so there is no budget choice: compression fires at 90% of the window.",
+      "This model's window is under 1M, so there is no budget choice: compression fires at 90% of the window.",
     compressionTriggerExplain:
       "The trigger is 90% of the selected context budget, with space reserved for output.",
     compressionEffectiveTrigger: "Estimated trigger for this model: {tokens} tokens.",
