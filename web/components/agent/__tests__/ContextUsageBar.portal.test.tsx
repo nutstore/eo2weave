@@ -43,11 +43,26 @@ describe('ContextUsageBar popover mounting', () => {
     useSettingsStore.setState({ contextBudgetRatio: null })
   })
 
-  it('renders nothing without usage data', () => {
+  it('renders nothing when neither usage nor a model window is known', () => {
+    useSettingsStore.setState({ providerType: '' as never, modelName: '' })
     const { container } = render(
       <ContextUsageBar contextWindowUsage={null} isProcessing={false} />,
     )
     expect(container).toBeEmptyDOMElement()
+  })
+
+  it('shows the budget control before the first message', () => {
+    // A new conversation has no usage snapshot; the ring must still appear so
+    // the budget can be set before sending.
+    useSettingsStore.setState({ providerType: 'google' as never, modelName: 'gemini-2.5-pro' })
+    render(<ContextUsageBar contextWindowUsage={null} isProcessing={false} />)
+
+    const trigger = screen.getByRole('button', { name: /contextUsage/ })
+    expect(trigger.getAttribute('aria-label')).toContain('0%')
+
+    fireEvent.click(trigger)
+    const popover = screen.getByRole('dialog')
+    expect(popover.querySelector('[role="slider"]')).toBeTruthy()
   })
 
   it('portals the popover to document.body instead of nesting it in the composer', () => {
@@ -78,9 +93,16 @@ describe('ContextUsageBar popover mounting', () => {
     fireEvent.click(screen.getByRole('button', { name: /contextUsage/ }))
 
     // Default tier on a 1M window is 300K, so the denominator is 300K.
+    // (The mocked t() drops interpolated values, so the numbers are asserted on
+    // the ring's aria-label, which is built from the same two figures.)
     const popover = screen.getByRole('dialog')
-    expect(popover.textContent).toContain('100.2K / 300.0K')
+    expect(popover.textContent).toContain('conversation.usage.usedOfBudget')
     expect(popover.textContent).toContain('conversation.usage.contextUsage')
+    // The gate is named once, as a value — not as a budget equation.
+    expect(popover.textContent).toContain('conversation.usage.triggersAtBudget')
+    expect(
+      screen.getByRole('button', { name: /contextUsage/ }).getAttribute('aria-label'),
+    ).toContain('100.2K / 300K')
   })
 
   it('offers the tier slider for large windows', () => {
@@ -89,7 +111,7 @@ describe('ContextUsageBar popover mounting', () => {
 
     const popover = screen.getByRole('dialog')
     expect(popover.querySelector('[role="slider"]')).toBeTruthy()
-    expect(popover.textContent).toContain('conversation.usage.contextBudget')
+    expect(popover.textContent).toContain('conversation.usage.contextBudgetValue')
     expect(popover.textContent).toContain('conversation.usage.contextBudgetDefault')
   })
 
@@ -99,9 +121,11 @@ describe('ContextUsageBar popover mounting', () => {
 
     const popover = screen.getByRole('dialog')
     expect(popover.querySelector('[role="slider"]')).toBeNull()
-    expect(popover.textContent).toContain('conversation.usage.contextBudgetSmallModel')
+    expect(popover.textContent).toContain('conversation.usage.triggersAtWindow')
     // No tiers: the whole window is the budget.
-    expect(popover.textContent).toContain('40.0K / 128.0K')
+    expect(
+      screen.getByRole('button', { name: /contextUsage/ }).getAttribute('aria-label'),
+    ).toContain('40K / 128K')
   })
 
   it('toggles on click and closes on Escape', () => {

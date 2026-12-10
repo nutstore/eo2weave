@@ -22,15 +22,8 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useSettingsStore } from '@/store/settings.store'
-import type { ExtendedThinkingLevel } from '@/agent/llm/pi-ai-custom-openai-fetch'
 import type { LLMProviderType, ModelCapability } from '@/agent/providers/types'
 import { useT } from '@/i18n'
-import { getModelContextWindow } from '@/agent/providers/model-store'
-import {
-  hasContextBudgetTiers,
-  resolveCompressionTriggerTokens,
-} from '@/agent/loop/context-compression'
-import { ContextBudgetSlider } from '@/components/agent/ContextBudgetSlider'
 import { resolveModelOutputCap } from '@/agent/llm/pi-ai-model-resolver'
 import { BrandSlider } from '@creatorweave/ui'
 import { BrandSwitch } from '@creatorweave/ui'
@@ -193,14 +186,8 @@ export function ModelSettings({ open }: ModelSettingsProps) {
     modelName,
     temperature,
     maxIterations,
-    contextBudgetRatio,
-    enableThinking,
-    thinkingLevel,
     setTemperature,
     setMaxIterations,
-    setContextBudgetRatio,
-    setEnableThinking,
-    setThinkingLevel,
     switchProviderAndModel,
     getAvailableProviders,
     _providerRefreshVersion: providerRefreshVersion,
@@ -208,8 +195,6 @@ export function ModelSettings({ open }: ModelSettingsProps) {
   const t = useT()
 
   const [showAdvanced, setShowAdvanced] = useState(false)
-  // Cap input keeps a local draft while typing: the store clamps to 32K–1M, so
-  // committing per keystroke would rewrite "3" into "32000" mid-edit.
   const [referenceRefreshing, setReferenceRefreshing] = useState(false)
   const [providers, setProviders] = useState<
     Array<{
@@ -289,15 +274,6 @@ export function ModelSettings({ open }: ModelSettingsProps) {
     () => resolveModelOutputCap(providerType, modelName),
     [providerType, modelName]
   )
-  const modelContextWindow = useMemo(
-    () => getModelContextWindow(providerType, modelName),
-    [providerType, modelName]
-  )
-  const compressionTriggerTokens = resolveCompressionTriggerTokens({
-    maxContextTokens: modelContextWindow,
-    reserveTokens: maxTokensDisplay,
-    contextBudgetRatio,
-  })
   const handleTemperatureChange = useCallback(
     (value: number[]) => {
       setTemperature(value[0] / 100)
@@ -462,93 +438,6 @@ export function ModelSettings({ open }: ModelSettingsProps) {
               </p>
             </div>
 
-            {/* Context compression: the trigger is a ratio of the selected
-                context budget, so the budget is the only knob. */}
-            <div className="space-y-2.5 border-t border-border/40 pt-3">
-              <div className="flex items-center justify-between">
-                <label className="text-sm font-medium text-secondary">
-                  {t('settings.contextCompression')}
-                </label>
-              </div>
-              <p className="text-[10px] text-tertiary">
-                {t('settings.contextCompressionHint')}
-              </p>
-
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-tertiary">{t('settings.compressionRatioTrigger')}</span>
-                <span className="text-xs text-tertiary tabular-nums">
-                  {t('settings.compressionRatioFixed')}
-                </span>
-              </div>
-
-              {hasContextBudgetTiers(modelContextWindow) ? (
-                <ContextBudgetSlider
-                  maxContextTokens={modelContextWindow}
-                  ratio={contextBudgetRatio}
-                  onRatioChange={setContextBudgetRatio}
-                />
-              ) : (
-                <p className="text-[10px] text-tertiary">
-                  {t('settings.contextBudgetSmallModelHint')}
-                </p>
-              )}
-
-              <p className="text-[10px] text-tertiary">
-                {t('settings.compressionTriggerExplain')}
-                {' '}{t('settings.compressionEffectiveTrigger', { tokens: compressionTriggerTokens.toLocaleString() })}
-              </p>
-            </div>
-
-            {/* Thinking Mode */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Brain className="h-4 w-4 text-secondary" />
-                  <label className="text-sm font-medium text-secondary">{t('settings.thinkingMode')}</label>
-                </div>
-                <BrandSwitch
-                  checked={enableThinking}
-                  onCheckedChange={setEnableThinking}
-                />
-              </div>
-
-              {enableThinking && (
-                <div className="space-y-2.5 pl-6">
-                  <div className="relative">
-                    {/* Intensity gradient track */}
-                    <div className="h-1.5 rounded-full bg-gradient-to-r from-primary-100 via-primary-500 to-primary-600 dark:from-primary-800 dark:via-primary-600 dark:to-primary-500" />
-                    {/* Level pills */}
-                    <div className="mt-2 flex gap-1 overflow-x-auto">
-                      {([
-                        { value: 'minimal' as ExtendedThinkingLevel, label: t('settings.thinkingLevels.minimal') },
-                        { value: 'low' as ExtendedThinkingLevel, label: t('settings.thinkingLevels.low') },
-                        { value: 'medium' as ExtendedThinkingLevel, label: t('settings.thinkingLevels.medium') },
-                        { value: 'high' as ExtendedThinkingLevel, label: t('settings.thinkingLevels.high') },
-                        { value: 'xhigh' as ExtendedThinkingLevel, label: t('settings.thinkingLevels.xhigh') },
-                        { value: 'max' as ExtendedThinkingLevel, label: t('settings.thinkingLevels.max') },
-                      ]).map(({ value, label }) => (
-                        <button
-                          key={value}
-                          type="button"
-                          onClick={() => setThinkingLevel(value)}
-                          className={`flex-1 whitespace-nowrap rounded-md py-1.5 text-[11px] font-medium transition-all ${
-                            thinkingLevel === value
-                              ? 'bg-primary-600 text-white shadow-sm dark:bg-primary-500'
-                              : 'bg-neutral-50 text-tertiary hover:bg-neutral-100 hover:text-secondary dark:bg-neutral-800/60 dark:text-muted dark:hover:bg-neutral-700 dark:hover:text-secondary'
-                          }`}
-                        >
-                          {label}
-                        </button>
-                      ))}
-                    </div>
-                    <div className="mt-1.5 flex justify-between px-0.5">
-                      <span className="text-[10px] text-tertiary">{t('settings.thinkingModeFast')}</span>
-                      <span className="text-[10px] text-tertiary">{t('settings.thinkingModeDeep')}</span>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
           </div>
         )}
       </div>

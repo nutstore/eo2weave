@@ -71,7 +71,7 @@ export type { BrandRadioProps } from './radios/radio'
 
 // ========== Sliders ==========
 export { BrandSlider } from './sliders/slider'
-export type { BrandSliderProps } from './sliders/slider'
+export type { BrandSliderProps, BrandSliderTick } from './sliders/slider'
 
 // ========== Tabs ==========
 export {

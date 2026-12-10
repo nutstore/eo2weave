@@ -18,18 +18,30 @@
  * thresholds as before (>=95 danger, >=85 warning).
  */
 
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { X } from 'lucide-react'
 import { useT } from '@/i18n'
-import { cn } from '@/lib/utils'
+import { cn, formatTokensCompact } from '@/lib/utils'
 import type { ContextWindowUsage } from '@/agent/message-types'
-import { hasContextBudgetTiers, resolveContextBudgetTokens } from '@/agent/loop/context-compression'
+import {
+  hasContextBudgetTiers,
+  resolveCompressionTriggerTokens,
+  resolveContextBudgetTokens,
+} from '@/agent/loop/context-compression'
 import { useSettingsStore } from '@/store/settings.store'
+import { getModelContextWindow } from '@/agent/providers/model-store'
 import { ContextBudgetSlider } from './ContextBudgetSlider'
 
 interface ContextUsageBarProps {
   contextWindowUsage: ContextWindowUsage | null
   isProcessing: boolean
+  /**
+   * The window of the model the composer will use. Only consulted when no usage
+   * snapshot exists yet (a new conversation) — it is what makes the budget
+   * control reachable before the first message.
+   */
+  modelContextWindow?: number
 }
 
 const RADIUS = 7.5
@@ -38,11 +50,21 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS
 export function ContextUsageBar({
   contextWindowUsage,
   isProcessing,
+  modelContextWindow,
 }: ContextUsageBarProps) {
   const t = useT()
   const popoverId = useId()
   const contextBudgetRatio = useSettingsStore((state) => state.contextBudgetRatio)
   const setContextBudgetRatio = useSettingsStore((state) => state.setContextBudgetRatio)
+  const providerType = useSettingsStore((state) => state.providerType)
+  const modelName = useSettingsStore((state) => state.modelName)
+  // A brand-new conversation has no usage snapshot yet, but the user still
+  // needs to see — and set — the budget before the first message. The selected
+  // model's window supplies the denominator until the first turn reports one.
+  const settingsModelWindow = useMemo(
+    () => (providerType && modelName ? getModelContextWindow(providerType, modelName) : 0),
+    [providerType, modelName],
+  )
   const [open, setOpen] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const popoverRef = useRef<HTMLDivElement>(null)
@@ -110,11 +132,14 @@ export function ContextUsageBar({
     }
   }, [open])
 
-  const getUsageTone = (usagePercent: number): { ring: string; text: string; label: string } => {
+  const getUsageTone = (
+    usagePercent: number,
+  ): { ring: string; text: string; bar: string; label: string } => {
     if (usagePercent >= 95) {
       return {
         ring: 'text-danger',
         text: 'text-danger',
+        bar: 'bg-danger',
         label: t('conversation.usage.highRisk'),
       }
     }
@@ -122,33 +147,27 @@ export function ContextUsageBar({
       return {
         ring: 'text-warning',
         text: 'text-warning',
+        bar: 'bg-warning',
         label: t('conversation.usage.nearLimit'),
       }
     }
     return {
       ring: 'text-primary-600 dark:text-primary-400',
       text: 'text-neutral-600 dark:text-neutral-300',
+      bar: 'bg-primary-500',
       label: t('conversation.usage.comfortable'),
     }
   }
 
-  /**
-   * Compact token count: 99600 → "99.6K", 1000000 → "1.0M".
-   *
-   * The M step matters: a 1M-context model rendered as "1000.0k" looks like a
-   * broken number.
-   */
-  const formatTokenCompact = (value: number): string => {
-    if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`
-    if (value >= 1000) return `${(value / 1000).toFixed(1)}K`
-    return `${value}`
-  }
-
-  if (!contextWindowUsage) return null
-
-  const reserveTokens = contextWindowUsage.reserveTokens
   const modelMaxTokens =
-    contextWindowUsage.modelMaxTokens ?? contextWindowUsage.maxTokens + reserveTokens
+    contextWindowUsage?.modelMaxTokens ??
+    contextWindowUsage?.maxTokens ??
+    modelContextWindow ??
+    settingsModelWindow
+  if (!modelMaxTokens) return null
+
+  const usedTokens = contextWindowUsage?.usedTokens ?? 0
+  const reserveTokens = contextWindowUsage?.reserveTokens ?? 0
   // Usage is measured against the SELECTED budget, not the raw window: a 300K
   // budget on a 1M model is what the conversation may actually fill, and it is
   // the number the compression trigger is computed from.
@@ -156,14 +175,26 @@ export function ContextUsageBar({
     maxContextTokens: modelMaxTokens,
     contextBudgetRatio,
   })
-  const displayPercent = Math.max(
-    0,
-    Math.min(100, (contextWindowUsage.usedTokens / budgetTokens) * 100),
-  )
+  const displayPercent = Math.max(0, Math.min(100, (usedTokens / budgetTokens) * 100))
   const tone = getUsageTone(displayPercent)
-  const amount = `${formatTokenCompact(contextWindowUsage.usedTokens)} / ${formatTokenCompact(budgetTokens)}`
-
-  const tooltip = t('conversation.tokenBudget', {
+  const amount = `${formatTokensCompact(usedTokens)} / ${formatTokensCompact(budgetTokens)}`
+  const triggerTokens = resolveCompressionTriggerTokens({
+    maxContextTokens: modelMaxTokens,
+    reserveTokens,
+    contextBudgetRatio,
+  })
+  // Where the compression gate sits on the bar, so the number has a position.
+  const triggerPercent = Math.max(
+    0,
+    Math.min(100, (triggerTokens / budgetTokens) * 100),
+  )
+  const tiersAvailable = hasContextBudgetTiers(modelMaxTokens)
+  const triggerLine = tiersAvailable
+    ? t('conversation.usage.triggersAtBudget', { tokens: formatTokensCompact(triggerTokens) })
+    : t('conversation.usage.triggersAtWindow', { tokens: formatTokensCompact(triggerTokens) })
+  // Kept as the hover title: the raw budget maths is useful when a number looks
+  // wrong, but it is noise in a card this small.
+  const budgetMath = t('conversation.tokenBudget', {
     effectiveBudget: Math.max(0, budgetTokens - reserveTokens),
     modelMaxTokens: budgetTokens,
     reserveTokens,
@@ -215,36 +246,68 @@ export function ContextUsageBar({
           id={popoverId}
           role="dialog"
           aria-label={t('conversation.usage.contextUsage')}
-          className="pointer-events-auto fixed z-50 w-[264px] rounded-lg border border-neutral-200 bg-white px-2.5 py-2 shadow-lg dark:border-neutral-700 dark:bg-neutral-900"
+          title={budgetMath}
+          className="pointer-events-auto fixed z-50 w-[284px] rounded-2xl border border-neutral-200/70 bg-white p-3.5 shadow-xl shadow-neutral-900/[0.08] dark:border-neutral-700/70 dark:bg-neutral-900 dark:shadow-black/40"
           style={position ? { top: position.top, left: position.left } : { visibility: 'hidden', top: 0, left: 0 }}
         >
-          <div className="flex items-baseline gap-1.5">
-            <span className={cn('text-xs font-semibold tabular-nums', tone.text)}>
+          {/* Title row with an explicit close: the card hosts a control now, so
+              "click the ring again" is no longer the only way out. */}
+          <div className="flex items-center justify-between">
+            <span className="text-[12px] font-medium text-neutral-600 dark:text-neutral-300">
+              {t('conversation.usage.contextUsage')}
+            </span>
+            <button
+              type="button"
+              onClick={close}
+              aria-label={t('common.close')}
+              className="-mr-1 rounded-md p-1 text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-600 dark:hover:bg-neutral-800 dark:hover:text-neutral-200"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+
+          {/* Headline: the percentage is what the ring shows, the pair explains
+              it in absolute tokens. */}
+          <div className="mt-1 flex items-baseline gap-2">
+            <span className={cn('text-xl leading-none font-semibold tabular-nums', tone.text)}>
               {displayPercent.toFixed(1)}%
             </span>
-            <span className="text-[11px] tabular-nums text-neutral-500 dark:text-neutral-400">
-              {amount}
+            <span className="text-[11px] tabular-nums text-neutral-400 dark:text-neutral-500">
+              {t('conversation.usage.usedOfBudget', {
+                used: formatTokensCompact(usedTokens),
+                budget: formatTokensCompact(budgetTokens),
+              })}
             </span>
           </div>
-          <div className="mt-0.5 text-[11px] text-neutral-500 dark:text-neutral-400">
-            {t('conversation.usage.contextUsage')}
+
+          {/* Usage bar with the compression gate marked on it, so the trigger
+              number has a position instead of floating in prose. */}
+          <div className="relative mt-2.5">
+            <div className="h-2 overflow-hidden rounded-full bg-neutral-100 dark:bg-neutral-800">
+              <div
+                className={cn('h-full rounded-full', tone.bar)}
+                style={{ width: `${displayPercent}%` }}
+              />
+            </div>
+            <span
+              aria-hidden="true"
+              className="absolute -top-0.5 bottom-0 w-px bg-neutral-300 dark:bg-neutral-600"
+              style={{ left: `${triggerPercent}%` }}
+            />
           </div>
-          <div className="mt-1 text-[10px] leading-snug text-neutral-400 dark:text-neutral-500">
-            {tooltip}
-          </div>
-          <div className="mt-2 border-t border-neutral-200 pt-2 dark:border-neutral-700">
-            {hasContextBudgetTiers(modelMaxTokens) ? (
+          <p className="mt-1.5 text-[10px] leading-snug text-neutral-400 dark:text-neutral-500">
+            {triggerLine}
+          </p>
+
+          {tiersAvailable && (
+            <div className="mt-3 border-t border-neutral-100 pt-3 dark:border-neutral-800">
               <ContextBudgetSlider
                 maxContextTokens={modelMaxTokens}
                 ratio={contextBudgetRatio}
                 onRatioChange={setContextBudgetRatio}
               />
-            ) : (
-              <p className="text-[10px] leading-snug text-neutral-400 dark:text-neutral-500">
-                {t('conversation.usage.contextBudgetSmallModel')}
-              </p>
-            )}
-          </div>
+            </div>
+          )}
         </div>,
         document.body,
       )}

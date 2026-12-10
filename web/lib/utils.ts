@@ -88,3 +88,17 @@ export function formatTokens(n: number): string {
   if (n < 999_950) return (n / 1000).toFixed(n < 10_000 ? 2 : 1) + 'K'
   return (n / 1_000_000).toFixed(2) + 'M'
 }
+
+/**
+ * Budget-style token count: one decimal, and no trailing ".0".
+ *
+ * Context budgets are round numbers by construction (300K, 314.6K), so "300K"
+ * reads better than "300.0K" — while a real window of 314572 still shows its
+ * fractional part instead of rounding to a misleading "315K".
+ */
+export function formatTokensCompact(n: number): string {
+  const trim = (value: string) => value.replace(/\.0$/, '')
+  if (n >= 1_000_000) return trim((n / 1_000_000).toFixed(1)) + 'M'
+  if (n >= 1000) return trim((n / 1000).toFixed(1)) + 'K'
+  return String(n)
+}

@@ -34,6 +34,34 @@ export const Default: Story = {
   ),
 }
 
+// Discrete stops: dots mark the positions, the caller owns the labels (stops are
+// evenly spaced, so a flex row under the track lines up without measuring).
+export const DiscreteTicks: Story = {
+  render: () => {
+    const labels = ['300K', '600K', '900K']
+    const [index, setIndex] = useState(0)
+    return (
+      <div className="w-[300px] space-y-2">
+        <BrandSlider
+          min={0}
+          max={labels.length - 1}
+          step={1}
+          value={[index]}
+          ticks={labels.map((_, i) => ({ value: i }))}
+          onValueChange={([next]) => setIndex(next)}
+        />
+        <div className="flex justify-between px-2 text-[10px] tabular-nums text-neutral-500">
+          {labels.map((label, i) => (
+            <span key={label} className={i === index ? 'font-semibold text-neutral-800' : ''}>
+              {label}
+            </span>
+          ))}
+        </div>
+      </div>
+    )
+  },
+}
+
 export const WithValue: Story = {
   render: () => (
     <div className="w-[300px] space-y-4">
