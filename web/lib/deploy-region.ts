@@ -20,3 +20,13 @@ export const IS_CN_BUILD = process.env.NEXT_PUBLIC_DEPLOY_REGION === 'cn'
 
 /** Nutstore AI (Jianguoyun AI) gateway is a domestic-only offering. */
 export const ENABLE_LLM_GATEWAY = IS_CN_BUILD
+
+/**
+ * The agent's byline in the transcript — fixed per deployment, NOT per locale.
+ *
+ * The domestic site ships the Chinese brand (with the registration mark); the
+ * international site ships the product name. Deliberately independent of the
+ * UI language: an overseas user who switches the interface to Chinese still
+ * sees the product name, and vice versa.
+ */
+export const AGENT_DISPLAY_NAME = IS_CN_BUILD ? '怡氧®AI' : 'EO2Weave'

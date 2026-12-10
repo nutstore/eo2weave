@@ -6,7 +6,7 @@
  */
 
 import { useId, useState, memo } from 'react'
-import { User, Bot, Trash2, Pencil, Download, Forward, Globe, ImageIcon, ChevronDown, ChevronRight } from 'lucide-react'
+import { Bot, Trash2, Pencil, Download, Forward, Globe, ImageIcon, ChevronDown, ChevronRight } from 'lucide-react'
 import type { Message } from '@/agent/message-types'
 import { ReasoningSection } from './ReasoningSection'
 import { MarkdownContent } from './MarkdownContent'
@@ -19,6 +19,7 @@ import { downloadImage } from './image-utils'
 import { Lightbox } from './Lightbox'
 import { useT } from '@/i18n'
 import { PageContextCard } from './PageContextCard'
+import { AgentIdentity } from './AgentIdentity'
 import { formatTokens } from '@/lib/utils'
 
 interface StreamingState {
@@ -174,14 +175,10 @@ export const MessageBubble = memo(function MessageBubble({
         }
       : readImageParts[0]
     return (
-      <div className="flex flex-row-reverse gap-3">
-        {/* Avatar */}
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-100 text-primary-700 dark:bg-primary-900/30 dark:text-primary-300">
-          <User className="h-4 w-4" />
-        </div>
-
-        {/* Content */}
-        <div className={`min-w-0 flex flex-col ${isEditing ? 'flex-1' : 'max-w-[90%] items-end'}`}>
+      <div className="flex flex-col items-end">
+        {/* No avatar on user messages: the right-aligned bubble already reads as
+            "mine", and the design keeps the human turn free of chrome. */}
+        <div className={`min-w-0 flex flex-col ${isEditing ? 'w-full' : 'max-w-[90%] items-end'}`}>
           {isEditing ? (
             <InlineMessageEditor
               initialContent={message.content || ''}
@@ -193,9 +190,11 @@ export const MessageBubble = memo(function MessageBubble({
               submitLabel={t('conversation.buttons.send')}
             />
           ) : (message.content ?? '').trim() !== '' ? (
-            // Dark mode uses a surface shade, not the bright accent: a 58%+ L
-            // accent bubble glares against the near-black transcript.
-            <div className="w-fit max-w-full rounded-lg bg-primary-600 px-4 py-2 text-base text-white dark:bg-primary-100">
+            // Design `.user-bubble`: neutral surface, 15px radius with a tight
+            // bottom-right corner. Weight stays regular — the design's 500
+            // renders as a smeared faux-bold for CJK at 16px, and the surface
+            // already carries the emphasis.
+            <div className="w-fit max-w-full rounded-[15px] rounded-br-[4px] bg-neutral-100 px-3.5 py-2 text-base text-neutral-900 dark:bg-neutral-800 dark:text-neutral-100">
               <div className="whitespace-pre-wrap break-words overflow-x-auto">{message.content}</div>
             </div>
           ) : null}
@@ -323,18 +322,14 @@ export const MessageBubble = memo(function MessageBubble({
   const hasContent = !!message.content
   const hasToolCalls = message.toolCalls && message.toolCalls.length > 0
 
-  // For assistant, avatar is on the left
+  // For assistant, the identity sits above the answer (design: stacked, not
+  // a left avatar column) so the body gets the full transcript width.
   return (
-    <div className="flex gap-3">
-      {/* Avatar */}
-      {showAvatar && (
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-neutral-700">
-          <Bot className="h-4 w-4" />
-        </div>
-      )}
+    <div className="flex flex-col gap-1.5">
+      {showAvatar && <AgentIdentity />}
 
       {/* Content area */}
-      <div className="min-w-0 w-[90%] space-y-2">
+      <div className="min-w-0 w-full space-y-2">
         {/* Reasoning */}
         {hasReasoning && (
           <ReasoningSection
@@ -346,7 +341,7 @@ export const MessageBubble = memo(function MessageBubble({
 
         {/* Content */}
         {hasContent && (
-          <div className="inline-block max-w-full rounded-lg bg-white px-4 py-2 text-base text-neutral-800 shadow-sm ring-1 ring-neutral-200 dark:bg-neutral-800 dark:text-neutral-100 dark:ring-neutral-700">
+          <div className="max-w-full text-base text-neutral-800 dark:text-neutral-100">
             <div className="prose max-w-none break-words overflow-x-auto">
               <MarkdownContent content={message.content!} />
             </div>
