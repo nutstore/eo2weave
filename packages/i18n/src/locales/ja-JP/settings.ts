@@ -444,32 +444,7 @@ export const settings = {
     maxIterationsUnlimited: "無制限",
     maxIterationsUnlimitedHint:
       "単一 Agent Loop で assistant ターン数を無制限にします",
-    // コンテキスト圧縮
-    contextCompression: "コンテキスト圧縮",
-    contextCompressionHint:
-      "会話がモデルのコンテキストウィンドウに近づくと、古いメッセージは自動的に要約されます。",
-    compressionRatioTrigger: "比率トリガー",
-    compressionRatioFixed: "85%（固定）",
-    compressionAbsoluteCap: "早期圧縮のしきい値",
-    compressionAbsoluteCapHint: "このトークン数で早期圧縮します。既定は400kで、変更や無効化ができます。",
-    compressionTriggerExplain:
-      "モデルウィンドウの85%と早期しきい値の小さい方を使用し、出力用の領域を確保します。",
-    compressionEffectiveTrigger: "現在のモデルの予想トリガー：{tokens} tokens。",
-    compressionAbsoluteCapOffWarning:
-      "早期しきい値は無効です。モデルウィンドウと出力用の領域に応じて自動圧縮します。",
 
-    // 思考モード
-    thinkingMode: "思考モード",
-    thinkingLevels: {
-      minimal: "浅",
-      low: "低",
-      medium: "中",
-      high: "深",
-      xhigh: "超深",
-      max: "究極",
-    },
-    thinkingModeFast: "高速",
-    thinkingModeDeep: "深堀り",
 
     // 外部リンク
     getApiKey: "API Key を取得",

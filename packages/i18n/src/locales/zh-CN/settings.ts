@@ -429,31 +429,7 @@ export const settings = {
     maxIterationsHint: "限制单次 Agent Loop 的最大 assistant 回合数",
     maxIterationsUnlimited: "无限",
     maxIterationsUnlimitedHint: "单次 Agent Loop 不限制 assistant 回合数",
-    // 上下文压缩
-    contextCompression: "上下文压缩",
-    contextCompressionHint: "对话接近模型上下文窗口时，旧消息会被自动摘要。",
-    compressionRatioTrigger: "比例触发",
-    compressionRatioFixed: "85%（固定）",
-    compressionAbsoluteCap: "提前压缩阈值",
-    compressionAbsoluteCapHint: "达到该 token 数时提前压缩。默认 400k，可调整或关闭。",
-    compressionTriggerExplain:
-      "触发点取模型窗口的 85% 与提前压缩阈值中较小者，并为输出预留空间。",
-    compressionEffectiveTrigger: "当前模型预计触发点：{tokens} tokens。",
-    compressionAbsoluteCapOffWarning:
-      "已关闭提前压缩阈值，将根据模型窗口和输出预留空间自动压缩。",
 
-    // 思考模式
-    thinkingMode: "思考模式",
-    thinkingLevels: {
-      minimal: "浅度",
-      low: "低",
-      medium: "中",
-      high: "深度",
-      xhigh: "极深",
-      max: "极致",
-    },
-    thinkingModeFast: "快速",
-    thinkingModeDeep: "深入",
 
     // 外部链接
     getApiKey: "获取 API Key",

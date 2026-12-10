@@ -1081,8 +1081,7 @@ async function runAgentBody(
           reserveTokens: maxTokens,
           enableSummarization: true,
           maxMessageGroups: provider.maxContextTokens >= 200000 ? 80 : 50,
-          compressionAbsoluteCapEnabled: settingsState.compressionAbsoluteCapEnabled,
-          compressionAbsoluteCap: settingsState.compressionAbsoluteCap,
+          contextBudgetRatio: settingsState.contextBudgetRatio,
         })
 
         const toolRegistry = getToolRegistry()

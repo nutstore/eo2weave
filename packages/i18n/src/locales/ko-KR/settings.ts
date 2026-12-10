@@ -437,32 +437,7 @@ export const settings = {
     maxIterationsUnlimited: "무제한",
     maxIterationsUnlimitedHint:
       "단일 Agent Loop에서 assistant 턴 수를 무제한으로 허용합니다",
-    // 컨텍스트 압축
-    contextCompression: "컨텍스트 압축",
-    contextCompressionHint:
-      "대화가 모델의 컨텍스트 윈도에 가까워지면 오래된 메시지가 자동으로 요약됩니다.",
-    compressionRatioTrigger: "비율 트리거",
-    compressionRatioFixed: "85%(고정)",
-    compressionAbsoluteCap: "조기 압축 기준",
-    compressionAbsoluteCapHint: "이 토큰 수에서 미리 압축합니다. 기본값은 400k이며 변경하거나 끌 수 있습니다.",
-    compressionTriggerExplain:
-      "모델 윈도의 85%와 조기 기준 중 작은 값을 사용하며 출력 공간을 예약합니다.",
-    compressionEffectiveTrigger: "현재 모델의 예상 압축 기준: {tokens} tokens.",
-    compressionAbsoluteCapOffWarning:
-      "조기 압축 기준이 꺼져 있습니다. 모델 윈도와 출력 예약 공간에 따라 자동 압축합니다.",
 
-    // 사고 모드
-    thinkingMode: "사고 모드",
-    thinkingLevels: {
-      minimal: "얕음",
-      low: "낮음",
-      medium: "중간",
-      high: "깊음",
-      xhigh: "매우 깊음",
-      max: "최대",
-    },
-    thinkingModeFast: "빠름",
-    thinkingModeDeep: "깊이",
 
     // 외부 링크
     getApiKey: "API Key 받기",

@@ -441,33 +441,7 @@ export const settings = {
     maxIterationsUnlimited: "Unlimited",
     maxIterationsUnlimitedHint:
       "Allow unlimited assistant turns in a single Agent Loop",
-    // Context compression
-    contextCompression: "Context Compression",
-    contextCompressionHint:
-      "Older messages are summarized automatically as the conversation approaches the model's context window.",
-    compressionRatioTrigger: "Ratio trigger",
-    compressionRatioFixed: "85% (fixed)",
-    compressionAbsoluteCap: "Early compression threshold",
-    compressionAbsoluteCapHint:
-      "Compress earlier at this token count. Defaults to 400k; adjustable or optional.",
-    compressionTriggerExplain:
-      "Uses the lower of 85% of the model window and the early threshold, with space reserved for output.",
-    compressionEffectiveTrigger: "Estimated trigger for this model: {tokens} tokens.",
-    compressionAbsoluteCapOffWarning:
-      "Early compression threshold is off. Compression follows the model window and output reservation.",
 
-    // Thinking Mode
-    thinkingMode: "Thinking Mode",
-    thinkingLevels: {
-      minimal: "Minimal",
-      low: "Low",
-      medium: "Medium",
-      high: "Deep",
-      xhigh: "Ultra",
-      max: "Max",
-    },
-    thinkingModeFast: "Fast",
-    thinkingModeDeep: "Deep",
 
     // External Links
     getApiKey: "Get API Key",

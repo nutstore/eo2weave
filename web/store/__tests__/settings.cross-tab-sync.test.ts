@@ -21,6 +21,13 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 
 const STORAGE_KEY = 'bfosa-settings'
 
+/**
+ * Must track SETTINGS_PERSIST_VERSION in settings.store.ts: a peer snapshot
+ * written at an older version is rejected by the schema-version guard, so a
+ * stale constant here would fail every cross-tab case for the wrong reason.
+ */
+const CURRENT_SCHEMA_VERSION = 7
+
 const loadApiKeyMock = vi.fn<(providerKey?: string) => Promise<string | null>>()
 
 vi.mock('@/security/api-key-store', () => ({
@@ -36,7 +43,7 @@ interface PersistedShape {
   [key: string]: unknown
 }
 
-function seedStorage(value: PersistedShape | null, version = 6, revision?: number) {
+function seedStorage(value: PersistedShape | null, version = CURRENT_SCHEMA_VERSION, revision?: number) {
   if (value === null) {
     localStorage.removeItem(STORAGE_KEY)
   } else {
@@ -55,11 +62,11 @@ function dispatchStorageEvent(timeStamp: number, rawValue: string | null) {
   window.dispatchEvent(event)
 }
 
-/** Snapshot envelope with an embedded write revision, as v6 tabs write it. */
+/** Snapshot envelope with an embedded write revision, as current tabs write it. */
 function revSnapshot(
   value: Record<string, unknown>,
   revision: number,
-  version = 6,
+  version = CURRENT_SCHEMA_VERSION,
   writerId?: string,
 ): string {
   const state: Record<string, unknown> = { ...value, __settingsWriteRevision: revision }
@@ -93,7 +100,7 @@ describe('cross-tab settings sync (round-3 findings)', () => {
 
     const raw = JSON.stringify({
       state: { temperature: 0.42 },
-      version: 6,
+      version: CURRENT_SCHEMA_VERSION,
     })
     dispatchStorageEvent(performance.now() + 5, raw)
 
@@ -268,7 +275,7 @@ describe('cross-tab settings sync (round-3 findings)', () => {
     // Tab A (this simulated peer) edited temperature only.
     dispatchStorageEvent(
       performance.now() + 10,
-      revSnapshot({ temperature: 0.5, maxIterations: 20 }, 1, 6, 'tab-aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'),
+      revSnapshot({ temperature: 0.5, maxIterations: 20 }, 1, CURRENT_SCHEMA_VERSION, 'tab-aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'),
     )
     expect(useSettingsStore.getState().temperature).toBe(0.5)
     expect(useSettingsStore.getState().maxIterations).toBe(20)
@@ -285,7 +292,7 @@ describe('cross-tab settings sync (round-3 findings)', () => {
     // must survive the merge.
     dispatchStorageEvent(
       performance.now() + 20,
-      revSnapshot({ temperature: 0.4, maxIterations: 20 }, localState.state.__settingsWriteRevision + 1, 6, 'tab-aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'),
+      revSnapshot({ temperature: 0.4, maxIterations: 20 }, localState.state.__settingsWriteRevision + 1, CURRENT_SCHEMA_VERSION, 'tab-aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'),
     )
     expect(useSettingsStore.getState().temperature).toBe(0.4)
     expect(useSettingsStore.getState().maxIterations).toBe(42)
@@ -300,7 +307,7 @@ describe('cross-tab settings sync (round-3 findings)', () => {
 
     dispatchStorageEvent(
       performance.now() + 10,
-      revSnapshot({ temperature: 0.5 }, 1, 6, 'tab-aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'),
+      revSnapshot({ temperature: 0.5 }, 1, CURRENT_SCHEMA_VERSION, 'tab-aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'),
     )
     expect(useSettingsStore.getState().temperature).toBe(0.5)
 
@@ -314,7 +321,7 @@ describe('cross-tab settings sync (round-3 findings)', () => {
     // base AND this tab changed it too (0.5 → 0.9): incoming wins.
     dispatchStorageEvent(
       performance.now() + 20,
-      revSnapshot({ temperature: 0.3 }, localState.state.__settingsWriteRevision + 1, 6, 'tab-aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'),
+      revSnapshot({ temperature: 0.3 }, localState.state.__settingsWriteRevision + 1, CURRENT_SCHEMA_VERSION, 'tab-aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'),
     )
     expect(useSettingsStore.getState().temperature).toBe(0.3)
   })
@@ -328,7 +335,7 @@ describe('cross-tab settings sync (round-3 findings)', () => {
 
     dispatchStorageEvent(
       performance.now() + 10,
-      revSnapshot({ temperature: 0.5, maxIterations: 33 }, 1, 6, 'tab-bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'),
+      revSnapshot({ temperature: 0.5, maxIterations: 33 }, 1, CURRENT_SCHEMA_VERSION, 'tab-bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'),
     )
     // maxIterations:33 is NOT a peer edit relative to any base — with no
     // base the snapshot applies wholesale.
@@ -401,14 +408,14 @@ describe('cross-tab settings sync (round-3 findings)', () => {
     // against any real tab-<uuid>; all-f is maximal and wins against any.)
     dispatchStorageEvent(
       performance.now() + 20,
-      revSnapshot({ temperature: 0.3 }, localState.state.__settingsWriteRevision, 6, 'tab-00000000-0000-0000-0000-000000000000'),
+      revSnapshot({ temperature: 0.3 }, localState.state.__settingsWriteRevision, CURRENT_SCHEMA_VERSION, 'tab-00000000-0000-0000-0000-000000000000'),
     )
     expect(useSettingsStore.getState().temperature).toBe(0.9)
 
     // Peer write at the SAME revision with a HIGHER writer id → applies.
     dispatchStorageEvent(
       performance.now() + 30,
-      revSnapshot({ temperature: 0.3, maxIterations: 77 }, localState.state.__settingsWriteRevision, 6, 'tab-ffffffff-ffff-ffff-ffff-ffffffffffff'),
+      revSnapshot({ temperature: 0.3, maxIterations: 77 }, localState.state.__settingsWriteRevision, CURRENT_SCHEMA_VERSION, 'tab-ffffffff-ffff-ffff-ffff-ffffffffffff'),
     )
     expect(useSettingsStore.getState().temperature).toBe(0.3)
     expect(useSettingsStore.getState().maxIterations).toBe(77)
@@ -448,7 +455,7 @@ describe('cross-tab settings sync (round-3 findings)', () => {
       version: number
       state: { enableThinking: boolean; temperature: number }
     }
-    expect(repaired.version).toBe(6)
+    expect(repaired.version).toBe(CURRENT_SCHEMA_VERSION)
     expect(repaired.state.enableThinking).toBe(false)
     expect(repaired.state.temperature).toBe(0.7)
   })

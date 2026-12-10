@@ -33,9 +33,8 @@ export interface ContextManagerConfig {
   enableSummarization?: boolean
   /** Maximum number of message groups to keep */
   maxMessageGroups?: number
-  /** Absolute compression cap (Settings → Advanced); see resolveCompressionTriggerTokens */
-  compressionAbsoluteCapEnabled?: boolean
-  compressionAbsoluteCap?: number
+  /** Selected context-budget tier (Settings → Advanced); see resolveCompressionTriggerTokens */
+  contextBudgetRatio?: number | null
 }
 
 export interface TrimResult {
@@ -61,7 +60,8 @@ export interface SummarizationOptions {
    * Real token usage from the last model API response.
    * Computed as last assistant message's usage.input + usage.output.
    * When provided, proactive compression uses this for the trigger threshold
-   * check (usedRealTokens > budget * 0.85) instead of the heuristic estimate.
+   * check (usedRealTokens > COMPRESSION_TRIGGER_RATIO × budget) instead of the
+   * heuristic estimate.
    */
   usedRealTokens?: number
 }
@@ -73,8 +73,7 @@ export class ContextManager {
   private systemPrompt: string
   private enableSummarization: boolean
   private maxMessageGroups: number
-  private compressionAbsoluteCapEnabled: boolean
-  private compressionAbsoluteCap: number | undefined
+  private contextBudgetRatio: number | null
 
   constructor(config: ContextManagerConfig) {
     this.maxTokens = config.maxContextTokens
@@ -82,8 +81,7 @@ export class ContextManager {
     this.systemPrompt = config.systemPrompt ?? ''
     this.enableSummarization = config.enableSummarization ?? false
     this.maxMessageGroups = config.maxMessageGroups ?? 50
-    this.compressionAbsoluteCapEnabled = config.compressionAbsoluteCapEnabled ?? true
-    this.compressionAbsoluteCap = config.compressionAbsoluteCap
+    this.contextBudgetRatio = config.contextBudgetRatio ?? null
   }
 
   /** Update system prompt */
@@ -101,8 +99,8 @@ export class ContextManager {
    * @returns Trimmed messages with metadata about truncation
    */
   trimMessages(messages: ChatMessage[], options?: SummarizationOptions): TrimResult {
-    // The absolute cap bounds the working budget too: a model with a 1M window
-    // must not send 1M tokens just because the provider allows it.
+    // The selected context budget bounds the working budget too: a model with a
+    // 1M window must not send 1M tokens just because the provider allows it.
     const budget = Math.min(
       this.maxTokens - this.reserveTokens,
       this.getCompressionTriggerTokens(),
@@ -445,8 +443,7 @@ export class ContextManager {
       systemPrompt: this.systemPrompt,
       enableSummarization: this.enableSummarization,
       maxMessageGroups: this.maxMessageGroups,
-      compressionAbsoluteCapEnabled: this.compressionAbsoluteCapEnabled,
-      compressionAbsoluteCap: this.compressionAbsoluteCap,
+      contextBudgetRatio: this.contextBudgetRatio,
     }
   }
 
@@ -458,22 +455,19 @@ export class ContextManager {
     if (config.enableSummarization !== undefined)
       this.enableSummarization = config.enableSummarization
     if (config.maxMessageGroups !== undefined) this.maxMessageGroups = config.maxMessageGroups
-    if (config.compressionAbsoluteCapEnabled !== undefined)
-      this.compressionAbsoluteCapEnabled = config.compressionAbsoluteCapEnabled
-    if (config.compressionAbsoluteCap !== undefined)
-      this.compressionAbsoluteCap = config.compressionAbsoluteCap
+    if (config.contextBudgetRatio !== undefined) this.contextBudgetRatio = config.contextBudgetRatio
   }
 
   /**
-   * Tokens at which proactive compression starts: min(ratio x window, absolute
-   * cap). Both proactive gates below must use this, never the raw ratio.
+   * Tokens at which proactive compression starts: COMPRESSION_TRIGGER_RATIO
+   * of the selected context budget. Both proactive gates below must use this,
+   * never a raw ratio of the window.
    */
   private getCompressionTriggerTokens(): number {
     return resolveCompressionTriggerTokens({
       maxContextTokens: this.maxTokens,
       reserveTokens: this.reserveTokens,
-      absoluteCapEnabled: this.compressionAbsoluteCapEnabled,
-      absoluteCap: this.compressionAbsoluteCap,
+      contextBudgetRatio: this.contextBudgetRatio,
     })
   }
 }

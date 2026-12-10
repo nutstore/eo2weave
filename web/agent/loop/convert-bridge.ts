@@ -29,9 +29,8 @@ export interface ConvertAgentMessagesToLlmInput {
   reserveTokens: number
   /** False for paths that must never summarize (e.g. scheduled runs). */
   compressionEnabled?: boolean
-  /** Absolute cap from Settings → Advanced (see resolveCompressionTriggerTokens). */
-  compressionAbsoluteCapEnabled?: boolean
-  compressionAbsoluteCap?: number
+  /** Selected context-budget tier from Settings (see resolveCompressionTriggerTokens). */
+  contextBudgetRatio?: number | null
   generateContextSummaryWithLLM: (
     droppedContent: string,
     maxSummaryTokens: number,
@@ -132,8 +131,7 @@ export async function convertAgentMessagesToLlm(
   const compressionTriggerThreshold = resolveCompressionTriggerTokens({
     maxContextTokens,
     reserveTokens,
-    absoluteCapEnabled: input.compressionAbsoluteCapEnabled,
-    absoluteCap: input.compressionAbsoluteCap,
+    contextBudgetRatio: input.contextBudgetRatio,
   })
 
   if (usedRealTokens !== null) {

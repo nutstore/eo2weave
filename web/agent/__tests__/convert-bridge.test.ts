@@ -86,17 +86,15 @@ describe('convert-bridge', () => {
     await convertAgentMessagesToLlm(input({ agentMessages: pi(history()), compressionBaseline: { summary: 'FIRST_CHECKPOINT', cutoffTimestamp: 0 }, generateContextSummaryWithLLM: generate }))
     expect(generate.mock.calls[0]).toEqual([expect.stringContaining('FIRST_CHECKPOINT'), expect.any(Number), expect.arrayContaining([expect.objectContaining({ kind: 'context_summary', content: 'FIRST_CHECKPOINT' })])])
   })
-  it('honors an explicit absolute cap and its off switch', async () => {
+  it('gates on the selected context-budget tier, not the raw window', async () => {
     const generate = vi.fn(async () => ({ summary: 'Checkpoint', mode: 'llm' as const }))
-    const common = { agentMessages: pi(history(6000)), compressionAbsoluteCap: 5000, generateContextSummaryWithLLM: generate }
-    await convertAgentMessagesToLlm(input({ ...common, compressionAbsoluteCapEnabled: true }))
+    // 1M window: the lowest tier is 300K (270K gate) and the highest is 900K
+    // (810K gate). 300K of real usage clears the first and not the second.
+    const large = { maxContextTokens: 1_000_000, provider: { maxContextTokens: 1_000_000, estimateTokens: () => 1 } as never }
+    const agentMessages = pi(history(300_000, 900_000))
+    await convertAgentMessagesToLlm(input({ ...large, agentMessages, contextBudgetRatio: 0.3, generateContextSummaryWithLLM: generate }))
     expect(generate).toHaveBeenCalledOnce()
-    await convertAgentMessagesToLlm(input({ ...common, compressionAbsoluteCapEnabled: false }))
-    expect(generate).toHaveBeenCalledOnce()
-  })
-  it('allows ratio compaction with the absolute cap disabled for scheduled runs', async () => {
-    const generate = vi.fn(async () => ({ summary: 'Checkpoint', mode: 'llm' as const }))
-    await convertAgentMessagesToLlm(input({ agentMessages: pi(history()), compressionEnabled: true, compressionAbsoluteCapEnabled: false, generateContextSummaryWithLLM: generate }))
+    await convertAgentMessagesToLlm(input({ ...large, agentMessages, contextBudgetRatio: 0.9, generateContextSummaryWithLLM: generate }))
     expect(generate).toHaveBeenCalledOnce()
   })
   it('honors a path that disables summarization', async () => {

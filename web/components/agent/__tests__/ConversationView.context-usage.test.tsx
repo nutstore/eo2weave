@@ -281,10 +281,11 @@ describe('ConversationView context usage source', () => {
 
     render(<ConversationView />)
 
-    // No usage at all → the ring does not render, so neither stale value leaks.
-    expect(
-      screen.queryByRole('button', { name: /conversation\.usage\.contextUsage/ }),
-    ).toBeNull()
+    // No usage at all → the ring still renders (the budget control must be
+    // reachable before the first message), but it falls back to zero used
+    // tokens, so neither stale value leaks.
+    expect(ringLabel()).toContain(': 0%, 0 /')
+    expect(ringLabel()).not.toContain('832')
   })
 
   it('includes cache read tokens in settled assistant usage', () => {

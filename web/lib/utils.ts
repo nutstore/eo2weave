@@ -88,3 +88,16 @@ export function formatTokens(n: number): string {
   if (n < 999_950) return (n / 1000).toFixed(n < 10_000 ? 2 : 1) + 'K'
   return (n / 1_000_000).toFixed(2) + 'M'
 }
+
+/**
+ * Budget-style token count: whole K/M, never a decimal.
+ *
+ * These numbers are labels, not measurements — "315K 上下文" scans instantly
+ * where "314.6K" reads as a figure to be checked. Precision lives in the
+ * tooltip/aria-label path when it matters.
+ */
+export function formatTokensCompact(n: number): string {
+  if (n >= 1_000_000) return `${Math.round(n / 1_000_000)}M`
+  if (n >= 1000) return `${Math.round(n / 1000)}K`
+  return String(n)
+}
