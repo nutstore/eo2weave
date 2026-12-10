@@ -193,7 +193,9 @@ export const MessageBubble = memo(function MessageBubble({
               submitLabel={t('conversation.buttons.send')}
             />
           ) : (message.content ?? '').trim() !== '' ? (
-            <div className="w-fit max-w-full rounded-lg bg-primary-600 px-4 py-2 text-base text-white">
+            // Dark mode uses a surface shade, not the bright accent: a 58%+ L
+            // accent bubble glares against the near-black transcript.
+            <div className="w-fit max-w-full rounded-lg bg-primary-600 px-4 py-2 text-base text-white dark:bg-primary-100">
               <div className="whitespace-pre-wrap break-words overflow-x-auto">{message.content}</div>
             </div>
           ) : null}
