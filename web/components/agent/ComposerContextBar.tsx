@@ -13,7 +13,7 @@
  * reimplementing their panels.
  */
 import type { ReactNode } from 'react'
-import { MessageSquarePlus } from 'lucide-react'
+import { Icon } from '@/components/icons/hgi'
 import { useT } from '@/i18n'
 import { AssetsPopover } from './AssetsPopover'
 import { ProcessesPopover } from './ProcessesPopover'
@@ -63,7 +63,7 @@ export function ComposerContextBar({
               title={t('conversation.contextBar.newConversation')}
               className="grid h-7 w-7 place-items-center rounded-md text-neutral-500 transition-colors hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-neutral-800"
             >
-              <MessageSquarePlus className="h-4 w-4" aria-hidden="true" />
+              <Icon name="chatAdd" className="h-4 w-4" />
             </button>
           </>
         )}

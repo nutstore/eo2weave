@@ -10,6 +10,7 @@ export const sidebar = {
     collapseSidebar: "사이드바 접기",
     closeSidebar: "사이드바 닫기",
     workspace: "채팅",
+    workspaceWithCount: "채팅 ({count})",
     clearWorkspace: "현재 프로젝트 채팅 지우기",
     clear: "지우기",
     historyLoadFailed: "대화 기록을 불러오지 못했습니다",

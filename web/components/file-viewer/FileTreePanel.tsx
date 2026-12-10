@@ -20,7 +20,7 @@
 
 import { useState, useCallback, useEffect, useMemo, useRef, memo } from 'react'
 import { createPortal } from 'react-dom'
-import { ChevronRight, ChevronDown, Folder, FolderOpen, RefreshCw, Copy, MousePointer2, Cloud, Trash2 } from 'lucide-react'
+import { Icon } from '@/components/icons/hgi'
 import { BrandButton, BrandBadge } from '@creatorweave/ui'
 import { formatBytes } from '@/lib/utils'
 import { FileIcon } from '@/lib/file-icons'
@@ -164,7 +164,7 @@ function ApprovedNotSyncedIndicator() {
       className="h-4 min-w-4 px-1 text-[10px] font-mono"
       title={t('fileTree.approvedNotSynced')}
     >
-      <Cloud className="h-2.5 w-2.5" />
+      <Icon name="cloud" className="h-2.5 w-2.5" />
     </BrandBadge>
   )
 }
@@ -276,9 +276,9 @@ const TreeNodeRow = memo(function TreeNodeRow({
         {isDir && (
           <span className="flex h-4 w-4 shrink-0 items-center justify-center">
             {expanded ? (
-              <ChevronDown className="text-tertiary h-3.5 w-3.5 transition-transform" />
+              <Icon name="chevronDown" className="text-tertiary h-3.5 w-3.5 transition-transform" />
             ) : (
-              <ChevronRight className="text-tertiary h-3.5 w-3.5 transition-transform" />
+              <Icon name="chevronRight" className="text-tertiary h-3.5 w-3.5 transition-transform" />
             )}
           </span>
         )}
@@ -286,9 +286,9 @@ const TreeNodeRow = memo(function TreeNodeRow({
         {/* Icon */}
         {isDir ? (
           expanded ? (
-            <FolderOpen className="h-3.5 w-3.5 shrink-0 text-warning" />
+            <Icon name="folderOpen" className="h-3.5 w-3.5 shrink-0 text-warning" />
           ) : (
-            <Folder className="h-3.5 w-3.5 shrink-0 text-warning" />
+            <Icon name="folder" className="h-3.5 w-3.5 shrink-0 text-warning" />
           )
         ) : (
           <span className="flex h-3.5 w-3.5 shrink-0 items-center justify-center">
@@ -323,7 +323,7 @@ const TreeNodeRow = memo(function TreeNodeRow({
               className="flex w-full cursor-default items-center gap-1 px-2 py-1 text-xs outline-none hover:bg-accent"
               onClick={handleCopyPath}
             >
-              <Copy className="h-3 w-3" />
+              <Icon name="copy" className="h-3 w-3" />
               <span>{t('fileTree.copyPath')}</span>
             </button>
             {!isDir && onInspect && node.path.endsWith('.html') && (
@@ -334,7 +334,7 @@ const TreeNodeRow = memo(function TreeNodeRow({
                   handleCloseMenu()
                 }}
               >
-                <MousePointer2 className="h-3 w-3" />
+                <Icon name="cursor" className="h-3 w-3" />
                 <span>{t('fileTree.inspectElement')}</span>
               </button>
             )}
@@ -348,7 +348,7 @@ const TreeNodeRow = memo(function TreeNodeRow({
                     handleCloseMenu()
                   }}
                 >
-                  <Trash2 className="h-3 w-3" />
+                  <Icon name="delete" className="h-3 w-3" />
                   <span>{t('fileTree.deleteFile')}</span>
                 </button>
               </>
@@ -1147,7 +1147,7 @@ export const FileTreePanel = memo(function FileTreePanel({
               onClick={handleRefresh}
               title={t('common.refresh')}
             >
-              <RefreshCw className={`h-3 w-3 ${loading ? 'animate-spin' : ''}`} />
+              <Icon name="refresh" className={`h-3 w-3 ${loading ? 'animate-spin' : ''}`} />
             </BrandButton>
           }
         />

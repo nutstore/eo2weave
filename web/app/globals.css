@@ -7,7 +7,7 @@
 @layer base {
   :root {
     /* ========== Application Brand Colors (Teal) ========== */
-    --background: 40 20% 98%; /* #FAFAF8 - 暖白色 */
+    --background: 0 0% 100%; /* #FFFFFF - 纯白（与设计稿一致） */
     --foreground: 10 10% 9%; /* #171717 */
 
     --card: 0 0% 100%;

@@ -10,6 +10,7 @@ export const sidebar = {
     collapseSidebar: "サイドバーを折りたたむ",
     closeSidebar: "サイドバーを閉じる",
     workspace: "チャット",
+    workspaceWithCount: "チャット（{count}）",
     clearWorkspace: "現在のプロジェクトチャットをクリア",
     clear: "クリア",
     historyLoadFailed: "会話履歴の読み込みに失敗しました",

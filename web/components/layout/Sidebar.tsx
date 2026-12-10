@@ -15,11 +15,10 @@
  */
 
 import { useState, useCallback, useRef, useEffect, useMemo, memo } from 'react'
-import { motion, useReducedMotion } from 'framer-motion'
+import { useReducedMotion } from 'framer-motion'
 import { useShallow } from 'zustand/react/shallow'
 import { useRouter } from 'next/navigation'
-import { BrushCleaningIcon } from '@/components/icons/BrushCleaningIcon'
-import { PanelLeftClose, PanelLeft, Download, ChevronDown } from 'lucide-react'
+import { Icon } from '@/components/icons/hgi'
 import {
   BrandButton,
   DropdownMenu,
@@ -401,48 +400,52 @@ export const Sidebar = memo(function Sidebar({
     setSidebarCollapsed(value)
   }, [setSidebarCollapsed])
 
-  // collapsed sidebar view — single container with animated width
+  // The collapsed panel keeps its content mounted (so the fade has something to
+  // fade) — make that hidden subtree non-interactive for keyboard/AT users.
+  useEffect(() => {
+    const el = sidebarRef.current
+    if (!el) return
+    if (collapsed) el.setAttribute('inert', '')
+    else el.removeAttribute('inert')
+  }, [collapsed])
+
+  // Collapse follows the prototype: the panel shrinks to 0 width and fades
+  // out, and the toggle detaches into a floating button over the content area.
   return (
     <>
-      <motion.div
+      {/* Plain CSS transition (not framer-motion): the collapse is a width +
+          opacity change on a flex item, and a CSS transition matches the
+          prototype's `grid-template-columns .2s / opacity .16s` exactly. */}
+      <div
         ref={sidebarRef}
-        animate={{ width: isMobile ? undefined : (collapsed ? 40 : (panelSizes.sidebarWidth || 280)) }}
-        transition={{ type: 'spring', stiffness: 500, damping: 40 }}
-        className={`border-subtle bg-background flex shrink-0 flex-col overflow-hidden border-r dark:bg-card ${
-          isMobile ? 'h-full max-w-full' : ''
-        }`}
+        style={
+          isMobile
+            ? undefined
+            : {
+                width: collapsed ? 0 : (panelSizes.sidebarWidth || 280),
+                opacity: collapsed ? 0 : 1,
+              }
+        }
+        className={`border-subtle flex shrink-0 flex-col overflow-hidden border-r bg-[#fbfcfb] transition-[width,opacity] duration-200 ease-in-out dark:bg-card ${
+          collapsed ? 'pointer-events-none' : ''
+        } ${isMobile ? 'h-full max-w-full' : ''}`}
       >
-        {/* Collapsed: expand button only */}
-        {collapsed && (
-          <div className="flex items-center justify-center py-1">
-            <BrandButton
-              iconButton
-              variant="ghost"
-              onClick={() => handleSetCollapsed(false)}
-              title={t('sidebar.expandSidebar')}
-            >
-              <PanelLeft className="h-4 w-4" />
-            </BrandButton>
-          </div>
-        )}
-
-        {!collapsed && <>
-        {/* Collapse button */}
-        <div className="border-subtle flex h-10 items-center justify-between border-b bg-white px-2 dark:bg-card">
+        {/* Panel head — no divider bar: the head belongs to the conversation
+            panel, and only the two panels are separated from each other. */}
+        <div className="flex shrink-0 items-center justify-between px-3 pb-3 pt-3.5">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-sm font-semibold text-secondary outline-none transition-colors hover:bg-transparent focus-visible:ring-0"
+                className="inline-flex h-7 items-center gap-1 rounded-md px-1.5 text-sm font-semibold text-secondary outline-none transition-colors hover:bg-hover data-[state=open]:bg-hover focus-visible:ring-2 focus-visible:ring-primary-500"
                 aria-label={`${t('sidebar.workspace')} (${workspaceTab === 'active' ? activeCount : archivedCount})`}
               >
                 <span>
-                  {t('sidebar.workspace')}
-                  <span className="ml-1 font-normal text-muted-foreground">
-                    {workspaceTab === 'active' ? activeCount : archivedCount}
-                  </span>
+                  {t('sidebar.workspaceWithCount', {
+                    count: workspaceTab === 'active' ? activeCount : archivedCount,
+                  })}
                 </span>
-                <ChevronDown className="h-3.5 w-3.5 text-tertiary" />
+                <Icon name="chevronDown" className="h-3.5 w-3.5 text-tertiary" />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-44 rounded-xl p-2">
@@ -462,30 +465,30 @@ export const Sidebar = memo(function Sidebar({
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-0.5">
             <BrandButton
               iconButton
               variant="ghost"
-              className="h-6 w-6"
+              className="h-7 w-7 text-tertiary hover:bg-hover hover:text-secondary"
               onClick={() => setBatchExportOpen(true)}
               title={t('conversation.batchExport.title')}
             >
-              <Download className="h-3 w-3" />
+              <Icon name="inboxDownload" className="h-4 w-4" />
             </BrandButton>
             <BrandButton
               iconButton
               variant="ghost"
-              className="h-6 w-6"
+              className="h-7 w-7 text-tertiary hover:bg-danger-50 hover:text-danger-600 dark:hover:bg-danger-bg/20"
               disabled={scopedConversationIds.length === 0 || clearingConversations}
               onClick={() => setClearConversationsDialogOpen(true)}
               title={t('sidebar.clearWorkspace')}
             >
-              <BrushCleaningIcon className="h-3 w-3" />
+              <Icon name="delete" className="h-4 w-4" />
             </BrandButton>
             <BrandButton
               iconButton
               variant="ghost"
-              className="h-6 w-6"
+              className="h-7 w-7 text-tertiary hover:bg-hover hover:text-secondary"
               onClick={() => {
                 if (isMobile) {
                   onRequestClose?.()
@@ -495,7 +498,7 @@ export const Sidebar = memo(function Sidebar({
               }}
               title={isMobile ? t('sidebar.closeSidebar') : t('sidebar.collapseSidebar')}
             >
-              <PanelLeftClose className="h-3 w-3" />
+              <Icon name="layoutAlignLeft" className="h-4 w-4" />
             </BrandButton>
           </div>
         </div>
@@ -503,7 +506,7 @@ export const Sidebar = memo(function Sidebar({
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
           {/* Conversation list */}
           <div
-            className="flex min-h-0 flex-1 flex-col overflow-hidden bg-muted/25"
+            className="flex min-h-0 flex-1 flex-col overflow-hidden"
             style={hideProjectResources ? undefined : { height: `${conversationRatio}%` }}
           >
           <ConversationList
@@ -528,12 +531,13 @@ export const Sidebar = memo(function Sidebar({
           {/* Vertical drag divider */}
           {!isMobile && (
             <div
-              className="group relative flex h-2 shrink-0 cursor-row-resize items-center justify-center bg-neutral-50/50 transition-colors hover:bg-neutral-100/80 dark:bg-muted dark:hover:bg-muted"
+              className="group relative flex h-1.5 shrink-0 cursor-row-resize items-center justify-center transition-colors hover:bg-hover"
               onMouseDown={handleVerticalDragStart}
               title={t('sidebar.dragToResizeHeight')}
             >
-              {/* center dot */}
-              <div className="group-hover:bg-primary-500 h-1 w-1 rounded-full bg-neutral-300 transition-colors" />
+              {/* The handle stays invisible until hover — the design only shows
+                  a hairline between the two panels. */}
+              <div className="h-0.5 w-5 rounded-full bg-transparent transition-colors group-hover:bg-neutral-300" />
             </div>
           )}
 
@@ -559,8 +563,21 @@ export const Sidebar = memo(function Sidebar({
           </div>
           )}
         </div>
-        </>}
-      </motion.div>
+      </div>
+
+      {/* Collapsed: the toggle detaches from the panel head and floats over the
+          content area's top-left corner (prototype: `.sidebar-toggle.floating`). */}
+      {collapsed && !isMobile && (
+        <button
+          type="button"
+          onClick={() => handleSetCollapsed(false)}
+          title={t('sidebar.expandSidebar')}
+          aria-label={t('sidebar.expandSidebar')}
+          className="absolute left-2.5 top-3 z-20 grid h-7 w-7 place-items-center rounded-[7px] border border-[#dfe6e3] bg-white text-tertiary transition-colors hover:bg-[#f1f4f2] hover:text-secondary dark:border-border dark:bg-card dark:hover:bg-muted"
+        >
+          <Icon name="layoutAlignLeft" className="h-4 w-4" />
+        </button>
+      )}
 
       <SidebarDialogs
         conversationActions={conversationActions}
@@ -570,8 +587,9 @@ export const Sidebar = memo(function Sidebar({
         t={t}
       />
 
-      {/* Horizontal drag divider (sidebar width) */}
-      {!isMobile && (
+      {/* Horizontal drag divider (sidebar width) — hidden while collapsed
+          (prototype hides the resize handle in the collapsed state). */}
+      {!isMobile && !collapsed && (
         <div
           className="group relative flex w-2 shrink-0 cursor-col-resize flex-col items-center justify-center bg-neutral-50/50 transition-colors hover:bg-neutral-100/80 dark:bg-muted dark:hover:bg-muted"
           onMouseDown={handleDragStart}

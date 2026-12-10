@@ -355,7 +355,7 @@ export function TopBar({
                     <>
                       <span className="text-xs text-tertiary dark:text-muted">/</span>
                       <ActionTooltip label={t('topbar.workspaceLabel', { name: conversationName })}>
-                        <span className="max-w-[200px] truncate rounded-md bg-muted px-2 py-1 text-xs text-secondary dark:bg-muted/50 dark:text-muted-foreground">
+                        <span className="max-w-[200px] truncate px-2 py-1 text-xs text-secondary dark:text-muted-foreground">
                           {conversationName}
                         </span>
                       </ActionTooltip>

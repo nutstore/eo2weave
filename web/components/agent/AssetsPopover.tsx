@@ -6,8 +6,8 @@
  */
 
 import { useState, useEffect, useCallback, useRef, memo } from 'react'
+import { Icon } from '@/components/icons/hgi'
 import {
-  Paperclip,
   X,
   Download,
   Eye,
@@ -302,7 +302,7 @@ export const AssetsPopover = memo(function AssetsPopover({
         title={triggerLabel}
         aria-label={triggerLabel}
       >
-        <Paperclip className={inline ? 'h-4 w-4' : 'h-3.5 w-3.5'} />
+        <Icon name="attach" className={inline ? 'h-4 w-4' : 'h-3.5 w-3.5'} />
         {items.length > 0 && !open && (
           <span
             className={
@@ -390,7 +390,7 @@ export const AssetsPopover = memo(function AssetsPopover({
               </div>
             ) : items.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-8 text-neutral-400">
-                <Paperclip className="mb-2 h-5 w-5" />
+                <Icon name="attach" className="mb-2 h-5 w-5" />
                 <span className="text-xs">
                   {t('assets.empty', { defaultValue: 'No assets yet' })}
                 </span>
