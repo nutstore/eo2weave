@@ -8,15 +8,11 @@
 type StreamingEventType =
   | 'thinking:start'
   | 'thinking:delta'
-  | 'thinking:complete'
   | 'compression:event'
   | 'tool:start'
-  | 'tool:delta'
-  | 'tool:complete'
   | 'content:start'
   | 'content:delta'
   | 'content:complete'
-  | 'status:change'
   | 'complete'
   | 'error'
 
@@ -69,8 +65,6 @@ export const streamingBus = new StreamingEventBus()
 // Convenience helpers
 export const emitThinkingStart = () => streamingBus.emit('thinking:start')
 export const emitThinkingDelta = (delta: string) => streamingBus.emit('thinking:delta', delta)
-export const emitThinkingComplete = (reasoning: string) =>
-  streamingBus.emit('thinking:complete', reasoning)
 export const emitCompressionEvent = (event: {
   phase: 'start' | 'complete'
   mode?: 'llm' | 'fallback' | 'skip'
@@ -81,8 +75,5 @@ export const emitCompressionEvent = (event: {
 }) => streamingBus.emit('compression:event', event)
 export const emitToolStart = (toolCall: { name: string; args: string; id: string }) =>
   streamingBus.emit('tool:start', toolCall)
-export const emitToolDelta = (delta: string) => streamingBus.emit('tool:delta', delta)
-export const emitToolComplete = () => streamingBus.emit('tool:complete')
-export const emitStatusChange = (status: string) => streamingBus.emit('status:change', status)
 export const emitComplete = () => streamingBus.emit('complete')
 export const emitError = (error: string) => streamingBus.emit('error', error)
