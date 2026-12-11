@@ -19,6 +19,8 @@ interface ConversationListProps {
   activeProjectId: string
   activeWorkspaceId: string | null
   runningSet: Set<string>
+  /** Conversations with a question card waiting for the user. Overrides `runningSet`. */
+  waitingSet: ReadonlySet<string>
   pendingCountByConversationId: Map<string, number>
   workspaceStatusMap: Map<string, string>
   pinnedIds: string[]
@@ -44,6 +46,7 @@ export function ConversationList({
   activeProjectId,
   activeWorkspaceId,
   runningSet,
+  waitingSet,
   pendingCountByConversationId,
   workspaceStatusMap,
   pinnedIds,
@@ -106,6 +109,7 @@ export function ConversationList({
   // sidebar list body stays a single source of truth.
   const renderConversationItem = useCallback((conv: { id: string; title: string; kind?: 'project' | 'direct' }) => {
     const isRunning = runningSet.has(conv.id)
+    const isWaitingForAnswer = waitingSet.has(conv.id)
     const isActive = conv.id === activeWorkspaceId
     const pendingReviewCount = pendingCountByConversationId.get(conv.id) || 0
     const isEditing = editingId === conv.id
@@ -123,6 +127,7 @@ export function ConversationList({
           id={conv.id}
           title={conv.title}
           isRunning={isRunning}
+          isWaitingForAnswer={isWaitingForAnswer}
           isActive={isActive}
           pendingReviewCount={pendingReviewCount}
           isEditing={isEditing}
@@ -152,7 +157,7 @@ export function ConversationList({
         />
       </motion.div>
     )
-  }, [runningSet, activeWorkspaceId, pendingCountByConversationId, editingId, workspaceStatusMap, pinnedIds, workspaceScheduleCount, activeProjectId, reduceMotion, handleItemSelect, startRename, handleItemDeleteClick, handleItemTogglePin, handleItemExport, handleItemCopyId, handleItemArchive, handleItemDelete, handleItemGenerateTitle, editingTitle, handleEditingTitleChange, confirmRename, cancelRename, handleRenameBlur, composing, setComposing, renameInputRef, t])
+  }, [runningSet, waitingSet, activeWorkspaceId, pendingCountByConversationId, editingId, workspaceStatusMap, pinnedIds, workspaceScheduleCount, activeProjectId, reduceMotion, handleItemSelect, startRename, handleItemDeleteClick, handleItemTogglePin, handleItemExport, handleItemCopyId, handleItemArchive, handleItemDelete, handleItemGenerateTitle, editingTitle, handleEditingTitleChange, confirmRename, cancelRename, handleRenameBlur, composing, setComposing, renameInputRef, t])
 
   return (
     <>

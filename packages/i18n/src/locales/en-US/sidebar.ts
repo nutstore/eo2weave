@@ -20,6 +20,7 @@ export const sidebar = {
     newWorkspace: "New Chat",
     workspaceLabel: "Chat: {name}",
     running: "Running",
+    waitingForAnswer: "Waiting for your answer",
     scheduleIndicator: "Scheduled task",
     pendingReviewCount: "{count} changes to confirm",
     hasSchedule: "This conversation has scheduled tasks",

@@ -14,7 +14,7 @@
  * File preview is handled by WorkspaceLayout (push-squeeze panel in main area).
  */
 
-import { useState, useCallback, useRef, useEffect, useMemo, memo } from 'react'
+import { useState, useCallback, useRef, useEffect, useMemo, memo, useSyncExternalStore } from 'react'
 import { useReducedMotion } from 'framer-motion'
 import { useShallow } from 'zustand/react/shallow'
 import { useRouter } from 'next/navigation'
@@ -29,6 +29,7 @@ import {
 import { useConversationStore } from '@/store/conversation.store'
 import { useScheduleStore } from '@/store/schedule.store'
 import { useConversationRuntimeStore } from '@/store/conversation-runtime.store'
+import { getPendingConversationIds, subscribePendingQuestions } from '@/store/pending-question.store'
 import { useConversationContextStore } from '@/store/conversation-context.store'
 import { useWorkspaceStore } from '@/store/workspace.store'
 import { useProjectStore } from '@/store/project.store'
@@ -111,6 +112,17 @@ export const Sidebar = memo(function Sidebar({
     })
   )
   const runningSet = useMemo(() => new Set(runningConversationIds), [runningConversationIds])
+
+  // Conversations blocked on the user: any tool may ask through
+  // context.askUserQuestion() (switch_agent_mode today, sync-to-disk next), and
+  // the row must say "waiting for you" instead of "running" — the agent is not
+  // making progress while it waits. Keyed on the pending-question store rather
+  // than on a tool name so new callers need no change here.
+  const waitingSet = useSyncExternalStore(
+    subscribePendingQuestions,
+    getPendingConversationIds,
+    getPendingConversationIds,
+  )
 
   // Multi-root: get all roots from folder-access store
   const roots = useFolderAccessStore((state) => state.roots)
@@ -516,6 +528,7 @@ export const Sidebar = memo(function Sidebar({
             activeProjectId={activeProjectId}
             activeWorkspaceId={activeWorkspaceId}
             runningSet={runningSet}
+            waitingSet={waitingSet}
             pendingCountByConversationId={pendingCountByConversationId}
             workspaceStatusMap={workspaceStatusMap}
             pinnedIds={pinnedIds}

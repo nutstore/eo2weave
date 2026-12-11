@@ -20,6 +20,7 @@ export const sidebar = {
     newWorkspace: "新对话",
     workspaceLabel: "对话: {name}",
     running: "运行中",
+    waitingForAnswer: "等待你回答",
     scheduleIndicator: "定时任务",
     pendingReviewCount: "{count} 个修改待确认",
     hasSchedule: "此对话有定时任务",
