@@ -148,8 +148,3 @@ export function setFaviconState(state: FaviconState): void {
   // Fire-and-forget: don't block callers on canvas work
   void paintWithDot(color)
 }
-
-/** Alias for setFaviconState('idle'). */
-export function clearFaviconIndicator(): void {
-  setFaviconState('idle')
-}
