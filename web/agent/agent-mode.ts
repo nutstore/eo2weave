@@ -164,21 +164,6 @@ export function isToolAllowedInMode(toolName: string, mode: AgentMode): boolean 
 }
 
 /**
- * Get list of allowed tool names for a given mode.
- */
-export function getAllowedToolsForMode(mode: AgentMode, allTools: string[]): string[] {
-  if (mode === 'act') return allTools
-  return allTools.filter(tool => isToolAllowedInMode(tool, mode))
-}
-
-/**
- * Get mode display name for UI
- */
-export function getModeDisplayName(mode: AgentMode): string {
-  return mode === 'plan' ? 'Plan Mode' : 'Act Mode'
-}
-
-/**
  * Tools that depend on a disk-folder authorization (folderHandle / ProjectRoot).
  *
  * Direct conversations have NO folder mounted, so these tools are never
@@ -255,20 +240,4 @@ export function isToolAllowedInDirectMode(toolName: string): boolean {
     !HOST_CAPABLE_TOOLS.has(toolName) &&
     !PROJECT_BOUND_TOOLS.has(toolName)
   )
-}
-
-/**
- * Get mode description for UI
- */
-export function getModeDescription(mode: AgentMode): string {
-  return mode === 'plan'
-    ? 'Read-only mode. Agent can analyze and plan but cannot modify files.'
-    : 'Agent can read, write, and call external tools — every sensitive operation requires user confirmation.'
-}
-
-/**
- * Get icon for mode
- */
-export function getModeIcon(mode: AgentMode): string {
-  return mode === 'plan' ? '🔍' : '⚡'
 }
