@@ -174,6 +174,33 @@ describe('switch_agent_mode', () => {
     expect(modeState.byWorkspace['conv-a']).toBe('plan')
   })
 
+  it('gives up after the timeout instead of blocking the run forever', async () => {
+    // tool-invocation.ts exempts prompt-level tools from the execution timeout,
+    // so the executor owns the bound. A user who walks away must not pin the run.
+    vi.useFakeTimers()
+    try {
+      modeState.byWorkspace = { 'conv-a': 'plan' }
+      const pending = createSwitchModeExecutor()(
+        { mode: 'act', reason: 'need to edit files' },
+        {
+          workspaceId: 'conv-a',
+          currentToolCallId: 'call-1',
+          // Never answers — the user closed the tab.
+          askUserQuestion: () => new Promise(() => {}),
+        } as never
+      )
+
+      await vi.advanceTimersByTimeAsync(300_000)
+      const result = JSON.parse(await pending)
+
+      expect(result.success).toBe(false)
+      expect(result.timed_out).toBe(true)
+      expect(modeState.byWorkspace['conv-a']).toBe('plan')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('refuses when no question handler is registered (script agent, nested call)', async () => {
     modeState.byWorkspace = { 'conv-a': 'plan' }
     askState.handler = null

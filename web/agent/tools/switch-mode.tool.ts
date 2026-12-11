@@ -127,16 +127,40 @@ export function createSwitchModeExecutor(opts?: {
     // No handler (script agent, nested invocation) → treat as declined. Never
     // assume consent the user never gave.
     const question = t(useI18nStore.getState().locale, mode === 'act' ? 'agent.mode.switchQuestionAct' : 'agent.mode.switchQuestionPlan', { reason: reason ?? '' })
-    const answer = context.askUserQuestion
-      ? await context.askUserQuestion({
-          question,
-          type: 'yes_no',
-          // Highlight "No": widening the boundary is opt-in, never the default.
-          defaultAnswer: 'no',
-          signal: context.abortSignal,
-          toolCallId: context.currentToolCallId,
-        })
-      : { answer: 'no', confirmed: false, timed_out: false }
+    // Bounded wait, same as ask_user_question's clamp: tool-invocation.ts exempts
+    // prompt-level tools from the execution timeout, so without this a user who
+    // walks away leaves the run blocked forever. A timeout is a decline, never
+    // consent.
+    const askTimeoutMs = 300_000
+    let timeoutId: ReturnType<typeof setTimeout> | undefined
+    const timeoutPromise = new Promise<{ answer: string; confirmed: boolean; timed_out: boolean }>((resolve) => {
+      timeoutId = setTimeout(
+        () => resolve({ answer: 'no', confirmed: false, timed_out: true }),
+        askTimeoutMs
+      )
+    })
+    let answer: { answer: string; confirmed: boolean; timed_out: boolean } = {
+      answer: 'no',
+      confirmed: false,
+      timed_out: false,
+    }
+    try {
+      answer = context.askUserQuestion
+        ? await Promise.race([
+            context.askUserQuestion({
+              question,
+              type: 'yes_no',
+              // Highlight "No": widening the boundary is opt-in, never the default.
+              defaultAnswer: 'no',
+              signal: context.abortSignal,
+              toolCallId: context.currentToolCallId,
+            }),
+            timeoutPromise,
+          ])
+        : answer
+    } finally {
+      if (timeoutId !== undefined) clearTimeout(timeoutId)
+    }
 
     // `confirmed` is what separates "the user said no" from "nobody answered"
     // (skip / timeout / abort). Only an explicit yes switches the mode.

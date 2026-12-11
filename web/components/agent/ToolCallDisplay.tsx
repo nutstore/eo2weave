@@ -200,8 +200,14 @@ export const ToolCallDisplay = memo(function ToolCallDisplay(props: ToolCallDisp
     toolName === 'read_image'
   )
 
-  // ── 1. ask_user_question → interactive QuestionCard ──
-  if (toolName === 'ask_user_question') {
+  // ── 1. pending question → interactive QuestionCard ──
+  // Keyed on the PENDING QUESTION, not on the tool name. Any tool may ask the
+  // user through context.askUserQuestion(); if the card only renders for
+  // ask_user_question, every other tool's question is registered and nothing
+  // ever answers it — the executor blocks forever. ask_user_question and
+  // switch_agent_mode are both callers today.
+  const pendingQuestion = conversationId ? getPendingQuestion(conversationId, toolCall.id) : undefined
+  if (toolName === 'ask_user_question' || pendingQuestion) {
     let resultAnswer: string | undefined
     let resultWarning: string | undefined
     let resultConfirmed: boolean | undefined
@@ -239,11 +245,23 @@ export const ToolCallDisplay = memo(function ToolCallDisplay(props: ToolCallDisp
 
     return (
       <QuestionCard
-        question={typeof ctx.args.question === 'string' ? ctx.args.question : ''}
-        type={(ctx.args.type as 'yes_no' | 'single_choice' | 'multi_choice' | 'free_text') ?? 'yes_no'}
-        options={Array.isArray(ctx.args.options) ? ctx.args.options as RawOption[] : undefined}
-        defaultAnswer={typeof ctx.args.default_answer === 'string' ? ctx.args.default_answer : undefined}
-        context={ctx.args.context as { affected_files?: string[]; preview?: string } | undefined}
+        question={pendingQuestion?.question ?? (typeof ctx.args.question === 'string' ? ctx.args.question : '')}
+        type={pendingQuestion?.type ?? (ctx.args.type as 'yes_no' | 'single_choice' | 'multi_choice' | 'free_text') ?? 'yes_no'}
+        options={
+          pendingQuestion?.options
+            ? (pendingQuestion.options as RawOption[])
+            : Array.isArray(ctx.args.options)
+              ? (ctx.args.options as RawOption[])
+              : undefined
+        }
+        defaultAnswer={
+          pendingQuestion?.defaultAnswer ??
+          (typeof ctx.args.default_answer === 'string' ? ctx.args.default_answer : undefined)
+        }
+        context={
+          pendingQuestion?.context ??
+          (ctx.args.context as { affected_files?: string[]; preview?: string } | undefined)
+        }
         answered={!!result}
         resultAnswer={resultAnswer}
         resultWarning={resultWarning}
