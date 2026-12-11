@@ -45,7 +45,7 @@ vi.mock('@/i18n/store', () => ({
   useI18nStore: { getState: () => ({ locale: 'en-US' }) },
 }))
 
-import { createSwitchModeExecutor } from '../switch-mode.tool'
+import { createSwitchModeExecutor, switchAgentModeDefinition } from '../switch-mode.tool'
 
 /** Build a tool context with (or without) the in-flow question handler. */
 function makeContext(overrides: Record<string, unknown> = {}) {
@@ -68,6 +68,13 @@ function makeContext(overrides: Record<string, unknown> = {}) {
 }
 
 describe('switch_agent_mode', () => {
+  it('does not tell the model to ask for the same permission twice', () => {
+    // The tool asks the user itself. The old description also told the model to
+    // run ask_user_question first, so a Plan → Act switch cost two cards.
+    const description = switchAgentModeDefinition.function.description ?? ''
+    expect(description).toMatch(/ALREADY asks the user to approve the switch/i)
+    expect(description).not.toMatch(/first present your plan/i)
+  })
   beforeEach(() => {
     pageActionState.pageActionYolo = true
     modeState.byWorkspace = {}

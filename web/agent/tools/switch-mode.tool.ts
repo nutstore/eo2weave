@@ -34,7 +34,8 @@ export const switchAgentModeDefinition: ToolDefinition = {
       'For example, switch to Act mode when analysis is complete and you need to make file changes,',
       'or switch to Plan mode when you want to do a read-only review before making further changes.',
       '',
-      'IMPORTANT: When switching from Plan to Act mode after analyzing a complex task, you should first present your plan to the user using ask_user_question (type=single_choice with plan details) and get their confirmation. Only switch to Act mode after the user approves the plan.',
+      'IMPORTANT: Calling this tool ALREADY asks the user to approve the switch, in the conversation flow, showing the `reason` you passed. Do not ask for the same permission twice with ask_user_question.',
+      'Approving the PLAN itself (which files, which approach) is a different question and still belongs in ask_user_question before you call this tool — the switch card only grants the mode change.',
     ].join(' '),
     parameters: {
       type: 'object',
