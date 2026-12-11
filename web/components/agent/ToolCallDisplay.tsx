@@ -13,7 +13,7 @@ import { isCodeRunResult } from '@creatorweave/shared/code-output'
  * which calls registerRenderer() at module load time.
  */
 
-import { useId, useState, memo } from 'react'
+import { useId, useState, memo, useSyncExternalStore } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { selectSubagentTasks, useSubagentTaskStore } from '@/store/subagent-task.store'
 import { ChevronDown, ChevronRight, Wrench, CheckCircle2, XCircle, Loader2, Bot, Braces, CornerDownRight } from 'lucide-react'
@@ -26,7 +26,7 @@ import type { RawOption } from './QuestionCard.utils'
 import { ExtensionErrorCard } from '@/components/extension'
 import { useExtensionStore } from '@/store/extension.store'
 import { isMobileDeviceForExtension } from '@/lib/extension-distribution'
-import { getPendingQuestion, removePendingQuestion } from '@/store/pending-question.store'
+import { getPendingQuestion, removePendingQuestion, subscribePendingQuestions } from '@/store/pending-question.store'
 import { useT } from '@/i18n'
 import { getRenderer } from './tool-renderers/registry'
 import type { ToolRenderCtx } from './tool-renderers/types'
@@ -206,7 +206,19 @@ export const ToolCallDisplay = memo(function ToolCallDisplay(props: ToolCallDisp
   // ask_user_question, every other tool's question is registered and nothing
   // ever answers it — the executor blocks forever. ask_user_question and
   // switch_agent_mode are both callers today.
-  const pendingQuestion = conversationId ? getPendingQuestion(conversationId, toolCall.id) : undefined
+  //
+  // Subscribed, not merely read: the executor registers the question AFTER this
+  // row's render flush, and the memoized props do not change while the run
+  // waits for an answer — so a plain read stays stale and the card never
+  // appears, stalling the run until its timeout declines it. The snapshot is
+  // the stored question object itself, whose reference is stable between
+  // mutations (undefined included), which is exactly what useSyncExternalStore
+  // requires. The store's listener set is shared with the sidebar's waiting
+  // state, so there is one notification surface, not two.
+  const pendingQuestion = useSyncExternalStore(
+    subscribePendingQuestions,
+    () => (conversationId ? getPendingQuestion(conversationId, toolCall.id) : undefined),
+  )
   if (toolName === 'ask_user_question' || pendingQuestion) {
     let resultAnswer: string | undefined
     let resultWarning: string | undefined

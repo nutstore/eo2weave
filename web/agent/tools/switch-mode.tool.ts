@@ -161,6 +161,14 @@ export function createSwitchModeExecutor(opts?: {
         : answer
     } finally {
       if (timeoutId !== undefined) clearTimeout(timeoutId)
+      // A timeout settles the race without ever resolving the handler's
+      // promise, so the pending registration (and its transcript card) would
+      // linger for the rest of the session. Every other exit — answered,
+      // skipped, aborted — clears it in its own path.
+      if (answer.timed_out && context.currentToolCallId) {
+        const { removePendingQuestion } = await import('@/store/pending-question.store')
+        removePendingQuestion(workspaceId, context.currentToolCallId)
+      }
     }
 
     // `confirmed` is what separates "the user said no" from "nobody answered"

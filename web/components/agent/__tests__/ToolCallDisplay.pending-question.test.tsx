@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, act } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 // The card is a layout concern here, not a translation one: echo the key back.
@@ -50,6 +50,39 @@ describe('ToolCallDisplay — pending question card', () => {
     expect(screen.getByText('Switch this conversation to Act mode?')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'questionCard.yes' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'questionCard.no' })).toBeInTheDocument()
+  })
+
+  /**
+   * Regression guard for the RENDER TIMING: in a live run the executor
+   * registers the question AFTER the tool row's render flush, and the memoized
+   * row has no prop change while it waits for an answer. The component must
+   * re-render on registration (store subscription) or the card never appears
+   * and the run stalls until its timeout declines it.
+   */
+  it('renders the card when the question is registered after the first render', () => {
+    render(
+      <ToolCallDisplay
+        toolCall={toolCall('switch_agent_mode', { mode: 'act', reason: 'need to write files' })}
+        conversationId="conv-a"
+      />
+    )
+
+    // Mirror the live sequence: row is already on screen, THEN the executor
+    // registers the pending question (no prop change in between).
+    expect(screen.queryByText('Switch this conversation to Act mode?')).toBeNull()
+    act(() => {
+      setPendingQuestion({
+        conversationId: 'conv-a',
+        toolCallId: 'call-1',
+        question: 'Switch this conversation to Act mode?',
+        type: 'yes_no',
+        defaultAnswer: 'no',
+        resolve: () => {},
+      })
+    })
+
+    expect(screen.getByText('Switch this conversation to Act mode?')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'questionCard.yes' })).toBeInTheDocument()
   })
 
   it('falls back to the ordinary tool card when nothing is pending', () => {
