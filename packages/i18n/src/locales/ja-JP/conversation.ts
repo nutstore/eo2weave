@@ -97,6 +97,13 @@ export const conversation = {
       onlineStatus: "常時オンライン",
       smartConversation: "スマートチャット",
     },
+    contextBar: {
+      summarizePage: "ページを要約",
+      backgroundTasks: "バックグラウンド処理",
+      files: "会話のファイル",
+      filesWithCount: "会話のファイル、{count} 件",
+      newConversation: "新しい会話",
+    },
     input: {
       placeholder: "メッセージを入力... (Shift+Enter で改行)",
       placeholderNoKey: "まず設定で API Key を設定してください",
