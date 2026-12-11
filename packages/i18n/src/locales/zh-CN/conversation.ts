@@ -612,6 +612,7 @@ export const questionCard = {
     recommended: "推荐",
     skip: "跳过这个问题",
     skipped: "已跳过",
+    alwaysAllow: "本会话始终允许",
     timedOut: "已超时",
     noAnswer: "未作答，智能体自行继续。",
 } as const

@@ -68,6 +68,15 @@ export interface QuestionCardProps {
   onAnswer?: (answer: string) => void
   /** Declining the question: ends it with confirmed=false, the run continues */
   onSkip?: () => void
+  /**
+   * Session-memory key. Non-null makes the card offer "always allow for this
+   * conversation" — the caller is declaring that a standing grant is meaningful
+   * for it. Only rendered for `yes_no`: "always allow" is an approval, not a
+   * choice among options.
+   */
+  memoryKey?: string | null
+  /** The user granted standing permission: resolve as an affirmative + remembered. */
+  onAlwaysAllow?: () => void
 }
 
 // ---------------------------------------------------------------------------
@@ -87,6 +96,8 @@ export function QuestionCard({
   resultTimedOut,
   onAnswer,
   onSkip,
+  memoryKey,
+  onAlwaysAllow,
 }: QuestionCardProps) {
   const t = useT()
   const normalizedOptions = (options ?? []).map(normalizeOption)
@@ -252,6 +263,21 @@ export function QuestionCard({
         )}
         {type === 'free_text' && (
           <FreeTextInput defaultAnswer={defaultAnswer} onAnswer={onAnswer} onSkip={onSkip} />
+        )}
+
+        {/* Standing permission. Deliberately a separate, quieter row: "always
+            allow" is a bigger commitment than the answer itself, so it must not
+            sit in the same visual weight as the Yes button. */}
+        {type === 'yes_no' && memoryKey && onAlwaysAllow && (
+          <div className="mt-2">
+            <button
+              type="button"
+              onClick={onAlwaysAllow}
+              className="w-full rounded-md border border-neutral-200 px-3 py-1.5 text-xs text-secondary focus:outline-none focus:ring-2 focus:ring-offset-1 hover:bg-neutral-50 focus:ring-neutral-400 dark:border-neutral-700 dark:hover:bg-neutral-700/40"
+            >
+              {t('questionCard.alwaysAllow')}
+            </button>
+          </div>
         )}
       </div>
     </div>

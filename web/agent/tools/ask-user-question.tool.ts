@@ -137,6 +137,15 @@ export const askUserQuestionDefinition: ToolDefinition = {
           type: 'string',
           description: '默认答案（可选），用于 UI 预选以及超时/取消时的降级回答。',
         },
+        memory_key: {
+          type: 'string',
+          description: [
+            '会话级「始终允许」的授权键（可选）。',
+            '仅当这是一个可以「本会话内不再询问」的许可型确认时才传（如批量写盘、外部工具调用）；',
+            '传了之后卡片会多出一个「始终允许本会话」按钮，用户点了你就**不必**再为同一个键询问。',
+            '一次性的问题（选择方案、补充信息）不要传；任何扩大安全边界的确认（如切换模式）也不要传。',
+          ].join('\n'),
+        },
         context: {
           type: 'object',
           properties: {
@@ -180,6 +189,7 @@ export const askUserQuestionExecutor: ToolExecutor = async (
     type = 'yes_no',
     options,
     default_answer,
+    memory_key,
     context: questionContext,
     timeout_ms = 300_000,
   } = args as {
@@ -187,6 +197,7 @@ export const askUserQuestionExecutor: ToolExecutor = async (
     type?: 'yes_no' | 'single_choice' | 'multi_choice' | 'free_text'
     options?: Array<{ label: string; description?: string; recommended?: boolean }>
     default_answer?: string
+    memory_key?: string
     context?: { affected_files?: string[]; preview?: string }
     timeout_ms?: number
   }
@@ -295,6 +306,9 @@ export const askUserQuestionExecutor: ToolExecutor = async (
         type: questionType,
         options,
         defaultAnswer: default_answer,
+        // Only a yes/no approval can be granted standing permission: for a
+        // choice among options "always allow" has no meaning to record.
+        memoryKey: questionType === 'yes_no' ? (memory_key ?? null) : null,
         context: questionContext,
         signal: context.abortSignal,
         toolCallId: context.currentToolCallId,

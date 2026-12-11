@@ -29,8 +29,24 @@ export interface PendingQuestion {
     affected_files?: string[]
     preview?: string
   }
+  /**
+   * Session-memory key for an "always allow" grant, or null/undefined when the
+   * question must be answered every time.
+   *
+   * Non-null is what makes the card render the "always allow for this
+   * conversation" button: the caller is declaring that a standing grant is
+   * meaningful for it (sync-to-disk batches, external tool calls). A one-off
+   * question — and anything that widens a safety boundary — leaves it unset.
+   */
+  memoryKey?: string | null
   /** Resolve the pending question with the user's answer */
-  resolve: (result: { answer: string; confirmed: boolean; timed_out: boolean }) => void
+  resolve: (result: {
+    answer: string
+    confirmed: boolean
+    timed_out: boolean
+    /** The user picked "always allow": the CALLER records the grant, not the UI. */
+    remembered?: boolean
+  }) => void
 }
 
 /**

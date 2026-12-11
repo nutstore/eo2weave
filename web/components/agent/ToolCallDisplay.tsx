@@ -236,6 +236,18 @@ export const ToolCallDisplay = memo(function ToolCallDisplay(props: ToolCallDisp
           }
         }
       : undefined
+    // "Always allow" is an affirmative answer PLUS a standing grant. The UI only
+    // reports what the user clicked — the executor records the grant, so
+    // authorization state never originates in a component.
+    const handleAlwaysAllow = conversationId
+      ? () => {
+          const q = getPendingQuestion(conversationId, toolCallId)
+          if (q) {
+            q.resolve({ answer: 'yes', confirmed: true, timed_out: false, remembered: true })
+            removePendingQuestion(conversationId, toolCallId)
+          }
+        }
+      : undefined
 
     return (
       <QuestionCard
@@ -251,6 +263,13 @@ export const ToolCallDisplay = memo(function ToolCallDisplay(props: ToolCallDisp
         resultTimedOut={resultTimedOut}
         onAnswer={handleAnswer}
         onSkip={handleSkip}
+        memoryKey={
+          // The pending record is authoritative (it is what the executor
+          // registered); the tool arguments are the ask_user_question fallback.
+          (conversationId ? getPendingQuestion(conversationId, toolCall.id)?.memoryKey : null) ??
+          (typeof ctx.args.memory_key === 'string' ? ctx.args.memory_key : null)
+        }
+        onAlwaysAllow={handleAlwaysAllow}
       />
     )
   }

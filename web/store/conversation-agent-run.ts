@@ -1242,6 +1242,10 @@ async function runAgentBody(
                     options: params.options,
                     defaultAnswer: params.defaultAnswer,
                     context: params.context,
+                    // Non-null → the card offers "always allow for this
+                    // conversation". The executor records the grant when the
+                    // user picks it; this layer only carries the key.
+                    memoryKey: params.memoryKey ?? null,
                     resolve: (result) => {
                       removePendingQuestion(conversationId, toolCallId)
                       resolve(result)

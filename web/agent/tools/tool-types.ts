@@ -397,10 +397,20 @@ export interface ToolContext {
     signal?: AbortSignal
     /** The tool call ID from the LLM response — used to correlate UI with pending question */
     toolCallId?: string
+    /**
+     * Session-memory key for an "always allow for this conversation" grant.
+     *
+     * Non-null makes the card offer the button (yes/no only — "always allow" is
+     * an approval, not a choice among options). The executor records the grant
+     * when `remembered` comes back; the UI never writes authorization state.
+     */
+    memoryKey?: string | null
   }) => Promise<{
     answer: string
     confirmed: boolean
     timed_out: boolean
+    /** The user picked "always allow"; the caller must record the grant. */
+    remembered?: boolean
   }>
   /**
    * The current tool call ID from the LLM's tool_calls response.
