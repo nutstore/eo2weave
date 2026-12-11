@@ -366,8 +366,15 @@ function createPolicyTable(): Map<string, ToolPolicy> {
   // the forbidden gate before it; never route exec through authorize().
   set('exec', { level: 'auto' })
 
-  // -- forbidden: LLM must never self-escalate ------------------------------
-  set('switch_agent_mode', { level: 'forbidden' })
+  // -- asks the user, in the conversation flow --------------------------------
+  // `prompt` here means "this call blocks on the user", not "the unified modal
+  // asks". The ask is a QuestionCard rendered inside the tool call's own row
+  // (see switch-mode.tool.ts): a mode switch is a plan-level decision that
+  // belongs in the transcript, next to the work it is for.
+  // The level still has one mechanical job — tool-invocation.ts exempts
+  // prompt-level tools from the execution timeout, so a user reading the reason
+  // is never raced by a 60s timer.
+  set('switch_agent_mode', { level: 'prompt' })
 
   return table
 }

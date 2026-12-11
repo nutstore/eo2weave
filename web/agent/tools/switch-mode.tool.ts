@@ -2,11 +2,21 @@
  * Switch Agent Mode Tool - allows the agent to switch between Plan and Act modes.
  *
  * This is a meta-tool: it doesn't modify files, but changes the agent's own execution mode.
- * It is classified as a "read" tool so it's available in both Plan and Act modes.
+ * It is classified as a "read" tool so it's available in both Plan and Act modes —
+ * Plan is the only mode that needs it (Plan → Act).
+ *
+ * Two hard boundaries live in the executor, not in the schema:
+ *   - Delegated subagents are refused. They inherit the mode they were spawned
+ *     with (a snapshot, see subagent/runtime.ts) and must never change it.
+ *   - Every switch asks the user first, in the conversation flow (the same card
+ *     as ask_user_question) — no session memory, no yolo, no trusted-source
+ *     shortcut can pre-authorize widening the run's safety boundary.
  */
 
 import type { ToolDefinition, ToolExecutor, ToolPromptDoc } from './tool-types'
 import type { AgentMode } from '../agent-mode'
+import { t } from '@creatorweave/i18n'
+import { useI18nStore } from '@/i18n/store'
 import {
   getAgentModeForWorkspace,
   setAgentModeForWorkspace,
@@ -24,7 +34,8 @@ export const switchAgentModeDefinition: ToolDefinition = {
       'For example, switch to Act mode when analysis is complete and you need to make file changes,',
       'or switch to Plan mode when you want to do a read-only review before making further changes.',
       '',
-      'IMPORTANT: When switching from Plan to Act mode after analyzing a complex task, you should first present your plan to the user using ask_user_question (type=single_choice with plan details) and get their confirmation. Only switch to Act mode after the user approves the plan.',
+      'IMPORTANT: Calling this tool ALREADY asks the user to approve the switch, in the conversation flow, showing the `reason` you passed. Do not ask for the same permission twice with ask_user_question.',
+      'Approving the PLAN itself (which files, which approach) is a different question and still belongs in ask_user_question before you call this tool — the switch card only grants the mode change.',
     ].join(' '),
     parameters: {
       type: 'object',
@@ -85,14 +96,19 @@ export function createSwitchModeExecutor(opts?: {
 
     const currentMode = getAgentModeForWorkspace(workspaceId)
 
-    // YOLO is an explicit user choice. An LLM-initiated mode switch may
-    // disable it, but must never preserve or enable it implicitly.
-    // PR-4: clears the conversation-scoped yolo across ALL conversations
-    // (the safety valve is global — the LLM must never be able to leave any
-    // conversation in auto-approve), plus the legacy shim.
-    useYoloModeStore.getState().clearAll()
-    syncLegacyPageActionYolo(false)
-    usePageActionSessionStore.getState().setPageActionYolo(false)
+    // Delegated subagents inherit the mode they were spawned with and must
+    // never change it. The executor resolves the mode through
+    // `context.workspaceId`, which for a subagent is the PARENT conversation —
+    // so without this guard a delegated agent could silently widen (or narrow)
+    // the boundary of the conversation that spawned it.
+    if (context.isSubagent) {
+      return JSON.stringify({
+        success: false,
+        error:
+          'switch_agent_mode is not available to delegated subagents. A subagent inherits the mode it was spawned with; only the main agent can switch modes.',
+        current_mode: currentMode,
+      })
+    }
 
     if (mode === currentMode) {
       return JSON.stringify({
@@ -101,6 +117,83 @@ export function createSwitchModeExecutor(opts?: {
         current_mode: mode,
       })
     }
+
+    // Always ask — in the CONVERSATION FLOW, not in the tool-authorization
+    // modal. This is a plan-level decision ("I need write access to do what you
+    // asked"), so the user needs the reason and the consequence in the
+    // transcript, next to the work it belongs to. Same card as
+    // ask_user_question, and it lands inside this tool call's own row because we
+    // pass the current toolCallId.
+    //
+    // No handler (script agent, nested invocation) → treat as declined. Never
+    // assume consent the user never gave.
+    const question = t(useI18nStore.getState().locale, mode === 'act' ? 'agent.mode.switchQuestionAct' : 'agent.mode.switchQuestionPlan', { reason: reason ?? '' })
+    // Bounded wait, same as ask_user_question's clamp: tool-invocation.ts exempts
+    // prompt-level tools from the execution timeout, so without this a user who
+    // walks away leaves the run blocked forever. A timeout is a decline, never
+    // consent.
+    const askTimeoutMs = 300_000
+    let timeoutId: ReturnType<typeof setTimeout> | undefined
+    const timeoutPromise = new Promise<{ answer: string; confirmed: boolean; timed_out: boolean }>((resolve) => {
+      timeoutId = setTimeout(
+        () => resolve({ answer: 'no', confirmed: false, timed_out: true }),
+        askTimeoutMs
+      )
+    })
+    let answer: { answer: string; confirmed: boolean; timed_out: boolean } = {
+      answer: 'no',
+      confirmed: false,
+      timed_out: false,
+    }
+    try {
+      answer = context.askUserQuestion
+        ? await Promise.race([
+            context.askUserQuestion({
+              question,
+              type: 'yes_no',
+              // Highlight "No": widening the boundary is opt-in, never the default.
+              defaultAnswer: 'no',
+              signal: context.abortSignal,
+              toolCallId: context.currentToolCallId,
+            }),
+            timeoutPromise,
+          ])
+        : answer
+    } finally {
+      if (timeoutId !== undefined) clearTimeout(timeoutId)
+      // A timeout settles the race without ever resolving the handler's
+      // promise, so the pending registration (and its transcript card) would
+      // linger for the rest of the session. Every other exit — answered,
+      // skipped, aborted — clears it in its own path.
+      if (answer.timed_out && context.currentToolCallId) {
+        const { removePendingQuestion } = await import('@/store/pending-question.store')
+        removePendingQuestion(workspaceId, context.currentToolCallId)
+      }
+    }
+
+    // `confirmed` is what separates "the user said no" from "nobody answered"
+    // (skip / timeout / abort). Only an explicit yes switches the mode.
+    const approved = answer.confirmed && answer.answer.trim().toLowerCase() === 'yes'
+    if (!approved) {
+      return JSON.stringify({
+        success: false,
+        error: answer.confirmed
+          ? 'The user declined the mode switch; the mode was not changed.'
+          : 'Nobody answered the mode-switch request; the mode was not changed.',
+        current_mode: currentMode,
+        timed_out: answer.timed_out,
+        hint: 'Do not retry the same switch. Continue with what the current mode allows, or explain what you would need Act mode for.',
+      })
+    }
+
+    // YOLO is an explicit user choice. An LLM-initiated mode switch may
+    // disable it, but must never preserve or enable it implicitly.
+    // PR-4: clears the conversation-scoped yolo across ALL conversations
+    // (the safety valve is global — the LLM must never be able to leave any
+    // conversation in auto-approve), plus the legacy shim.
+    useYoloModeStore.getState().clearAll()
+    syncLegacyPageActionYolo(false)
+    usePageActionSessionStore.getState().setPageActionYolo(false)
 
     const previousMode = currentMode
 

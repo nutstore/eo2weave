@@ -33,6 +33,8 @@ export const agent = {
         actModeTitle: "Act Mode",
         planReadonly: "Read-only",
         actFullAccess: "Full access",
+        switchQuestionAct: "The agent needs Act mode (read + write) to continue. Allow the switch?\n\nReason: {reason}",
+        switchQuestionPlan: "The agent wants to switch this conversation back to Plan mode (read-only). Allow it?",
     },
     diskWritePolicy: {
         confirm: "Ask me first",

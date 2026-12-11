@@ -59,6 +59,18 @@ export const TOOL_MODE_CLASSIFICATION: Map<string, ToolModeMetadata> = new Map([
   ['search_skills', { name: 'search_skills', category: 'read' }],
   // Meta tools (read-only — no file modifications)
   ['ask_user_question', { name: 'ask_user_question', category: 'read' }],
+
+  // Mode switching is a meta tool: it changes the agent's own execution mode,
+  // never a file. It MUST be 'read' — Plan mode is the only mode that needs it
+  // (Plan → Act), so classifying it as 'write' made the tool unreachable in
+  // exactly the mode it exists for. Authorization is enforced in the executor
+  // (policy-engine level 'prompt', every call) and delegated subagents are
+  // refused there.
+  ['switch_agent_mode', {
+    name: 'switch_agent_mode',
+    category: 'read',
+    planModeDescription: 'Switch this conversation to Act mode (asks the user first — it widens the safety boundary)',
+  }],
   // Subagent orchestration tools (read-only orchestration surface)
   ['read_conversation_history', { name: 'read_conversation_history', category: 'read' }],
   ['search_conversations', { name: 'search_conversations', category: 'read' }],

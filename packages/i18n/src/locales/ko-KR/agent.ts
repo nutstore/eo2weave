@@ -33,6 +33,8 @@ export const agent = {
         actModeTitle: "실행 모드",
         planReadonly: "읽기 전용",
         actFullAccess: "전체 접근",
+        switchQuestionAct: "AI가 계속하려면 Act 모드(읽기/쓰기 가능)가 필요합니다. 전환을 허용할까요?\n\n사유: {reason}",
+        switchQuestionPlan: "AI가 이 대화를 Plan 모드(읽기 전용)로 되돌리려고 합니다. 허용할까요?",
     },
 
     diskWritePolicy: {

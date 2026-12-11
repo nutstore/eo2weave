@@ -79,6 +79,13 @@ export async function invokeTool(
         `Tool "${toolName}" is not available in plan mode. Switch to Act mode to use it.`
       )
     }
+    // Policy level 'forbidden' is absolute: the LLM must never run these. The
+    // check lives here so it does not depend on an executor remembering to call
+    // authorize(); the prompt-level tools still authorize inside their own
+    // executor (they need per-call arguments to describe the request).
+    if (getToolPolicy(toolName).level === 'forbidden') {
+      throw new Error(`Tool "${toolName}" is forbidden by tool policy and cannot be executed.`)
+    }
     const definitions = input.toolRegistry.getToolDefinitionsForMode(input.mode, { directMode: input.directMode })
     const definition = definitions.find((def) => def.function.name === toolName)
     if (input.allowedToolNames && !input.allowedToolNames().includes(toolName))
