@@ -101,3 +101,32 @@ export function formatTokensCompact(n: number): string {
   if (n >= 1000) return `${Math.round(n / 1000)}K`
   return String(n)
 }
+
+/**
+ * Format an epoch-ms timestamp as `MM/dd HH:mm` (zh-CN, 24h), returning `-` when falsy.
+ */
+export function formatDateTime(ts?: number | null): string {
+  if (!ts) return '-'
+  try {
+    return new Date(ts).toLocaleString('zh-CN', {
+      hour12: false,
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+    })
+  } catch {
+    return String(ts)
+  }
+}
+
+/**
+ * Format an epoch-seconds timestamp as `HH:mm:ss` wall-clock time.
+ */
+export function formatClockFromSeconds(seconds: number): string {
+  return new Date(seconds * 1000).toLocaleTimeString(undefined, {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  })
+}

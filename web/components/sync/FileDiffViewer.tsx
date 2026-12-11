@@ -21,6 +21,7 @@ import { type FileChange } from '@/opfs/types/opfs-types'
 import { getActiveConversation } from '@/store/conversation-context.store'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@creatorweave/ui'
 import { useT } from '@/i18n'
+import { formatDateTime } from '@/lib/utils'
 import {
   isImageFile,
   readFileFromOPFS,
@@ -270,21 +271,6 @@ function formatSize(size?: number): string {
   if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)}MB`
   if (bytes >= 1024) return `${(bytes / 1024).toFixed(1)}KB`
   return `${bytes}B`
-}
-
-function formatTime(timestamp?: number): string {
-  if (!timestamp) return '-'
-  try {
-    return new Date(timestamp).toLocaleString('zh-CN', {
-      hour12: false,
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-    })
-  } catch {
-    return String(timestamp)
-  }
 }
 
 export const FileDiffViewer: React.FC<FileDiffViewerProps> = ({ fileChange, conversationId, snapshotDiff = null, commentsByPath: externalCommentsByPath, onCommentsChange }) => {
@@ -1135,7 +1121,7 @@ export const FileDiffViewer: React.FC<FileDiffViewerProps> = ({ fileChange, conv
           )}
           {isSnapshotMode && (
             <span className="text-[11px] text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">
-              {snapshotDiff?.snapshotTitle || t('sidebar.fileDiffViewer.binarySnapshot')} · {formatTime(snapshotDiff?.capturedAt)}
+              {snapshotDiff?.snapshotTitle || t('sidebar.fileDiffViewer.binarySnapshot')} · {formatDateTime(snapshotDiff?.capturedAt)}
             </span>
           )}
           {/* Format view mode toggle: driven by format-registry */}
