@@ -100,9 +100,6 @@ export const conversation = {
     // Action row above the composer
     contextBar: {
       summarizePage: "Summarize page",
-      backgroundTasks: "Background processes",
-      files: "Conversation files",
-      filesWithCount: "Conversation files, {count} items",
       newConversation: "New conversation",
     },
     // Input

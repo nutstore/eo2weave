@@ -100,9 +100,6 @@ export const conversation = {
     // 输入框上方的操作条
     contextBar: {
       summarizePage: "总结网页",
-      backgroundTasks: "后台进程",
-      files: "资源文件",
-      filesWithCount: "资源文件，{count} 个",
       newConversation: "新建对话",
     },
     // 输入框
