@@ -130,13 +130,3 @@ export function resolveWriteAuthorization(toolName: string): AuthResolution {
   }
 }
 
-/**
- * Authorization for page-action READ tools. Read tools are always
- * allowed — they have no side effects and their mode visibility is
- * controlled by TOOL_MODE_CLASSIFICATION (available in both plan and act).
- * No YOLO / blacklist considerations needed.
- */
-export function resolveReadAuthorization(): AuthResolution {
-  return { decision: 'allow', reason: 'READ_ALWAYS_ALLOWED' }
-}
-
