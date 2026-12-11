@@ -9,6 +9,7 @@ import {
   ArchiveRestore,
   Sparkles,
   Copy,
+  MessageCircleQuestion,
 } from 'lucide-react'
 import { Icon } from '@/components/icons/hgi'
 import {
@@ -24,6 +25,13 @@ export interface ConversationItemData {
   id: string
   title: string
   isRunning: boolean
+  /**
+   * This conversation has a question card waiting for the user (any tool may ask
+   * through `context.askUserQuestion()`). Takes precedence over `isRunning`: the
+   * run is still attached, but it is not making progress, so a pulsing "running"
+   * dot would claim activity that is not happening.
+   */
+  isWaitingForAnswer: boolean
   isActive: boolean
   pendingReviewCount: number
   isEditing: boolean
@@ -99,6 +107,7 @@ export const ConversationItem = memo(function ConversationItem({
   id,
   title,
   isRunning,
+  isWaitingForAnswer,
   isActive,
   pendingReviewCount,
   isEditing,
@@ -158,12 +167,23 @@ export const ConversationItem = memo(function ConversationItem({
             <Pin className="h-3 w-3 shrink-0 text-primary-500" />
           )}
 
-          {/* Running status indicator */}
-          {isRunning && (
+          {/* Waiting for the user — REPLACES the running dot, never sits next to
+              it: the agent is blocked on a human, so both indicators at once
+              would read as "working and waiting". */}
+          {isWaitingForAnswer ? (
+            <span
+              role="status"
+              aria-label={t('sidebar.waitingForAnswer')}
+              title={t('sidebar.waitingForAnswer')}
+              className="flex shrink-0 items-center"
+            >
+              <MessageCircleQuestion className="h-3.5 w-3.5 text-primary-500" />
+            </span>
+          ) : isRunning ? (
             <span role="status" aria-label={t('sidebar.running')} className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-warning" />
-          )}
+          ) : null}
 
-          {!isRunning && backgroundCount > 0 && (
+          {!isRunning && !isWaitingForAnswer && backgroundCount > 0 && (
             <span className="shrink-0 text-[10px] tabular-nums text-neutral-500 dark:text-neutral-400"
               aria-label={t('conversation.backgroundTasks.summary', { count: backgroundCount })}
               title={t('conversation.backgroundTasks.summary', { count: backgroundCount })}>↳ {backgroundCount}</span>
@@ -300,6 +320,7 @@ export const ConversationItem = memo(function ConversationItem({
     prev.href === next.href &&
     prev.title === next.title &&
     prev.isRunning === next.isRunning &&
+    prev.isWaitingForAnswer === next.isWaitingForAnswer &&
     prev.isActive === next.isActive &&
     prev.pendingReviewCount === next.pendingReviewCount &&
     prev.isEditing === next.isEditing &&
