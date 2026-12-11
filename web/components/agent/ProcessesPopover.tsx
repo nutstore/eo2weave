@@ -9,6 +9,7 @@
  */
 
 import { useState, useEffect, useCallback, useRef, memo } from 'react'
+import { formatClockFromSeconds } from '@/lib/utils'
 import {
   ServerCog,
   X,
@@ -38,14 +39,6 @@ interface ProcessRecord {
 function nativeHostCall(payload: Record<string, unknown>): Promise<any> {
   const agentWeb = (window as any).__agentWeb
   return agentWeb.nativeHostCall(payload)
-}
-
-function formatTime(seconds: number): string {
-  return new Date(seconds * 1000).toLocaleTimeString(undefined, {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  })
 }
 
 // ─── Process Row ────────────────────────────────────────────────────────────
@@ -92,8 +85,8 @@ function ProcessRow({
             </code>
           </div>
           <div className="text-[10px] text-neutral-400">
-            pid {proc.pid} · {formatTime(proc.started_at)}
-            {proc.ended_at ? ` → ${formatTime(proc.ended_at)}` : ''}
+            pid {proc.pid} · {formatClockFromSeconds(proc.started_at)}
+            {proc.ended_at ? ` → ${formatClockFromSeconds(proc.ended_at)}` : ''}
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-0.5">

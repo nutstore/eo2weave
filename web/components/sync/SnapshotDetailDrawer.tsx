@@ -17,24 +17,9 @@ import { useT } from '@/i18n'
 import { Drawer } from '@/components/ui/drawer'
 import LazyDiffViewer from '@/components/sync/LazyDiffViewer'
 import { Binary, Trash2, Plus, ArrowRightLeft, Copy, Check, ChevronRight, ChevronDown } from 'lucide-react'
-import { formatBytes } from '@/lib/utils'
+import { formatBytes, formatDateTime } from '@/lib/utils'
 
 // ── Helpers ──────────────────────────────────────────────────────────────
-
-function formatTime(ts: number | null): string {
-  if (!ts) return '-'
-  try {
-    return new Date(ts).toLocaleString('zh-CN', {
-      hour12: false,
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-    })
-  } catch {
-    return String(ts)
-  }
-}
 
 function getSnapshotTitle(snapshot: Pick<SnapshotRecord, 'summary' | 'opCount'>, t: ReturnType<typeof useT>): string {
   return snapshot.summary || t('sidebar.snapshotList.autoSnapshotTitle', { count: snapshot.opCount })
@@ -197,7 +182,7 @@ export const SnapshotDetailDrawer: React.FC<SnapshotDetailDrawerProps> = ({
           </span>
         )}
         <span className="text-tertiary">{snapshot.workspaceName || snapshot.workspaceId}</span>
-        <span className="text-tertiary">{formatTime(snapshot.committedAt || snapshot.createdAt)}</span>
+        <span className="text-tertiary">{formatDateTime(snapshot.committedAt || snapshot.createdAt)}</span>
         <span className="flex items-center gap-0.5 font-mono text-tertiary">
           {snapshot.id.slice(0, 8)}
           <CopyButton text={snapshot.id} />

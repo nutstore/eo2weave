@@ -18,6 +18,7 @@
 
 import { ServerCog } from 'lucide-react'
 import { useT } from '@/i18n'
+import { formatClockFromSeconds } from '@/lib/utils'
 import { CopyIconButton } from '../CopyIconButton'
 import { registerRenderer } from './registry'
 import type { ToolRenderCtx } from './types'
@@ -302,8 +303,8 @@ function ProcessRow({ proc, detailed }: { proc: ProcessRecord; detailed?: boolea
       )}
       <div className="flex items-center gap-3 text-[10px] text-neutral-400 text-neutral-500 dark:text-neutral-500">
         <span>pid {proc.pid}</span>
-        {proc.started_at > 0 && <span>{formatTime(proc.started_at)}</span>}
-        {detailed && proc.ended_at ? <span>→ {formatTime(proc.ended_at)}</span> : null}
+        {proc.started_at > 0 && <span>{formatClockFromSeconds(proc.started_at)}</span>}
+        {detailed && proc.ended_at ? <span>→ {formatClockFromSeconds(proc.ended_at)}</span> : null}
         {proc.exit_code != null && (
           <span className={proc.exit_code === 0 ? 'text-emerald-500' : 'text-red-400'}>
             exit {proc.exit_code}
@@ -344,14 +345,6 @@ function NoDataDetail() {
       No result data.
     </div>
   )
-}
-
-function formatTime(seconds: number): string {
-  return new Date(seconds * 1000).toLocaleTimeString(undefined, {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  })
 }
 
 // ── Extract helpers ─────────────────────────────────────────────────
