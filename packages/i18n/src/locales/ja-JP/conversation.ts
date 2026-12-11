@@ -99,9 +99,6 @@ export const conversation = {
     },
     contextBar: {
       summarizePage: "ページを要約",
-      backgroundTasks: "バックグラウンド処理",
-      files: "会話のファイル",
-      filesWithCount: "会話のファイル、{count} 件",
       newConversation: "新しい会話",
     },
     input: {
