@@ -26,6 +26,7 @@
 // ============================================================
 
 import { isCwWebappOrigin } from '../lib/webapp-origins'
+import { registerSidePanelLaunch } from '../lib/side-panel-launch'
 
 const POS_KEY = 'cw_side_panel_btn_pos'
 
@@ -54,6 +55,8 @@ export default defineContentScript({
       console.log('[CreatorWeave Side Panel] skipped: this is a CreatorWeave page')
       return
     }
+
+    registerSidePanelLaunch()
 
     function removeButton() {
       const existing = document.getElementById(BUTTON_ID)
