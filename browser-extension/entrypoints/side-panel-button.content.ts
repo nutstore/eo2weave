@@ -38,6 +38,13 @@ export default defineContentScript({
   main() {
     const BUTTON_ID = 'cw-side-panel-btn'
 
+    // Register the site-link launch handler on EVERY origin, including
+    // CreatorWeave's own pages: `a[data-creatorweave-open]` links must open
+    // the side panel with the click gesture intact, and the link-click
+    // listener does NOT reintroduce the recursive-button problem below —
+    // that early return exists for the floating button only (#487).
+    registerSidePanelLaunch()
+
     // Don't inject the button on CreatorWeave's own pages — the side
     // panel *is* CreatorWeave, so having a "launch 怡氧®AI" button there
     // is confusing and recursive.
@@ -55,8 +62,6 @@ export default defineContentScript({
       console.log('[CreatorWeave Side Panel] skipped: this is a CreatorWeave page')
       return
     }
-
-    registerSidePanelLaunch()
 
     function removeButton() {
       const existing = document.getElementById(BUTTON_ID)
