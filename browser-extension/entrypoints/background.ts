@@ -1658,7 +1658,12 @@ export default defineBackground(() => {
   // ── Side panel open (shared: floating page button toggle + popup CTA) ──
   // Synchronous on purpose: chrome.sidePanel.open() must be called within
   // the user-gesture call stack of the triggering onMessage handler.
-  function openSidePanelForTab(tabId: number, pageUrl: string, windowId?: number): void {
+  function openSidePanelForTab(
+    tabId: number,
+    pageUrl: string,
+    windowId?: number,
+    respond?: (ok: boolean) => void,
+  ): void {
     const bindingId = crypto.randomUUID()
     rememberSidePanelBinding(bindingId, tabId)
 
@@ -1716,8 +1721,12 @@ export default defineBackground(() => {
       typeof windowId === 'number' ? { windowId } : { tabId }
     chrome.sidePanel.open(openArgs).then(() => {
       setGlobalPanelOpen(true)
+      respond?.(true)
     }).catch((err: any) => {
       console.warn('[CreatorWeave] Side panel open failed:', err)
+      // Same #487 contract as the cw_side_panel_open branch below: report the
+      // failure so a launching content script can fall back to the link.
+      respond?.(false)
     })
   }
 
@@ -1853,6 +1862,12 @@ export default defineBackground(() => {
       const tabId = _sender?.tab?.id
       if (typeof tabId !== 'number') return false
 
+      // #487: the open path answers ASYNCHRONOUSLY once chrome.sidePanel.open
+      // settles, so the sendResponse channel must stay open. Without `true`
+      // the channel would close when this listener returns false and the
+      // failure reply would never reach the content script's fallback.
+      const keepChannelOpen = message.type === 'cw_side_panel_open'
+
       // ── Edge: window-scoped toggle ──
       // The panel belongs to the WINDOW, not to the tab that opened it, so
       // ANY tab's floating button toggles the same panel. Deliberately NO
@@ -1873,8 +1888,15 @@ export default defineBackground(() => {
           const windowId = _sender?.tab?.windowId
           const args: chrome.sidePanel.OpenOptions =
             typeof windowId === 'number' ? { windowId } : { tabId }
-          chrome.sidePanel.open(args).catch((err: unknown) => {
+          chrome.sidePanel.open(args).then(() => {
+            sendResponse({ ok: true })
+          }).catch((err: unknown) => {
             console.warn('[CreatorWeave] Side panel open failed:', err)
+            // The content script already ran event.preventDefault() to keep the
+            // user gesture alive, so a silent failure would leave the user with
+            // NEITHER the side panel NOR the link destination (#487). Report the
+            // failure so the launcher can follow the link as a fallback.
+            sendResponse({ ok: false })
           })
           return
         }
@@ -1889,6 +1911,9 @@ export default defineBackground(() => {
           tabId,
           typeof message.url === 'string' ? message.url : '',
           typeof _sender?.tab?.windowId === 'number' ? _sender.tab.windowId : undefined,
+          // The launcher waits for the launch outcome to decide whether to
+          // restore the link navigation (#487).
+          ok => sendResponse({ ok }),
         )
       }
       if (_globalPanelOpenState.hydrated) {
@@ -1896,7 +1921,7 @@ export default defineBackground(() => {
       } else {
         _hydration.then(() => decide(_globalPanelOpenState.open))
       }
-      return false
+      return keepChannelOpen
     }
 
     // ── Side panel: binding registration, from the popup CTA ──
