@@ -38,14 +38,30 @@ import {
 import type { ToolDefinition } from '@/agent/tools/tool-types'
 
 /**
- * Narrow a tool registry to the given capability classes.
+ * Tools a delegated subagent must never see, whatever mode or capability
+ * classes it was spawned with.
+ *
+ * `switch_agent_mode` resolves the target conversation through
+ * `context.workspaceId`, which for a subagent is the PARENT conversation — so
+ * letting a subagent see it would let a delegated agent silently change the
+ * mode (i.e. the safety boundary) of the conversation that spawned it. A
+ * subagent inherits the mode it was spawned with and never switches it.
+ */
+const SUBAGENT_FORBIDDEN_TOOLS: ReadonlySet<string> = new Set(['switch_agent_mode'])
+
+/**
+ * Narrow the subagent's tool registry: drop tools no subagent may ever call,
+ * then the ones outside its capability classes.
  *
  * Only the definition list is filtered; execution semantics are untouched, so a
  * hallucinated tool name still reaches `beforeToolCall`, which rejects it too.
  * Both layers exist on purpose: hiding the schema is how the model stays honest,
  * refusing the call is what protects the workspace.
  */
-function withCapabilityClasses(registry: ToolRegistry, classes: readonly ToolCapabilityClass[]): ToolRegistry {
+function withSubagentBoundary(
+  registry: ToolRegistry,
+  classes?: readonly ToolCapabilityClass[],
+): ToolRegistry {
   return new Proxy(registry, {
     get(target, property, receiver) {
       if (property === 'getToolDefinitionsForMode') {
@@ -55,7 +71,11 @@ function withCapabilityClasses(registry: ToolRegistry, classes: readonly ToolCap
         ): ToolDefinition[] =>
           target
             .getToolDefinitionsForMode(mode, options)
-            .filter((definition) => isToolAllowedByClasses(definition.function.name, classes))
+            .filter(
+              (definition) =>
+                !SUBAGENT_FORBIDDEN_TOOLS.has(definition.function.name) &&
+                isToolAllowedByClasses(definition.function.name, classes),
+            )
       }
       const value = Reflect.get(target, property, receiver)
       return typeof value === 'function' ? value.bind(target) : value
@@ -1422,10 +1442,9 @@ class SubagentRuntimeImpl implements SubagentRuntime {
 
     task.loop = new AgentLoop({
       provider: deps.provider,
-      // Capability boundary: the model does not see tools outside its classes.
-      toolRegistry: task.capabilityClasses
-        ? withCapabilityClasses(deps.toolRegistry, task.capabilityClasses)
-        : deps.toolRegistry,
+      // Capability boundary: the model does not see tools outside its classes,
+      // nor the ones no subagent may ever call (see SUBAGENT_FORBIDDEN_TOOLS).
+      toolRegistry: withSubagentBoundary(deps.toolRegistry, task.capabilityClasses),
       contextManager: subContextManager,
       systemPrompt: withTeamTask,
       toolContext: taskContext,

@@ -382,8 +382,17 @@ export function buildStableSystemPrompt(
 
 /**
  * Get system prompt enhancement for agent mode
+ *
+ * `canSwitchMode: false` drops the "you may switch modes" sentence entirely.
+ * Delegated subagents inherit the mode they were spawned with and never get the
+ * `switch_agent_mode` tool (see SUBAGENT_FORBIDDEN_TOOLS in subagent/runtime.ts),
+ * so telling them to switch would be a dead instruction.
  */
-export function getAgentModeEnhancement(mode: 'plan' | 'act'): string {
+export function getAgentModeEnhancement(
+  mode: 'plan' | 'act',
+  options?: { canSwitchMode?: boolean },
+): string {
+  const canSwitchMode = options?.canSwitchMode !== false
   if (mode === 'plan') {
     return `
 
@@ -423,8 +432,8 @@ You are currently in **Plan Mode** - a read-only mode designed for analysis, exp
 - Focus on understanding and analysis rather than implementation
 - Clearly communicate what you find and recommend
 - Suggest next steps for Act mode when appropriate
-
-If you determine that you need to make file changes to fulfill the user's request, use the \`switch_agent_mode\` tool with \`mode="act"\` and a concise \`reason\` (for example: \`reason="Need to edit files to implement requested changes"\`) to switch to Act mode. You will then have immediate access to write tools (write, edit, delete).`
+${canSwitchMode ? `
+If you determine that you need to make file changes to fulfill the user's request, use \`switch_agent_mode\` with \`mode="act"\` and a concise \`reason\` (for example: \`reason="Need to edit files to implement requested changes"\`) to switch to Act mode. You will then have immediate access to write tools (write, edit, delete).` : ''}`
   } else {
     return `
 
@@ -448,7 +457,7 @@ You are currently in **Act Mode** - full read/write access to the workspace.
 - Be decisive and take action
 - Execute changes efficiently
 - Confirm successful operations to the user
-
-If you want to switch back to read-only mode for analysis or review, use the \`switch_agent_mode\` tool with \`mode="plan"\` and a concise \`reason\` (for example: \`reason="Switching back to read-only analysis mode"\`).`
+${canSwitchMode ? `
+If you want to switch back to read-only mode for analysis or review, use \`switch_agent_mode\` with \`mode="plan"\` and a concise \`reason\` (for example: \`reason="Switching back to read-only analysis mode"\`).` : ''}`
   }
 }

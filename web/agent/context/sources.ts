@@ -50,7 +50,12 @@ async function resolveAgent(toolContext: { projectId?: string | null; currentAge
 /** Create per-run providers; state and revisions belong to the durable journal, never these collectors. */
 export function createRuntimeContextSources(input: () => InjectEnhancementsInput): ContextSource[] {
   return [
-    { id: 'mode', collect: () => scalar(getAgentModeEnhancement(input().mode)) },
+    // Delegated subagents inherit the mode they were spawned with and have no
+    // switch_agent_mode tool, so the "you may switch" sentence is dropped for
+    // them — the mode section only states what they can and cannot do.
+    { id: 'mode', collect: () => scalar(getAgentModeEnhancement(input().mode, {
+      canSwitchMode: !input().toolContext.isSubagent,
+    })) },
     { id: 'team-board', collect: () => {
       const ctx = input().toolContext
       const runKey = ctx.teamRunKey

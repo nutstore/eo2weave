@@ -3,7 +3,21 @@ import { useToolAuthStore } from '@/store/tool-auth.store'
 import { useSessionAllowStore } from '@/store/session-allow.store'
 import { useYoloModeStore } from '@/store/yolo-mode.store'
 import { useTrustedSourceStore } from '@/store/trusted-source.store'
-import { authorize, getToolPolicy } from '../policy-engine'
+import { authorize, getAllToolPolicies, getToolPolicy } from '../policy-engine'
+
+/**
+ * `forbidden` currently has no production tool (switch_agent_mode moved to
+ * `prompt` when the agent got its own planning back). The level is still part of
+ * the engine's contract, so these tests install a synthetic entry in the exported
+ * table instead of depending on a real tool staying forbidden forever.
+ */
+const SYNTHETIC_FORBIDDEN = '__test_forbidden_tool'
+function withForbiddenTool<T>(fn: () => Promise<T>): Promise<T> {
+  getAllToolPolicies().set(SYNTHETIC_FORBIDDEN, { level: 'forbidden' })
+  return fn().finally(() => {
+    getAllToolPolicies().delete(SYNTHETIC_FORBIDDEN)
+  })
+}
 
 describe('tool-auth.store (unified FIFO queue)', () => {
   afterEach(() => {
@@ -109,14 +123,16 @@ describe('policy-engine authorize()', () => {
   })
 
   it('forbidden tools are denied and cannot be overridden by yolo or memory', async () => {
-    useSessionAllowStore.getState().add('conv-1', 'switch_agent_mode')
-    const result = await authorize({
-      toolName: 'switch_agent_mode',
-      conversationId: 'conv-1',
-    })
-    expect(result).toEqual({
-      decision: 'deny',
-      reason: expect.stringContaining('forbidden'),
+    await withForbiddenTool(async () => {
+      useSessionAllowStore.getState().add('conv-1', SYNTHETIC_FORBIDDEN)
+      const result = await authorize({
+        toolName: SYNTHETIC_FORBIDDEN,
+        conversationId: 'conv-1',
+      })
+      expect(result).toEqual({
+        decision: 'deny',
+        reason: expect.stringContaining('forbidden'),
+      })
     })
   })
 
@@ -260,8 +276,15 @@ describe('policy table', () => {
     ).toBe('call_tool::page_tool')
   })
 
-  it('switch_agent_mode is forbidden', () => {
-    expect(getToolPolicy('switch_agent_mode').level).toBe('forbidden')
+  it('switch_agent_mode is prompt-level (blocks on the user, so no tool timeout)', () => {
+    const policy = getToolPolicy('switch_agent_mode')
+    // The ask itself is a QuestionCard in the conversation flow, not the unified
+    // modal — so this entry carries no describe()/memoryKey. The level is still
+    // 'prompt' for two reasons: it means "this call blocks on the user", and
+    // tool-invocation.ts exempts prompt-level tools from the execution timeout.
+    expect(policy.level).toBe('prompt')
+    expect(policy.describe).toBeUndefined()
+    expect(policy.memoryKey).toBeUndefined()
   })
 
   it('sync-to-disk prompts with a fixed memory key and file-count description', () => {
@@ -355,12 +378,14 @@ describe('policy-engine: yolo generalization (PR-4)', () => {
   })
 
   it('yolo never covers forbidden tools', async () => {
-    useYoloModeStore.getState().setYolo('conv-1', true)
-    const result = await authorize({
-      toolName: 'switch_agent_mode',
-      conversationId: 'conv-1',
+    await withForbiddenTool(async () => {
+      useYoloModeStore.getState().setYolo('conv-1', true)
+      const result = await authorize({
+        toolName: SYNTHETIC_FORBIDDEN,
+        conversationId: 'conv-1',
+      })
+      expect(result.decision).toBe('deny')
     })
-    expect(result.decision).toBe('deny')
   })
 
   it('yolo covers external calls (call_tool) in its conversation', async () => {

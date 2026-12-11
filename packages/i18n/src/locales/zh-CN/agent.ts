@@ -33,6 +33,8 @@ export const agent = {
         actModeTitle: "执行模式",
         planReadonly: "只读",
         actFullAccess: "完全访问",
+        switchQuestionAct: "AI 需要切换到执行模式（可读写文件）才能继续。是否允许？\n\n理由：{reason}",
+        switchQuestionPlan: "AI 请求把本会话切回计划模式（只读）。是否允许？",
     },
     diskWritePolicy: {
         confirm: "保存前问我",

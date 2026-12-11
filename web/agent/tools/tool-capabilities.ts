@@ -64,7 +64,6 @@ const WRITE_TOOLS = new Set([
   'db_query',
   'install_skill',
   'manage_schedule',
-  'switch_agent_mode',
   'page_click',
   'page_fill',
   'page_type',
@@ -105,6 +104,11 @@ const READ_TOOLS = new Set([
   'page_find_elements',
   'page_synthesize_locators',
   'page_screenshot',
+  // Mode switching is a meta tool (changes the run's mode, not a file). It is
+  // 'read' so Plan mode can reach it — that is the only direction that needs
+  // it. Execution is gated in switch-mode.tool.ts (user approval + no
+  // subagents), not by this classification.
+  'switch_agent_mode',
 ])
 
 export function capabilityClassOf(toolName: string): ToolCapabilityClass {

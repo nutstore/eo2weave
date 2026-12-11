@@ -33,6 +33,8 @@ export const agent = {
         actModeTitle: "アクションモード",
         planReadonly: "読み取り専用",
         actFullAccess: "フルアクセス",
+        switchQuestionAct: "AI が続行するには Act モード（読み書き可能）が必要です。切り替えを許可しますか？\n\n理由：{reason}",
+        switchQuestionPlan: "AI がこの会話を Plan モード（読み取り専用）に戻そうとしています。許可しますか？",
     },
 
     diskWritePolicy: {
