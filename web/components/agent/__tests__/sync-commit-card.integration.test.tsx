@@ -24,7 +24,6 @@ const mocks = vi.hoisted(() => ({
   }),
   markSynced: vi.fn(async () => {}),
 }))
-vi.mock('@/agent/policy-engine', () => ({ authorize: vi.fn(async () => ({ decision: 'allow' })) }))
 vi.mock('@/opfs', () => ({
   getWorkspaceManager: async () => ({
     getWorkspace: async () => ({
@@ -55,7 +54,12 @@ afterEach(cleanup)
 
 it.each(['modify', 'delete'])('excludes a conflicting %s from saved counts, files, badges and expanded diffs', async hotType => {
   mocks.hotType = hotType
-  const raw = await syncToDiskExecutor({}, { workspaceId: 'workspace-a' } as ToolContext) as string
+  const raw = await syncToDiskExecutor({}, {
+    workspaceId: 'workspace-a',
+    // A delete-bearing flush asks through the question card; this test is about
+    // the commit card, so consent is a given.
+    askUserQuestion: async () => ({ answer: 'yes', confirmed: true, timed_out: false }),
+  } as unknown as ToolContext) as string
   const result = JSON.parse(raw)
   expect(result.data.synced).toEqual(['clean.ts'])
   expect(result.data.skipped_conflicts).toEqual(['hot.ts'])

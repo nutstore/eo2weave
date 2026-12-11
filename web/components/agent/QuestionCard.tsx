@@ -29,6 +29,8 @@
 import { useState, useCallback, useId, type KeyboardEvent, type TextareaHTMLAttributes } from 'react'
 import { MessageCircleQuestion, CheckCircle2, Clock, FileText, PencilLine, Star, AlertTriangle } from 'lucide-react'
 import { MarkdownContent } from './MarkdownContent'
+import { FileChangeListBlock } from './FileChangeListBlock'
+import type { FileChange } from '@/opfs/types/opfs-types'
 import { useT } from '@/i18n'
 import { normalizeOption, type RawOption, type NormalizedOption } from './QuestionCard.utils'
 
@@ -50,6 +52,15 @@ export interface QuestionCardProps {
     affected_files?: string[]
     preview?: string
   }
+  /**
+   * Structured pending changes for a write-consent question. Rendered as a
+   * clickable list (click → diff), the same block the authorization modal uses:
+   * a tool that moves its consent here must not lose the ability to show WHICH
+   * files it is about to touch.
+   */
+  fileChanges?: FileChange[]
+  /** Needed by the diff viewer to pin its reads to the requesting workspace. */
+  conversationId?: string | null
   /** Whether the question has already been answered (show compact result) */
   answered?: boolean
   /** The answer that was given (for answered state) */
@@ -80,6 +91,8 @@ export function QuestionCard({
   options,
   defaultAnswer,
   context,
+  fileChanges,
+  conversationId,
   answered,
   resultAnswer,
   resultWarning,
@@ -252,6 +265,13 @@ export function QuestionCard({
         )}
         {type === 'free_text' && (
           <FreeTextInput defaultAnswer={defaultAnswer} onAnswer={onAnswer} onSkip={onSkip} />
+        )}
+
+        {/* Structured, clickable change list — the informed-consent surface for a
+            write. Same block the authorization modal uses, so moving a tool's
+            consent here does not cost the user the "which files?" answer. */}
+        {fileChanges && fileChanges.length > 0 && (
+          <FileChangeListBlock changes={fileChanges} conversationId={conversationId ?? null} />
         )}
       </div>
     </div>

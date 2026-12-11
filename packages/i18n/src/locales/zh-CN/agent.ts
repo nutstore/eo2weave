@@ -44,6 +44,8 @@ export const agent = {
         menuLabel: "改动怎么保存到电脑",
         menuHint: "管的是：agent 改的文件，什么时候真正保存进你电脑里的文件夹。跟 YOLO 是两件事。",
         currentAriaLabel: "改动保存方式：{policy}。点击更改。",
+        syncQuestion: "AI 请求把 {count} 个待同步的修改写入磁盘。是否允许？",
+        syncQuestionDeletions: "AI 请求把 {count} 个修改写入磁盘，其中包含删除操作。删除不可撤销，是否允许？",
     },
     vision: {
         supported: "当前模型支持图片输入",

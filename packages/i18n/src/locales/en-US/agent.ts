@@ -44,6 +44,8 @@ export const agent = {
         menuLabel: "How edits are saved to your computer",
         menuHint: "Controls when the agent's edits actually land in a folder on your computer. Separate from YOLO.",
         currentAriaLabel: "How edits are saved: {policy}. Click to change.",
+        syncQuestion: "The agent wants to write {count} pending change(s) to the real disk. Allow it?",
+        syncQuestionDeletions: "The agent wants to write {count} change(s) to the real disk, including DELETIONS. Deleting files is irreversible — allow it?",
     },
     vision: {
         supported: "Current model supports image input",

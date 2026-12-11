@@ -28,7 +28,8 @@
 import type { ToolDefinition, ToolExecutor, ToolPromptDoc } from './tool-types'
 import type { WorkspaceRuntime } from '@/opfs/workspace/workspace-runtime'
 import { toolErrorJson, toolOkJson } from './tool-envelope'
-import { authorize } from '../policy-engine'
+import { t } from '@creatorweave/i18n'
+import { useI18nStore } from '@/i18n/store'
 import { partitionPathsByDiskEligibility } from '@/opfs/workspace/pending-disk-eligibility'
 import { useConversationContextStore } from '@/store/conversation-context.store'
 
@@ -288,41 +289,78 @@ export const syncToDiskExecutor: ToolExecutor = async (args, context) => {
     }))
   // Two independent reasons to ask — and both are also reasons to suppress
   // every shortcut: the policy says "the user commits" (confirm), or this batch
-  // DELETES files. The modal is the only informed consent for what follows, so
-  // a deletion-bearing flush must stay interactive even under "direct write":
-  // otherwise YOLO silently turns an approve-each-time disk deletion into an
-  // unattended, irreversible one (both the tool description and the settings
-  // copy promise that deletions always ask). Anything else in "direct" mode
-  // runs without a modal at all.
+  // DELETES files. A deletion-bearing flush must stay interactive even under
+  // "direct write": otherwise YOLO silently turns an approve-each-time disk
+  // deletion into an unattended, irreversible one (both the tool description and
+  // the settings copy promise that deletions always ask). Anything else in
+  // "direct" mode runs without asking at all.
   const requiresExplicitApproval = confirmPolicy || includeDeletions
-  const auth = requiresExplicitApproval
-    ? await authorize({
-        toolName: TOOL_NAME,
-        args: { count: eligibleCount, deletes: deletionPaths },
-        fileChanges: eligibleFileChanges,
-        conversationId: context.workspaceId,
-        signal: context.abortSignal,
-        // Gates BOTH the "always allow" grant and the YOLO / trusted-source
-        // shortcuts — see policy-engine decision step 1.5.
-        explicitApprovalOnly: requiresExplicitApproval,
-      })
-    : ({
-        decision: 'allow' as const,
-        // No modal means no human consent to rely on: this call is authorized by
-        // the workspace's "direct write" policy, and the snapshot below is the
-        // undo path. Deletions never take this branch (see requiresExplicitApproval).
-        via: 'disk-write-policy',
-      })
-  if (auth.decision === 'deny') {
-    return toolErrorJson(TOOL_NAME, 'AUTH_DENIED_BY_USER', auth.reason, {
-      retryable: false,
-      // Under the "confirm" policy the denial is not a hiccup: the user owns
-      // the apply step, so point the agent at the real next action instead of
-      // letting it retry the same flush.
-      hint: confirmPolicy
-        ? 'This conversation applies changes manually: the pending changes stay in the review panel for the user to apply. Do not retry the flush; continue with work that does not depend on disk state, or tell the user which files are waiting to be applied.'
-        : undefined,
+
+  // Consent lives in the conversation flow (the same card as ask_user_question),
+  // next to the work it belongs to, and it shows the same clickable file list the
+  // authorization modal used to. No standing grant is offered: "confirm" means
+  // ask every time, and nothing pre-authorizes deleting the user's files.
+  let approved = true
+  if (requiresExplicitApproval) {
+    if (!context.askUserQuestion) {
+      // No UI to ask through (script agent, nested invocation): never assume
+      // consent the user never gave.
+      return toolErrorJson(TOOL_NAME, 'AUTH_DENIED_BY_USER',
+        'This flush needs the user\'s approval, but no question handler is available in this context.',
+        { retryable: false })
+    }
+    const question = t(
+      useI18nStore.getState().locale,
+      includeDeletions ? 'agent.diskWritePolicy.syncQuestionDeletions' : 'agent.diskWritePolicy.syncQuestion',
+      { count: eligibleCount },
+    )
+    // Bounded wait: tool-invocation.ts exempts prompt-level tools from the
+    // execution timeout, so the executor owns the bound. A timeout is a decline.
+    let timeoutId: ReturnType<typeof setTimeout> | undefined
+    const timeoutPromise = new Promise<{ answer: string; confirmed: boolean; timed_out: boolean }>((resolve) => {
+      timeoutId = setTimeout(() => resolve({ answer: 'no', confirmed: false, timed_out: true }), 300_000)
     })
+    let answer: { answer: string; confirmed: boolean; timed_out: boolean } = {
+      answer: 'no',
+      confirmed: false,
+      timed_out: false,
+    }
+    try {
+      answer = await Promise.race([
+        context.askUserQuestion({
+          question,
+          type: 'yes_no',
+          // Highlight "No": writing to the user's disk is opt-in.
+          defaultAnswer: 'no',
+          context: {
+            affected_files: eligibleFileChanges.map((c) => c.path),
+          },
+          fileChanges: eligibleFileChanges,
+          signal: context.abortSignal,
+          toolCallId: context.currentToolCallId,
+        }),
+        timeoutPromise,
+      ])
+    } finally {
+      if (timeoutId !== undefined) clearTimeout(timeoutId)
+    }
+    // `confirmed` separates "the user said no" from "nobody answered".
+    approved = answer.confirmed && answer.answer.trim().toLowerCase() === 'yes'
+    if (!approved) {
+      return toolErrorJson(TOOL_NAME, 'AUTH_DENIED_BY_USER',
+        answer.confirmed
+          ? 'The user declined to write these changes to disk.'
+          : 'Nobody answered the write request; nothing was written to disk.',
+        {
+          retryable: false,
+          // Under the "confirm" policy the denial is not a hiccup: the user owns
+          // the apply step, so point the agent at the real next action instead of
+          // letting it retry the same flush.
+          hint: confirmPolicy
+            ? 'This conversation applies changes manually: the pending changes stay in the review panel for the user to apply. Do not retry the flush; continue with work that does not depend on disk state, or tell the user which files are waiting to be applied.'
+            : undefined,
+        })
+    }
   }
   // Stale-approval guard (executor layer).
   if (context.abortSignal?.aborted) {

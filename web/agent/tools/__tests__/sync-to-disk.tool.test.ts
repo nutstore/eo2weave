@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ToolContext } from '../tool-types'
 import { syncToDiskExecutor } from '../sync-to-disk.tool'
-import { useToolAuthStore } from '@/store/tool-auth.store'
 import { useSessionAllowStore } from '@/store/session-allow.store'
 import { useYoloModeStore } from '@/store/yolo-mode.store'
 
@@ -61,16 +60,51 @@ function setSuccessfulSyncResult(result: { success: number; failed: number; conf
   })
 }
 
+/**
+ * The consent channel is the question card (`context.askUserQuestion`), not the
+ * unified authorization modal. Each call parks a resolver here so a test can
+ * assert "the user is being asked right now" BEFORE answering — the ordering
+ * guarantee (never touch the disk before consent) is what these tests pin.
+ */
+type AskResult = { answer: string; confirmed: boolean; timed_out: boolean }
+type AskParams = {
+  question: string
+  fileChanges?: Array<{ path: string }>
+  memoryKey?: string | null
+}
+const askState = { asked: [] as AskParams[] }
+let pendingAsk: ((result: AskResult) => void) | null = null
+
+function approveAsk() {
+  pendingAsk?.({ answer: 'yes', confirmed: true, timed_out: false })
+  pendingAsk = null
+}
+function denyAsk() {
+  pendingAsk?.({ answer: 'no', confirmed: true, timed_out: false })
+  pendingAsk = null
+}
+function resetAsk() {
+  askState.asked = []
+  pendingAsk = null
+}
+
 const context = {
   workspaceId: 'conv-1',
   abortSignal: undefined,
+  currentToolCallId: 'call-1',
+  askUserQuestion: (params: AskParams) => {
+    askState.asked.push(params)
+    return new Promise<AskResult>((resolve) => {
+      pendingAsk = resolve
+    })
+  },
 } as unknown as ToolContext
 
 describe('sync-to-disk tool', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     writePolicyState.confirm = false // "direct write" by default
-    useToolAuthStore.getState().clear()
+    resetAsk()
     useSessionAllowStore.getState().clearAll()
     useYoloModeStore.getState().clearAll()
     createSnapshotMock.mockResolvedValue({ snapshotId: 'snap_1' })
@@ -78,7 +112,7 @@ describe('sync-to-disk tool', () => {
   })
 
   afterEach(() => {
-    useToolAuthStore.getState().clear()
+    resetAsk()
     useSessionAllowStore.getState().clearAll()
     useYoloModeStore.getState().clearAll()
   })
@@ -89,7 +123,7 @@ describe('sync-to-disk tool', () => {
     const pending = syncToDiskExecutor({}, context)
     if (type === 'delete') {
       await new Promise(resolve => setTimeout(resolve, 0))
-      useToolAuthStore.getState().approve()
+      approveAsk()
     }
     const result = JSON.parse(await pending as string)
     expect(result.data.synced).toEqual([])
@@ -161,13 +195,13 @@ describe('sync-to-disk tool', () => {
     await new Promise((r) => setTimeout(r, 0))
     // then assert the modal is queued before any disk write.
     // first), then assert the modal is queued before any disk write.
-    expect(useToolAuthStore.getState().pending?.toolName).toBe('sync-to-disk')
+    expect(pendingAsk).not.toBeNull()
     // Confirm policy deliberately offers NO standing grant: the whole point is
     // that the user looks at each write, so there is no "always allow" to give.
-    expect(useToolAuthStore.getState().pending?.memoryKey).toBeNull()
+    expect(askState.asked.at(-1)?.memoryKey).toBeUndefined()
     expect(syncToDiskMock).not.toHaveBeenCalled()
 
-    useToolAuthStore.getState().approve()
+    approveAsk()
     const result = JSON.parse((await pending) as string) as { tool: string; data?: { synced: string[] } }
     expect(result.tool).toBe('sync-to-disk')
     expect(result.data?.synced).toEqual(['a.ts'])
@@ -182,7 +216,7 @@ describe('sync-to-disk tool', () => {
 
     const first = syncToDiskExecutor({ paths: ['a.ts'] }, context)
     await new Promise((r) => setTimeout(r, 0))
-    useToolAuthStore.getState().approve(true)
+    approveAsk()
     await first
     // Even a "remember" approval cannot stick: no grant is recorded at all.
     expect(useSessionAllowStore.getState().has('conv-1', 'sync-to-disk')).toBe(false)
@@ -192,9 +226,9 @@ describe('sync-to-disk tool', () => {
     syncToDiskMock.mockClear()
     const second = syncToDiskExecutor({ paths: ['a.ts'] }, context)
     await new Promise((r) => setTimeout(r, 0))
-    expect(useToolAuthStore.getState().pending?.toolName).toBe('sync-to-disk')
+    expect(pendingAsk).not.toBeNull()
     expect(syncToDiskMock).not.toHaveBeenCalled()
-    useToolAuthStore.getState().approve()
+    approveAsk()
     const parsed = JSON.parse((await second) as string) as { data?: { synced_count: number } }
     expect(parsed.data?.synced_count).toBe(1)
   })
@@ -210,9 +244,9 @@ describe('sync-to-disk tool', () => {
     await new Promise((r) => setTimeout(r, 0))
     // Deletion-bearing flush is explicit-approval-only, so no standing grant is
     // offered (the modal lists the doomed paths and must be answered each time).
-    expect(useToolAuthStore.getState().pending?.toolName).toBe('sync-to-disk')
-    expect(useToolAuthStore.getState().pending?.memoryKey).toBeNull()
-    useToolAuthStore.getState().approve()
+    expect(pendingAsk).not.toBeNull()
+    expect(askState.asked.at(-1)?.memoryKey).toBeUndefined()
+    approveAsk()
     const parsed = JSON.parse((await pending) as string) as {
       data?: {
         synced: string[]
@@ -232,7 +266,7 @@ describe('sync-to-disk tool', () => {
     expect(metaHint).toContain('gone.ts')
   })
 
-  it('a deletion-bearing flush always uses the deletion description', async () => {
+  it('a deletion-bearing flush shows the deletions in the change list', async () => {
     mockRuntime.getPendingChanges.mockReturnValue([
       { path: 'a.ts', type: 'modify' },
       { path: 'gone.ts', type: 'delete' },
@@ -242,16 +276,15 @@ describe('sync-to-disk tool', () => {
     // Direct policy: writes alone would not prompt, but the deletion does.
     const pending = syncToDiskExecutor({}, context)
     await new Promise((r) => setTimeout(r, 0))
-    expect(useToolAuthStore.getState().pending?.description).toEqual({
-      key: 'describeSyncToDiskDelete',
-      params: { count: 1, paths: 'gone.ts' },
-    })
-    useToolAuthStore.getState().approve()
+    // The card carries the structured change list — deletions included — so the
+    // user sees exactly what will be removed, not just a count.
+    expect(askState.asked.at(-1)?.fileChanges?.map((c) => c.path)).toEqual(['a.ts', 'gone.ts'])
+    approveAsk()
     await pending
     expect(syncToDiskMock).toHaveBeenCalled()
   })
 
-  it('a deletion-only flush authorizes with the deletion description', async () => {
+  it('a deletion-only flush asks with the deletion in the change list', async () => {
     mockRuntime.getPendingChanges.mockReturnValue([
       { path: 'gone.ts', type: 'delete' },
     ])
@@ -259,12 +292,9 @@ describe('sync-to-disk tool', () => {
 
     const pending = syncToDiskExecutor({}, context)
     await new Promise((r) => setTimeout(r, 0))
-    expect(useToolAuthStore.getState().pending?.toolName).toBe('sync-to-disk')
-    expect(useToolAuthStore.getState().pending?.description).toEqual({
-      key: 'describeSyncToDiskDelete',
-      params: { count: 1, paths: 'gone.ts' },
-    })
-    useToolAuthStore.getState().approve()
+    expect(pendingAsk).not.toBeNull()
+    expect(askState.asked.at(-1)?.fileChanges?.map((c) => c.path)).toEqual(['gone.ts'])
+    approveAsk()
     const parsed = JSON.parse((await pending) as string) as {
       data?: { synced: string[]; applied_deletions: string[] }
     }
@@ -285,7 +315,7 @@ describe('sync-to-disk tool', () => {
 
     const pending = syncToDiskExecutor({}, context)
     await new Promise((r) => setTimeout(r, 0))
-    useToolAuthStore.getState().approve()
+    approveAsk()
     const parsed = JSON.parse((await pending) as string) as {
       data?: { synced: string[]; skipped_conflicts: string[] }
       hint?: string
@@ -319,7 +349,7 @@ describe('sync-to-disk tool', () => {
       (await syncToDiskExecutor({ paths: ['a.ts', 'b.ts'] }, context)) as string,
     ) as { data?: { synced: string[]; snapshot_id?: string } }
 
-    expect(useToolAuthStore.getState().queue).toHaveLength(0)
+    expect(askState.asked).toHaveLength(0)
     expect(parsed.data?.synced).toEqual(['a.ts', 'b.ts'])
     // Snapshot first: the undo path must exist even when nobody was asked.
     expect(createSnapshotMock).toHaveBeenCalled()
@@ -337,10 +367,10 @@ describe('sync-to-disk tool', () => {
     await new Promise((r) => setTimeout(r, 0))
     // Deletion-bearing flush = explicit approval only: no standing grant either
     // (each deletion needs its own informed consent).
-    expect(useToolAuthStore.getState().pending?.toolName).toBe('sync-to-disk')
-    expect(useToolAuthStore.getState().pending?.memoryKey).toBeNull()
+    expect(pendingAsk).not.toBeNull()
+    expect(askState.asked.at(-1)?.memoryKey).toBeUndefined()
     expect(syncToDiskMock).not.toHaveBeenCalled()
-    useToolAuthStore.getState().approve()
+    approveAsk()
     await pending
     expect(syncToDiskMock).toHaveBeenCalled()
   })
@@ -358,11 +388,11 @@ describe('sync-to-disk tool', () => {
     // The modal is queued DESPITE yolo: removing files from the real disk is
     // the one thing no policy pre-authorizes, so the settings copy ("deleting
     // files from your computer still always asks you") stays true.
-    expect(useToolAuthStore.getState().queue).toHaveLength(1)
-    expect(useToolAuthStore.getState().pending?.toolName).toBe('sync-to-disk')
+    expect(pendingAsk).not.toBeNull()
+    expect(pendingAsk).not.toBeNull()
     expect(syncToDiskMock).not.toHaveBeenCalled()
 
-    useToolAuthStore.getState().approve()
+    approveAsk()
     await pending
     expect(syncToDiskMock).toHaveBeenCalled()
   })
@@ -379,7 +409,7 @@ describe('sync-to-disk tool', () => {
       (await syncToDiskExecutor({ paths: ['a.ts'] }, context)) as string,
     ) as { data?: { synced: string[] } }
     expect(parsed.data?.synced).toEqual(['a.ts'])
-    expect(useToolAuthStore.getState().queue).toHaveLength(0)
+    expect(askState.asked).toHaveLength(0)
   })
 
   describe('confirm write policy ("每次确认")', () => {
@@ -396,10 +426,10 @@ describe('sync-to-disk tool', () => {
 
       const pending = syncToDiskExecutor({ paths: ['a.ts'] }, context)
       await new Promise((r) => setTimeout(r, 0))
-      expect(useToolAuthStore.getState().pending?.toolName).toBe('sync-to-disk')
+      expect(pendingAsk).not.toBeNull()
       expect(syncToDiskMock).not.toHaveBeenCalled()
 
-      useToolAuthStore.getState().approve()
+      approveAsk()
       const parsed = JSON.parse((await pending) as string) as { data?: { synced: string[] } }
       expect(parsed.data?.synced).toEqual(['a.ts'])
     })
@@ -408,9 +438,9 @@ describe('sync-to-disk tool', () => {
       const pending = syncToDiskExecutor({ paths: ['a.ts'] }, context)
       await new Promise((r) => setTimeout(r, 0))
       // No "always allow" button (a stored grant would defeat the policy)…
-      expect(useToolAuthStore.getState().pending?.memoryKey).toBeNull()
+      expect(askState.asked.at(-1)?.memoryKey).toBeUndefined()
 
-      useToolAuthStore.getState().approve(true)
+      approveAsk()
       await pending
       // …and the verdict cannot sneak one into the session store either.
       expect(useSessionAllowStore.getState().has('conv-1', 'sync-to-disk')).toBe(false)
@@ -419,7 +449,7 @@ describe('sync-to-disk tool', () => {
     it('a denial leaves the changes pending (no snapshot, no disk write)', async () => {
       const pending = syncToDiskExecutor({ paths: ['a.ts'] }, context)
       await new Promise((r) => setTimeout(r, 0))
-      useToolAuthStore.getState().deny()
+      denyAsk()
       const parsed = JSON.parse((await pending) as string) as { error?: { code?: string } }
       expect(parsed.error?.code).toBe('AUTH_DENIED_BY_USER')
       expect(syncToDiskMock).not.toHaveBeenCalled()

@@ -1242,6 +1242,9 @@ async function runAgentBody(
                     options: params.options,
                     defaultAnswer: params.defaultAnswer,
                     context: params.context,
+                    // Structured change list for a write-consent question; the
+                    // card renders it as a clickable list with a diff viewer.
+                    fileChanges: params.fileChanges,
                     resolve: (result) => {
                       removePendingQuestion(conversationId, toolCallId)
                       resolve(result)
