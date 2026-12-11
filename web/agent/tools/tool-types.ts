@@ -8,6 +8,7 @@ import type { TeamTaskHandoff } from '@/agent/team/team-manifest'
 import type { PiAIProvider } from '../llm/pi-ai-provider'
 import type { Message } from '../message-types'
 import type { CodeToolCapabilities } from '@/services/code-execution'
+import type { FileChange } from '@/opfs/types/opfs-types'
 
 /** JSON Schema subset for tool parameter definitions */
 export interface JSONSchemaProperty {
@@ -394,6 +395,12 @@ export interface ToolContext {
       affected_files?: string[]
       preview?: string
     }
+    /**
+     * Structured pending changes for a write-consent question. The card renders
+     * them as a clickable list with a diff viewer — the same block the
+     * authorization modal uses.
+     */
+    fileChanges?: FileChange[]
     signal?: AbortSignal
     /** The tool call ID from the LLM response — used to correlate UI with pending question */
     toolCallId?: string

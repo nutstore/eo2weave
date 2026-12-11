@@ -11,6 +11,8 @@
  * because it's a runtime bridge that shouldn't be persisted.
  */
 
+import type { FileChange } from '@/opfs/types/opfs-types'
+
 export interface PendingQuestion {
   /** The conversation ID this question belongs to */
   conversationId: string
@@ -29,6 +31,12 @@ export interface PendingQuestion {
     affected_files?: string[]
     preview?: string
   }
+  /**
+   * Structured pending changes for a write-consent question (clickable list with
+   * a diff viewer). Carried separately from `context` because it is a first-class
+   * review surface, not decoration.
+   */
+  fileChanges?: FileChange[]
   /** Resolve the pending question with the user's answer */
   resolve: (result: { answer: string; confirmed: boolean; timed_out: boolean }) => void
 }

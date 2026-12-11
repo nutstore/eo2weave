@@ -96,6 +96,24 @@ describe('ToolCallDisplay — pending question card', () => {
     expect(screen.queryByRole('button', { name: 'questionCard.yes' })).toBeNull()
   })
 
+  it('does not render a card for a FAILED ask_user_question call', () => {
+    // A rejected call (e.g. `options` passed to a yes_no) returns an error
+    // envelope. Rendering it as a card marked "answered" with no answer reads as
+    // "the agent asked and I answered" for a question that was never asked.
+    render(
+      <ToolCallDisplay
+        toolCall={toolCall('ask_user_question', { question: 'Apply migrations?', type: 'yes_no', options: [{ label: 'x' }] })}
+        result={JSON.stringify({
+          ok: false,
+          error: { code: 'INVALID_INPUT', message: 'Parameter "options" is not allowed when type is "yes_no".' },
+        })}
+        conversationId="conv-a"
+      />
+    )
+
+    expect(screen.queryByRole('button', { name: 'questionCard.yes' })).toBeNull()
+  })
+
   it('still renders the card for ask_user_question without a pending record', () => {
     render(
       <ToolCallDisplay

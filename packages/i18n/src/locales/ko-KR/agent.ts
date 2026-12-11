@@ -45,6 +45,8 @@ export const agent = {
         menuLabel: "내 컴퓨터에 저장하는 방식",
         menuHint: "에이전트의 수정이 언제 실제로 내 컴퓨터 폴더에 저장되는지를 정합니다. YOLO와는 별개 설정입니다.",
         currentAriaLabel: "저장 방식: {policy}. 클릭하여 변경합니다.",
+        syncQuestion: "AI가 {count}개의 동기화 대기 변경 사항을 실제 디스크에 기록하려고 합니다. 허용할까요?",
+        syncQuestionDeletions: "AI가 {count}개의 변경 사항을 실제 디스크에 기록하려고 합니다(삭제 포함·되돌릴 수 없음). 허용할까요?",
     },
 
     vision: {

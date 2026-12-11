@@ -45,8 +45,9 @@ export const agent = {
         menuLabel: "パソコンへの保存方法",
         menuHint: "エージェントの編集が、いつ実際にパソコンのフォルダーへ保存されるかを決めます。YOLO とは別の設定です。",
         currentAriaLabel: "保存方法：{policy}。クリックして変更します。",
+        syncQuestion: "AI が {count} 件の未同期の変更を実際のディスクに書き込もうとしています。許可しますか？",
+        syncQuestionDeletions: "AI が {count} 件の変更を実際のディスクに書き込もうとしています（削除を含む・元に戻せません）。許可しますか？",
     },
-
     vision: {
         supported: "現在のモデルは画像入力に対応しています",
         unsupported: "現在のモデルは画像入力に対応していません",

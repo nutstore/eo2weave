@@ -219,7 +219,12 @@ export const ToolCallDisplay = memo(function ToolCallDisplay(props: ToolCallDisp
     subscribePendingQuestions,
     () => (conversationId ? getPendingQuestion(conversationId, toolCall.id) : undefined),
   )
-  if (toolName === 'ask_user_question' || pendingQuestion) {
+  // NOT for a failed call: a rejected ask_user_question (bad arguments, e.g.
+  // `options` on a yes_no) returns an error envelope, which used to render as a
+  // card marked "answered" with no answer — reading as "the agent asked and I
+  // answered" for a question that was never asked. Let the generic card show
+  // the error instead; that is the actionable information.
+  if ((toolName === 'ask_user_question' || pendingQuestion) && !ctx.isError) {
     let resultAnswer: string | undefined
     let resultWarning: string | undefined
     let resultConfirmed: boolean | undefined
@@ -274,6 +279,8 @@ export const ToolCallDisplay = memo(function ToolCallDisplay(props: ToolCallDisp
           pendingQuestion?.context ??
           (ctx.args.context as { affected_files?: string[]; preview?: string } | undefined)
         }
+        fileChanges={pendingQuestion?.fileChanges}
+        conversationId={conversationId}
         answered={!!result}
         resultAnswer={resultAnswer}
         resultWarning={resultWarning}
