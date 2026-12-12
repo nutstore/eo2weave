@@ -10,6 +10,7 @@
  */
 
 import { getSQLiteDB } from '@/sqlite'
+import { toWorkspaceRelativePath } from '@/lib/python-mount-path'
 import { getFSOverlayRepository } from '@/sqlite/repositories/fs-overlay.repository'
 import type { SnapshotFileRecord, SnapshotRecord } from '@/sqlite/repositories/fs-overlay.repository'
 import { structuredPatch } from 'diff'
@@ -937,10 +938,7 @@ function formatRestoreMessage(params: {
 }
 
 function normalizeGitPath(path: string): string {
-  let normalized = path.replace(/\\/g, '/')
-  if (normalized.startsWith('/mnt/')) normalized = normalized.slice(5)
-  else if (normalized.startsWith('/')) normalized = normalized.slice(1)
-  return normalized
+  return toWorkspaceRelativePath(path.replace(/\\/g, '/'))
 }
 
 function hasGlobPattern(path: string): boolean {

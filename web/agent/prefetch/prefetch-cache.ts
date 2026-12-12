@@ -14,6 +14,7 @@
 
 import type { FileSystemDirectoryHandle } from '@/opfs/types/file-system-types'
 import { getWorkspaceManager } from '@/opfs/workspace'
+import { stripPythonMountPrefix } from '@/lib/python-mount-path'
 import type { FilePrediction } from './file-predictor'
 
 //=============================================================================
@@ -477,9 +478,7 @@ export class PrefetchCache {
   }
 
   private normalizePath(path: string): string {
-    if (path.startsWith('/mnt/')) return path.slice(5)
-    if (path.startsWith('/mnt')) return path.slice(4)
-    return path
+    return stripPythonMountPrefix(path)
   }
 
   private getPathCandidates(path: string): string[] {

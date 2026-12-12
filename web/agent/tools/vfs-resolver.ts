@@ -1,5 +1,6 @@
 import { ProjectManager, getWorkspaceManager, type AgentManager } from '@/opfs'
 import { useAgentsStore } from '@/store/agents.store'
+import { stripPythonMountPrefix } from '@/lib/python-mount-path'
 import type { ToolContext } from './tool-types'
 import type { VfsBackend } from './vfs-backend'
 import { WorkspaceBackend } from './backends/workspace-backend'
@@ -89,12 +90,7 @@ function normalizeRelativePath(path: string, options?: { allowEmpty?: boolean })
   const allowEmpty = options?.allowEmpty ?? false
   const normalized = path.replace(/\\/g, '/').trim()
   const withoutQuery = normalized.split('?')[0]
-  const withoutMnt =
-    withoutQuery.startsWith('/mnt/')
-      ? withoutQuery.slice('/mnt/'.length)
-      : withoutQuery === '/mnt'
-        ? ''
-        : withoutQuery
+  const withoutMnt = stripPythonMountPrefix(withoutQuery)
   const withoutLeading = withoutMnt.replace(/^\/+/, '')
   const parts = withoutLeading.split('/').filter(Boolean)
 
