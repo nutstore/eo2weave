@@ -40,10 +40,6 @@ const createMockRepo = () => ({
     if (index >= 0) mockSkills.splice(index, 1)
     return Promise.resolve()
   }),
-  deleteAll: vi.fn(() => {
-    mockSkills.length = 0
-    return Promise.resolve()
-  }),
   getCategories: vi.fn(() =>
     Promise.resolve(Array.from(new Set(mockSkills.map((s) => s.category))))
   ),

@@ -211,14 +211,6 @@ export class SkillRepository {
   }
 
   /**
-   * Delete all skills
-   */
-  async deleteAll(): Promise<void> {
-    const db = getSQLiteDB()
-    await db.execute('DELETE FROM skills')
-  }
-
-  /**
    * Convert database row to domain object
    */
   private rowToSkill(row: SkillRow): StoredSkill {
