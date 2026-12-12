@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { stripPythonMountPrefix } from '../python-mount-path'
+import { stripPythonMountPrefix, toWorkspaceRelativePath } from '../python-mount-path'
 
 describe('lib/python-mount-path', () => {
   it('strips the /mnt/ prefix without leaving a leading slash', () => {
@@ -24,5 +24,24 @@ describe('lib/python-mount-path', () => {
     expect(stripPythonMountPrefix('project/mnt/a')).toBe('project/mnt/a')
     expect(stripPythonMountPrefix('/project/a')).toBe('/project/a')
     expect(stripPythonMountPrefix('')).toBe('')
+  })
+
+  describe('toWorkspaceRelativePath', () => {
+    it('strips the mount prefix', () => {
+      expect(toWorkspaceRelativePath('/mnt/project/a.ts')).toBe('project/a.ts')
+      expect(toWorkspaceRelativePath('/mnt')).toBe('')
+    })
+
+    it('drops a single leading slash from other absolute paths', () => {
+      expect(toWorkspaceRelativePath('/project/a.ts')).toBe('project/a.ts')
+      expect(toWorkspaceRelativePath('/mnt_assets/a.png')).toBe('mnt_assets/a.png')
+      expect(toWorkspaceRelativePath('//project')).toBe('/project')
+      expect(toWorkspaceRelativePath('/')).toBe('')
+    })
+
+    it('leaves relative paths unchanged', () => {
+      expect(toWorkspaceRelativePath('project/a.ts')).toBe('project/a.ts')
+      expect(toWorkspaceRelativePath('')).toBe('')
+    })
   })
 })

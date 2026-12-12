@@ -8,6 +8,7 @@
 import type { FileContent, PendingChange, SyncResult } from '../types/opfs-types'
 import { getFileContentType } from '../utils/opfs-utils'
 import { hasConflictMarkers } from './conflict-markers'
+import { toWorkspaceRelativePath } from '@/lib/python-mount-path'
 import type { DiskExecutor } from '../native-disk/executor'
 import {
   getFSOverlayRepository,
@@ -148,19 +149,12 @@ export class WorkspacePendingManager {
     disk?: DiskAccessor
   ): Promise<SyncResult['conflicts']> {
     const conflicts: SyncResult['conflicts'] = []
-    const normalizeComparePath = (p: string): string => {
-      let normalized = p.replace(/\\/g, '/')
-      if (normalized.startsWith('/mnt/')) {
-        normalized = normalized.slice(5)
-      } else if (normalized.startsWith('/')) {
-        normalized = normalized.slice(1)
-      }
-      return normalized
-    }
-    const allowedPaths = onlyPaths ? new Set(onlyPaths.map((p) => normalizeComparePath(p))) : null
+    const allowedPaths = onlyPaths
+      ? new Set(onlyPaths.map((p) => this.normalizeComparePath(p)))
+      : null
 
     for (const change of this.getSyncCandidates()) {
-      const changePathNormalized = normalizeComparePath(change.path)
+      const changePathNormalized = this.normalizeComparePath(change.path)
       if (allowedPaths && !allowedPaths.has(changePathNormalized)) {
         continue
       }
@@ -317,19 +311,12 @@ export class WorkspacePendingManager {
 
     const repo = getFSOverlayRepository()
     const batchId = await repo.createSyncBatch(this.workspaceId, this.pendingChanges.size)
-    const normalizeComparePath = (p: string): string => {
-      let normalized = p.replace(/\\/g, '/')
-      if (normalized.startsWith('/mnt/')) {
-        normalized = normalized.slice(5)
-      } else if (normalized.startsWith('/')) {
-        normalized = normalized.slice(1)
-      }
-      return normalized
-    }
-    const allowedPaths = onlyPaths ? new Set(onlyPaths.map((p) => normalizeComparePath(p))) : null
+    const allowedPaths = onlyPaths
+      ? new Set(onlyPaths.map((p) => this.normalizeComparePath(p)))
+      : null
 
     for (const change of this.getSyncCandidates()) {
-      if (allowedPaths && !allowedPaths.has(normalizeComparePath(change.path))) {
+      if (allowedPaths && !allowedPaths.has(this.normalizeComparePath(change.path))) {
         result.skipped++
         await repo.recordSyncItem(batchId, change.id, change.path, 'skipped')
         continue
@@ -607,13 +594,7 @@ export class WorkspacePendingManager {
   }
 
   private normalizeComparePath(p: string): string {
-    let normalized = p.replace(/\\/g, '/')
-    if (normalized.startsWith('/mnt/')) {
-      normalized = normalized.slice(5)
-    } else if (normalized.startsWith('/')) {
-      normalized = normalized.slice(1)
-    }
-    return normalized
+    return toWorkspaceRelativePath(p.replace(/\\/g, '/'))
   }
 
   private setPendingFromRepo(changes: PendingOverlayOp[]): void {

@@ -14,6 +14,7 @@
 import type { FileContent, FileMetadata } from '../types/opfs-types'
 import { getRuntimeDirectoryHandle, getRuntimeHandlesForProject, buildHandleKey } from '@/native-fs'
 import type { DiskExecutor } from '../native-disk/executor'
+import { toWorkspaceRelativePath } from '@/lib/python-mount-path'
 import { isGitIgnored, parseGitIgnore, type GitIgnoreRule } from '@/opfs/native-disk/gitignore-policy'
 
 /**
@@ -169,12 +170,7 @@ export async function resolvePathImpl(
   projectId?: string | null
 ): Promise<ResolvedRoot> {
   // Normalize path
-  let normalized = path.replace(/\\/g, '/')
-  if (normalized.startsWith('/mnt/')) {
-    normalized = normalized.slice('/mnt/'.length)
-  } else if (normalized.startsWith('/')) {
-    normalized = normalized.slice(1)
-  }
+  const normalized = toWorkspaceRelativePath(path.replace(/\\/g, '/'))
 
   // Try to get projectId if not provided
   if (!projectId) {
