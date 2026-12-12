@@ -82,7 +82,6 @@ This principle applies to:
   - MCP domain module directory
   - Key files related to out-of-page MCP integration:
     - `web/mcp/mcp-manager.ts`
-    - `web/mcp/preset-providers.ts`
     - `web/mcp/mcp-types.ts`
 
 - `web/components/mcp/MCPSettings.tsx`
@@ -190,9 +189,8 @@ Figma Remote is the most directly integrable out-of-page MCP service today.
 
 ### 6.2 How the platform integrates it
 
-The project already ships a Figma preset:
+Add the Figma MCP server in MCP Settings:
 
-- Config location: `web/mcp/preset-providers.ts`
 - UI entry: `web/components/mcp/MCPSettings.tsx`
 
 ### 6.3 Configuration steps
@@ -250,9 +248,8 @@ In the shared deployment, each user isolates their mailbox with a **Personal Mai
 
 ### 7.3 How the platform integrates it
 
-The project already ships a Mail preset:
+Add the Mail MCP server in MCP Settings:
 
-- Config location: `web/mcp/preset-providers.ts` (id: `mail`, category: `communication`, icon: `mail`)
 - UI entry: `web/components/mcp/MCPSettings.tsx`
 
 ### 7.4 Configuration steps

@@ -82,7 +82,6 @@ WebMCP 指的是 **当前页面上下文直接暴露** 的 MCP 能力。
   - MCP 领域模块目录
   - 与页面外 MCP 服务接入直接相关的关键文件包括：
     - `web/mcp/mcp-manager.ts`
-    - `web/mcp/preset-providers.ts`
     - `web/mcp/mcp-types.ts`
 
 - `web/components/mcp/MCPSettings.tsx`
@@ -192,7 +191,6 @@ Figma Remote 是当前最直接可接入的页面外 MCP 服务。
 
 当前项目已经提供 Figma preset：
 
-- 配置位置：`web/mcp/preset-providers.ts`
 - UI 入口：`web/components/mcp/MCPSettings.tsx`
 
 ### 6.3 配置步骤
@@ -252,7 +250,6 @@ Mail MCP 是 EO2Weave 自研的 streamable_http MCP server，提供邮件起草 
 
 当前项目已经提供 Mail preset：
 
-- 配置位置：`web/mcp/preset-providers.ts`（id: `mail`，category: `communication`，icon: `mail`）
 - UI 入口：`web/components/mcp/MCPSettings.tsx`
 
 ### 7.4 配置步骤
