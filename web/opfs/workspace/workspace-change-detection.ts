@@ -21,6 +21,7 @@ import type {
 // import.meta.env is not available in the Next.js web bundle.
 const DEV = process.env.NODE_ENV !== 'production'
 import { scanFilesInWorker } from '@/workers/diff-worker-manager'
+import { toWorkspaceRelativePath } from '@/lib/python-mount-path'
 import type { WorkspacePendingManager } from './workspace-pending'
 import type { DiskExecutor } from '../native-disk/executor'
 
@@ -209,15 +210,7 @@ export async function refreshPendingChangesImpl(
     const normalizeComparePath = (p: string): string => {
       // Worker scan keys are relative paths without leading slash.
       // Pending/cache records can be "/foo", "foo", "/mnt/foo", or "/mnt/foo/bar".
-      let normalized = p.replace(/\\/g, '/')
-      if (normalized.startsWith('/mnt/')) {
-        normalized = normalized.slice(5)
-      } else if (normalized === '/mnt') {
-        normalized = ''
-      } else if (normalized.startsWith('/')) {
-        normalized = normalized.slice(1)
-      }
-      return normalized
+      return toWorkspaceRelativePath(p.replace(/\\/g, '/'))
     }
 
     // 1. Get current pending changes (from previous operations)

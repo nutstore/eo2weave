@@ -22,6 +22,7 @@ import type {
 import { ErrorCode } from '../types/opfs-types'
 import { WorkspacePendingManager } from './workspace-pending'
 import { scanFilesInWorker } from '@/workers/diff-worker-manager'
+import { toWorkspaceRelativePath } from '@/lib/python-mount-path'
 import { getRuntimeDirectoryHandle } from '@/native-fs'
 import { getFSOverlayRepository } from '@/sqlite/repositories/fs-overlay.repository'
 import type { DiskExecutor } from '../native-disk/executor'
@@ -1080,15 +1081,7 @@ export class WorkspaceRuntime {
   }
 
   private normalizeWorkspacePath(path: string): string {
-    let normalized = path.replace(/\\/g, '/')
-    if (normalized.startsWith('/mnt/')) {
-      normalized = normalized.slice('/mnt/'.length)
-    } else if (normalized === '/mnt') {
-      normalized = ''
-    } else if (normalized.startsWith('/')) {
-      normalized = normalized.slice(1)
-    }
-    return normalized
+    return toWorkspaceRelativePath(path.replace(/\\/g, '/'))
   }
 
   private async restorePendingModifyFromNative(path: string): Promise<boolean> {

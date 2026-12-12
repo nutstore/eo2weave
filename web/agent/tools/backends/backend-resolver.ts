@@ -10,6 +10,7 @@
  */
 
 import type { VfsBackend } from '../vfs-backend'
+import { stripPythonMountPrefix } from '@/lib/python-mount-path'
 import { WorkspaceBackend } from './workspace-backend'
 
 export interface ResolvedBackendPath {
@@ -25,13 +26,7 @@ function normalizeWorkspacePath(rawPath: string): string | null {
   const normalized = rawPath.replace(/\\/g, '/').trim()
   const withoutQuery = normalized.split('?')[0]
 
-  // Strip /mnt/ prefix if present
-  const withoutMnt = withoutQuery.startsWith('/mnt/')
-    ? withoutQuery.slice('/mnt/'.length)
-    : withoutQuery === '/mnt'
-      ? ''
-      : withoutQuery
-
+  const withoutMnt = stripPythonMountPrefix(withoutQuery)
   const withoutLeading = withoutMnt.replace(/^\/+/, '')
   const parts = withoutLeading.split('/').filter(Boolean)
 

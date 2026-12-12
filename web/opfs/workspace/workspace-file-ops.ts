@@ -28,6 +28,7 @@ import {
   type GitIgnoreRule,
 } from '../native-disk/gitignore-policy'
 import type { WorkspacePendingManager } from './workspace-pending'
+import { stripPythonMountPrefix } from '@/lib/python-mount-path'
 // import.meta.env is not available in the Next.js web bundle.
 const DEV = process.env.NODE_ENV !== 'production'
 import type { DiskExecutor } from '../native-disk/executor'
@@ -1008,7 +1009,7 @@ export function validatePathImpl(_rt: WorkspaceFileOpsInternals, path: string): 
     }
 
     // Normalize path separators
-    let normalized = path.replace(/\\/g, '/')
+    const normalized = path.replace(/\\/g, '/')
 
     // Check for .. or . components
     const parts = normalized.split('/')
@@ -1017,11 +1018,9 @@ export function validatePathImpl(_rt: WorkspaceFileOpsInternals, path: string): 
     }
 
     // Remove leading /mnt/ if present for internal use
-    if (normalized.startsWith('/mnt/')) {
-      normalized = normalized.substring(5) // Remove /mnt/
-    } else if (normalized.startsWith('/mnt')) {
-      normalized = normalized.substring(5) // Remove /mnt
-    } else if (!normalized.startsWith('/')) {
+    const withoutMnt = stripPythonMountPrefix(normalized)
+    if (withoutMnt !== normalized) return withoutMnt
+    if (!normalized.startsWith('/')) {
       throw new Error('文件路径必须以 /mnt/ 开头')
     }
 

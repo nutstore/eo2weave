@@ -9,6 +9,7 @@
  */
 
 import { getWorkspaceManager } from '../workspace'
+import { stripPythonMountPrefix } from '@/lib/python-mount-path'
 
 /**
  * Read file content from OPFS cache
@@ -349,21 +350,13 @@ export async function fileExistsInNativeFSMultiRoot(
 // ============================================================================
 
 /**
- * Normalize file path - remove /mnt/ prefix if present
+ * Normalize file path: strip the Python mount prefix (`/mnt/a` -> `a`, `/mnt` -> ``);
+ * any other path is given a leading slash.
  */
 function normalizePath(path: string): string {
-  // Remove /mnt/ prefix if present
-  if (path.startsWith('/mnt/')) {
-    return path.substring(5)
-  }
-  if (path.startsWith('/mnt')) {
-    return path.substring(4)
-  }
-  // Ensure path starts with /
-  if (!path.startsWith('/')) {
-    return '/' + path
-  }
-  return path
+  const withoutMnt = stripPythonMountPrefix(path)
+  if (withoutMnt !== path) return withoutMnt
+  return path.startsWith('/') ? path : '/' + path
 }
 
 /**

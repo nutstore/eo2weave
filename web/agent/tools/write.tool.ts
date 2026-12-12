@@ -7,6 +7,7 @@
 
 import type { ToolDefinition, ToolExecutor, ToolContext, ToolPromptDoc } from './tool-types'
 import { useOPFSStore } from '@/store/opfs.store'
+import { stripPythonMountPrefix } from '@/lib/python-mount-path'
 import { useConversationStore } from '@/store/conversation.store'
 import type { AssetMeta } from '@/types/asset'
 import { inferMimeType } from '@/types/asset'
@@ -57,13 +58,8 @@ type PendingChangeType = 'create' | 'modify' | 'delete'
 type PendingChangeLike = { path: string; type: PendingChangeType }
 
 function normalizePendingComparePath(inputPath: string): string {
-  let normalized = inputPath.replace(/\\/g, '/').trim()
-  if (normalized.startsWith('/mnt/')) {
-    normalized = normalized.slice('/mnt/'.length)
-  } else if (normalized === '/mnt') {
-    normalized = ''
-  }
-  return normalized.replace(/^\/+/, '')
+  const normalized = inputPath.replace(/\\/g, '/').trim()
+  return stripPythonMountPrefix(normalized).replace(/^\/+/, '')
 }
 
 function getPendingWriteTypeForPath(
