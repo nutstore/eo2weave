@@ -146,21 +146,6 @@ export class SkillRepository {
   }
 
   /**
-   * Search skills by keyword in name, description, or tags
-   */
-  async search(keyword: string): Promise<StoredSkill[]> {
-    const db = getSQLiteDB()
-    const pattern = `%${keyword}%`
-    const rows = await db.queryAll<SkillRow>(
-      `SELECT * FROM skills
-       WHERE name LIKE ? OR description LIKE ? OR tags LIKE ?
-       ORDER BY category, name`,
-      [pattern, pattern, pattern]
-    )
-    return rows.map((row) => this.rowToSkill(row))
-  }
-
-  /**
    * Insert or update a skill
    */
   async save(skill: StoredSkill): Promise<void> {
@@ -231,17 +216,6 @@ export class SkillRepository {
   async deleteAll(): Promise<void> {
     const db = getSQLiteDB()
     await db.execute('DELETE FROM skills')
-  }
-
-  /**
-   * Get all categories
-   */
-  async getCategories(): Promise<string[]> {
-    const db = getSQLiteDB()
-    const rows = await db.queryAll<{ category: string }>(
-      'SELECT DISTINCT category FROM skills ORDER BY category'
-    )
-    return rows.map((r) => r.category)
   }
 
   /**

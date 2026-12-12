@@ -124,18 +124,6 @@ export function removePendingQuestion(conversationId: string, toolCallId: string
   if (pendingQuestions.delete(makeKey(conversationId, toolCallId))) notify()
 }
 
-/** Get all pending questions for a conversation */
-export function getPendingQuestionsForConversation(
-  conversationId: string
-): PendingQuestion[] {
-  const results: PendingQuestion[] = []
-  for (const [, q] of pendingQuestions) {
-    if (q.conversationId === conversationId) {
-      results.push(q)
-    }
-  }
-  return results
-}
 
 /** Clear all pending questions for a conversation (e.g. on cancel) */
 export function clearPendingQuestions(conversationId: string): void {
