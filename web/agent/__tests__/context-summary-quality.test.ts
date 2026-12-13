@@ -206,4 +206,19 @@ describe('typed context summarizer', () => {
       expect(JSON.stringify(request.messages).length).toBeLessThanOrEqual(20000)
     }
   })
+
+  it('accepts merged checkpoints that are slightly longer than their input', async () => {
+    // A faithful checkpoint with its span headers can exceed the raw text it
+    // was built from; recursion is already bounded, so this must not throw.
+    // The budget still forces the initial request to overflow, so the split
+    // path runs — and its merged checkpoint (longer than 'ab') is accepted.
+    const chat = vi.fn(async (request: ChatCompletionRequest) => {
+      const payload = JSON.stringify(request.messages)
+      if (payload.length > 2000) throw new Error("400 This model's maximum context length is exceeded (context_length_exceeded)")
+      return response('stop', payload.length > 1000 ? 'CHECKPOINT_HEADER_MARKER' : 'checkpoint')
+    })
+    const result = await generateContextSummaryWithLLM({ provider: { chat, maxContextTokens: 5000 } as never, droppedContent: 'ab', maxSummaryTokens: 400, compressedMemoryPrefix: 'Memory:' })
+    expect(result.summary).toBe('CHECKPOINT_HEADER_MARKER')
+    expect(chat.mock.calls.length).toBeGreaterThanOrEqual(1)
+  })
 })

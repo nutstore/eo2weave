@@ -178,9 +178,8 @@ export async function generateContextSummaryWithLLM(input: ContextSummaryInput):
     if (!summary) throw new Error('The model returned an empty context summary. Please try again.')
     return summary
   }
-  const mergeCheckpoints = async (checkpoints: string[], originalLength: number, depth: number): Promise<string> => {
+  const mergeCheckpoints = async (checkpoints: string[], depth: number): Promise<string> => {
     const combined = checkpoints.map((checkpoint, index) => `Checkpoint for consecutive source span ${index + 1}/${checkpoints.length}:\n${checkpoint}`).join('\n\n')
-    if (combined.length >= originalLength) throw new Error('Context summary chunks did not shrink the complete history.')
     return summarizeText(combined, depth + 1)
   }
   /** Halve plain-text evidence on a real overflow; no capacity prediction involved. */
@@ -200,7 +199,7 @@ export async function generateContextSummaryWithLLM(input: ContextSummaryInput):
       await summarizeText(content.slice(0, middle), depth + 1),
       await summarizeText(content.slice(middle), depth + 1),
     ]
-    return mergeCheckpoints(checkpoints, content.length, depth)
+    return mergeCheckpoints(checkpoints, depth)
   }
   const messageRequest = (messages: Message[]): ChatCompletionRequest => makeRequest(
     typedHistory(messages, input.compressedMemoryPrefix, input.provider),
@@ -232,7 +231,7 @@ export async function generateContextSummaryWithLLM(input: ContextSummaryInput):
       await summarizeMessages(halves[0], depth + 1),
       await summarizeMessages(halves[1], depth + 1),
     ]
-    return mergeCheckpoints(checkpoints, serializeCompressionHistory(messages).length, depth)
+    return mergeCheckpoints(checkpoints, depth)
   }
   const replay = input.messages ? typedHistory(input.messages, input.compressedMemoryPrefix, input.provider) : [{ role: 'user' as const, content: input.droppedContent }]
   const request = makeRequest(replay, input.messages ? sourceProvenance(input.messages) : undefined)
