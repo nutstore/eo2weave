@@ -225,7 +225,8 @@ export async function generateContextSummaryWithLLM(input: ContextSummaryInput):
         throw new Error('The complete image-bearing history cannot fit a summary request. Original history has been retained.')
       }
       // Nothing splittable left (e.g. one oversized tool call): replay the serialized evidence instead.
-      return summarizeText(serializeCompressionHistory(messages), depth + 1, false)
+      // attemptFirst: with images stripped, the serialized text often fits the window directly.
+      return summarizeText(serializeCompressionHistory(messages), depth + 1, true)
     }
     const checkpoints = [
       await summarizeMessages(halves[0], depth + 1),
