@@ -62,10 +62,10 @@ function tokenize(raw: string): string[] {
   return tokens
 }
 
-const DAY_MS = 24 * 60 * 60 * 1000
-
 /**
  * Parse `YYYY-MM-DD` (local time) into epoch ms.
+ * A non-existent calendar date (e.g. 2026-02-30) is rejected so the filter
+ * falls back to free text instead of silently normalizing to another day.
  * `endOfDay` shifts the result to the last millisecond of that day so a
  * `before:` bound includes everything the user saw on that date.
  */
@@ -76,9 +76,11 @@ function parseDay(value: string, endOfDay: boolean): number | null {
   const month = Number(match[2])
   const day = Number(match[3])
   if (month < 1 || month > 12 || day < 1 || day > 31) return null
-  const start = new Date(year, month - 1, day).getTime()
-  if (Number.isNaN(start)) return null
-  return endOfDay ? start + DAY_MS - 1 : start
+  const start = new Date(year, month - 1, day)
+  if (Number.isNaN(start.getTime()) || start.getDate() !== day) return null
+  // new Date(y, m, d+1) - 1 instead of +24h-1ms: a DST transition inside the
+  // day makes that day 23 or 25 hours, and the ±1h error moves the bound.
+  return endOfDay ? new Date(year, month - 1, day + 1).getTime() - 1 : start.getTime()
 }
 
 function parseRole(value: string): SearchRole | null {

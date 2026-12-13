@@ -50,7 +50,17 @@ describe('parseSearchQuery', () => {
 
   it('parses before: as the end of that day (whole day included)', () => {
     const parsed = parseSearchQuery('before:2026-11-01')
-    expect(parsed.before).toBe(new Date(2026, 10, 1).getTime() + 24 * 60 * 60 * 1000 - 1)
+    expect(parsed.before).toBe(new Date(2026, 10, 2).getTime() - 1)
+  })
+
+  it('rejects non-existent dates so they fall back to free text', () => {
+    expect(parseSearchQuery('before:2026-02-30').before).toBeNull()
+    expect(parseSearchQuery('before:2026-02-30').text).toBe('before:2026-02-30')
+    expect(parseSearchQuery('after:2026-04-31').after).toBeNull()
+    expect(parseSearchQuery('after:2026-04-31').text).toBe('after:2026-04-31')
+    expect(parseSearchQuery('before:2025-02-29').before).toBeNull()
+    // A real leap day is still accepted.
+    expect(parseSearchQuery('before:2024-02-29').before).toBe(new Date(2024, 2, 1).getTime() - 1)
   })
 
   it('keeps malformed filters in the free text instead of dropping them', () => {
@@ -67,7 +77,7 @@ describe('parseSearchQuery', () => {
       role: 'user',
       scope: 'Web',
       after: new Date(2026, 10, 1).getTime(),
-      before: new Date(2026, 11, 1).getTime() + 24 * 60 * 60 * 1000 - 1,
+      before: new Date(2026, 11, 2).getTime() - 1,
     })
   })
 })
