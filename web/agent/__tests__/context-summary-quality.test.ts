@@ -5,6 +5,11 @@ import type { Message } from '../message-types'
 import { internalToPiMessages, materializeProviderHistory, piToInternalMessage } from '../loop/message-mappers'
 
 const response = (finish_reason = 'stop', content = 'checkpoint') => ({ choices: [{ message: { content }, finish_reason }] })
+/** Reject the way a provider does once a request exceeds the given byte budget. */
+const budgetedChat = (maxBytes: number) => vi.fn(async (request: ChatCompletionRequest) => {
+  if (JSON.stringify(request.messages).length > maxBytes) throw new Error("400 This model's maximum context length is exceeded (context_length_exceeded)")
+  return response()
+})
 const source: Message[] = [
   { id: 'user-id', role: 'user', content: 'x'.repeat(1800) + ' FINAL_CONSTRAINT', timestamp: 1 },
   { id: 'call-id', role: 'assistant', content: null, toolCalls: [{ id: 'tool-id', type: 'function', function: { name: 'read', arguments: '{"path":"specific-path","id":"argument-id"}' } }], timestamp: 2 },
@@ -70,14 +75,66 @@ describe('typed context summarizer', () => {
     expect(JSON.stringify(request.messages)).toContain('EXACT_SELECTED_REQUIREMENT')
   })
 
-  it('refuses to replace image evidence with text-only chunks when the full replay cannot fit', async () => {
-    const chat = vi.fn(async (_request: ChatCompletionRequest) => response())
-    await expect(generateContextSummaryWithLLM({ provider: { chat, maxContextTokens: 10000,
+  it('slices an oversized image-bearing message after a real overflow', async () => {
+    const requests: ChatCompletionRequest[] = []
+    const chat = vi.fn(async (request: ChatCompletionRequest) => {
+      if (JSON.stringify(request.messages).length > 20000) throw new Error("400 This model's maximum context length is exceeded (context_length_exceeded)")
+      requests.push(request)
+      return response()
+    })
+    const result = await generateContextSummaryWithLLM({ provider: { chat, maxContextTokens: 10000,
       getModel: () => ({ input: ['text', 'image'] }) } as never,
       droppedContent: '', messages: [{ id: 'image', role: 'user', timestamp: 1, content: 'x'.repeat(40000),
         contentParts: [{ type: 'text', text: 'x'.repeat(40000) }, { type: 'image', data: 'VISUAL_CONSTRAINT', mimeType: 'image/png' }] }],
+      maxSummaryTokens: 1000, compressedMemoryPrefix: 'Memory:' })
+
+    expect(result.summary).toBe('checkpoint')
+    expect(requests.length).toBeGreaterThan(1)
+    const payloads = requests.map(request => JSON.stringify(request.messages))
+    const imagePayloads = payloads.filter(payload => payload.includes('VISUAL_CONSTRAINT'))
+    // The pixel is replayed exactly once, as a labelled continuation of its source message.
+    expect(imagePayloads).toHaveLength(1)
+    expect(imagePayloads[0]).toContain('Continuation')
+    expect(payloads.join('')).toContain('x'.repeat(1000))
+  })
+
+  it('refuses when a single image part alone cannot fit the window', async () => {
+    const chat = vi.fn(async (_request: ChatCompletionRequest) => {
+      throw new Error("400 This model's maximum context length is exceeded (context_length_exceeded)")
+    })
+    await expect(generateContextSummaryWithLLM({ provider: { chat, maxContextTokens: 10000,
+      getModel: () => ({ input: ['text', 'image'] }) } as never,
+      droppedContent: '', messages: [{ id: 'image', role: 'user', timestamp: 1, content: '',
+        contentParts: [{ type: 'image', data: 'VISUAL_CONSTRAINT', mimeType: 'image/png' }] }],
       maxSummaryTokens: 1000, compressedMemoryPrefix: 'Memory:' })).rejects.toThrow(/image/i)
-    expect(chat).not.toHaveBeenCalled()
+    expect(chat).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not split on failures that are not window rejections', async () => {
+    const chat = vi.fn(async (_request: ChatCompletionRequest) => {
+      throw new Error('401 invalid api key')
+    })
+    await expect(generateContextSummaryWithLLM({ provider: { chat, maxContextTokens: 10000 } as never,
+      droppedContent: '', messages: source, maxSummaryTokens: 1000, compressedMemoryPrefix: 'Memory:' })).rejects.toThrow(/401/)
+    expect(chat).toHaveBeenCalledTimes(1)
+  })
+
+  it('halves image-bearing history by message groups after a real overflow', async () => {
+    const chat = budgetedChat(6000)
+    const messages: Message[] = [
+      { id: 'first', role: 'user', timestamp: 1, content: 'A'.repeat(3000),
+        contentParts: [{ type: 'text', text: 'A'.repeat(3000) }, { type: 'image', data: 'PIXELS_A', mimeType: 'image/png' }] },
+      { id: 'second', role: 'user', timestamp: 2, content: 'B'.repeat(3000),
+        contentParts: [{ type: 'text', text: 'B'.repeat(3000) }, { type: 'image', data: 'PIXELS_B', mimeType: 'image/png' }] },
+    ]
+    const result = await generateContextSummaryWithLLM({ provider: { chat, maxContextTokens: 10000,
+      getModel: () => ({ input: ['text', 'image'] }) } as never,
+      droppedContent: '', messages, maxSummaryTokens: 1000, compressedMemoryPrefix: 'Memory:' })
+
+    expect(result.summary).toBe('checkpoint')
+    const payloads = chat.mock.calls.map(call => JSON.stringify((call[0] as unknown as ChatCompletionRequest).messages))
+    expect(payloads.filter(payload => payload.includes('PIXELS_A') && !payload.includes('PIXELS_B'))).toHaveLength(1)
+    expect(payloads.filter(payload => payload.includes('PIXELS_B') && !payload.includes('PIXELS_A'))).toHaveLength(1)
   })
 
   it('replays original roles and tool payloads plus current instructions with tools disabled', async () => {
@@ -116,26 +173,37 @@ describe('typed context summarizer', () => {
   })
   it('counts large tool schema data fields and preserves complete tool argument data when chunking', async () => {
     const requests: ChatCompletionRequest[] = []
-    const chat = vi.fn(async (request: ChatCompletionRequest) => { requests.push(request); return response('stop', 'dense checkpoint') })
+    const chat = vi.fn(async (request: ChatCompletionRequest) => {
+      if (JSON.stringify(request.messages).length > 20000) throw new Error("400 This model's maximum context length is exceeded (context_length_exceeded)")
+      requests.push(request)
+      return response('stop', 'dense checkpoint')
+    })
     const messages = source.map(message => message.id === 'call-id' ? { ...message, toolCalls: [{ ...message.toolCalls![0], function: { name: 'read', arguments: JSON.stringify({ data: 'DATA_START ' + 'ab '.repeat(12000) + ' DATA_END' }) } }] } : message)
     await generateContextSummaryWithLLM({ provider: { chat, maxContextTokens: 5000 } as never, droppedContent: '', messages, maxSummaryTokens: 400, compressedMemoryPrefix: 'Memory:' })
     expect(requests.length).toBeGreaterThan(1)
     expect(JSON.stringify(requests)).toContain('DATA_START')
     expect(JSON.stringify(requests)).toContain('DATA_END')
-    const blocked = vi.fn(async (_request: ChatCompletionRequest) => response())
+    // Fixed overhead that cannot be split (a huge tool schema) still fails, but only after retrying.
+    const blocked = vi.fn(async (_request: ChatCompletionRequest) => {
+      throw new Error("400 This model's maximum context length is exceeded (context_length_exceeded)")
+    })
     await expect(generateContextSummaryWithLLM({ provider: { chat: blocked, maxContextTokens: 5000 } as never, droppedContent: 'history', tools: [{ name: 'read', parameters: { type: 'object', properties: { data: { description: 'x'.repeat(30000) } } } }] as never, maxSummaryTokens: 400, compressedMemoryPrefix: 'Memory:' })).rejects.toThrow(/fit/)
-    expect(blocked).not.toHaveBeenCalled()
+    expect(blocked).toHaveBeenCalled()
   })
   it('summarizes every span of oversized input through bounded requests', async () => {
     const requests: ChatCompletionRequest[] = []
-    const chat = vi.fn(async (request: ChatCompletionRequest) => { requests.push(request); return response('stop', 'dense checkpoint') })
+    const chat = vi.fn(async (request: ChatCompletionRequest) => {
+      if (JSON.stringify(request.messages).length > 20000) throw new Error("400 This model's maximum context length is exceeded (context_length_exceeded)")
+      requests.push(request)
+      return response('stop', 'dense checkpoint')
+    })
     const content = 'START ' + 'ab '.repeat(12000) + ' END_SUFFIX'
     await generateContextSummaryWithLLM({ provider: { chat, maxContextTokens: 5000 } as never, droppedContent: content, maxSummaryTokens: 400, compressedMemoryPrefix: 'Memory:' })
     expect(requests.length).toBeGreaterThan(1)
     expect(JSON.stringify(requests)).toContain('START')
     expect(JSON.stringify(requests)).toContain('END_SUFFIX')
     for (const request of requests) {
-      expect(JSON.stringify(request).length / 3 + (request.maxTokens ?? 0)).toBeLessThan(5000)
+      expect(JSON.stringify(request.messages).length).toBeLessThanOrEqual(20000)
     }
   })
 })
