@@ -50,6 +50,86 @@ export function isContextOverflowError(error: unknown): boolean {
   return CONTEXT_OVERFLOW_PATTERNS.some(pattern => pattern.test(message))
 }
 
+type ContentPart = NonNullable<Message['contentParts']>[number]
+const CONTINUATION_PREFIX = '[Continuation '
+const continuationLabel = (message: Message, index: number) => `${CONTINUATION_PREFIX}${index + 1} of source message ${message.id} (${message.role})`
+/** First fragment keeps the source identity; later fragments replay as labelled user continuations. */
+const fragmentOf = (message: Message, parts: ContentPart[], index: number): Message => index === 0
+  ? { ...message, content: parts.filter((part): part is Extract<ContentPart, { type: 'text' }> => part.type === 'text').map(part => part.text).join('\n') || null, contentParts: parts }
+  : { id: `${message.id}#${index}`, role: 'user', timestamp: message.timestamp, content: null,
+      contentParts: [{ type: 'text', text: continuationLabel(message, index) }, ...parts] }
+const textFragmentOf = (message: Message, text: string, index: number): Message => index === 0
+  ? { ...message, content: text }
+  : { id: `${message.id}#${index}`, role: 'user', timestamp: message.timestamp, content: `${continuationLabel(message, index)}\n${text}` }
+/** Payload parts without the continuation label, so repeated splitting always shrinks. */
+const payloadOf = (message: Message): ContentPart[] => {
+  const parts = message.contentParts ?? []
+  const first = parts[0]
+  return first?.type === 'text' && first.text.startsWith(CONTINUATION_PREFIX) ? parts.slice(1) : parts
+}
+/** Halve one message's payload at a part boundary (or its midpoint for text); images stay whole. */
+export function splitMessageInTwo(message: Message): [Message, Message] | null {
+  // A tool call cannot be separated from its arguments or from its own turn.
+  if (message.toolCalls?.length) return null
+  const parts = payloadOf(message)
+  if (parts.length > 1) {
+    const middle = Math.ceil(parts.length / 2)
+    return [fragmentOf(message, parts.slice(0, middle), 0), fragmentOf(message, parts.slice(middle), 1)]
+  }
+  const only = parts[0]
+  const text = only?.type === 'text' ? only.text : message.content ?? ''
+  if (text.length < 2) return null
+  const middle = Math.floor(text.length / 2)
+  return parts.length
+    ? [fragmentOf(message, [{ type: 'text', text: text.slice(0, middle) }], 0), fragmentOf(message, [{ type: 'text', text: text.slice(middle) }], 1)]
+    : [textFragmentOf(message, text.slice(0, middle), 0), textFragmentOf(message, text.slice(middle), 1)]
+}
+/** Keep a tool result attached to the assistant turn that called it. */
+export function groupMessages(messages: Message[]): Message[][] {
+  const groups: Message[][] = []
+  for (const message of messages) {
+    const last = groups.at(-1)
+    if (message.role === 'tool' && last?.some(item => item.toolCalls?.some(call => call.id === message.toolCallId))) last.push(message)
+    else groups.push([message])
+  }
+  return groups
+}
+/**
+ * Index just past the atomic chain starting at `start`: an assistant turn that
+ * carries tool calls plus the tool results answering those calls. Every other
+ * message is a chain of one.
+ */
+export function toolChainEnd(group: Message[], start: number): number {
+  const owner = group[start]
+  if (owner?.role !== 'assistant' || !owner.toolCalls?.length) return start + 1
+  const callIds = new Set(owner.toolCalls.map(call => call.id))
+  let end = start + 1
+  while (end < group.length && group[end].role === 'tool' && callIds.has(group[end].toolCallId ?? '')) end++
+  return end
+}
+/**
+ * Halve a single message group, keeping its structural prefix with the first
+ * half. An assistant→tool-results chain is atomic: splitting any message
+ * inside it strands the result fragments away from their owning call (the
+ * retry path would replay an orphaned tool result, which strict providers
+ * reject), so a chain is never a split candidate.
+ */
+export function splitGroup(group: Message[]): Message[][] | null {
+  for (let index = 0; index < group.length; index++) {
+    const chainEnd = toolChainEnd(group, index)
+    if (chainEnd > index + 1) {
+      index = chainEnd - 1
+      continue
+    }
+    const halves = splitMessageInTwo(group[index])
+    if (!halves) continue
+    const tail = group.slice(index + 1)
+    return [[...group.slice(0, index), halves[0]], tail.length ? [halves[1], ...tail] : [halves[1]]]
+  }
+  return null
+}
+
+
 function typedHistory(messages: Message[], prefix: string, provider: PiAIProvider): ChatMessage[] {
   const model = provider.getModel?.()
   const materialized = model ? materializeProviderHistory(messages, model, prefix)
@@ -122,64 +202,10 @@ export async function generateContextSummaryWithLLM(input: ContextSummaryInput):
     ]
     return mergeCheckpoints(checkpoints, content.length, depth)
   }
-  /** Keep a tool result attached to the assistant turn that called it. */
-  const groupMessages = (messages: Message[]): Message[][] => {
-    const groups: Message[][] = []
-    for (const message of messages) {
-      const last = groups.at(-1)
-      if (message.role === 'tool' && last?.some(item => item.toolCalls?.some(call => call.id === message.toolCallId))) last.push(message)
-      else groups.push([message])
-    }
-    return groups
-  }
   const messageRequest = (messages: Message[]): ChatCompletionRequest => makeRequest(
     typedHistory(messages, input.compressedMemoryPrefix, input.provider),
     sourceProvenance(messages),
   )
-  type ContentPart = NonNullable<Message['contentParts']>[number]
-  const CONTINUATION_PREFIX = '[Continuation '
-  const continuationLabel = (message: Message, index: number) => `${CONTINUATION_PREFIX}${index + 1} of source message ${message.id} (${message.role})]`
-  /** First fragment keeps the source identity; later fragments replay as labelled user continuations. */
-  const fragmentOf = (message: Message, parts: ContentPart[], index: number): Message => index === 0
-    ? { ...message, content: parts.filter((part): part is Extract<ContentPart, { type: 'text' }> => part.type === 'text').map(part => part.text).join('\n') || null, contentParts: parts }
-    : { id: `${message.id}#${index}`, role: 'user', timestamp: message.timestamp, content: null,
-        contentParts: [{ type: 'text', text: continuationLabel(message, index) }, ...parts] }
-  const textFragmentOf = (message: Message, text: string, index: number): Message => index === 0
-    ? { ...message, content: text }
-    : { id: `${message.id}#${index}`, role: 'user', timestamp: message.timestamp, content: `${continuationLabel(message, index)}\n${text}` }
-  /** Payload parts without the continuation label, so repeated splitting always shrinks. */
-  const payloadOf = (message: Message): ContentPart[] => {
-    const parts = message.contentParts ?? []
-    const first = parts[0]
-    return first?.type === 'text' && first.text.startsWith(CONTINUATION_PREFIX) ? parts.slice(1) : parts
-  }
-  /** Halve one message's payload at a part boundary (or its midpoint for text); images stay whole. */
-  const splitMessageInTwo = (message: Message): [Message, Message] | null => {
-    // A tool call cannot be separated from its arguments or from its own turn.
-    if (message.toolCalls?.length) return null
-    const parts = payloadOf(message)
-    if (parts.length > 1) {
-      const middle = Math.ceil(parts.length / 2)
-      return [fragmentOf(message, parts.slice(0, middle), 0), fragmentOf(message, parts.slice(middle), 1)]
-    }
-    const only = parts[0]
-    const text = only?.type === 'text' ? only.text : message.content ?? ''
-    if (text.length < 2) return null
-    const middle = Math.floor(text.length / 2)
-    return parts.length
-      ? [fragmentOf(message, [{ type: 'text', text: text.slice(0, middle) }], 0), fragmentOf(message, [{ type: 'text', text: text.slice(middle) }], 1)]
-      : [textFragmentOf(message, text.slice(0, middle), 0), textFragmentOf(message, text.slice(middle), 1)]
-  }
-  /** Halve a single message group, keeping its structural prefix with the first half. */
-  const splitGroup = (group: Message[]): Message[][] | null => {
-    for (let index = 0; index < group.length; index++) {
-      const halves = splitMessageInTwo(group[index])
-      if (!halves) continue
-      const tail = group.slice(index + 1)
-      return [[...group.slice(0, index), halves[0]], tail.length ? [halves[1], ...tail] : [halves[1]]]
-    }
-    return null
-  }
   /** Halve message evidence on a real overflow, preserving images and tool-call adjacency. */
   const summarizeMessages = async (messages: Message[], depth = 0, attemptFirst = true): Promise<string> => {
     if (depth > 6) throw new Error('Context summarization could not reduce the complete history within its request budget.')
