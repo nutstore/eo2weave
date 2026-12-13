@@ -187,6 +187,13 @@ export const DEFAULT_SHORTCUTS: (Omit<KeyboardShortcut, 'handler' | 'disabled' |
     labelKey: 'keyboardShortcuts.actions.openCommandPalette',
   },
   {
+    key: 'f',
+    ctrlKey: true,
+    metaKey: true,
+    description: 'Search messages',
+    labelKey: 'keyboardShortcuts.actions.searchMessages',
+  },
+  {
     key: 'p',
     ctrlKey: true,
     metaKey: true,

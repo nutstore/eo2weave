@@ -9,6 +9,7 @@ export const keyboardShortcuts = {
   categoryGeneral: "通用",
   actions: {
     openCommandPalette: "打开命令面板",
+    searchMessages: "搜索消息",
     toggleProjectSwitcher: "切换项目",
     goToFile: "跳转到文件",
     toggleSidebar: "切换侧边栏",

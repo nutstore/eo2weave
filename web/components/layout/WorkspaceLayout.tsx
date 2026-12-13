@@ -54,6 +54,9 @@ import {
   type Command,
 } from '@/components/workspace'
 import { ExportPanel, useExport } from '@/components/export'
+import { MessageSearchPanel } from '@/components/search/MessageSearchPanel'
+import type { MessageSearchHit } from '@/services/search/message-search'
+import { useSearchJumpStore } from '@/store/search-jump.store'
 import { initializeTheme, useThemeStore } from '@/store/theme.store'
 import { useExtensionStore } from '@/store/extension.store'
 import { ExtensionBanner, ExtensionOutdatedBanner } from '@/components/extension'
@@ -85,6 +88,12 @@ interface WorkspaceLayoutProps {
   /** Navigate to a workspace within the current project (updates URL) */
   onSelectWorkspace?: (workspaceId: string) => void
   /**
+   * Navigate to a workspace WITHOUT adding a history entry (router.replace).
+   * Used by the global message search: jumping through several results should
+   * not leave a trail the back button has to walk through.
+   */
+  onReplaceWorkspace?: (workspaceId: string) => void
+  /**
    * Replace the URL after a draft conversation is materialized (first message
    * sent from WelcomeScreen / bare project URL). Use router.replace so the
    * draft → conversation transition doesn't add a history entry.
@@ -107,6 +116,7 @@ export function WorkspaceLayout({
   onCreateProject,
   onManageProjects,
   onSelectWorkspace,
+  onReplaceWorkspace,
   onDraftConversationCreated,
   routeSpace = 'projects',
 }: WorkspaceLayoutProps) {
@@ -239,6 +249,7 @@ export function WorkspaceLayout({
   const [scheduleDrawerOpen, setScheduleDrawerOpen] = useState(false)
   const [showMcpSettings, setShowMcpSettings] = useState(false)
   const [showGoToFile, setShowGoToFile] = useState(false)
+  const [showMessageSearch, setShowMessageSearch] = useState(false)
   // React to "open in preview" requests from sidebar/list rows
   // (e.g. PendingSyncPanel's preview button). `openInFilePreview()` in the
   // workspace store bumps `filePreviewRequestSeq` and writes the path to
@@ -625,6 +636,13 @@ export function WorkspaceLayout({
   // Global keyboard shortcuts
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      // Cmd/Ctrl + F to toggle the message search pane
+      if ((e.metaKey || e.ctrlKey) && e.key === 'f' && !e.shiftKey) {
+        e.preventDefault()
+        setShowMessageSearch((prev) => !prev)
+        return
+      }
+
       // Cmd/Ctrl + K to open Command Palette (replaces Quick Actions)
       if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
         e.preventDefault()
@@ -679,6 +697,8 @@ export function WorkspaceLayout({
       if (e.key === 'Escape') {
         if (showCommandPalette) {
           setShowCommandPalette(false)
+        } else if (showMessageSearch) {
+          setShowMessageSearch(false)
         } else if (showGoToFile) {
           setShowGoToFile(false)
         } else if (showShortcutsHelp) {
@@ -700,6 +720,7 @@ export function WorkspaceLayout({
     return () => document.removeEventListener('keydown', handleKeyDown)
   }, [
     showCommandPalette,
+    showMessageSearch,
     showGoToFile,
     showShortcutsHelp,
     showWorkspaceSettings,
@@ -856,6 +877,39 @@ export function WorkspaceLayout({
     }
   }, [])
 
+  // Handle a picked result from the global message search: switch to its
+  // conversation, scroll to that message, and keep the pane open (picking is
+  // navigation, not dismissal).
+  //
+  // Navigation MUST go through the router props (the same path a sidebar row
+  // click takes): they push/replace the URL, and the route sync turns that into
+  // setActive + workspace-store activation. Calling setActive alone switched the
+  // transcript but left the URL and the sidebar highlight on the old
+  // conversation, so the click looked like it did nothing.
+  //
+  // `replace` (not `push`): scanning several results must not stack history
+  // entries, otherwise Back walks through every result instead of leaving the
+  // conversation the user was in before searching.
+  const handleMessageSearchSelect = useCallback(
+    (hit: MessageSearchHit) => {
+      // Write the jump BEFORE navigating: ConversationView consumes it once the
+      // target transcript is loaded, which may be a remount away.
+      useSearchJumpStore.getState().requestJump(hit.conversationId, hit.messageId, hit.timestamp)
+      if (onReplaceWorkspace) {
+        onReplaceWorkspace(hit.conversationId)
+        return
+      }
+      if (onSelectWorkspace) {
+        onSelectWorkspace(hit.conversationId)
+        return
+      }
+      if (useConversationStore.getState().activeConversationId !== hit.conversationId) {
+        void setActive(hit.conversationId)
+      }
+    },
+    [onReplaceWorkspace, onSelectWorkspace, setActive]
+  )
+
   // Handle "go to file" selection from GoToFileDialog
   const handleGoToFileSelect = useCallback(
     (fullPath: string) => {
@@ -961,6 +1015,7 @@ export function WorkspaceLayout({
             onRevealComplete={handleRevealComplete}
             onSelectWorkspace={onSelectWorkspace}
             onCreateConversation={handleCreateConversation}
+            onOpenSearch={() => setShowMessageSearch(true)}
             hideProjectResources={activeConversationIsDirect}
           />
         )}
@@ -976,6 +1031,7 @@ export function WorkspaceLayout({
               onRevealComplete={handleRevealComplete}
               onSelectWorkspace={onSelectWorkspace}
               onCreateConversation={handleCreateConversation}
+              onOpenSearch={() => setShowMessageSearch(true)}
               hideProjectResources={activeConversationIsDirect}
               />
           </div>
@@ -1032,10 +1088,47 @@ export function WorkspaceLayout({
             )}
           </main>
 
+          {/* Global message search — takes the right split slot while open.
+              It replaces the file preview / diff pane there instead of stacking
+              a third column, and comes back when the search pane closes. */}
+          {showMessageSearch && !isMobile ? (
+            <>
+              {/* Draggable resize handle */}
+              <div
+                onMouseDown={startPreviewResize}
+                className="group relative w-1 shrink-0 cursor-col-resize bg-transparent transition-colors"
+                title=""
+              >
+                <div className="absolute inset-y-0 -left-1.5 -right-1.5 z-10" />
+                <div
+                  className={`absolute inset-y-0 left-0 w-px transition-colors ${
+                    dragPreviewWidth !== null ? 'bg-blue-500' : 'bg-neutral-200 group-hover:bg-blue-400 dark:bg-neutral-700'
+                  }`}
+                />
+              </div>
+              <aside
+                className="h-full shrink-0 overflow-hidden border-l border-border"
+                style={{
+                  width: `${Math.min(dragPreviewWidth ?? panelSizes.previewRatio, 55)}%`,
+                  minWidth: 320,
+                  maxWidth: '80%',
+                }}
+              >
+                <MessageSearchPanel
+                  open
+                  onClose={() => setShowMessageSearch(false)}
+                  onSelectHit={handleMessageSearchSelect}
+                  projectId={routeSpace === 'chats' ? null : activeProjectId}
+                  directOnly={routeSpace === 'chats'}
+                />
+              </aside>
+            </>
+          ) : null}
+
           {/* Agent profile — split (side-by-side) or overlay (drawer) mode.
               Takes priority over the file preview: only one panel can occupy
               the split slot at a time. */}
-          {profileInSplit ? (
+          {profileInSplit && !showMessageSearch ? (
             <>
               {/* Draggable resize handle */}
               <div
@@ -1066,7 +1159,7 @@ export function WorkspaceLayout({
           ) : null}
 
           {/* File preview — split (side-by-side) or overlay (drawer) mode */}
-          {filePreviewMode === 'split' && !isMobile && selectedFilePath ? (
+          {filePreviewMode === 'split' && !isMobile && selectedFilePath && !showMessageSearch ? (
             <>
               {/* Draggable resize handle */}
               <div
@@ -1101,7 +1194,7 @@ export function WorkspaceLayout({
             </>
           ) : (
             <Drawer
-              open={!!selectedFilePath}
+              open={!!selectedFilePath && !showMessageSearch}
               onClose={handleCloseFilePreview}
               width={isMobile ? '100vw' : `${panelSizes.previewRatio}vw`}
             >
@@ -1117,7 +1210,7 @@ export function WorkspaceLayout({
           {/* Pending-change diff — split (side-by-side) on desktop, drawer on
               narrow viewports. Takes the split slot only when the file preview
               / agent profile are not already using it. */}
-          {diffPreviewPath && !isMobile && !(filePreviewMode === 'split' && selectedFilePath) ? (
+          {diffPreviewPath && !isMobile && !showMessageSearch && !(filePreviewMode === 'split' && selectedFilePath) ? (
             <>
               {/* Draggable resize handle */}
               <div
@@ -1204,6 +1297,23 @@ export function WorkspaceLayout({
         onOpenChange={setShowCommandPalette}
         commands={commands}
       />
+
+      {/* Global message search — mobile: full-width drawer (no split slot) */}
+      <Drawer
+        open={showMessageSearch && isMobile}
+        onClose={() => setShowMessageSearch(false)}
+        title={t('search.title')}
+        width="100vw"
+      >
+        <MessageSearchPanel
+          open
+          showHeader={false}
+          onClose={() => setShowMessageSearch(false)}
+          onSelectHit={handleMessageSearchSelect}
+          projectId={routeSpace === 'chats' ? null : activeProjectId}
+          directOnly={routeSpace === 'chats'}
+        />
+      </Drawer>
 
       {/* Go To File Dialog */}
       <GoToFileDialog

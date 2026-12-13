@@ -867,3 +867,32 @@
     animation: none;
   }
 }
+
+/* ── Search hit flash: marks the turn a global search result jumped to ──
+   A 1px ring plus a soft wash: enough to catch the eye at the top edge of a
+   1000px+ assistant turn, thin enough not to read as a heavy frame. */
+@keyframes search-hit-flash {
+  0% {
+    background-color: rgb(250 204 21 / 0.2);
+    box-shadow: 0 0 0 1px rgb(250 204 21 / 0.75);
+  }
+  60% {
+    background-color: rgb(250 204 21 / 0.14);
+    box-shadow: 0 0 0 1px rgb(250 204 21 / 0.5);
+  }
+  100% {
+    background-color: transparent;
+    box-shadow: 0 0 0 1px rgb(250 204 21 / 0);
+  }
+}
+.search-hit-flash {
+  border-radius: 0.75rem;
+  animation: search-hit-flash 2.2s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .search-hit-flash {
+    animation: none;
+    background-color: rgb(250 204 21 / 0.18);
+    box-shadow: 0 0 0 1px rgb(250 204 21 / 0.7);
+  }
+}

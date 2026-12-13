@@ -9,6 +9,7 @@ export const keyboardShortcuts = {
   categoryGeneral: "General",
   actions: {
     openCommandPalette: "Open command palette",
+    searchMessages: "Search messages",
     toggleProjectSwitcher: "Toggle project switcher",
     goToFile: "Go to file",
     toggleSidebar: "Toggle sidebar",

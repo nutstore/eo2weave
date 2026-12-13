@@ -113,6 +113,10 @@ export default function ChatsRouteView() {
       onSelectWorkspace={(wsId: string) => {
         router.push(chatPath(wsId))
       }}
+      onReplaceWorkspace={(wsId: string) => {
+        // Search-result jumps replace instead of push (see WorkspaceLayout).
+        router.replace(chatPath(wsId))
+      }}
       onDraftConversationCreated={(wsId: string) => {
         // First message sent from the WelcomeScreen: replace, not push, so the
         // welcome state leaves no history entry.

@@ -51,6 +51,7 @@ import { ComposerContextBar } from './ComposerContextBar'
 import { buildSummarizePagePrompt } from './summarize-page-prompt'
 import { ConversationActionContext } from './ConversationActionContext'
 import { ConversationUsageChip } from './ConversationUsageChip'
+import { useSearchJumpStore } from '@/store/search-jump.store'
 import { useMobile } from '@/components/mobile/useMobile'
 import { supportsImageInput } from '@/agent/llm/pi-ai-model-resolver'
 import { captureTab, isPageActionAvailable } from '@/agent/tools/page-action-bridge'
@@ -161,6 +162,30 @@ export function ConversationView({
     sendMessage, handleSend, handleCancel,
     handleDeleteAgentLoop, handleEditAndResend, handleRegenerate,
   } = logic
+
+  // Global search jump: the search pane writes a target, and we apply it once
+  // this conversation's transcript is loaded. WorkspaceLayout renders this view
+  // with key={convId}, so a cross-conversation jump remounts us and the effect
+  // runs against the freshly loaded transcript.
+  const searchJumpTarget = useSearchJumpStore((s) => s.target)
+  const clearSearchJump = useSearchJumpStore((s) => s.clearJump)
+  useEffect(() => {
+    if (!searchJumpTarget) return
+    if (searchJumpTarget.conversationId !== convId) return
+    // Nothing loaded yet — wait for the transcript instead of clearing the
+    // request (a cross-conversation jump always starts here).
+    if (activeMessages.length === 0) return
+    const handle = conversationMessagesRef.current
+    if (!handle) return
+    const ok = handle.scrollToMessageId(searchJumpTarget.messageId, searchJumpTarget.timestamp)
+    if (ok) {
+      clearSearchJump()
+      return
+    }
+    // Transcript is loaded and the message is not in it (compressed away, or
+    // deleted): drop the request so it cannot fire on a later conversation.
+    clearSearchJump()
+  }, [searchJumpTarget, convId, activeMessages, clearSearchJump])
   // Follow-up chips slide-in: suggestions appear ~1.2s after a turn finishes
   // (readable-answer-first), reset per conversation so switching tabs never
   // replays the animation for stale suggestions.
