@@ -51,7 +51,7 @@ import { ComposerContextBar } from './ComposerContextBar'
 import { buildSummarizePagePrompt } from './summarize-page-prompt'
 import { ConversationActionContext } from './ConversationActionContext'
 import { ConversationUsageChip } from './ConversationUsageChip'
-import { useSearchJumpStore } from '@/store/search-jump.store'
+import { SEARCH_JUMP_MAX_AGE_MS, useSearchJumpStore } from '@/store/search-jump.store'
 import { useMobile } from '@/components/mobile/useMobile'
 import { supportsImageInput } from '@/agent/llm/pi-ai-model-resolver'
 import { captureTab, isPageActionAvailable } from '@/agent/tools/page-action-bridge'
@@ -171,6 +171,12 @@ export function ConversationView({
   const clearSearchJump = useSearchJumpStore((s) => s.clearJump)
   useEffect(() => {
     if (!searchJumpTarget) return
+    // A jump whose navigation never landed (failed route, slow load, closed
+    // view) must not fire on a much later conversation switch.
+    if (Date.now() - searchJumpTarget.createdAt > SEARCH_JUMP_MAX_AGE_MS) {
+      clearSearchJump()
+      return
+    }
     if (searchJumpTarget.conversationId !== convId) return
     // Nothing loaded yet — wait for the transcript instead of clearing the
     // request (a cross-conversation jump always starts here).

@@ -19,6 +19,8 @@ export interface SearchJumpTarget {
    * a rendered turn, so the id alone cannot always be resolved.
    */
   timestamp: number
+  /** When the request was picked (Date.now()); consumers drop stale targets. */
+  createdAt: number
 }
 
 interface SearchJumpState {
@@ -29,9 +31,12 @@ interface SearchJumpState {
   clearJump: () => void
 }
 
+/** A jump whose navigation never landed stops firing after this long. */
+export const SEARCH_JUMP_MAX_AGE_MS = 5000
+
 export const useSearchJumpStore = create<SearchJumpState>((set) => ({
   target: null,
   requestJump: (conversationId, messageId, timestamp) =>
-    set({ target: { conversationId, messageId, timestamp } }),
+    set({ target: { conversationId, messageId, timestamp, createdAt: Date.now() } }),
   clearJump: () => set({ target: null }),
 }))
