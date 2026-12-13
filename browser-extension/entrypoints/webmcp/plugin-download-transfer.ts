@@ -54,8 +54,8 @@ function arrayBufferToBase64(buffer: ArrayBuffer): string {
  * Validate a URL aimed at a remote MCP server by the CreatorWeave app's
  * mcp-client.service via the extension's proxy bridge (mcp_proxy_fetch /
  * mcp_proxy_fetch_stream). Unlike plugin downloads, MCP servers legitimately
- * run on the user's machine (http://localhost dev servers are a documented
- * preset in web/mcp/preset-providers.ts), so http + loopback are ALLOWED —
+ * run on the user's machine (for example local http://localhost dev servers),
+ * so http + loopback are ALLOWED —
  * but everything else that could aim the privileged fetch at an intranet or
  * adjacent-host endpoint is still refused: private / link-local / CGNAT /
  * reserved IP literals (IPv4 and IPv6, incl. IPv4-mapped and NAT64 forms),

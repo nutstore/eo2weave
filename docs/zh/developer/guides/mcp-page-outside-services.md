@@ -82,7 +82,6 @@ WebMCP 指的是 **当前页面上下文直接暴露** 的 MCP 能力。
   - MCP 领域模块目录
   - 与页面外 MCP 服务接入直接相关的关键文件包括：
     - `web/mcp/mcp-manager.ts`
-    - `web/mcp/preset-providers.ts`
     - `web/mcp/mcp-types.ts`
 
 - `web/components/mcp/MCPSettings.tsx`
@@ -190,15 +189,14 @@ Figma Remote 是当前最直接可接入的页面外 MCP 服务。
 
 ### 6.2 平台接入方式
 
-当前项目已经提供 Figma preset：
+在 MCP Settings 中通过 **Add Server** 手动添加 Figma MCP server：
 
-- 配置位置：`web/mcp/preset-providers.ts`
 - UI 入口：`web/components/mcp/MCPSettings.tsx`
 
 ### 6.3 配置步骤
 
 1. 打开 MCP Settings
-2. 使用 **Quick add Figma preset**，或手动新增 server
+2. 点击 **Add Server**，手动填写 server 信息
 3. 填写：
    - ID：`figma`
    - URL：`https://mcp.figma.com/mcp`
@@ -241,7 +239,7 @@ Mail MCP 是 EO2Weave 自研的 streamable_http MCP server，提供邮件起草 
 
 1. 用户访问 `/setup` → 点 "生成 token" → 保存 token
 2. 用户在 setup 页填 SMTP 凭据（host / port / user / 授权码）→ 验证 → 保存
-3. 用户在 EO2Weave MCP Settings 加 Mail MCP preset → 把同一个 token 粘到 Auth Token
+3. 用户在 EO2Weave MCP Settings 通过 **Add Server** 添加 Mail MCP server → 把同一个 token 粘到 Auth Token
 4. Agent 调 `tools/call` → server 拿 token 识别该用户 → 用该用户的 SMTP 凭据发送
 
 **关键点**：EO2Weave 端**不存** SMTP 凭据，只存 Personal Mail Token（由 mail-mcp 自己生成）。server 端用 token 查账号配置并解密 SMTP 密码。EO2Weave 前端代码无需感知 SMTP 细节。
@@ -250,15 +248,14 @@ Mail MCP 是 EO2Weave 自研的 streamable_http MCP server，提供邮件起草 
 
 ### 7.3 平台接入方式
 
-当前项目已经提供 Mail preset：
+在 MCP Settings 中通过 **Add Server** 手动添加 Mail MCP server：
 
-- 配置位置：`web/mcp/preset-providers.ts`（id: `mail`，category: `communication`，icon: `mail`）
 - UI 入口：`web/components/mcp/MCPSettings.tsx`
 
 ### 7.4 配置步骤
 
 1. 打开 MCP Settings
-2. 使用 **Quick add Mail MCP preset**，或手动新增 server
+2. 点击 **Add Server**，手动填写 server 信息
 3. 填写：
    - ID：`mail`
    - URL：`https://mail-mcp.jianguoyun.net.cn/mcp`（或本地 `http://127.0.0.1:3011/mcp`）
@@ -279,7 +276,7 @@ Mail MCP 是 EO2Weave 自研的 streamable_http MCP server，提供邮件起草 
 
 **已自动化**：
 
-- preset provider（`id: mail`）
+- MCP Settings 的通用 **Add Server** 流程覆盖手动配置
 - setup 引导文案（覆盖 `/setup` 页流程 + QQ Mail 配置示例）
 - 默认 URL 指向内网共享部署，文档同时给出本地开发备选
 
@@ -341,13 +338,13 @@ OpenPencil 更适合作为 **本地桌面应用 + 插件代理** 场景接入。
 
 ### 7.5 当前未自动化的部分
 
-当前项目里 **还没有** OpenPencil preset，因此需要手动配置：
+项目里 **还没有** OpenPencil 集成，配置需要手动完成（走 **Add Server**），缺的是：
 
-- preset provider
+- 快捷添加入口
 - setup 引导文案
 - 更细的错误提示
 
-如果后续要产品化接入，可以参考 Figma 的做法新增 OpenPencil preset。
+如果后续要产品化接入，可以补充 OpenPencil 快捷添加、setup 引导与更细的错误提示。
 
 ---
 
@@ -395,7 +392,7 @@ OpenPencil 更适合作为 **本地桌面应用 + 插件代理** 场景接入。
 
 如需降低使用门槛，再补：
 
-- preset provider
+- 常见服务的快捷添加（quick-add preset）
 - setup checklist
 - 常见错误提示
 
@@ -424,13 +421,13 @@ OpenPencil 更适合作为 **本地桌面应用 + 插件代理** 场景接入。
 - 支持 timeout 透传
 - 支持从响应头捕获 `mcp-session-id`
 - 支持 task 轮询也走 bridge
-- MCP Settings 已集成 Figma preset、Mail MCP preset
+- MCP Settings 提供通用 **Add Server** 流程，覆盖 Figma / Mail MCP 手动配置
 - Figma / Mail MCP 连接失败提示已增强
 - 文档覆盖：Figma Remote、Mail MCP（含内网共享 + 本地开发两种部署形态）
 
 ### 未完成
 
-- OpenPencil preset
+- OpenPencil 快捷添加支持
 - OpenPencil 专属 setup 文案
 - OpenPencil 专属错误提示
 - Mail MCP 的 send 前确认对话框（draft_response.preview 字段待消费）
@@ -444,7 +441,7 @@ OpenPencil 更适合作为 **本地桌面应用 + 插件代理** 场景接入。
 
 ### P1
 
-- 新增 OpenPencil preset
+- 新增 OpenPencil 快捷添加支持
 - 给 OpenPencil 增加 setup checklist
 - 补一份页面外 MCP 服务的测试清单
 
@@ -472,7 +469,7 @@ OpenPencil 更适合作为 **本地桌面应用 + 插件代理** 场景接入。
 在当前平台架构下：
 
 - **Figma Remote**：可以直接作为页面外 MCP 服务接入，推荐优先支持
-- **Mail MCP**：EO2Weave 自研远程 MCP，已通过 preset 接入，依赖用户在 `/setup` 页自助配置 Personal Mail Token + SMTP 凭据
+- **Mail MCP**：EO2Weave 自研远程 MCP，在 MCP Settings 通过 **Add Server** 手动配置接入，依赖用户在 `/setup` 页自助配置 Personal Mail Token + SMTP 凭据
 - **OpenPencil MCP**：技术上可接，但应通过浏览器插件 bridge 代理，不应由页面直连本地地址
 - **通用原则**：所有页面外的 MCP 服务，都通过 `web/services/mcp-client.service.ts` + 浏览器插件 bridge 接入
 
