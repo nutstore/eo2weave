@@ -636,8 +636,18 @@ export function WorkspaceLayout({
   // Global keyboard shortcuts
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      // Typing context (composer, search inputs, contenteditable) keeps its
+      // own keys — mirrors the guard in useKeyboardShortcuts.ts.
+      const target = e.target as HTMLElement | null
+      const isTypingContext =
+        target?.tagName === 'INPUT' ||
+        target?.tagName === 'TEXTAREA' ||
+        target?.tagName === 'SELECT' ||
+        target?.isContentEditable === true
+
       // Cmd/Ctrl + F to toggle the message search pane
       if ((e.metaKey || e.ctrlKey) && e.key === 'f' && !e.shiftKey) {
+        if (isTypingContext) return
         e.preventDefault()
         setShowMessageSearch((prev) => !prev)
         return
