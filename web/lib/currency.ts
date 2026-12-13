@@ -60,9 +60,6 @@ export function getActiveUsdToCnyRate(): number {
   return activeRate ?? USD_TO_CNY_RATE
 }
 
-export function convertUsdToCny(usd: number): number {
-  return usd * getActiveUsdToCnyRate()
-}
 
 /**
  * Format a USD amount for display in the target currency.

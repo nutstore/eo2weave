@@ -99,45 +99,6 @@ export async function getEnabledSkills(): Promise<StoredSkill[]> {
   return skills.filter((skill) => skill.source !== 'project')
 }
 
-/** Search skills by keyword */
-export async function searchSkills(keyword: string): Promise<StoredSkill[]> {
-  await ensureInitialized()
-  const repo = getSkillRepository()
-  const skills = await repo.search(keyword)
-  return skills.filter((skill) => skill.source !== 'project')
-}
-
-/** Clear all skills (for testing/reset) */
-export async function clearAllSkills(): Promise<void> {
-  await ensureInitialized()
-  const repo = getSkillRepository()
-  await repo.deleteAll()
-}
-
-/** Get all categories */
-export async function getSkillCategories(): Promise<string[]> {
-  await ensureInitialized()
-  const repo = getSkillRepository()
-  return await repo.getCategories()
-}
-
-/** Extract metadata from a stored skill (for backward compatibility) */
-export function skillToMetadata(skill: StoredSkill): SkillMetadata {
-  return {
-    id: skill.id,
-    name: skill.name,
-    version: skill.version,
-    description: skill.description,
-    author: skill.author,
-    category: skill.category,
-    tags: skill.tags,
-    source: skill.source,
-    triggers: skill.triggers,
-    enabled: skill.enabled,
-    createdAt: skill.createdAt,
-    updatedAt: skill.updatedAt,
-  }
-}
 
 //=============================================================================
 // Resource Methods (for on-demand loading)

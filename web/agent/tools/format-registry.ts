@@ -279,16 +279,3 @@ export async function buildFormatWriteContext(
   }
 }
 
-/**
- * Check if a file path has a registered format handler.
- */
-export function hasFormatHandler(path: string): boolean {
-  return getFormatHandler(path) !== null
-}
-
-/**
- * Get all registered extensions (for diagnostics).
- */
-export function getRegisteredExtensions(): string[] {
-  return Array.from(handlers.keys())
-}
