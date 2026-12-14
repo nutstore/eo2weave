@@ -10,10 +10,11 @@ import {
   BrandCheckbox,
   BrandInput,
 } from '@creatorweave/ui'
-import { Plus, Settings as SettingsIcon } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import type { Project, ProjectStats } from '@/sqlite/repositories/project.repository'
 import { useT } from '@/i18n'
 import { BrandName } from '@/components/BrandName'
+import { Icon } from '@/components/icons/hgi'
 import { useExtensionStore } from '@/store/extension.store'
 import { ExtensionBanner } from '@/components/extension'
 import { isMobileDeviceForExtension } from '@/lib/extension-distribution'
@@ -24,14 +25,27 @@ import { CreateProjectDialog } from './CreateProjectDialog'
 import { HomeSettingsDrawer } from './HomeSettingsDrawer'
 import { HelpPopover } from './HelpPopover'
 import { ContinueWorkCard } from './ContinueWorkCard'
-import { DocumentReviewIllustration } from './DocumentReviewIllustration'
 
-// Minimal styles for the slim hero — no grain texture, no serif title,
-// no animated reveals. The original `designStyles` block was removed with
-// the timeline/sidebar sections.
-const skillHomeStyles = `
-  .home-hero {
-    background-color: hsl(var(--card));
+// The hero is a plain text block (no card chrome) per the 首页 design;
+// section spacing comes from the parent's `space-y-6`.
+//
+// Page background: the design is NOT an image — it is three very soft radial
+// gradients (mint / sky / lavender) painted over white with
+// `background-attachment: fixed`, which is why scrolling keeps the tint still.
+const homeAuroraStyles = `
+  .home-aurora {
+    background-image:
+      radial-gradient(48rem 31rem at 35% 43%, rgba(214, 242, 231, 0.20), transparent 70%),
+      radial-gradient(46rem 32rem at 67% 54%, rgba(218, 239, 249, 0.15), transparent 71%),
+      radial-gradient(35rem 25rem at 53% 74%, rgba(234, 228, 249, 0.10), transparent 70%);
+    background-attachment: fixed;
+    background-repeat: no-repeat;
+  }
+  .dark .home-aurora {
+    background-image:
+      radial-gradient(48rem 31rem at 35% 43%, rgba(45, 120, 105, 0.16), transparent 70%),
+      radial-gradient(46rem 32rem at 67% 54%, rgba(38, 90, 120, 0.14), transparent 71%),
+      radial-gradient(35rem 25rem at 53% 74%, rgba(70, 60, 110, 0.12), transparent 70%);
   }
 `
 
@@ -238,10 +252,10 @@ export function ProjectHome({
   }, [isLoading])
 
   return (
-    <div className="relative min-h-screen bg-background">
-      <style>{skillHomeStyles}</style>
+    <div className="home-aurora relative min-h-screen bg-background">
+      <style>{homeAuroraStyles}</style>
 
-      {/* Header: brand + spacer + help + settings (single grouped button bar) */}
+      {/* Header: brand + spacer + chats entry + help + settings */}
       <header className="sticky top-0 z-30 border-b border-border bg-card backdrop-blur supports-[backdrop-filter]:bg-card/95">
         <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between gap-3 px-6">
           <div className="flex items-center gap-2.5 text-base font-semibold text-secondary dark:text-secondary-foreground">
@@ -253,12 +267,9 @@ export function ProjectHome({
             />
             <span><BrandName name={t('projectHome.brand')} /></span>
           </div>
-          {/* Standalone-chats entry (◇) beside the help/settings button group.
-              No overflow-hidden on the settings group: HelpPopover's dropdown is
-              absolutely positioned BELOW the buttons, so clipping the group would
-              cut the whole menu away (it was invisible and unclickable). The
-              buttons have no background, so nothing needs clipping for the
-              rounded look. */}
+          {/* Standalone-chats entry (◇) + two separate icon buttons, matching
+              the design's `.actions { gap: 8px }` cluster. HelpPopover owns its
+              own bordered button so its dropdown can anchor to it. */}
           <div className="flex items-center gap-2">
             <BrandButton
               variant="outline"
@@ -269,18 +280,15 @@ export function ProjectHome({
               <span aria-hidden className="leading-none">◇</span>
               {t('projectHome.standaloneChats.cardTitle')}
             </BrandButton>
-            <div className="flex items-center rounded-lg border border-border bg-card">
-              <HelpPopover onOpenDocs={() => void onOpenDocs?.()} />
-              <span className="h-5 w-px bg-border" aria-hidden />
-              <button
-                type="button"
-                aria-label={t('projectHome.openSettings')}
-                onClick={() => setShowSettingsDrawer(true)}
-                className="grid h-9 w-9 place-items-center text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
-              >
-                <SettingsIcon className="h-4 w-4" />
-              </button>
-            </div>
+            <HelpPopover onOpenDocs={() => void onOpenDocs?.()} />
+            <button
+              type="button"
+              aria-label={t('projectHome.openSettings')}
+              onClick={() => setShowSettingsDrawer(true)}
+              className="grid h-[35px] w-[35px] place-items-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+            >
+              <Icon name="settings" className="h-4 w-4" />
+            </button>
           </div>
         </div>
       </header>
@@ -291,35 +299,35 @@ export function ProjectHome({
           <ExtensionBanner onInstallClick={() => useExtensionStore.getState().openInstallGuide()} />
         )}
 
-        {/* Hero — text left, undraw illustration right (desktop only) */}
-        <section className="home-hero relative mt-2 grid grid-cols-1 items-center gap-6 overflow-hidden rounded-2xl border border-border/80 bg-card px-5 py-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,240px)] lg:gap-10 lg:px-6 lg:py-6">
-          <div className="relative">
-            <h1 className="text-2xl font-semibold tracking-tight text-secondary dark:text-secondary-foreground sm:text-3xl">
-              {t('projectHome.hero.title')}
-            </h1>
-            <p className="mt-2 max-w-xl text-sm text-muted-foreground sm:text-base">
-              {t('projectHome.hero.description')}
-              <span className="ml-1 text-muted-foreground/70">
-                {t('projectHome.hero.descriptionSuffix')}
-              </span>
-            </p>
-            <div className="mt-4 flex flex-wrap items-center gap-3">
-              <BrandButton variant="primary" onClick={handleCreateClick} disabled={isLoading}>
-                <Plus className="mr-1.5 h-4 w-4" />
-                {t('projectHome.grid.newProject')}
-              </BrandButton>
-              {recentProject && (
-                <ContinueWorkCard
-                  project={recentProject}
-                  stats={projectStats[recentProject.id]}
-                  onOpen={handleOpenProject}
-                  isActionPending={pendingActionIds.size > 0}
-                />
-              )}
-            </div>
-          </div>
-          <div className="hidden text-primary lg:block">
-            <DocumentReviewIllustration className="mx-auto h-auto w-full max-w-[240px] select-none" />
+        {/* Hero — plain text block, no card chrome (per the 首页 design) */}
+        <section className="mt-2">
+          <h1 className="m-0 text-[39px] font-bold leading-[1.15] tracking-[-1px] text-foreground">
+            {t('projectHome.hero.title')}
+          </h1>
+          <p className="mt-3 max-w-[470px] text-[15px] leading-[1.7] text-muted-foreground">
+            {t('projectHome.hero.description')}
+            <span className="ml-1 text-muted-foreground/70">
+              {t('projectHome.hero.descriptionSuffix')}
+            </span>
+          </p>
+          <div className="mt-[22px] flex flex-wrap items-center gap-2">
+            <BrandButton
+              variant="primary"
+              onClick={handleCreateClick}
+              disabled={isLoading}
+              className="h-12 rounded-[9px] px-7 text-base font-bold shadow-[0_8px_16px_rgba(33,141,124,0.15)]"
+            >
+              <Plus className="h-4 w-4" />
+              {t('projectHome.grid.newProject')}
+            </BrandButton>
+            {recentProject && (
+              <ContinueWorkCard
+                project={recentProject}
+                stats={projectStats[recentProject.id]}
+                onOpen={handleOpenProject}
+                isActionPending={pendingActionIds.size > 0}
+              />
+            )}
           </div>
         </section>
 
@@ -338,13 +346,9 @@ export function ProjectHome({
           onExportUsage={onExportProjectUsage ? handleExportUsage : undefined}
         />
 
-        {/* Activity */}
-        <section className="space-y-3">
-          <h2 className="text-base font-semibold text-secondary dark:text-secondary-foreground">
-            {t('projectHome.activity.title')}
-          </h2>
-          <ActivityHeatmap />
-        </section>
+        {/* Activity — title, range control and stats live inside the component
+            so the header row can align with the heatmap column (活动记录 design). */}
+        <ActivityHeatmap />
       </main>
 
       <SiteFooter />

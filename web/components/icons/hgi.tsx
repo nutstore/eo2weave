@@ -40,6 +40,7 @@ import {
   ArrowUpRight01Icon,
   AtIcon,
   Attachment01Icon,
+  Book02Icon,
   Brain02Icon,
   BubbleChatAddIcon,
   Cancel01Icon,
@@ -108,6 +109,8 @@ const ICONS = {
   chevronRight: ArrowRight01Icon,
   chevronLeft: ArrowLeft01Icon,
   externalLink: ArrowUpRight01Icon,
+  /** Closed-book glyph used by the header docs entry (design: Hugeicons book-02). */
+  book: Book02Icon,
 
   // ── Files & workspace ─────────────────────────────────────────────────
   file: File01Icon,

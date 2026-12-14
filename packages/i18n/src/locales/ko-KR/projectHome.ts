@@ -102,6 +102,7 @@ export const projectHome = {
       dayWork: "{date}의 작업",
       moreItems: "개…",
       emptyHint: "아직 작업 기록이 없습니다, 첫 프로젝트를 만들어보세요",
+      hint: "프로젝트에서 작업을 시작하면 여기에 활동 리듬이 기록됩니다.",
       loadFailed: "활동 데이터를 불러오지 못했습니다",
       retry: "다시 시도",
       range: {
@@ -121,6 +122,7 @@ export const projectHome = {
     },
     filters: {
       searchPlaceholder: "프로젝트 검색...",
+      label: "프로젝트 필터",
       all: "전체",
       active: "활성",
       archived: "보관됨",

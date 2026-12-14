@@ -108,6 +108,7 @@ export const projectHome = {
       dayWork: "Work on {date}",
       moreItems: "more…",
       emptyHint: "No activity yet — create your first project to get started",
+      hint: "Your work rhythm shows up here once you start working in projects.",
       loadFailed: "Couldn't load activity data",
       retry: "Retry",
       range: {
@@ -129,6 +130,7 @@ export const projectHome = {
     // Search and filters
     filters: {
       searchPlaceholder: "Search projects...",
+      label: "Filter projects",
       all: "All",
       active: "Active",
       archived: "Archived",
