@@ -17,13 +17,19 @@
  * This is the single most likely operational surprise, hence the emphasis.
  *
  * ── Region gate ───────────────────────────────────────────────────────
- * Mirrors lib/deploy-region.ts: the domestic and international sites are
- * built separately, and DataFinder is a domestic-only service. The gate wins
- * over the env var, so an app_id leaking into a global build pipeline still
- * cannot start reporting.
+ * The domestic and international sites are built separately, and DataFinder
+ * is a domestic-only service. The gate wins over the env var, so an app_id
+ * leaking into a global build pipeline still cannot start reporting.
+ *
+ * `IS_CN_BUILD` is a LOCAL copy rather than an import from
+ * lib/deploy-region.ts. That module is mocked wholesale by several component
+ * tests, and importing it here would make every `track()` call depend on the
+ * mock listing this constant — a test-only failure mode leaking into
+ * production code. lib/currency.ts and lib/site-footer-config.ts define their
+ * own copies for the same reason.
  */
 
-import { IS_CN_BUILD } from '@/lib/deploy-region'
+const IS_CN_BUILD = process.env.NEXT_PUBLIC_DEPLOY_REGION === 'cn'
 
 /** Pinned SDK build. Bump deliberately — event shapes are version-coupled. */
 export const DATAFINDER_SDK_VERSION = '5.2.6'

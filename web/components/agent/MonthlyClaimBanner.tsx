@@ -42,6 +42,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Icon } from '@/components/icons/hgi'
+import { track } from '@/lib/analytics'
 import { useSettingsStore } from '@/store/settings.store'
 import {
   submitMonthlyClaim,
@@ -208,6 +209,11 @@ export function MonthlyClaimBanner({ t, onClaimed, dismissed, onDismiss, onReope
         // Prototype behavior: claim → toast "已领取 N 积分" → card disappears
         // entirely (checkinCard.hidden = creditsClaimed). No claimed banner.
         toast.success(t('settings.gatewayRateLimits.claimedTitle', { count: result.receipt.credited_credit }))
+        // Report the amount that ACTUALLY landed, so a retry cannot
+        // double-count the same grant.
+        track('eo2weave_credit_claim_success', {
+          credit_amount: String(result.receipt.credited_credit),
+        })
         setClaim(null)
         // The balance just changed: drop the shared reading so the credit
         // banner and the settings panel do not show the pre-claim number.
@@ -224,6 +230,9 @@ export function MonthlyClaimBanner({ t, onClaimed, dismissed, onDismiss, onReope
           const retry = await submitMonthlyClaim(freshClaim.claim_month)
           if (Object.prototype.hasOwnProperty.call(retry, 'receipt')) {
             toast.success(t('settings.gatewayRateLimits.claimedTitle', { count: (retry as MonthlyClaimResponse).receipt.credited_credit }))
+            track('eo2weave_credit_claim_success', {
+              credit_amount: String((retry as MonthlyClaimResponse).receipt.credited_credit),
+            })
             setClaim(null)
             invalidateGatewayRateLimits()
             onClaimed?.((retry as MonthlyClaimResponse).receipt.credited_credit)
@@ -246,6 +255,15 @@ export function MonthlyClaimBanner({ t, onClaimed, dismissed, onDismiss, onReope
       setSubmitting(false)
     }
   }, [claim, submitting, onClaimed, t])
+
+  // Report the prompt once it is actually actionable (the hint resolves
+  // asynchronously, so mounting alone is not "shown").
+  const reportedPrompt = useRef(false)
+  useEffect(() => {
+    if (!claim || reportedPrompt.current) return
+    reportedPrompt.current = true
+    track('eo2weave_credit_claim')
+  }, [claim])
 
   if (!claim) return null
 

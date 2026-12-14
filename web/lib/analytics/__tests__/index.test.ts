@@ -185,6 +185,107 @@ describe('lib/analytics facade', () => {
     })
   })
 
+  describe('trackOnce', () => {
+    beforeEach(() => {
+      window.localStorage.clear()
+    })
+
+    it('reports once and then stays silent', async () => {
+      const { initAnalytics, trackOnce } = await load()
+      initAnalytics(cnConfig())
+      collectEvent.mockClear()
+
+      trackOnce('eo2weave_ai_first_request')
+      trackOnce('eo2weave_ai_first_request')
+
+      expect(collectEvent).toHaveBeenCalledTimes(1)
+      expect(collectEvent).toHaveBeenCalledWith('eo2weave_ai_first_request', {})
+    })
+
+    it('tracks each event independently', async () => {
+      const { initAnalytics, trackOnce } = await load()
+      initAnalytics(cnConfig())
+      collectEvent.mockClear()
+
+      trackOnce('eo2weave_ai_first_request')
+      trackOnce('eo2weave_extension_first_start')
+
+      expect(collectEvent).toHaveBeenCalledTimes(2)
+    })
+
+    it('does NOT burn the flag while analytics is disabled', async () => {
+      const { initAnalytics, trackOnce } = await load()
+      initAnalytics(cnConfig({ enabled: false, appId: null }))
+
+      trackOnce('eo2weave_ai_first_request')
+      expect(collectEvent).not.toHaveBeenCalled()
+      // The flag must still be unset, or the event could never fire after
+      // analytics is switched on.
+      expect(window.localStorage.getItem('cw-analytics-once:eo2weave_ai_first_request')).toBeNull()
+    })
+  })
+
+  describe('trackOncePerDay', () => {
+    beforeEach(() => {
+      window.localStorage.clear()
+    })
+
+    it('reports once per local calendar day', async () => {
+      const { initAnalytics, trackOncePerDay } = await load()
+      initAnalytics(cnConfig())
+      collectEvent.mockClear()
+
+      trackOncePerDay('eo2weave_ai_request')
+      trackOncePerDay('eo2weave_ai_request')
+      expect(collectEvent).toHaveBeenCalledTimes(1)
+
+      // A stale day key (last century) allows the next report.
+      window.localStorage.setItem('cw-analytics-day:eo2weave_ai_request', '2000-01-01')
+      trackOncePerDay('eo2weave_ai_request')
+      expect(collectEvent).toHaveBeenCalledTimes(2)
+    })
+
+    it('does not report when storage is unavailable', async () => {
+      const { initAnalytics, trackOncePerDay } = await load()
+      initAnalytics(cnConfig())
+      collectEvent.mockClear()
+
+      const getItem = vi.spyOn(window.localStorage, 'getItem').mockImplementation(() => {
+        throw new Error('storage disabled')
+      })
+      trackOncePerDay('eo2weave_ai_request')
+      getItem.mockRestore()
+
+      // Without a place to remember the day, every send would look like the
+      // first of the day and the metric would be meaningless.
+      expect(collectEvent).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('toReportableDomain', () => {
+    it('reduces a URL to its hostname', async () => {
+      const { toReportableDomain } = await load()
+      expect(toReportableDomain('https://movie.douban.com/subject/1?x=2')).toBe('movie.douban.com')
+      expect(toReportableDomain('http://Movie.Douban.COM:8080/a')).toBe('movie.douban.com')
+      expect(toReportableDomain('movie.douban.com')).toBe('movie.douban.com')
+    })
+
+    it('rejects values that are not hostnames', async () => {
+      const { toReportableDomain } = await load()
+      expect(toReportableDomain(null)).toBeNull()
+      expect(toReportableDomain('')).toBeNull()
+      expect(toReportableDomain('localhost')).toBeNull()
+      expect(toReportableDomain('/subject/1')).toBeNull()
+    })
+
+    it('drops a hostname too long to report without truncation', async () => {
+      const { toReportableDomain } = await load()
+      // A truncated hostname is a DIFFERENT hostname, so it must be dropped
+      // rather than silently corrupted.
+      expect(toReportableDomain(`${'a'.repeat(70)}.com`)).toBeNull()
+    })
+  })
+
   describe('detectSurface', () => {
     const setUrl = (url: string) => {
       window.history.replaceState({}, '', url)

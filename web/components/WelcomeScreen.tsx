@@ -55,6 +55,7 @@ import { useAgentsStore } from '@/store/agents.store'
 import { useWorkspacePreferencesStore } from '@/store/workspace-preferences.store'
 import { useProjectAgentsInit } from '@/hooks/useProjectAgentsInit'
 import { useGatewayLogin, isLLMGatewayConfigured } from '@/hooks/useGatewayLogin'
+import { track } from '@/lib/analytics'
 import { ENABLE_LLM_GATEWAY } from '@/lib/deploy-region'
 import { useExtensionStore } from '@/store/extension.store'
 import { isMobileDeviceForExtension } from '@/lib/extension-distribution'
@@ -305,6 +306,16 @@ export function WelcomeScreen({ onStartConversation, onOpenSettings }: WelcomeSc
   }, [checkHasApiKey])
 
   const { authState, isRunning: isGatewayLoginRunning, login: gatewayLogin, reset: resetGatewayLogin } = useGatewayLogin()
+
+  // "未登录状态下访问【对话页面】": the `api-key` step IS that gate — it lists
+  // the two ways to connect an AI (Nutstore AI login / own provider). Reported
+  // once per mount so re-renders do not inflate it.
+  const reportedConnectGate = useRef(false)
+  useEffect(() => {
+    if (step !== 'api-key' || reportedConnectGate.current) return
+    reportedConnectGate.current = true
+    track('eo2weave_connect_ai')
+  }, [step])
 
   // Open the standard extension install guide (store / zip flows). The card
   // itself does not log in — after install + ChatGPT authorization the
@@ -590,6 +601,7 @@ export function WelcomeScreen({ onStartConversation, onOpenSettings }: WelcomeSc
               <button
                 type="button"
                 onClick={async () => {
+                  track('eo2weave_connect_ai_btn', { button_type: 'login' })
                   await gatewayLogin()
                 }}
                 disabled={isGatewayLoginRunning}
@@ -621,7 +633,10 @@ export function WelcomeScreen({ onStartConversation, onOpenSettings }: WelcomeSc
 
             <button
               type="button"
-              onClick={() => onOpenSettings?.('llm')}
+              onClick={() => {
+                track('eo2weave_connect_ai_btn', { button_type: 'custom_config' })
+                onOpenSettings?.('llm')
+              }}
               className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left transition-colors hover:bg-muted/50"
             >
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-neutral-100 dark:bg-neutral-800">

@@ -31,6 +31,7 @@ import { isPotentiallyDynamicProviderType, getProviderConfig } from '@/agent/pro
 import { getGatewayCredentialStatus } from '@/agent/providers/llm-gateway-auth'
 import { isCredentialPending } from '@/agent/providers/credential-state'
 import { useInputDraftStore } from '@/store/input-draft.store'
+import { trackOnce, trackOncePerDay } from '@/lib/analytics'
 import { VIRTUALIZATION_THRESHOLD } from '@/components/agent/virtualization-constants'
 import { useActiveConversation } from './useActiveConversation'
 import { useProjectAgentsInit } from '@/hooks/useProjectAgentsInit'
@@ -873,10 +874,26 @@ export function useConversationLogic() {
         }
       }
 
-      // Assets are resolved inside sendMessage (from options or pendingAssets store)
+      // Assets are resolved inside sendMessage (from options or pendingAssets store).
+      //
+      // `rejected` flips only when sendMessage refuses the send (no key, no
+      // model, upload failure, queue full), so the analytics below describes
+      // messages that actually went out. Internal resume sends (iteration
+      // limit, error retry) call sendMessage directly and never reach here —
+      // they are not user requests.
+      let rejected = false
       void sendMessage(textToSend, {
         agentOverrideId: inputTrimmed ? (currentMentionedAgentIds[0] ?? null) : null,
-        onInputRejected: restoreInput,
+        onInputRejected: () => {
+          rejected = true
+          restoreInput()
+        },
+      }).then(() => {
+        if (rejected) return
+        // "首次上报" and "每天上报1次": the SDK has no such semantics, so the
+        // dedupe flags live in localStorage (see lib/analytics).
+        trackOnce('eo2weave_ai_first_request')
+        trackOncePerDay('eo2weave_ai_request')
       })
     }
   }, [handleSlashCommand, restoreDraftIntoInput, sendMessage, setInput, setMentionedAgentIds])

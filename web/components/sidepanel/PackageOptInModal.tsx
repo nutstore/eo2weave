@@ -30,7 +30,7 @@
  * is not a decision (same rule as ToolAuthModal).
  */
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import {
   ChevronDown,
@@ -54,6 +54,8 @@ import {
   type PackageOptInInfo,
   type PackageOptInEnableResult,
 } from '@/agent/sidepanel-package-prompt'
+import { getSidePanelHostname } from '@/agent/workspace-assistant-context'
+import { toReportableDomain, track } from '@/lib/analytics'
 
 /**
  * Package id → lucide icon. The package manifest has no icon field (and the
@@ -107,6 +109,16 @@ export function PackageOptInModal({ packageInfo, legacy, onClose }: PackageOptIn
   const [lateNotice, setLateNotice] = useState<string | null>(null)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
+  // The dialog is only ever mounted when it is actually shown, so mounting IS
+  // the display event. Hostname only — never the URL, path or page title.
+  const websiteDomain = toReportableDomain(getSidePanelHostname())
+  const reportedDisplay = useRef(false)
+  useEffect(() => {
+    if (reportedDisplay.current) return
+    reportedDisplay.current = true
+    track('eo2weave_webmcp_auth', { website_domain: websiteDomain ?? undefined })
+  }, [websiteDomain])
+
   const Icon = packageIcon(packageInfo.id)
   const tools = packageInfo.tools ?? []
   // Tool-count disclosure, per protocol:
@@ -130,6 +142,7 @@ export function PackageOptInModal({ packageInfo, legacy, onClose }: PackageOptIn
     packageInfo.totalTools > tools.length
 
   const handleConfirm = async () => {
+    track('eo2weave_webmcp_auth_btn', { action: 'enable' })
     setSubmitting(true)
     setLateNotice(null)
     setErrorMessage(null)
@@ -244,6 +257,7 @@ export function PackageOptInModal({ packageInfo, legacy, onClose }: PackageOptIn
   }
 
   const handleDismiss = () => {
+    track('eo2weave_webmcp_auth_btn', { action: 'postpone' })
     dismissPackagePrompt(packageInfo.id)
     onClose()
   }

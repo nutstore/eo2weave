@@ -9,6 +9,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { isWebBridgeAvailable } from '@/agent/tools/web-bridge.tool'
+import { trackOnce } from '@/lib/analytics'
 import { EXTENSION_LATEST_VERSION } from '@/app-build'
 import { isMobileDeviceForExtension, type GuideMethod } from '@/lib/extension-distribution'
 import {
@@ -412,6 +413,10 @@ export const useExtensionStore = create<ExtensionState>()(
 
         // Fire-and-forget: register codex-oauth + check version when extension is installed
         if (newStatus === 'installed') {
+          // "首次上报": the extension was detected for the first time in this
+          // browser profile. `trackOnce` keeps the dedupe flag in
+          // localStorage, so a reinstall or a new profile reports again.
+          trackOnce('eo2weave_extension_first_start')
           get().ensureCodexRegistered().catch(() => {})
           // Store listings update independently. Until a channel-specific
           // published version exists, only manual/self-hosted installs can be

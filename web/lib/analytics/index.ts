@@ -25,7 +25,12 @@
 
 import { getAnalyticsConfig, type AnalyticsConfig } from './config'
 import { filterAnalyticsBatches, sanitizeProps, type AnalyticsProps } from './sanitize'
-import type { AnalyticsEventMap, AnalyticsEventName, Surface } from './events'
+import {
+  ANALYTICS_STRING_PROPERTY_MAX_LENGTH,
+  type AnalyticsEventMap,
+  type AnalyticsEventName,
+  type Surface,
+} from './events'
 
 export type { AnalyticsEventMap, AnalyticsEventName, Surface } from './events'
 export type { AnalyticsProps } from './sanitize'
@@ -150,6 +155,54 @@ function ensureInitialised(): void {
 }
 
 /**
+ * Whether the SDK is actually up, i.e. whether `track()` would report.
+ *
+ * The once/once-per-day helpers consult this BEFORE consuming their dedupe
+ * flag. Otherwise a page load with analytics disabled would burn the flag and
+ * the event could never fire after analytics is switched on.
+ */
+function analyticsActive(): boolean {
+  if (typeof window === 'undefined') return false
+  ensureInitialised()
+  return initialized
+}
+
+/** Local (not UTC) calendar day, `YYYY-MM-DD`. */
+function localDayKey(now: Date = new Date()): string {
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `${now.getFullYear()}-${month}-${day}`
+}
+
+/**
+ * Normalise a value into a reportable hostname, or `null`.
+ *
+ * `website_domain` is the most privacy-sensitive property in the plan, so it
+ * is reduced to a bare hostname: no scheme, no port, no path, no query, no
+ * page title. Values that are not plausible hostnames are dropped, and so are
+ * ones too long to report without truncation — a truncated hostname is a
+ * DIFFERENT hostname, which would silently corrupt the dimension.
+ */
+export function toReportableDomain(raw: string | null | undefined): string | null {
+  if (!raw) return null
+  let candidate = raw.trim().toLowerCase()
+  if (!candidate) return null
+  if (candidate.includes('://')) {
+    try {
+      candidate = new URL(candidate).hostname
+    } catch {
+      return null
+    }
+  }
+  // Strip userinfo and port if a bare `host:port` was passed.
+  candidate = candidate.split('@').pop()?.split(':')[0] ?? ''
+  if (!/^[a-z0-9.-]+$/.test(candidate)) return null
+  if (!candidate.includes('.')) return null
+  if (candidate.length > ANALYTICS_STRING_PROPERTY_MAX_LENGTH) return null
+  return candidate
+}
+
+/**
  * Report one event.
  *
  * Unknown event names are dropped (they would pollute the schema) and the
@@ -247,4 +300,51 @@ export function trackBeforeUnload<E extends AnalyticsEventName>(
 export function __resetAnalyticsForTests(): void {
   initialized = false
   initAttempted = false
+}
+
+/**
+ * Report an event at most once per browser profile.
+ *
+ * The plan marks `eo2weave_extension_first_start` and
+ * `eo2weave_ai_first_request` as "首次上报", which the SDK has no notion of.
+ *
+ * If storage is unavailable the event is NOT reported: without a place to
+ * remember the flag, every page load would look like the first one and the
+ * metric would be meaningless.
+ */
+export function trackOnce<E extends AnalyticsEventName>(
+  event: E,
+  props?: AnalyticsEventMap[E],
+): void {
+  if (!analyticsActive()) return
+  const key = `cw-analytics-once:${event}`
+  try {
+    if (window.localStorage.getItem(key)) return
+    window.localStorage.setItem(key, '1')
+  } catch {
+    return
+  }
+  track(event, props)
+}
+
+/**
+ * Report an event at most once per local calendar day.
+ *
+ * Used by `eo2weave_ai_request` ("每天上报1次"). Local day, not UTC: the plan
+ * is about a user's day, not a server's.
+ */
+export function trackOncePerDay<E extends AnalyticsEventName>(
+  event: E,
+  props?: AnalyticsEventMap[E],
+): void {
+  if (!analyticsActive()) return
+  const key = `cw-analytics-day:${event}`
+  const today = localDayKey()
+  try {
+    if (window.localStorage.getItem(key) === today) return
+    window.localStorage.setItem(key, today)
+  } catch {
+    return
+  }
+  track(event, props)
 }

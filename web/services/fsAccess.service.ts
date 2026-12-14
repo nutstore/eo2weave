@@ -1,3 +1,5 @@
+import { track } from '@/lib/analytics'
+
 /**
  * Check if File System Access API is supported
  * @returns true if supported, false otherwise
@@ -25,6 +27,11 @@ export async function selectFolderReadWrite(): Promise<FileSystemDirectoryHandle
     )({
       mode: 'readwrite',
     })
+    // A resolved handle IS the successful grant: the OS prompt was accepted
+    // with write access. Reported here rather than at each of the six call
+    // sites so no entry point can forget it. Cancellations throw below and
+    // are therefore never reported.
+    track('eo2weave_folder_auth_success')
     return handle
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') {

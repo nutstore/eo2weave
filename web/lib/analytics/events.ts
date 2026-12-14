@@ -94,6 +94,57 @@ export const ANALYTICS_PROPERTY_ALLOW_LIST = {
 
   /** Clicked "打开豆瓣电影" on the guided-tour page. */
   weblp_eo2weave_experience_btn: [],
+
+  /* ── Product (web app + side panel) ────────────────────────────────── */
+
+  /**
+   * The WebMCP consent dialog was actually shown.
+   *
+   * Reported once per display, with the hostname of the page the side panel
+   * is bound to.
+   */
+  eo2weave_webmcp_auth: ['website_domain'],
+
+  /** The user answered the WebMCP consent dialog. */
+  eo2weave_webmcp_auth_btn: ['action'],
+
+  /** The chat page was reached while signed out. */
+  eo2weave_connect_ai: [],
+
+  /** Chose how to connect an AI provider from the signed-out chat page. */
+  eo2weave_connect_ai_btn: ['button_type'],
+
+  /** The credit-claim prompt was shown. */
+  eo2weave_credit_claim: [],
+
+  /**
+   * Credits were claimed and landed.
+   *
+   * `credit_amount` is the amount actually credited, so a retry cannot
+   * double-count.
+   */
+  eo2weave_credit_claim_success: ['credit_amount'],
+
+  /** A low/empty credit notice was shown. */
+  eo2weave_credit_notice: ['notice_type'],
+
+  /** The primary button of a low/empty credit notice was clicked. */
+  eo2weave_credit_notice_btn: ['notice_type'],
+
+  /** A local folder was chosen and the permission grant succeeded. */
+  eo2weave_folder_auth_success: [],
+
+  /** The extension was detected for the first time. */
+  eo2weave_extension_first_start: [],
+
+  /** The first message was sent successfully. */
+  eo2weave_ai_first_request: [],
+
+  /** A message was sent successfully. Reported at most once per day. */
+  eo2weave_ai_request: [],
+
+  /** The selected AI connection took effect. */
+  eo2weave_ai_connect_success: ['connection_name'],
 } as const
 
 export type AnalyticsEventName = keyof typeof ANALYTICS_PROPERTY_ALLOW_LIST
@@ -142,6 +193,65 @@ export interface AnalyticsEventMap {
   }
 
   weblp_eo2weave_experience_btn: NoProps
+
+  eo2weave_webmcp_auth: {
+    /**
+     * Hostname of the page the side panel is bound to, e.g. `movie.douban.com`.
+     *
+     * The single most privacy-sensitive property in the plan: it records which
+     * third-party sites the user visits. Hostname only — never a path, query,
+     * or page title.
+     *
+     * Optional because the display event matters on its own: when the binding
+     * carries no hostname we still want to know the dialog appeared, and
+     * inventing a placeholder would be worse than omitting the dimension.
+     */
+    website_domain?: string
+  }
+
+  eo2weave_webmcp_auth_btn: {
+    action: 'enable' | 'postpone'
+  }
+
+  eo2weave_connect_ai: NoProps
+
+  eo2weave_connect_ai_btn: {
+    button_type: 'login' | 'custom_config'
+  }
+
+  eo2weave_credit_claim: NoProps
+
+  eo2weave_credit_claim_success: {
+    /** Credits actually credited, e.g. `400`. Reported as a string per plan. */
+    credit_amount: string
+  }
+
+  eo2weave_credit_notice: {
+    notice_type: 'low' | 'empty'
+  }
+
+  eo2weave_credit_notice_btn: {
+    notice_type: 'low' | 'empty'
+  }
+
+  eo2weave_folder_auth_success: NoProps
+
+  eo2weave_extension_first_start: NoProps
+
+  eo2weave_ai_first_request: NoProps
+
+  eo2weave_ai_request: NoProps
+
+  eo2weave_ai_connect_success: {
+    /**
+     * Connection name: `nutstore`, `custom`, or a provider id such as
+     * `deepseek` / `glm` / `kimi` / `minimax` / `qwen` / `openai`.
+     *
+     * Open-ended by design (the plan lists provider ids as examples), so the
+     * type accepts any string while still autocompleting the known values.
+     */
+    connection_name: 'nutstore' | 'custom' | (string & {})
+  }
 }
 
 /** Every event name, for runtime membership checks. */
