@@ -37,9 +37,16 @@ describe('lib/analytics/sanitize', () => {
 
     it('declares an allow-list for every event', () => {
       for (const name of ANALYTICS_EVENTS) {
-        expect(ANALYTICS_PROPERTY_ALLOW_LIST[name]).toBeDefined()
-        expect(ANALYTICS_PROPERTY_ALLOW_LIST[name].length).toBeGreaterThan(0)
+        // Param-less events legitimately declare an empty list.
+        expect(Array.isArray(ANALYTICS_PROPERTY_ALLOW_LIST[name])).toBe(true)
       }
+    })
+
+    it('declares at least one param-less event (the plan has several)', () => {
+      const paramless = ANALYTICS_EVENTS.filter(
+        (name) => ANALYTICS_PROPERTY_ALLOW_LIST[name].length === 0,
+      )
+      expect(paramless.length).toBeGreaterThan(0)
     })
   })
 

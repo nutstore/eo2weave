@@ -1,4 +1,6 @@
 import { BrandName } from '@/components/BrandName'
+import { track } from '@/lib/analytics'
+
 export function ExperienceDoubanMarkup() {
   return (
     <>
@@ -216,7 +218,7 @@ export function ExperienceDoubanMarkup() {
 </div>
 <div className="douban-showcase">
 <div className="douban-showcase-intro">
-<a className="douban-action" href="https://movie.douban.com/" target="_blank" rel="noopener noreferrer" id="open-douban">打开豆瓣电影 <span aria-hidden="true">↗</span>
+<a className="douban-action" href="https://movie.douban.com/" target="_blank" rel="noopener noreferrer" id="open-douban" onClick={() => track('weblp_eo2weave_experience_btn')}>打开豆瓣电影 <span aria-hidden="true">↗</span>
 </a>
 </div>
 <div className="douban-motion" role="img" aria-label="动画演示：点击打开豆瓣电影，点击怡氧®AI 悬浮按钮，授权当前页面，在输入框中输入问题并发送。">

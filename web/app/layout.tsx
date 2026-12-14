@@ -3,6 +3,7 @@ import Script from 'next/script'
 import './globals.css'
 import 'sonner/dist/styles.css'
 import { getAnalyticsConfig } from '@/lib/analytics/config'
+import { AnalyticsBootstrap } from '@/components/AnalyticsBootstrap'
 
 /**
  * Deployment-region locale switch — build-time inlined.
@@ -194,6 +195,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             {buildAnalyticsBootstrap(ANALYTICS.scriptSrc)}
           </Script>
         ) : null}
+        {/* Initialises the SDK for EVERY route, marketing pages included —
+            they report their own landing events. `app_open` is owned by
+            AppOpenTracker in the (app) layout, because "the workspace shell
+            became interactive" is false on a marketing page. */}
+        <AnalyticsBootstrap />
         {/* Capture `beforeinstallprompt` before hydration — Chrome can fire it
             long before the client-only React tree mounts, and a missed event
             is gone forever (Chrome fires it once per page load). pwa/

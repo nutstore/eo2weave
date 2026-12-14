@@ -48,16 +48,52 @@ export type Surface = 'web' | 'side_panel' | 'pwa'
 /**
  * Runtime allow-list — the single source of truth for event NAMES.
  * `AnalyticsEventName` is derived from these keys.
+ *
+ * Landing-page events follow the product tracking plan (`weblp_` prefix =
+ * marketing site, `eo2weave_` prefix = product). Property values are the
+ * documented enums verbatim; analytics is a reporting surface, not a place to
+ * "improve" the product's naming.
  */
 export const ANALYTICS_PROPERTY_ALLOW_LIST = {
   /**
    * The app shell became interactive for this page load.
    *
-   * The activation anchor: every funnel starts here. The only event defined
-   * ahead of the product's tracking plan, because it carries no product
+   * The activation anchor: every funnel starts here. Carries no product
    * decision — it just records that the app opened and how.
    */
   app_open: ['surface', 'has_extension', 'is_first_visit'],
+
+  /* ── Landing page ──────────────────────────────────────────────────── */
+
+  /** Visited the marketing home page. */
+  weblp_eo2weave: [],
+
+  /**
+   * Chose an install route.
+   *
+   * Expanding the Chrome install menu is NOT an event; only an actual
+   * selection is.
+   */
+  weblp_eo2weave_install_btn: ['button_type', 'page'],
+
+  /** Clicked "在线使用" (or "立即使用" once the extension is detected). */
+  weblp_eo2weave_use_btn: ['button_type'],
+
+  /** Visited the WebMCP introduction page. */
+  weblp_eo2weave_webmcp: [],
+
+  /** Visited the browser-extension page. */
+  weblp_eo2weave_download: [],
+
+  /**
+   * Visited the guided-tour page.
+   *
+   * A page visit does NOT mean the extension was installed successfully.
+   */
+  weblp_eo2weave_experience: ['from'],
+
+  /** Clicked "打开豆瓣电影" on the guided-tour page. */
+  weblp_eo2weave_experience_btn: [],
 } as const
 
 export type AnalyticsEventName = keyof typeof ANALYTICS_PROPERTY_ALLOW_LIST
@@ -67,7 +103,14 @@ export type AnalyticsEventName = keyof typeof ANALYTICS_PROPERTY_ALLOW_LIST
  *
  * Keep this in sync with the allow-list above; the assertion at the bottom of
  * this file fails the build if an event is missing here.
+ *
+ * Param-less events use `NoProps` rather than `{}` or `Record<string, never>`:
+ * the undeclared-property guard below relies on `keyof` being `never`, which
+ * `Record<string, never>` would break (its `keyof` is `string`), and a literal
+ * `{}` trips `@typescript-eslint/no-empty-object-type`.
  */
+type NoProps = Record<never, never>
+
 export interface AnalyticsEventMap {
   app_open: {
     surface: Surface
@@ -76,6 +119,29 @@ export interface AnalyticsEventMap {
     /** First page load for this browser profile. */
     is_first_visit: boolean
   }
+
+  weblp_eo2weave: NoProps
+
+  weblp_eo2weave_install_btn: {
+    button_type: 'chrome_store' | 'chrome_offline' | 'edge_install'
+    /** Which page the install choice was made on. */
+    page: 'home' | 'download'
+  }
+
+  weblp_eo2weave_use_btn: {
+    button_type: 'online_use' | 'use_now'
+  }
+
+  weblp_eo2weave_webmcp: NoProps
+
+  weblp_eo2weave_download: NoProps
+
+  weblp_eo2weave_experience: {
+    /** `from` query parameter on the guided-tour URL. */
+    from: 'store' | 'manual'
+  }
+
+  weblp_eo2weave_experience_btn: NoProps
 }
 
 /** Every event name, for runtime membership checks. */

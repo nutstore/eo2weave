@@ -1,72 +1,29 @@
 /**
- * Analytics bootstrap component.
+ * Analytics bootstrap — initialises the DataFinder SDK once per page load.
  *
- * Mounted once from the (app) route-group layout, i.e. only on pages that
- * actually run the workspace shell — marketing/legal/docs pages stay
- * uninstrumented.
+ * Mounted from the ROOT layout so every route gets it, including the marketing
+ * pages (`/`, `/download`, `/webmcp`, `/experience`). Those pages report their
+ * own landing events, so they need `init` + `start` just as much as the app
+ * shell does.
  *
- * Ordering matters and is deliberate:
- *   1. `initAnalytics()` — `init` + `filterEvent` + `start`, so buffered
- *      events can be released.
- *   2. `app_open` — the activation anchor for every funnel.
+ * This component deliberately does NOT report `app_open`: that event means
+ * "the workspace shell became interactive", which is false on a marketing
+ * page. `AppOpenTracker` owns it and is mounted from the (app) layout.
  *
- * `is_first_visit` is decided by a localStorage flag rather than the SDK's
- * own first-visit marker: the SDK's marker is per-app_id and would reset if
- * the app_id ever changes, which would silently re-label every existing user
- * as new.
+ * When analytics is disabled (no app_id / international build) this renders
+ * nothing and `initAnalytics()` returns immediately — no script, no request.
  */
 
 'use client'
 
-import { useEffect, useRef } from 'react'
-import { initAnalytics, detectSurface, isAnalyticsReady, track } from '@/lib/analytics'
+import { useEffect } from 'react'
+import { initAnalytics } from '@/lib/analytics'
 import { getAnalyticsConfig } from '@/lib/analytics/config'
 
-const FIRST_VISIT_KEY = 'cw-analytics-first-visit-seen'
-
-/**
- * Read-and-set the first-visit flag.
- *
- * Returns true exactly once per browser profile. Storage can throw (Safari
- * private mode, disabled storage), in which case we report `false` — a false
- * negative is harmless, a false positive would corrupt the new-user cohort.
- */
-function consumeFirstVisitFlag(): boolean {
-  try {
-    if (window.localStorage.getItem(FIRST_VISIT_KEY)) return false
-    window.localStorage.setItem(FIRST_VISIT_KEY, '1')
-    return true
-  } catch {
-    return false
-  }
-}
-
-/** Whether the extension bridge is present. Read lazily to avoid a cycle. */
-function extensionPresent(): boolean {
-  try {
-    return Boolean((window as { __agentWeb?: unknown }).__agentWeb)
-  } catch {
-    return false
-  }
-}
-
 export function AnalyticsBootstrap(): null {
-  const reported = useRef(false)
-
   useEffect(() => {
-    if (reported.current) return
-    reported.current = true
-
     if (!getAnalyticsConfig().enabled) return
-
     initAnalytics()
-    if (!isAnalyticsReady()) return
-
-    track('app_open', {
-      surface: detectSurface(),
-      has_extension: extensionPresent(),
-      is_first_visit: consumeFirstVisitFlag(),
-    })
   }, [])
 
   return null

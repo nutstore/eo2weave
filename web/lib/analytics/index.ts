@@ -138,6 +138,18 @@ export function isAnalyticsReady(): boolean {
 }
 
 /**
+ * Guarantee the SDK is initialised before a reporting call.
+ *
+ * React runs child effects before parent effects, so a tracker mounted deeper
+ * in the tree fires before the root-layout bootstrap. Rather than making every
+ * call site depend on mount order, each reporting entry point initialises
+ * first — `initAnalytics` is idempotent and returns immediately once done.
+ */
+function ensureInitialised(): void {
+  if (!initialized) initAnalytics()
+}
+
+/**
  * Report one event.
  *
  * Unknown event names are dropped (they would pollute the schema) and the
@@ -151,6 +163,7 @@ export function track<E extends AnalyticsEventName>(
   props?: AnalyticsEventMap[E],
 ): void {
   if (typeof window === 'undefined') return
+  ensureInitialised()
   const collectEvent = getCollectEvent()
   if (!collectEvent) return
 
@@ -178,6 +191,7 @@ export function track<E extends AnalyticsEventName>(
  */
 export function identify(userUniqueId: string | null): void {
   if (typeof window === 'undefined') return
+  ensureInitialised()
   const collectEvent = getCollectEvent()
   if (!collectEvent) return
   try {
@@ -196,6 +210,7 @@ export function identify(userUniqueId: string | null): void {
  */
 export function setCommonProps(props: Record<string, string | number | boolean>): void {
   if (typeof window === 'undefined') return
+  ensureInitialised()
   const collectEvent = getCollectEvent()
   if (!collectEvent) return
   try {
@@ -216,6 +231,7 @@ export function trackBeforeUnload<E extends AnalyticsEventName>(
   props?: AnalyticsEventMap[E],
 ): void {
   if (typeof window === 'undefined') return
+  ensureInitialised()
   const collectEvent = getCollectEvent()
   if (!collectEvent) return
   const payload = sanitizeProps(event, props as AnalyticsProps | undefined)

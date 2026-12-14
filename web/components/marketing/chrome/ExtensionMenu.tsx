@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useExtensionStatus } from './useExtensionStatus'
 import { useStoreInstall } from './useStoreInstall'
+import { track } from '@/lib/analytics'
 
 /** Page-wide "a control menu opened" signal — the static header's closeMenus(). */
 const MENU_OPEN_EVENT = 'eo2weave:extension-menu-open'
@@ -50,6 +51,23 @@ function browserName(ua: string): 'Edge' | 'Chrome' | '' {
 }
 
 /**
+ * Which landing page the install/use choice was made on, per the tracking
+ * plan. Passed explicitly rather than derived from `window.location`: the
+ * header renders on every marketing route, and only `/` and `/download` are
+ * reportable — `undefined` means "do not report".
+ */
+export type AnalyticsPage = 'home' | 'download'
+
+/** Report an install-route choice. Expanding the menu itself is not an event. */
+function reportInstallChoice(
+  page: AnalyticsPage | undefined,
+  buttonType: 'chrome_store' | 'chrome_offline' | 'edge_install',
+): void {
+  if (!page) return
+  track('weblp_eo2weave_install_btn', { button_type: buttonType, page })
+}
+
+/**
  * Install CTA plus its store/offline menu.
  *
  * Replaces the [data-extension-*] DOM protocol the static pages used: the
@@ -60,10 +78,13 @@ export function ExtensionMenu({
   variant,
   copy,
   alwaysMenu = false,
+  analyticsPage,
 }: {
   variant: Variant
   copy: ExtensionCopy
   alwaysMenu?: boolean
+  /** Landing page this instance belongs to. Omit on routes the plan ignores. */
+  analyticsPage?: AnalyticsPage
 }) {
   const status = useExtensionStatus()
   const onStoreInstall = useStoreInstall()
@@ -153,14 +174,23 @@ export function ExtensionMenu({
         {...(opensStore ? { target: '_blank', rel: 'noopener noreferrer', ...(isEdge ? { 'data-store-install': '' } : {}) } : {})}
         onClick={(event) => {
           if (checking) { event.preventDefault(); return }
-          if (connected) return
+          if (connected) {
+            // The CTA reads "立即使用" once the extension is detected; the
+            // standalone "在线使用" link covers the not-installed case.
+            track('weblp_eo2weave_use_btn', { button_type: 'use_now' })
+            return
+          }
           if (showsMenu) {
             event.preventDefault()
             setOpen((value) => !value)
             return
           }
-          if (opensStore) onStoreInstall(event)
-          // No menu (Firefox/Safari/Edge): let the link navigate to the store.
+          if (opensStore) {
+            // Edge has no menu: the CTA is the store install entry itself.
+            if (isEdge) reportInstallChoice(analyticsPage, 'edge_install')
+            onStoreInstall(event)
+          }
+          // No menu (Firefox/Safari): let the link navigate to the guide.
         }}
       >
         <img
@@ -180,6 +210,7 @@ export function ExtensionMenu({
             rel="noopener noreferrer"
             role="menuitem"
             onClick={(event) => {
+              reportInstallChoice(analyticsPage, 'chrome_offline')
               setOpen(false)
               // Modified clicks (ctrl/cmd/middle) keep the archive as their
               // target; bust the cache on the way out, as the static header did.
@@ -207,6 +238,7 @@ export function ExtensionMenu({
             rel="noreferrer"
             role="menuitem"
             onClick={(event) => {
+              reportInstallChoice(analyticsPage, 'chrome_store')
               onStoreInstall(event)
               // Keep the link mounted until the browser opens its new tab.
               window.setTimeout(() => setOpen(false), 0)
