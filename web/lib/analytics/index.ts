@@ -1,0 +1,234 @@
+/**
+ * DataFinder analytics facade.
+ *
+ * ── What this module is for ───────────────────────────────────────────
+ * A thin, safe wrapper around the DataFinder Web/JS SDK. Product code should
+ * never touch `window.collectEvent` directly — it should call `track()`.
+ *
+ * ── Why the wrapper exists ────────────────────────────────────────────
+ * The SDK documents one non-obvious constraint: **never cache
+ * `window.collectEvent` in a variable.** The loader installs a queue stub
+ * first and only later replaces `window.collectEvent` with the real
+ * implementation, so a captured reference keeps pointing at the stub and
+ * every event is silently lost — no error, no warning, no data. Every call
+ * here therefore re-reads `window.collectEvent` at call time.
+ *
+ * Everything else is about making analytics safe to leave on:
+ *   - dark by default (no app_id → no-op, no script, no network)
+ *   - dictionary-gated event names and properties (`sanitize.ts`)
+ *   - never throws into product code
+ *
+ * ── What must never be reported ───────────────────────────────────────
+ * See the privacy boundary in `events.ts`. In short: no file paths, no
+ * conversation content, no code, no credentials. Only enums and booleans.
+ */
+
+import { getAnalyticsConfig, type AnalyticsConfig } from './config'
+import { filterAnalyticsBatches, sanitizeProps, type AnalyticsProps } from './sanitize'
+import type { AnalyticsEventMap, AnalyticsEventName, Surface } from './events'
+
+export type { AnalyticsEventMap, AnalyticsEventName, Surface } from './events'
+export type { AnalyticsProps } from './sanitize'
+export { getAnalyticsConfig } from './config'
+
+/**
+ * Shape of the SDK's global. Typed loosely on purpose: the SDK is loaded from
+ * a CDN at runtime, so there is no compile-time contract to lean on.
+ */
+type CollectEventFn = (command: string, ...args: unknown[]) => void
+
+interface AnalyticsWindow extends Window {
+  collectEvent?: CollectEventFn
+  LogAnalyticsObject?: string
+}
+
+let initialized = false
+let initAttempted = false
+
+function getCollectEvent(): CollectEventFn | null {
+  if (typeof window === 'undefined') return null
+  const fn = (window as AnalyticsWindow).collectEvent
+  return typeof fn === 'function' ? fn : null
+}
+
+/**
+ * Detect which product surface this page load belongs to.
+ *
+ * The extension side panel opens the app with `?source=side_panel` (see
+ * lib/legacy-workspace-launch.ts), and installed PWAs report
+ * `display-mode: standalone`. Both are read from the environment rather than
+ * from app state so this module stays dependency-free and can run before the
+ * app shell mounts.
+ */
+export function detectSurface(): Surface {
+  if (typeof window === 'undefined') return 'web'
+  try {
+    const query = new URLSearchParams(window.location.search)
+    const hash = window.location.hash
+    const hashIndex = hash.indexOf('?')
+    const hashQuery = new URLSearchParams(hashIndex < 0 ? '' : hash.slice(hashIndex + 1))
+    if (query.get('source') === 'side_panel' || hashQuery.get('source') === 'side_panel') {
+      return 'side_panel'
+    }
+    if (window.matchMedia?.('(display-mode: standalone)').matches) return 'pwa'
+  } catch {
+    // Environment probing must never break the app.
+  }
+  return 'web'
+}
+
+/**
+ * Initialise the SDK once per page load.
+ *
+ * Safe to call from any mount path: repeated calls are no-ops, and when
+ * analytics is disabled (no app_id / international build) nothing happens at
+ * all — no `init`, no `start`, no request.
+ *
+ * `start` is what actually releases buffered events, so it is called
+ * immediately after `init`: events reported before the user identity is known
+ * are still flushed, and `identify()` later attaches the id to subsequent
+ * events plus the user profile.
+ */
+export function initAnalytics(config: AnalyticsConfig = getAnalyticsConfig()): void {
+  if (typeof window === 'undefined') return
+  if (!config.enabled || config.appId === null) return
+  if (initAttempted) return
+  initAttempted = true
+
+  const collectEvent = getCollectEvent()
+  if (!collectEvent) {
+    // The loader stub is missing — the script was blocked (CSP, COEP, ad
+    // blocker) or layout.tsx did not render it. Stay inert rather than
+    // throwing; a warn is enough to diagnose.
+    console.warn('[analytics] collectEvent is unavailable; analytics stays disabled')
+    return
+  }
+
+  try {
+    collectEvent('init', {
+      app_id: config.appId,
+      // SaaS 非云原生 国内. `channel_domain` is intentionally absent: the two
+      // options are mutually exclusive and setting the domain would override
+      // the channel.
+      channel: config.channel,
+      log: config.log,
+      // Full auto-tracking harvests DOM text and element attributes, which in
+      // this product would sweep up file names and message content. Off.
+      autotrack: false,
+      // App Router client-side navigation must re-report page views.
+      spa: true,
+      // The SDK's own monitor events carry no product value here.
+      disable_sdk_monitor: true,
+    })
+
+    // Safety net: strip anything outside the dictionary from events this
+    // module owns, whatever path they arrived by.
+    collectEvent('filterEvent', filterAnalyticsBatches)
+
+    collectEvent('start')
+    initialized = true
+  } catch (error) {
+    console.warn('[analytics] initialisation failed:', error)
+  }
+}
+
+/** Whether `init` completed successfully on this page load. */
+export function isAnalyticsReady(): boolean {
+  return initialized
+}
+
+/**
+ * Report one event.
+ *
+ * Unknown event names are dropped (they would pollute the schema) and the
+ * payload is reduced to the properties declared for that event. Never throws.
+ *
+ * Call sites should treat this as fire-and-forget: it is not awaited, it has
+ * no return value, and a failure here must never affect the user's action.
+ */
+export function track<E extends AnalyticsEventName>(
+  event: E,
+  props?: AnalyticsEventMap[E],
+): void {
+  if (typeof window === 'undefined') return
+  const collectEvent = getCollectEvent()
+  if (!collectEvent) return
+
+  const payload = sanitizeProps(event, props as AnalyticsProps | undefined)
+  if (payload === null) {
+    console.warn(`[analytics] unknown event "${event}" dropped`)
+    return
+  }
+
+  try {
+    collectEvent(event, payload)
+  } catch (error) {
+    console.warn(`[analytics] failed to report "${event}":`, error)
+  }
+}
+
+/**
+ * Attach the logged-in account to subsequent events.
+ *
+ * `user_unique_id` is the ONLY identity this module sets. Passing `null`
+ * clears it on logout — note the SDK silently ignores the strings `'null'`,
+ * `'undefined'`, `'0'`, `''` and `'None'`, so an empty string would look like
+ * a successful logout while leaving the previous id in place. `null` is the
+ * documented way to reset.
+ */
+export function identify(userUniqueId: string | null): void {
+  if (typeof window === 'undefined') return
+  const collectEvent = getCollectEvent()
+  if (!collectEvent) return
+  try {
+    collectEvent('config', { user_unique_id: userUniqueId })
+  } catch (error) {
+    console.warn('[analytics] failed to set identity:', error)
+  }
+}
+
+/**
+ * Set properties attached to every subsequent event.
+ *
+ * `config` merges, so this is additive; a later call with the same key wins.
+ * Keep the payload to the same enum/boolean discipline as event properties —
+ * this path does NOT go through the per-event allow-list.
+ */
+export function setCommonProps(props: Record<string, string | number | boolean>): void {
+  if (typeof window === 'undefined') return
+  const collectEvent = getCollectEvent()
+  if (!collectEvent) return
+  try {
+    collectEvent('config', props)
+  } catch (error) {
+    console.warn('[analytics] failed to set common properties:', error)
+  }
+}
+
+/**
+ * Report an event that must survive an immediate navigation.
+ *
+ * `sendBeacon`-backed, so use it for the last event before a redirect or a
+ * full page unload — a queued event would be lost.
+ */
+export function trackBeforeUnload<E extends AnalyticsEventName>(
+  event: E,
+  props?: AnalyticsEventMap[E],
+): void {
+  if (typeof window === 'undefined') return
+  const collectEvent = getCollectEvent()
+  if (!collectEvent) return
+  const payload = sanitizeProps(event, props as AnalyticsProps | undefined)
+  if (payload === null) return
+  try {
+    collectEvent('beconEvent', event, payload)
+  } catch (error) {
+    console.warn(`[analytics] failed to beacon "${event}":`, error)
+  }
+}
+
+/** Test-only reset of module state. */
+export function __resetAnalyticsForTests(): void {
+  initialized = false
+  initAttempted = false
+}

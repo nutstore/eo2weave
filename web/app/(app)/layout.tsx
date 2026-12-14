@@ -4,6 +4,7 @@ import dynamic from 'next/dynamic'
 import { useEffect, useState } from 'react'
 import { registerServiceWorker } from '@/pwa/register-service-worker'
 import { RootErrorBoundary } from '@/components/error/RootErrorBoundary'
+import { AnalyticsBootstrap } from '@/components/AnalyticsBootstrap'
 import { APP_BUILD_ID, IS_DEVELOPMENT } from '@/app-build'
 // Side effect import is deliberately eager: the module synchronously captures
 // side-panel launch query parameters before child route effects can redirect
@@ -52,6 +53,7 @@ export default function AppGroupLayout({ children }: { children: React.ReactNode
 
   return (
     <RootErrorBoundary>
+      <AnalyticsBootstrap />
       {mounted ? <AppBootstrap>{children}</AppBootstrap> : null}
     </RootErrorBoundary>
   )

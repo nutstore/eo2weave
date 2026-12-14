@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from 'next'
+import Script from 'next/script'
 import './globals.css'
 import 'sonner/dist/styles.css'
+import { getAnalyticsConfig } from '@/lib/analytics/config'
 
 /**
  * Deployment-region locale switch — build-time inlined.
@@ -15,6 +17,53 @@ import 'sonner/dist/styles.css'
 const IS_CN_BUILD = process.env.NEXT_PUBLIC_DEPLOY_REGION === 'cn'
 
 const SITE_URL = IS_CN_BUILD ? 'https://weave.eo2suite.cn' : 'https://weave.eo2suite.com'
+
+// DataFinder analytics ships DARK: without NEXT_PUBLIC_DATAFINDER_APP_ID the
+// config resolves to `enabled: false` and neither script below is rendered, so
+// unconfigured and international builds make zero extra requests.
+const ANALYTICS = getAnalyticsConfig()
+
+/**
+ * DataFinder bootstrap, emitted as ONE inline script.
+ *
+ * Two things must happen in this exact order:
+ *   1. install the `window.collectEvent` queue stub, so business code can call
+ *      it while the real SDK is still downloading (the SDK replays the queue);
+ *   2. only then request the SDK file.
+ *
+ * They are one script rather than two `<Script>` tags because Next orders
+ * `beforeInteractive` entries by its own rules — measured in the built HTML,
+ * the external SDK was injected BEFORE the inline stub. The stub's
+ * `if (!win[export_obj])` guard makes that order survivable, but it is not the
+ * documented contract, so the ordering is made explicit here instead.
+ *
+ * `crossOrigin = 'anonymous'` is REQUIRED, not cosmetic: next.config.mjs sets
+ * `Cross-Origin-Embedder-Policy: require-corp` site-wide (needed by the SQLite
+ * OPFS VFS), and a no-cors script request is blocked under COEP. The CDN sends
+ * `access-control-allow-origin: *` but no CORP header, so CORS mode is the only
+ * variant that loads. Without it the SDK silently never arrives and every
+ * event is dropped.
+ */
+function buildAnalyticsBootstrap(scriptSrc: string): string {
+  return `(function(win, export_obj) {
+    win['LogAnalyticsObject'] = export_obj;
+    if (!win[export_obj]) {
+        var _collect = function() {
+            _collect.q.push(arguments);
+        }
+        _collect.q = _collect.q || [];
+        win[export_obj] = _collect;
+    }
+    win[export_obj].l = +new Date();
+  })(window, 'collectEvent');
+  (function() {
+    var s = document.createElement('script');
+    s.async = true;
+    s.crossOrigin = 'anonymous';
+    s.src = ${JSON.stringify(scriptSrc)};
+    (document.head || document.documentElement).appendChild(s);
+  })();`
+}
 
 // The two deployments no longer share one data story. The domestic build has
 // server-side parts — account and entitlements, built-in model access, usage
@@ -136,6 +185,15 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             ),
           }}
         />
+        {/* DataFinder analytics — see buildAnalyticsBootstrap() above for why
+            this is a single inline script and why crossOrigin is mandatory.
+            `beforeInteractive` keeps it ahead of hydration, matching the
+            guide's "as early as possible" requirement. */}
+        {ANALYTICS.enabled ? (
+          <Script id="datafinder-bootstrap" strategy="beforeInteractive">
+            {buildAnalyticsBootstrap(ANALYTICS.scriptSrc)}
+          </Script>
+        ) : null}
         {/* Capture `beforeinstallprompt` before hydration — Chrome can fire it
             long before the client-only React tree mounts, and a missed event
             is gone forever (Chrome fires it once per page load). pwa/
