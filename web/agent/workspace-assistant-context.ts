@@ -175,41 +175,6 @@ type AgentWebPanelBridge = {
     binding?: string
     hostname?: string | null
   }>
-  takeSidePanelFloatingClick?: () => Promise<{
-    ok: boolean
-    hostname?: string | null
-  }>
-}
-
-/**
- * Pull (and consume) the floating-button click that opened this side-panel
- * session, so the web app can report `eo2weave_floating_btn`.
- *
- * The click itself happens in the extension's content script on a third-party
- * page. Reporting from there would fork the event dictionary, the property
- * sanitiser and the region gate into a second runtime, so the extension only
- * records the click and hands it over here. Pull-based because at click time
- * the panel does not exist yet — there is nothing to push to.
- *
- * Returns null when there is no pending click: the panel was opened some other
- * way (popup, site link, restored tab), the click is stale, or the bridge is
- * unavailable. All of those mean "do not report", never "report with empty
- * props" — a floating-button event with no click behind it is a phantom.
- */
-export async function takeSidePanelFloatingButtonClick(): Promise<
-  { hostname: string | null } | null
-> {
-  const agentWeb = await waitForAgentWebBridge()
-  const take = agentWeb?.takeSidePanelFloatingClick
-  if (!take) return null
-  try {
-    const res = await take()
-    if (!res?.ok) return null
-    return { hostname: typeof res.hostname === 'string' ? res.hostname : null }
-  } catch (err) {
-    console.warn('[Workspace Assistant] floating-button click pull failed:', err)
-    return null
-  }
 }
 
 /**

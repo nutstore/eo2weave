@@ -963,17 +963,6 @@ export default defineContentScript({
       },
 
       /**
-       * Floating-button hand-off: pull (and consume) the click that opened this
-       * side-panel session. The click happens in a content script on a
-       * third-party page, which cannot report analytics itself; the web app
-       * reports it through lib/analytics instead. Returns ok:false when there
-       * is no pending click, it is stale, or the caller is not the panel.
-       */
-      async takeSidePanelFloatingClick() {
-        return sendToBridge('cw_side_panel_take_floating_click', {})
-      },
-
-      /**
        * Edge settle protocol: report the app's final route so the extension
        * re-registers it via setOptions. After this resolves, the live URL
        * matches the registered path and Edge stops reloading the panel on

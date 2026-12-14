@@ -1421,22 +1421,6 @@ export default defineBackground(() => {
     bindingId: string
     hostname: string | null
     settledPath: string | null
-    /**
-     * A floating-button click that OPENED this panel session and has not been
-     * pulled by the web app yet.
-     *
-     * The click is recorded here rather than pushed to the panel because the
-     * panel does not exist yet at click time — the click is what opens it. The
-     * web app pulls this on boot and reports `eo2weave_floating_btn`, so the
-     * report still runs through the web app's analytics module instead of
-     * forking the event dictionary into the extension.
-     *
-     * Only set when the click actually opened the panel. A click that CLOSES
-     * an already-open panel is not recorded: the panel document is torn down
-     * before it could report, and counting a close as a launch would make the
-     * metric mean "clicks" while the dimension reads like "sessions".
-     */
-    floatingClick?: { hostname: string | null; at: number }
   }
 
   let _panelSettleState: PanelSettleState | null = null
@@ -1679,7 +1663,6 @@ export default defineBackground(() => {
     pageUrl: string,
     windowId?: number,
     respond?: (ok: boolean) => void,
-    floatingClick?: { hostname: string | null },
   ): void {
     const bindingId = crypto.randomUUID()
     rememberSidePanelBinding(bindingId, tabId)
@@ -1717,9 +1700,6 @@ export default defineBackground(() => {
         try { return new URL(pageUrl).hostname } catch { return null }
       })(),
       settledPath: null,
-      // Only the floating-button path passes this. The field is what the web
-      // app pulls on boot to report `eo2weave_floating_btn`.
-      ...(floatingClick ? { floatingClick: { ...floatingClick, at: Date.now() } } : {}),
     }
     persistPanelSettleState()
 
@@ -1865,46 +1845,6 @@ export default defineBackground(() => {
       return true // async sendResponse
     }
 
-    // ── Floating-button click hand-off ──
-    // The floating button lives in a content script on a third-party page, so
-    // it cannot report analytics itself. It records the click (see
-    // openSidePanelForTab) and the panel's web app pulls it here on boot, then
-    // reports `eo2weave_floating_btn` through its own analytics module.
-    //
-    // Pull, not push: at click time the panel does not exist yet, so a
-    // broadcast would have no listener. Pulling also makes the hand-off
-    // exactly-once without any dedupe bookkeeping — the read clears the field.
-    //
-    // SECURITY: panel document only (sender.tab undefined for extension-page
-    // documents, defined for content-script relays on any web page). Without
-    // this check any page could drain another session's pending click.
-    if (message.type === 'cw_side_panel_take_floating_click') {
-      if (_sender.tab !== undefined) {
-        sendResponse({ ok: false })
-        return false
-      }
-      const state = _panelSettleState
-      const pending = state?.floatingClick
-      if (!state || !pending) {
-        sendResponse({ ok: false })
-        return false
-      }
-      // Consume unconditionally, even when stale: a click left over from a
-      // failed open must never surface on a later, unrelated session.
-      delete state.floatingClick
-      persistPanelSettleState()
-      const FRESH_MS = 2 * 60 * 1000
-      if (typeof pending.at !== 'number' || Date.now() - pending.at > FRESH_MS) {
-        sendResponse({ ok: false })
-        return false
-      }
-      sendResponse({
-        ok: true,
-        hostname: typeof pending.hostname === 'string' ? pending.hostname : null,
-      })
-      return false
-    }
-
     if (message.type === 'cw_side_panel_get_state') {
       const respond = () => {
         sendResponse({ ok: true, global: true, globalOpen: _globalPanelOpenState.open })
@@ -1974,15 +1914,6 @@ export default defineBackground(() => {
           // The launcher waits for the launch outcome to decide whether to
           // restore the link navigation (#487).
           ok => sendResponse({ ok }),
-          // Reaching here means the panel was CLOSED, so this click is what
-          // opened it. Record the click for the web app to pull on boot and
-          // report as `eo2weave_floating_btn`. Derived from the same URL as
-          // the settle state's hostname so the two can never disagree.
-          {
-            hostname: (() => {
-              try { return new URL(String(message.url || '')).hostname } catch { return null }
-            })(),
-          },
         )
       }
       if (_globalPanelOpenState.hydrated) {

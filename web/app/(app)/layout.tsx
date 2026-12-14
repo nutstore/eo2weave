@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 import { registerServiceWorker } from '@/pwa/register-service-worker'
 import { RootErrorBoundary } from '@/components/error/RootErrorBoundary'
 import { AppOpenTracker } from '@/components/AppOpenTracker'
-import { SidePanelFloatingButtonTracker } from '@/components/SidePanelFloatingButtonTracker'
+import { SidePanelSessionTracker } from '@/components/SidePanelSessionTracker'
 import { APP_BUILD_ID, IS_DEVELOPMENT } from '@/app-build'
 // Side effect import is deliberately eager: the module synchronously captures
 // side-panel launch query parameters before child route effects can redirect
@@ -55,7 +55,7 @@ export default function AppGroupLayout({ children }: { children: React.ReactNode
   return (
     <RootErrorBoundary>
       <AppOpenTracker />
-      <SidePanelFloatingButtonTracker />
+      <SidePanelSessionTracker />
       {mounted ? <AppBootstrap>{children}</AppBootstrap> : null}
     </RootErrorBoundary>
   )
