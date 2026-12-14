@@ -74,32 +74,32 @@ export function ContinueWorkCard({
       aria-disabled={isActionPending}
       onClick={handleRowClick}
       onKeyDown={handleRowKeyDown}
-      className="group flex h-9 cursor-pointer items-center gap-3 rounded-lg bg-card/60 px-3 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+      className="group flex min-h-[44px] cursor-pointer items-center gap-[9px] rounded-lg px-2 py-1 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
     >
       <span
         aria-hidden
-        className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-primary-50 text-primary dark:bg-primary/10"
+        className="grid h-5 w-5 shrink-0 place-items-center text-muted-foreground"
       >
-        <FolderOpen className="h-3.5 w-3.5" />
+        <FolderOpen className="h-4 w-4" />
       </span>
 
       <div className="min-w-0 flex-1 truncate text-sm">
         <button
           type="button"
           disabled={isActionPending}
-          className="cursor-pointer truncate rounded font-medium text-secondary hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:opacity-60 dark:text-secondary-foreground"
+          className="cursor-pointer truncate rounded font-semibold text-secondary hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:opacity-60 dark:text-secondary-foreground"
         >
           {project.name}
         </button>
         <span aria-hidden className="mx-1.5 text-muted-foreground/60">·</span>
-        <span className="text-muted-foreground">{relativeTime}</span>
+        <span className="text-[13px] text-muted-foreground">{relativeTime}</span>
       </div>
 
       <span
         aria-hidden
-        className="grid h-6 w-6 shrink-0 cursor-pointer place-items-center rounded text-muted-foreground transition-colors hover:bg-muted hover:text-primary"
+        className="ml-[5px] grid shrink-0 place-items-center text-muted-foreground transition-colors group-hover:text-primary"
       >
-        <ArrowRight className="h-4 w-4" />
+        <ArrowRight className="h-[15px] w-[15px]" />
       </span>
     </div>
   )

@@ -45,16 +45,17 @@ export function HelpPopover({ onOpenDocs }: HelpPopoverProps) {
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
-        className="grid h-9 w-9 place-items-center text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+        className="grid h-[35px] w-[35px] place-items-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
       >
         <BookOpen className="h-4 w-4" />
       </button>
-      {/* The menu drops below the header button group, so it needs a z-index
-          above the page content (extension banner, hero) to stay clickable. */}
+      {/* The menu drops below the header button, so it needs a z-index above the
+          page content (extension banner, hero) to stay clickable. Geometry
+          follows the design's `.help-pop`: 145px wide, 5px padding, 10px radius. */}
       {open && (
         <div
           role="menu"
-          className="absolute right-0 top-full z-40 mt-2 w-44 overflow-hidden rounded-lg border border-border bg-card py-1 shadow-md"
+          className="absolute right-0 top-[42px] z-40 w-[145px] rounded-[10px] border border-border bg-card p-[5px] shadow-[0_12px_28px_rgba(20,58,48,0.12)]"
         >
           <button
             type="button"
@@ -63,7 +64,7 @@ export function HelpPopover({ onOpenDocs }: HelpPopoverProps) {
               setOpen(false)
               onOpenDocs()
             }}
-            className="block w-full px-3 py-2 text-left text-sm text-secondary transition-colors hover:bg-muted"
+            className="block w-full rounded-md px-[10px] py-[9px] text-left text-xs text-secondary transition-colors hover:bg-primary/[0.06] hover:text-primary"
           >
             {t('projectHome.help.docsHub')}
           </button>
@@ -72,14 +73,14 @@ export function HelpPopover({ onOpenDocs }: HelpPopoverProps) {
             target="_blank"
             rel="noopener noreferrer"
             role="menuitem"
-            className="block w-full px-3 py-2 text-left text-sm text-secondary transition-colors hover:bg-muted"
+            className="block w-full rounded-md px-[10px] py-[9px] text-left text-xs text-secondary transition-colors hover:bg-primary/[0.06] hover:text-primary"
           >
             GitHub
           </a>
           <a
             href="/privacy"
             role="menuitem"
-            className="block w-full px-3 py-2 text-left text-sm text-secondary transition-colors hover:bg-muted"
+            className="block w-full rounded-md px-[10px] py-[9px] text-left text-xs text-secondary transition-colors hover:bg-primary/[0.06] hover:text-primary"
           >
             {t('projectHome.help.privacy')}
           </a>
