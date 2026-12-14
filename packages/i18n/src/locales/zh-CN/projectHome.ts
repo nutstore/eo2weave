@@ -92,7 +92,7 @@ export const projectHome = {
       slate: "石墨",
     },
     activity: {
-      title: "活跃度",
+      title: "活动记录",
       less: "少",
       more: "多",
       count: "次活动",
@@ -104,6 +104,7 @@ export const projectHome = {
       dayWork: "{date} 的工作",
       moreItems: "项…",
       emptyHint: "还没有工作记录，开始创建你的第一个项目吧",
+      hint: "开始在项目中工作后，这里会记录你的活动节奏。",
       loadFailed: "加载活跃度失败",
       retry: "重试",
       range: {
@@ -125,8 +126,9 @@ export const projectHome = {
     // 搜索和过滤
     filters: {
       searchPlaceholder: "搜索项目...",
-      all: "全部",
-      active: "活跃",
+      label: "项目筛选",
+      all: "全部项目",
+      active: "活跃项目",
       archived: "已归档",
     },
     // 项目项

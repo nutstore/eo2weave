@@ -1,10 +1,68 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Search, ChevronDown } from 'lucide-react'
 import type { Project, ProjectStats } from '@/sqlite/repositories/project.repository'
 import { useT } from '@/i18n'
 import { ProjectCard } from './ProjectCard'
 
 export type ProjectStatusFilter = 'all' | 'active' | 'archived'
+
+/**
+ * Toolbar styles mirror the 我的项目 design: an always-visible search field
+ * plus a borderless status dropdown (116px menu, left-aligned 12px items,
+ * bold selected row).
+ */
+const projectGridStyles = `
+  .project-filter-trigger {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: hsl(var(--text-secondary));
+    font-size: 13px;
+    line-height: 24px;
+    cursor: pointer;
+  }
+  .project-filter-trigger:hover { color: hsl(var(--text-primary)); }
+  .project-filter-trigger:focus-visible {
+    outline: 2px solid hsl(var(--primary) / 0.4);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  .project-filter-trigger svg { color: hsl(var(--text-tertiary)); }
+  .project-filter-menu {
+    position: absolute;
+    z-index: 30;
+    right: 0;
+    top: 31px;
+    width: 116px;
+    padding: 5px;
+    border: 1px solid hsl(var(--border));
+    border-radius: 8px;
+    background: hsl(var(--card));
+    box-shadow: 0 10px 24px rgba(23, 57, 47, 0.10);
+  }
+  .project-filter-menu button {
+    display: block;
+    width: 100%;
+    padding: 7px 8px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: hsl(var(--text-tertiary));
+    font-size: 12px;
+    text-align: left;
+    cursor: pointer;
+  }
+  .project-filter-menu button:hover,
+  .project-filter-menu button.on {
+    background: hsl(var(--muted));
+    color: hsl(var(--text-primary));
+    font-weight: 700;
+  }
+`
 
 export interface ProjectGridProps {
   projects: Project[]
@@ -48,6 +106,24 @@ export function ProjectGrid({
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState<ProjectStatusFilter>('active')
   const [filterMenuOpen, setFilterMenuOpen] = useState(false)
+  const filterRef = useRef<HTMLDivElement>(null)
+
+  // Close the status menu on outside click / Escape (design behaviour).
+  useEffect(() => {
+    if (!filterMenuOpen) return
+    const onPointerDown = (event: MouseEvent) => {
+      if (!filterRef.current?.contains(event.target as Node)) setFilterMenuOpen(false)
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setFilterMenuOpen(false)
+    }
+    document.addEventListener('mousedown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [filterMenuOpen])
 
   const getProjectActivityAt = useCallback(
     (project: Project): number => {
@@ -74,6 +150,7 @@ export function ProjectGrid({
 
   return (
     <section className="space-y-4">
+      <style>{projectGridStyles}</style>
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <h2 className="text-base font-semibold text-secondary dark:text-secondary-foreground">
@@ -84,10 +161,10 @@ export function ProjectGrid({
           )}
         </div>
 
-        <div className="flex items-center gap-2">
-          {/* Always-expanded search input */}
+        <div className="flex items-center gap-[18px]">
+          {/* Always-visible search field */}
           <div className="flex h-9 w-44 items-center gap-2 rounded-lg border border-border bg-card px-2.5">
-            <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
+            <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
             <input
               type="search"
               value={search}
@@ -98,51 +175,43 @@ export function ProjectGrid({
             />
           </div>
 
-          {/* Filter dropdown (active / all / archived) */}
-          <div className="relative">
+          {/* Status dropdown (active / all / archived) */}
+          <div className="relative" ref={filterRef}>
             <button
               type="button"
               onClick={() => setFilterMenuOpen((open) => !open)}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-sm text-secondary transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+              className="project-filter-trigger"
               aria-haspopup="listbox"
               aria-expanded={filterMenuOpen}
             >
               <span>{filterLabel}</span>
-              <ChevronDown
-                className={`h-4 w-4 text-muted-foreground transition-transform ${
-                  filterMenuOpen ? 'rotate-180' : ''
-                }`}
-              />
+              <ChevronDown className="h-[15px] w-[15px]" aria-hidden />
             </button>
             {filterMenuOpen && (
-              <ul
+              <div
+                className="project-filter-menu"
                 role="listbox"
-                className="absolute right-0 top-full z-50 mt-1.5 w-32 overflow-hidden rounded-lg border border-border bg-popover text-popover-foreground py-1 shadow-lg ring-1 ring-black/5"
+                aria-label={t('projectHome.filters.label')}
               >
                 {FILTER_OPTIONS.map((option) => {
                   const isSelected = option === filter
                   return (
-                    <li key={option}>
-                      <button
-                        type="button"
-                        role="option"
-                        aria-selected={isSelected}
-                        onClick={() => {
-                          setFilter(option)
-                          setFilterMenuOpen(false)
-                        }}
-                        className={`flex w-full items-center justify-between px-3 py-1.5 text-sm transition-colors hover:bg-muted ${
-                          isSelected
-                            ? 'font-semibold text-primary'
-                            : 'text-secondary'
-                        }`}
-                      >
-                        <span>{t(FILTER_LABEL_KEY[option])}</span>
-                      </button>
-                    </li>
+                    <button
+                      key={option}
+                      type="button"
+                      role="option"
+                      aria-selected={isSelected}
+                      className={isSelected ? 'on' : undefined}
+                      onClick={() => {
+                        setFilter(option)
+                        setFilterMenuOpen(false)
+                      }}
+                    >
+                      {t(FILTER_LABEL_KEY[option])}
+                    </button>
                   )
                 })}
-              </ul>
+              </div>
             )}
           </div>
         </div>

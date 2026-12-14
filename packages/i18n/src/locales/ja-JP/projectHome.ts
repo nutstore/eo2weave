@@ -104,6 +104,7 @@ export const projectHome = {
       dayWork: "{date} の作業",
       moreItems: "件…",
       emptyHint: "まだ作業記録がありません、最初のプロジェクトを作成しましょう",
+      hint: "プロジェクトで作業を始めると、ここに活動のリズムが記録されます。",
       loadFailed: "アクティビティの読み込みに失敗しました",
       retry: "再試行",
       range: {
@@ -123,6 +124,7 @@ export const projectHome = {
     },
     filters: {
       searchPlaceholder: "プロジェクトを検索...",
+      label: "プロジェクトの絞り込み",
       all: "すべて",
       active: "アクティブ",
       archived: "アーカイブ済み",

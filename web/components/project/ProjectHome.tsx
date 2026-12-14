@@ -338,13 +338,9 @@ export function ProjectHome({
           onExportUsage={onExportProjectUsage ? handleExportUsage : undefined}
         />
 
-        {/* Activity */}
-        <section className="space-y-3">
-          <h2 className="text-base font-semibold text-secondary dark:text-secondary-foreground">
-            {t('projectHome.activity.title')}
-          </h2>
-          <ActivityHeatmap />
-        </section>
+        {/* Activity — title, range control and stats live inside the component
+            so the header row can align with the heatmap column (活动记录 design). */}
+        <ActivityHeatmap />
       </main>
 
       <SiteFooter />

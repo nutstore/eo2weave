@@ -10,13 +10,13 @@
  *     (documents edited, conversations had), with jump-to entries.
  */
 
-import { useEffect, useMemo, useState, useCallback } from 'react'
+import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { getSQLiteDB } from '@/sqlite/sqlite-database'
 import { useT } from '@/i18n'
 import { projectWorkspacePath } from '@/lib/route-paths'
 import { useTheme } from '@/store/theme.store'
-import { AlertCircle, FileText, MessageSquare, X } from 'lucide-react'
+import { AlertCircle, ChevronDown, FileText, MessageSquare, X } from 'lucide-react'
 
 //-----------------------------------------------------------------------------
 // Types
@@ -273,10 +273,190 @@ function buildGrid(data: Map<string, RawDayRow>, totalWeeks: number): ActivityDa
 // Component
 // =============================================
 
-const CELL_SIZE = 11
-const CELL_GAP = 3
-const CELL_RADIUS = 2.5
+//-----------------------------------------------------------------------------
+// Layout
+//-----------------------------------------------------------------------------
+
+/** Gap between heatmap cells — tighter for the 1-year range (52+ columns). */
+function heatGapFor(range: ActivityRange): number {
+  return range === '1y' ? 3 : 5
+}
+
 const TOOLTIP_OFFSET_Y = 44
+
+/**
+ * Layout mirrors the 活动记录 design: stats in a left column, heatmap on the
+ * right, range control on the section header row. Scoped class names (no
+ * Tailwind display utilities) so the responsive rules below stay authoritative.
+ */
+const activityStyles = `
+  .activity-head {
+    display: grid;
+    grid-template-columns: 240px 24px minmax(0, 1fr);
+    align-items: center;
+  }
+  .activity-title {
+    grid-column: 1;
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 24px;
+    color: hsl(var(--text-secondary));
+  }
+  .activity-range { grid-column: 3; justify-self: end; position: relative; }
+  .activity-range-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: hsl(var(--text-tertiary));
+    font-size: 13px;
+    line-height: 24px;
+    cursor: pointer;
+  }
+  .activity-range-trigger:hover { color: hsl(var(--text-secondary)); }
+  .activity-range-trigger:focus-visible {
+    outline: 2px solid hsl(var(--primary) / 0.4);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  .activity-range-menu {
+    position: absolute;
+    z-index: 20;
+    right: 0;
+    top: 31px;
+    width: 116px;
+    padding: 5px;
+    border: 1px solid hsl(var(--border));
+    border-radius: 8px;
+    background: hsl(var(--card));
+    box-shadow: 0 10px 24px rgba(23, 57, 47, 0.10);
+  }
+  .activity-range-menu button {
+    display: block;
+    width: 100%;
+    padding: 7px 8px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: hsl(var(--text-tertiary));
+    font-size: 12px;
+    text-align: left;
+    cursor: pointer;
+  }
+  .activity-range-menu button:hover,
+  .activity-range-menu button.on {
+    background: hsl(var(--muted));
+    color: hsl(var(--text-primary));
+    font-weight: 700;
+  }
+  .activity-card {
+    display: grid;
+    grid-template-columns: 240px 24px minmax(0, 1fr);
+    align-items: center;
+    margin-top: 12px;
+    padding: 24px;
+    border: 1px solid hsl(var(--border));
+    border-radius: 11px;
+    background: hsl(var(--card));
+  }
+  .activity-card--plain { display: block; }
+  .activity-stats {
+    grid-column: 1;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    padding-left: 10px;
+  }
+  .activity-stat b {
+    display: block;
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    color: hsl(var(--text-secondary));
+  }
+  .activity-stat span {
+    display: block;
+    margin-top: 5px;
+    font-size: 14px;
+    white-space: nowrap;
+    color: hsl(var(--text-tertiary));
+  }
+  .activity-heat { grid-column: 3; min-width: 0; }
+  .heat-chart {
+    display: none;
+    grid-template-columns: 20px minmax(0, 1fr);
+    column-gap: 12px;
+  }
+  .weekday-labels {
+    display: grid;
+    grid-template-rows: repeat(7, minmax(0, 1fr));
+    gap: var(--heat-gap, 5px);
+    padding-top: 24px;
+    align-items: center;
+    font-size: 11px;
+    line-height: 1;
+    text-align: right;
+    color: hsl(var(--text-tertiary));
+  }
+  .heat-calendar { min-width: 0; }
+  .month-labels {
+    display: grid;
+    gap: var(--heat-gap, 5px);
+    height: 19px;
+    margin-bottom: 5px;
+    font-size: 11px;
+    line-height: 15px;
+    color: hsl(var(--text-tertiary));
+  }
+  .month-labels span { overflow: hidden; white-space: nowrap; }
+  .heat-map { display: flex; gap: var(--heat-gap, 5px); }
+  .heat-week {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: var(--heat-gap, 5px);
+    min-width: 0;
+  }
+  .heat-cell { width: 100%; aspect-ratio: 1; border-radius: 3px; }
+  .activity-heat-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 14px;
+    padding-left: 32px;
+  }
+  .activity-hint {
+    margin: 0;
+    font-size: 11px;
+    color: hsl(var(--text-muted));
+  }
+  .heat-legend {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+    font-size: 11px;
+    color: hsl(var(--text-tertiary));
+  }
+  .heat-legend i { display: block; width: 12px; height: 12px; border-radius: 2px; }
+  @media (min-width: 640px) {
+    .heat-chart { display: grid; }
+    .heat-legend { display: flex; }
+  }
+  @media (max-width: 639px) {
+    .activity-head,
+    .activity-card { grid-template-columns: minmax(0, 1fr); }
+    .activity-range { grid-column: 1; justify-self: start; margin-top: 6px; }
+    .activity-stats { grid-column: 1; padding-left: 0; }
+    .activity-heat { grid-column: 1; margin-top: 18px; }
+    .activity-heat-footer { padding-left: 0; }
+  }
+`
 
 export function ActivityHeatmap() {
   const t = useT()
@@ -290,6 +470,25 @@ export function ActivityHeatmap() {
   const [selectedDate, setSelectedDate] = useState<string | null>(null)
   const [loadError, setLoadError] = useState(false)
   const [retryKey, setRetryKey] = useState(0)
+  const [rangeOpen, setRangeOpen] = useState(false)
+  const rangeRef = useRef<HTMLDivElement>(null)
+
+  // Close the range menu on outside click / Escape.
+  useEffect(() => {
+    if (!rangeOpen) return
+    const onPointerDown = (event: MouseEvent) => {
+      if (!rangeRef.current?.contains(event.target as Node)) setRangeOpen(false)
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setRangeOpen(false)
+    }
+    document.addEventListener('mousedown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [rangeOpen])
 
   useEffect(() => {
     setLoaded(false)
@@ -434,247 +633,201 @@ export function ActivityHeatmap() {
     [navigate]
   )
 
-  if (loadError) {
-    return (
-      <div className="home-reveal home-delay-3 rounded-xl border border-border/60 bg-card/60 p-5">
-        <div className="flex items-center gap-2 mb-3">
-          <span className="home-mono text-[11px] uppercase tracking-wider text-secondary dark:text-secondary-foreground">
-            {t('projectHome.activity.title')}
-          </span>
+  // Range control — a compact dropdown on the section header row.
+  const rangeControl = (
+    <div className="activity-range" ref={rangeRef}>
+      <button
+        type="button"
+        className="activity-range-trigger"
+        aria-haspopup="listbox"
+        aria-expanded={rangeOpen}
+        onClick={() => setRangeOpen((open) => !open)}
+      >
+        <span>{t(`projectHome.activity.range.${range}`)}</span>
+        <ChevronDown className="h-4 w-4" aria-hidden />
+      </button>
+      {rangeOpen && (
+        <div
+          className="activity-range-menu"
+          role="listbox"
+          aria-label={t('projectHome.activity.range.label')}
+        >
+          {RANGE_ORDER.map((r) => (
+            <button
+              key={r}
+              type="button"
+              role="option"
+              aria-selected={range === r}
+              className={range === r ? 'on' : undefined}
+              onClick={() => {
+                handleRangeChange(r)
+                setRangeOpen(false)
+              }}
+            >
+              {t(`projectHome.activity.range.${RANGE_CONFIG[r].i18nKey}`)}
+            </button>
+          ))}
         </div>
-        <div className="flex flex-col items-center justify-center py-8 text-center">
-          <div className="w-10 h-10 rounded-full bg-danger/10 flex items-center justify-center mb-3">
-            <AlertCircle className="w-4 h-4 text-danger/80" />
-          </div>
-          <p className="home-body text-sm text-tertiary dark:text-muted max-w-xs mb-4">
-            {t('projectHome.activity.loadFailed')}
-          </p>
-          <button
-            type="button"
-            onClick={handleRetry}
-            className="home-body min-h-[32px] px-4 text-xs rounded-md bg-card border border-border text-secondary dark:text-foreground hover:bg-muted/50 transition-colors"
-          >
-            {t('projectHome.activity.retry')}
-          </button>
-        </div>
+      )}
+    </div>
+  )
+
+  // Section frame shared by the loading / error / data states.
+  const renderShell = (content: React.ReactNode, plain = false) => (
+    <section className="activity-section">
+      <style>{activityStyles}</style>
+      <div className="activity-head">
+        <h2 className="activity-title">{t('projectHome.activity.title')}</h2>
+        {rangeControl}
       </div>
+      <div className={plain ? 'activity-card activity-card--plain' : 'activity-card'}>
+        {content}
+      </div>
+    </section>
+  )
+
+  if (loadError) {
+    return renderShell(
+      <div className="flex flex-col items-center justify-center py-8 text-center">
+        <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-danger/10">
+          <AlertCircle className="h-4 w-4 text-danger/80" />
+        </div>
+        <p className="mb-4 max-w-xs text-sm text-muted-foreground">
+          {t('projectHome.activity.loadFailed')}
+        </p>
+        <button
+          type="button"
+          onClick={handleRetry}
+          className="min-h-[32px] rounded-md border border-border bg-card px-4 text-xs text-secondary transition-colors hover:bg-muted/50 dark:text-foreground"
+        >
+          {t('projectHome.activity.retry')}
+        </button>
+      </div>,
+      true,
     )
   }
 
   if (!loaded) {
-    return (
-      <div className="home-reveal rounded-xl border border-border/60 bg-card/60 p-5">
-        <div className="h-[120px] flex items-center justify-center">
-          <div className="flex items-center gap-2">
-            <div className="w-3 h-3 rounded-full border-2 border-primary/30 border-t-primary animate-spin" />
-            <span className="home-mono text-[11px] text-tertiary dark:text-muted">
-              {t('common.loading')}
-            </span>
-          </div>
-        </div>
-      </div>
+    return renderShell(
+      <div className="flex items-center justify-center gap-2 py-10">
+        <div className="h-3 w-3 animate-spin rounded-full border-2 border-primary/30 border-t-primary" />
+        <span className="text-[11px] text-muted-foreground">{t('common.loading')}</span>
+      </div>,
+      true,
     )
   }
 
-  // P2-b: Empty state — no activity in the selected range
+  // No activity in the selected range — the grid stays visible (all empty
+  // cells) and the footer carries the hint, matching the 活动记录 design.
   const isEmpty = totalDocs === 0 && totalChats === 0
-  if (isEmpty) {
-    return (
-      <div className="home-reveal home-delay-3 rounded-xl border border-border/60 bg-card/60 p-5">
-        <div className="flex items-center gap-2 mb-3">
-          <span className="home-mono text-[11px] uppercase tracking-wider text-secondary dark:text-secondary-foreground">
-            {t('projectHome.activity.title')}
-          </span>
-        </div>
-        <div className="flex flex-col items-center justify-center py-8 text-center">
-          <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center mb-3">
-            <FileText className="w-4 h-4 text-primary/60" />
-          </div>
-          <p className="home-body text-sm text-tertiary dark:text-muted max-w-xs">
-            {t('projectHome.activity.emptyHint')}
-          </p>
-        </div>
-      </div>
-    )
-  }
+  const heatVars = { '--heat-gap': `${heatGapFor(range)}px` } as React.CSSProperties
 
   return (
     <>
-      <div className="home-reveal home-delay-3 rounded-xl border border-border/60 bg-card/60 p-5">
-        {/* Header with range selector and stats */}
-        <div className="mb-4">
-          {/* Top row: title (left) + range selector (right) */}
-          <div className="flex items-center justify-between gap-3">
-            <span className="home-mono text-[11px] uppercase tracking-wider text-secondary dark:text-secondary-foreground">
-              {t('projectHome.activity.title')}
-            </span>
-
-            {/* Range selector */}
-            <div
-              className="flex rounded-lg border border-border p-0.5 bg-muted/30 dark:bg-muted/30"
-              role="radiogroup"
-              aria-label={t('projectHome.activity.range.label')}
-            >
-              {RANGE_ORDER.map((r) => {
-                const isActive = range === r
-                return (
-                  <button
-                    key={r}
-                    type="button"
-                    role="radio"
-                    aria-checked={isActive}
-                    onClick={() => handleRangeChange(r)}
-                    className={`home-body min-h-[32px] sm:min-h-[24px] px-2 sm:px-2.5 text-[11px] rounded-md transition-all ${
-                      isActive
-                        ? 'bg-card dark:bg-card text-secondary dark:text-foreground shadow-sm'
-                        : 'text-tertiary dark:text-muted hover:text-secondary dark:hover:text-secondary-foreground'
-                    }`}
-                  >
-                    {t(`projectHome.activity.range.${RANGE_CONFIG[r].i18nKey}`)}
-                  </button>
-                )
-              })}
+      {renderShell(
+        <>
+          <div className="activity-stats">
+            <div className="activity-stat">
+              <b>{totalDocs}</b>
+              <span>{t('projectHome.activity.docsLabel')}</span>
+            </div>
+            <div className="activity-stat">
+              <b>{totalChats}</b>
+              <span>{t('projectHome.activity.chatsLabel')}</span>
+            </div>
+            <div className="activity-stat">
+              <b>{activeDays}</b>
+              <span>{t('projectHome.activity.activeDaysLabel')}</span>
             </div>
           </div>
 
-          {/* P0: Summary stats — horizontal row below header, wraps on narrow screens */}
-          {(totalDocs > 0 || totalChats > 0) && (
-            <div className="hidden sm:flex items-center gap-x-3 gap-y-1.5 mt-2 flex-wrap text-xs">
-              {totalDocs > 0 && (
-                <div className="flex items-center gap-1">
-                  <FileText className="w-3 h-3 text-primary/70 shrink-0" />
-                  <span className="home-mono text-sm font-semibold tabular-nums text-secondary dark:text-foreground">
-                    {totalDocs}
-                  </span>
-                  <span className="text-muted-foreground">
-                    {t('projectHome.activity.docsLabel')}
-                  </span>
-                </div>
-              )}
-              {totalChats > 0 && (
-                <div className="flex items-center gap-1">
-                  <MessageSquare className="w-3 h-3 text-primary/70 shrink-0" />
-                  <span className="home-mono text-sm font-semibold tabular-nums text-secondary dark:text-foreground">
-                    {totalChats}
-                  </span>
-                  <span className="text-muted-foreground">
-                    {t('projectHome.activity.chatsLabel')}
-                  </span>
-                </div>
-              )}
-              {activeDays > 0 && (
-                <div className="flex items-center gap-1">
-                  <span className="home-mono text-sm font-semibold tabular-nums text-secondary dark:text-foreground">
-                    {activeDays}
-                  </span>
-                  <span className="text-muted-foreground">
-                    {t('projectHome.activity.activeDaysLabel')}
-                  </span>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
+          <div className="activity-heat">
+            {/* Heatmap (desktop only) */}
+            <div className="heat-chart" style={heatVars}>
+              {/* Weekday labels — Mon / Wed / Fri, as in the design */}
+              <div className="weekday-labels" aria-hidden>
+                {dayLabels.map((label, i) => (
+                  <span key={i}>{label}</span>
+                ))}
+              </div>
 
-        {/* Heatmap grid (desktop only) */}
-        <div className="relative overflow-x-auto scrollbar-none hidden sm:block">
-          <div className="inline-flex">
-            {/* Day labels */}
-            <div
-              className="flex flex-col shrink-0 mr-1.5"
-              style={{ gap: CELL_GAP, paddingTop: 18 }}
-            >
-              {dayLabels.map((label, i) => (
+              <div className="heat-calendar">
+                {/* Month labels */}
                 <div
-                  key={i}
-                  className="text-[10px] leading-none text-muted-foreground select-none"
-                  style={{ height: CELL_SIZE, width: 20, textAlign: 'right', lineHeight: `${CELL_SIZE}px` }}
+                  className="month-labels"
+                  style={{ gridTemplateColumns: `repeat(${weeks.length}, minmax(0, 1fr))` }}
                 >
-                  {label}
+                  {monthLabels.map((m, i) => (
+                    <span key={i} style={{ gridColumn: `span ${m.span}` }}>
+                      {m.name}
+                    </span>
+                  ))}
                 </div>
-              ))}
-            </div>
 
-            <div>
-              {/* Month labels */}
-              <div className="flex text-[10px] text-muted-foreground mb-1 select-none">
-                {monthLabels.map((m, i) => (
-                  <div key={i} style={{ width: m.span * (CELL_SIZE + CELL_GAP), textAlign: 'left' }}>
-                    {m.name}
-                  </div>
-                ))}
-              </div>
-
-              {/* Grid cells */}
-              <div className="flex" style={{ gap: CELL_GAP }}>
-                {weeks.map((week, wi) => (
-                  <div key={wi} className="flex flex-col" style={{ gap: CELL_GAP }}>
-                    {week.map((cell) => {
-                      const isSelected = cell.date === selectedDate
-                      const hasActivity = cell.docs > 0 || cell.chats > 0
-                      return (
-                        <div
-                          key={cell.date}
-                          className={`heat-cell rounded-[2.5px] ${hasActivity ? 'cursor-pointer' : 'cursor-default'} ${isSelected ? 'ring-2 ring-primary ring-offset-1 ring-offset-background' : ''}`}
-                          role={hasActivity ? 'button' : undefined}
-                          tabIndex={hasActivity ? 0 : undefined}
-                          aria-label={`${cell.date}, ${cell.docs} ${t('projectHome.activity.docsLabel')}, ${cell.chats} ${t('projectHome.activity.chatsLabel')}`}
-                          style={{
-                            width: CELL_SIZE,
-                            height: CELL_SIZE,
-                            backgroundColor: levelColors[cell.level],
-                            borderRadius: CELL_RADIUS,
-                            animationDelay: `${wi * 8}ms`,
-                          }}
-                          onMouseEnter={(e) => handleCellHover(cell, e.currentTarget)}
-                          onMouseLeave={handleCellLeave}
-                          onClick={() => hasActivity && handleCellClick(cell)}
-                          onKeyDown={(e) => {
-                            if (hasActivity && (e.key === 'Enter' || e.key === ' ')) {
-                              e.preventDefault()
-                              handleCellClick(cell)
-                            }
-                          }}
-                        />
-                      )
-                    })}
-                  </div>
-                ))}
+                {/* Grid cells */}
+                <div className="heat-map">
+                  {weeks.map((week, wi) => (
+                    <div key={wi} className="heat-week">
+                      {week.map((cell) => {
+                        const isSelected = cell.date === selectedDate
+                        const hasActivity = cell.docs > 0 || cell.chats > 0
+                        return (
+                          <div
+                            key={cell.date}
+                            className={`heat-cell ${hasActivity ? 'cursor-pointer' : 'cursor-default'} ${isSelected ? 'ring-2 ring-primary ring-offset-1 ring-offset-background' : ''}`}
+                            role={hasActivity ? 'button' : undefined}
+                            tabIndex={hasActivity ? 0 : undefined}
+                            aria-label={`${cell.date}, ${cell.docs} ${t('projectHome.activity.docsLabel')}, ${cell.chats} ${t('projectHome.activity.chatsLabel')}`}
+                            style={{
+                              backgroundColor: levelColors[cell.level],
+                              animationDelay: `${wi * 8}ms`,
+                            }}
+                            onMouseEnter={(e) => handleCellHover(cell, e.currentTarget)}
+                            onMouseLeave={handleCellLeave}
+                            onClick={() => hasActivity && handleCellClick(cell)}
+                            onKeyDown={(e) => {
+                              if (hasActivity && (e.key === 'Enter' || e.key === ' ')) {
+                                e.preventDefault()
+                                handleCellClick(cell)
+                              }
+                            }}
+                          />
+                        )
+                      })}
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
+
+            {/* Footer: hint (empty range) + legend */}
+            <div className="activity-heat-footer">
+              {isEmpty && (
+                <p className="activity-hint">{t('projectHome.activity.hint')}</p>
+              )}
+              <div className="heat-legend">
+                <span>{t('projectHome.activity.less')}</span>
+                {levelColors.map((c, i) => (
+                  <i key={i} style={{ backgroundColor: c }} />
+                ))}
+                <span>{t('projectHome.activity.more')}</span>
+              </div>
+            </div>
+
+            {/* Mobile bar chart (recent 14 days) */}
+            <MobileBarChart weeks={weeks} colors={levelColors} selectedDate={selectedDate} onSelect={handleCellClick} dayLabels={dayLabels} t={t} />
+
+            {/* Day detail expansion panel */}
+            {selectedCell && (
+              <DayDetailPanel
+                cell={selectedCell}
+                onClose={() => setSelectedDate(null)}
+                onJump={handleJumpToWorkspace}
+              />
+            )}
           </div>
-        </div>
-
-        {/* Legend */}
-        <div className="flex items-center justify-end gap-1.5 mt-3">
-          <span className="home-mono text-[10px] text-muted-foreground">
-            {t('projectHome.activity.less')}
-          </span>
-          {levelColors.map((c, i) => (
-            <div
-              key={i}
-              className="rounded-[2px]"
-              style={{ width: CELL_SIZE, height: CELL_SIZE, backgroundColor: c, borderRadius: CELL_RADIUS - 0.5 }}
-            />
-          ))}
-          <span className="home-mono text-[10px] text-muted-foreground">
-            {t('projectHome.activity.more')}
-          </span>
-        </div>
-
-        {/* P2-a: Mobile bar chart (recent 14 days) */}
-        <MobileBarChart weeks={weeks} colors={levelColors} selectedDate={selectedDate} onSelect={handleCellClick} dayLabels={dayLabels} t={t} />
-
-        {/* P1: Day detail expansion panel */}
-        {selectedCell && (
-          <DayDetailPanel
-            cell={selectedCell}
-            onClose={() => setSelectedDate(null)}
-            onJump={handleJumpToWorkspace}
-          />
-        )}
-
-        </div>
+        </>,
+      )}
 
       {/* Tooltip rendered outside the card to avoid overflow clipping */}
       {hoveredCell && tooltipPos && (
