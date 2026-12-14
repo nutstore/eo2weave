@@ -61,6 +61,8 @@ import { FlowCanvasPanel } from './FlowCanvasPanel'
 import { BackgroundSubagentTasks } from './BackgroundSubagentTasks'
 import { MonthlyClaimBanner } from './MonthlyClaimBanner'
 import { CreditShortageBanner } from './CreditShortageBanner'
+import { isDoubanSidePanel } from './douban-side-panel'
+import { useGatewayCreditGate } from './useGatewayCreditGate'
 import { ErrorActionCard, AlertGlyph } from './ErrorActionCard'
 
 /**
@@ -113,6 +115,14 @@ export function ConversationView({
   const modelName = useSettingsStore((s) => s.modelName)
   const providerType = useSettingsStore((s) => s.providerType)
   const modelCredentialStatus = useSettingsStore((s) => s.modelCredentialStatus)
+
+  // 豆瓣 onboarding gate: block asking until the monthly credits are claimed.
+  // Scoped to 豆瓣 on purpose — the rule belongs to that site's onboarding, not
+  // to a global credit policy (the global claim prompt is MonthlyClaimBanner).
+  // The binding cannot change without a panel reload, so resolve it once.
+  const isDouban = useMemo(() => isDoubanSidePanel(), [])
+  const doubanGate = useGatewayCreditGate()
+  const doubanGated = isDouban && doubanGate.gated
 
   const logic = useConversationLogic()
   // Staged attachments make an otherwise-empty input sendable (plan A)
@@ -496,7 +506,7 @@ export function ConversationView({
         <div ref={messagesAreaRef} className="relative min-h-0 flex-1">
           <div ref={scrollContainerRef} className="custom-scrollbar absolute inset-0 overflow-y-auto">
           {activeMessages.length === 0 && !isProcessing ? (
-            <ConversationEmptyState />
+            <ConversationEmptyState doubanGated={doubanGated} onPickQuestion={handlePickFollowUp} />
           ) : (
             <ConversationMessages
               ref={conversationMessagesRef}
@@ -628,7 +638,9 @@ export function ConversationView({
                 placeholder={
                   isProcessing
                     ? t('conversation.input.placeholderQueuing')
-                    : hasUsableModel
+                    : doubanGated
+                      ? t('conversation.empty.doubanStarters.gatedPlaceholder')
+                      : hasUsableModel
                       ? (isDirect
                           ? t('conversation.directChat.inputPlaceholder')
                           : t('conversation.input.placeholder'))
@@ -637,7 +649,7 @@ export function ConversationView({
                         : t('conversation.input.placeholderNoKey')
                 }
                 ariaLabel={t('conversation.input.ariaLabel')}
-                disabled={!hasSelectableModel || disabled}
+                disabled={!hasSelectableModel || disabled || doubanGated}
                 resetToken={inputResetToken}
                 initialText={draftTextToRestore ?? undefined}
                 onDraftRestored={onDraftRestored}
@@ -662,7 +674,7 @@ export function ConversationView({
                   // send stays disabled (#82) — the expired-credential case
                   // keeps the input editable but still blocks sending (the
                   // send path toasts the re-auth prompt).
-                  isSendDisabled: (!hasInput && pendingAssetCount === 0) || !hasUsableModel || disabled,
+                  isSendDisabled: (!hasInput && pendingAssetCount === 0) || !hasUsableModel || disabled || doubanGated,
                   onSend: handleSendAndFocus,
                   onCancel: handleCancel,
                   sendTitle: t('conversation.buttons.send'),

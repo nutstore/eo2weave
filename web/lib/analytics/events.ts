@@ -131,6 +131,15 @@ export const ANALYTICS_PROPERTY_ALLOW_LIST = {
   /** The primary button of a low/empty credit notice was clicked. */
   eo2weave_credit_notice_btn: ['notice_type'],
 
+  /**
+   * One of the 豆瓣 suggested questions was clicked.
+   *
+   * `question_number` is 1-based and identifies which of the three starter
+   * prompts was chosen, so the plan can tell which question actually pulls
+   * users into a conversation.
+   */
+  eo2weave_suggested_question_btn: ['question_number'],
+
   /** A local folder was chosen and the permission grant succeeded. */
   eo2weave_folder_auth_success: [],
 
@@ -284,6 +293,16 @@ export interface AnalyticsEventMap {
 
   eo2weave_credit_notice_btn: {
     notice_type: 'low' | 'empty'
+  }
+
+  eo2weave_suggested_question_btn: {
+    /**
+     * Which starter prompt was clicked, 1-based.
+     *
+     * Numeric, not String as the plan wrote it: the value is an ordinal index,
+     * and a number keeps it sortable in DataFinder without a cast.
+     */
+    question_number: number
   }
 
   eo2weave_folder_auth_success: NoProps

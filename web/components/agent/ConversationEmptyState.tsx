@@ -2,12 +2,31 @@
  * ConversationEmptyState — placeholder when no messages exist.
  */
 
+import { useMemo } from 'react'
 import { MessageSquare } from 'lucide-react'
 import { useT } from '@/i18n'
 import { useConversationStore } from '@/store/conversation.store'
+import { DoubanPromptStarters } from './DoubanPromptStarters'
+import { isDoubanSidePanel } from './douban-side-panel'
 
-export function ConversationEmptyState() {
+export interface ConversationEmptyStateProps {
+  /**
+   * True when the 豆瓣 credit gate blocks asking. Owned by ConversationView,
+   * which disables the composer with the same value so the block and the
+   * input can never disagree.
+   */
+  doubanGated?: boolean
+  /** Send a suggested question (the composer's send path). */
+  onPickQuestion?: (question: string) => void
+}
+
+export function ConversationEmptyState({
+  doubanGated = false,
+  onPickQuestion,
+}: ConversationEmptyStateProps = {}) {
   const t = useT()
+  // Side-panel binding is fixed for the panel's lifetime — resolve once.
+  const isDouban = useMemo(() => isDoubanSidePanel(), [])
   // Direct conversations get their own positioning copy (casual-chat framing).
   const isDirect = useConversationStore(
     (s) => !!s.activeConversationId && s.conversations.find((c) => c.id === s.activeConversationId)?.kind === 'direct'
@@ -37,10 +56,13 @@ export function ConversationEmptyState() {
           <h3 className="mb-2 text-lg font-semibold text-foreground">
             {t('conversation.empty.title')}
           </h3>
-          <p className="max-w-md text-sm leading-relaxed text-neutral-500 text-neutral-400 text-neutral-400 dark:text-neutral-400">
-            {isDirect ? t('conversation.directChat.inputPlaceholder') : t('conversation.empty.description')}
+          <p className="max-w-md text-sm leading-relaxed text-neutral-500 dark:text-neutral-400">
+            {isDouban && doubanGated
+              ? t('conversation.empty.doubanStarters.gatedLead')
+              : t('conversation.empty.description')}
           </p>
         </div>
+        <DoubanPromptStarters gated={doubanGated} onPick={onPickQuestion} />
       </div>
     </div>
   )

@@ -96,6 +96,15 @@ export const conversation = {
         "코드, 데이터 분석, 문서 작성 등 다양한 작업을 도와드립니다. 질문을 입력하세요!",
       onlineStatus: "항상 온라인",
       smartConversation: "스마트 채팅",
+      // 더우반 사이드 패널 온보딩: 크레딧을 먼저 받은 뒤 질문
+      doubanStarters: {
+        label: "이렇게 물어보세요",
+        q1: "요즘 가장 논란이 많은 영화는? 다들 무엇을 두고 싸우는 걸까?",
+        q2: "지금 상영 중인 영화 중 볼 만한 건? 피해야 할 건?",
+        q3: "숨은 고평점 스릴러 하나 추천해줘. 머리 쓸수록 좋고, 스포일러는 빼고.",
+        gatedLead: "먼저 크레딧을 받으면 AI로 더우반 영화 작업을 할 수 있어요.",
+        gatedPlaceholder: "크레딧을 받으면 질문할 수 있어요",
+      },
     },
     contextBar: {
       summarizePage: "페이지 요약",
