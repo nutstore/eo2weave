@@ -120,7 +120,14 @@ export function initAnalytics(config: AnalyticsConfig = getAnalyticsConfig()): v
       // Full auto-tracking harvests DOM text and element attributes, which in
       // this product would sweep up file names and message content. Off.
       autotrack: false,
-      // App Router client-side navigation must re-report page views.
+      // The SDK's automatic page-view reporting is off as well: it would emit a
+      // second, differently-shaped page-view event on every route (including
+      // in-app URLs that carry project and conversation ids), and the product
+      // team wants one controlled definition per metric. Landing-page views come
+      // from `weblp_eo2weave`; nothing else reports a page view.
+      disable_auto_pv: true,
+      // Only meaningful while auto page views are on; kept so re-enabling them
+      // does not silently fall back to full-reload-only counting.
       spa: true,
       // The SDK's own monitor events carry no product value here.
       disable_sdk_monitor: true,

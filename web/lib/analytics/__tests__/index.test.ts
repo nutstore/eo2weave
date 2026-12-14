@@ -58,6 +58,9 @@ describe('lib/analytics facade', () => {
       expect(options).not.toHaveProperty('channel_domain')
       // Auto-tracking would harvest DOM text (file names, message content).
       expect(options).toMatchObject({ autotrack: false, spa: true })
+      // Automatic page views are off: the product team wants one controlled
+      // definition per metric, and `weblp_eo2weave` is the landing-page one.
+      expect(options).toMatchObject({ disable_auto_pv: true })
       expect(isAnalyticsReady()).toBe(true)
     })
 
