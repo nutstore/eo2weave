@@ -21,7 +21,7 @@ const mocks = vi.hoisted(() => ({
   mode: true,
   binding: 'binding-1' as string | null,
   hostname: 'movie.douban.com' as string | null,
-  entry: 'floating_btn' as 'floating_btn' | 'popup' | 'site_link' | null,
+  entry: 'floating_btn' as 'floating_btn' | 'extension_popup' | 'site_link' | null,
 }))
 
 vi.mock('@/lib/analytics', () => ({
@@ -141,7 +141,7 @@ describe('SidePanelSessionTracker', () => {
     // The whole reason the extension passes an `entry` parameter: without it
     // the three launch paths are byte-identical and the dashboard cannot tell
     // which surface is actually being used.
-    for (const entry of ['floating_btn', 'popup', 'site_link'] as const) {
+    for (const entry of ['floating_btn', 'extension_popup', 'site_link'] as const) {
       cleanup()
       window.sessionStorage.clear()
       mocks.track.mockClear()

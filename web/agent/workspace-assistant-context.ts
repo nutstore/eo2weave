@@ -60,7 +60,7 @@ const SIDE_PANEL_ENTRY_KEY = '__cw_workspace_assistant_entry'
  * a new analytics category. Keep in sync with
  * `browser-extension/lib/side-panel-entry.ts`.
  */
-const SIDE_PANEL_ENTRY_VALUES = ['floating_btn', 'popup', 'site_link'] as const
+const SIDE_PANEL_ENTRY_VALUES = ['floating_btn', 'extension_popup', 'site_link'] as const
 export type SidePanelEntry = (typeof SIDE_PANEL_ENTRY_VALUES)[number]
 
 function parseSidePanelEntry(raw: string | null | undefined): SidePanelEntry | null {

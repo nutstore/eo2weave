@@ -66,7 +66,7 @@ export const ANALYTICS_PROPERTY_ALLOW_LIST = {
   /* ── Landing page ──────────────────────────────────────────────────── */
 
   /** Visited the marketing home page. */
-  weblp_eo2weave: [],
+  weblp_eo2weave: ['extension_status'],
 
   /**
    * Chose an install route.
@@ -198,7 +198,24 @@ export interface AnalyticsEventMap {
     is_first_visit: boolean
   }
 
-  weblp_eo2weave: NoProps
+  weblp_eo2weave: {
+    /**
+     * Whether the browser extension was detected on this visit.
+     *
+     * Read from the same `useExtensionStatus` source the header uses to decide
+     * between "install" and "open", so the event cannot disagree with what the
+     * visitor saw. The bridge is injected by a content script at
+     * `document_idle`, so a visitor whose bridge had not landed yet is reported
+     * as `not_installed` — the property means "bridge present at page-view
+     * time", not "extension installed, we are certain".
+     *
+     * Deliberately NOT deferred until detection settles: page views are the
+     * denominator for every landing funnel, and a visitor who bounces inside
+     * the detection window would be dropped from it entirely. A slightly stale
+     * dimension is a smaller error than a missing page view.
+     */
+    extension_status: 'installed' | 'not_installed'
+  }
 
   weblp_eo2weave_install_btn: {
     button_type: 'chrome_store' | 'chrome_offline' | 'edge_install'
@@ -308,11 +325,15 @@ export interface AnalyticsEventMap {
      * share one `openSidePanelForTab` implementation. The extension now passes
      * an `entry` query parameter so the web app can report it.
      *
+     * Values: `floating_btn` (the injected page button), `extension_popup`
+     * (the toolbar popup CTA), `site_link` (an `a[data-creatorweave-open]`
+     * link).
+     *
      * Optional because an extension older than this change sends no `entry`,
      * and an unrecognised value is dropped rather than forwarded (see
      * SIDE_PANEL_ENTRY_VALUES) — a typo must not invent a category.
      */
-    entry_type?: 'floating_btn' | 'popup' | 'site_link'
+    entry_type?: 'floating_btn' | 'extension_popup' | 'site_link'
   }
 }
 

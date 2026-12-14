@@ -39,9 +39,13 @@ function renderLayout(page: MarketingPageKey): void {
   )
 }
 
-/** The event names the plan assigns to each landing route. */
+/**
+ * The event names the plan assigns to each landing route.
+ *
+ * `home` is deliberately absent: it carries `extension_status`, so it has its
+ * own cases below rather than a bare-name assertion here.
+ */
 const PAGE_VIEW: Partial<Record<MarketingPageKey, string>> = {
-  home: 'weblp_eo2weave',
   download: 'weblp_eo2weave_download',
   webmcp: 'weblp_eo2weave_webmcp',
 }
@@ -61,6 +65,53 @@ describe('landing page views', () => {
   it.each(Object.entries(PAGE_VIEW))('reports %s as %s', (page, event) => {
     renderLayout(page as MarketingPageKey)
     expect(mocks.track).toHaveBeenCalledWith(event)
+  })
+
+  it('reports the home page view as installed when the bridge is live', () => {
+    mocks.status = 'connected'
+    renderLayout('home')
+
+    expect(mocks.track).toHaveBeenCalledWith('weblp_eo2weave', {
+      extension_status: 'installed',
+    })
+  })
+
+  it('reports the home page view as not_installed when no bridge is present', () => {
+    mocks.status = 'not_detected'
+    renderLayout('home')
+
+    expect(mocks.track).toHaveBeenCalledWith('weblp_eo2weave', {
+      extension_status: 'not_installed',
+    })
+  })
+
+  it('holds the home page view until detection leaves checking', () => {
+    // `checking` is the module-level initial state. Reporting on it would label
+    // every visitor not_installed, so the effect must wait one render.
+    mocks.status = 'checking'
+    renderLayout('home')
+
+    expect(mocks.track).not.toHaveBeenCalled()
+  })
+
+  it('does not double-count the home page view when detection settles later', () => {
+    mocks.status = 'not_detected'
+    const { rerender } = render(
+      <MarketingLayout page="home" region="cn">
+        <div />
+      </MarketingLayout>,
+    )
+    expect(mocks.track).toHaveBeenCalledTimes(1)
+
+    // A late `connected` must not produce a second page view: the funnel
+    // denominator would inflate by one per returning visitor.
+    mocks.status = 'connected'
+    rerender(
+      <MarketingLayout page="home" region="cn">
+        <div />
+      </MarketingLayout>,
+    )
+    expect(mocks.track).toHaveBeenCalledTimes(1)
   })
 
   it('reports the guided tour with from=store', () => {

@@ -15,6 +15,6 @@ export type SidePanelEntry =
   /** The floating "怡氧®AI" button injected into third-party pages. */
   | 'floating_btn'
   /** The extension's toolbar popup CTA. */
-  | 'popup'
+  | 'extension_popup'
   /** An `a[data-creatorweave-open]` link on one of our own pages. */
   | 'site_link'

@@ -1,9 +1,10 @@
 'use client'
 
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { SiteFooter, type FooterCopy } from './chrome/SiteFooter'
 import { SiteHeader, type HeaderCopy, type MarketingPageKey } from './chrome/SiteHeader'
 import { chromeCopy } from './chrome/copy'
+import { useExtensionStatus, type ExtensionStatus } from './chrome/useExtensionStatus'
 import { track } from '@/lib/analytics'
 import './chrome/site-header.css'
 
@@ -21,12 +22,12 @@ export type MarketingRegion = 'cn' | 'global'
  * whether the visit came from the store listing or the manual-install
  * instructions. Anything other than the two documented values is dropped
  * rather than reported as-is, because the event has no meaning without it.
+ *
+ * `home` is reported from the component instead of here, because it needs the
+ * extension status — see the page-view effect below.
  */
 function reportPageView(page: MarketingPageKey): void {
   switch (page) {
-    case 'home':
-      track('weblp_eo2weave')
-      return
     case 'download':
       track('weblp_eo2weave_download')
       return
@@ -76,9 +77,39 @@ export function MarketingLayout({
   // One page-view event per mount. The marketing routes are separate App
   // Router pages, so a client-side navigation between them unmounts and
   // remounts this component — each visit is reported exactly once.
+  //
+  // The home page view carries `extension_status`, so it reads the same
+  // `useExtensionStatus` source the header uses to choose between "install" and
+  // "open". Two details are load-bearing:
+  //
+  //   1. Wait for the hook to leave `checking`. That value is the module-level
+  //      initial state, so reporting on the first effect run would label every
+  //      visitor `not_installed`. It settles on the next render (the hook's own
+  //      effect publishes synchronously), so this costs no measurable delay.
+  //   2. Do NOT wait for detection to fully settle beyond that. Page views are
+  //      the denominator for every landing funnel, and deferring would drop
+  //      visitors who bounce inside the detection window. The cost is that a
+  //      bridge which had not injected yet reads as `not_installed` — the
+  //      property means "bridge present at page-view time".
+  //
+  // `reportedPage` keeps the effect from firing again when `extensionStatus`
+  // changes after the report: without it a late `connected` would double-count
+  // the page view.
+  const extensionStatus: ExtensionStatus = useExtensionStatus()
+  const reportedPage = useRef<MarketingPageKey | null>(null)
   useEffect(() => {
-    reportPageView(page)
-  }, [page])
+    if (reportedPage.current === page) return
+    if (page === 'home' && extensionStatus === 'checking') return
+    reportedPage.current = page
+
+    if (page !== 'home') {
+      reportPageView(page)
+      return
+    }
+    track('weblp_eo2weave', {
+      extension_status: extensionStatus === 'connected' ? 'installed' : 'not_installed',
+    })
+  }, [page, extensionStatus])
 
   const copy = chromeCopy[region]
 
