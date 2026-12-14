@@ -24,6 +24,9 @@ import { beginReset, endReset } from '@/storage/reset-coordinator'
 import { setStorageResetMarker } from '@/storage/reset-marker'
 import { formatBytes } from '@/lib/utils'
 
+// Keep diagnostic logging out of production browser consoles.
+const DEV = process.env.NODE_ENV !== 'production'
+
 /**
  * OPFS directory used to spill the in-progress backup zip to disk. The
  * download then uses the disk-backed File — memory stays O(chunk) instead
@@ -504,7 +507,7 @@ export async function exportOPFSBackup(): Promise<{
   const filename = `eo2weave-backup_${ts}.zip`
 
   const { blob, byteLength, spillDir } = await sink.finish()
-  console.log(
+  if (DEV) console.log(
     `[OPFS] Backup created: ${stats.fileCount} files (${formatBytes(stats.totalBytes)} raw) → ${formatBytes(byteLength)} zip${spillDir ? ' (disk-spilled)' : ''} → ${filename}` +
       (includesDeviceKey
         ? ' (includes device encryption key — API keys restorable)'
@@ -1237,7 +1240,7 @@ export async function importOPFSBackup(file: File): Promise<{ fileCount: number 
 
     resetWorkspaceManager()
 
-    console.log(
+    if (DEV) console.log(
       `[OPFS] Backup restored: ${moved} files + ${restoredLocalEntries} localStorage entries from "${file.name}" (staged restore)`
     )
     return { fileCount: moved }
