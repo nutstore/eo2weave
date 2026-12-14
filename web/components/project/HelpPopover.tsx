@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { BookOpen } from 'lucide-react'
+import { Icon } from '@/components/icons/hgi'
 import { useT } from '@/i18n'
 
 export interface HelpPopoverProps {
@@ -47,7 +47,7 @@ export function HelpPopover({ onOpenDocs }: HelpPopoverProps) {
         onClick={() => setOpen((prev) => !prev)}
         className="grid h-[35px] w-[35px] place-items-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
       >
-        <BookOpen className="h-4 w-4" />
+        <Icon name="book" className="h-4 w-4" />
       </button>
       {/* The menu drops below the header button, so it needs a z-index above the
           page content (extension banner, hero) to stay clickable. Geometry

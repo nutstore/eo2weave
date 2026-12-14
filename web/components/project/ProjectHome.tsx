@@ -10,10 +10,11 @@ import {
   BrandCheckbox,
   BrandInput,
 } from '@creatorweave/ui'
-import { Plus, Settings as SettingsIcon } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import type { Project, ProjectStats } from '@/sqlite/repositories/project.repository'
 import { useT } from '@/i18n'
 import { BrandName } from '@/components/BrandName'
+import { Icon } from '@/components/icons/hgi'
 import { useExtensionStore } from '@/store/extension.store'
 import { ExtensionBanner } from '@/components/extension'
 import { isMobileDeviceForExtension } from '@/lib/extension-distribution'
@@ -286,7 +287,7 @@ export function ProjectHome({
               onClick={() => setShowSettingsDrawer(true)}
               className="grid h-[35px] w-[35px] place-items-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
             >
-              <SettingsIcon className="h-4 w-4" />
+              <Icon name="settings" className="h-4 w-4" />
             </button>
           </div>
         </div>
