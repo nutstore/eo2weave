@@ -7,6 +7,9 @@
 
 import type { FolderAccessRecord } from '@/types/folder-access'
 
+// Keep diagnostic logging out of production browser consoles.
+const DEV = process.env.NODE_ENV !== 'production'
+
 const DB_NAME = 'bfosa-folder-access'
 const STORE_NAME = 'folderAccess'
 const DB_VERSION = 2
@@ -116,7 +119,7 @@ class FolderAccessRepository {
           const legacyRecords = getAll.result
 
           if (legacyRecords && legacyRecords.length > 0) {
-            console.log(
+            if (DEV) console.log(
               '[FolderAccessRepository] Migrating',
               legacyRecords.length,
               'records from legacy DB'
@@ -137,7 +140,7 @@ class FolderAccessRepository {
 
             // Delete the legacy database
             indexedDB.deleteDatabase(LEGACY_DB_NAME)
-            console.log('[FolderAccessRepository] Legacy DB migration complete')
+            if (DEV) console.log('[FolderAccessRepository] Legacy DB migration complete')
           }
 
           legacyDb.close()
@@ -192,7 +195,7 @@ class FolderAccessRepository {
 
       const request = store.put(persistedRecord)
       request.onsuccess = () => {
-        console.log(
+        if (DEV) console.log(
           '[FolderAccessRepo] Saved record for project:',
           record.projectId,
           'root:',
