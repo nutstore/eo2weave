@@ -153,6 +153,10 @@ try { document.getElementById('version')!.textContent = 'v' + chrome.runtime.get
     if (pageUrl) {
       try { params.set('origin', new URL(pageUrl).origin); } catch {}
     }
+    // Which surface launched the panel. Reported as `entry_type` on
+    // eo2weave_sidebar_open; the three launch paths otherwise produce an
+    // identical URL, so the web app could not tell them apart.
+    params.set('entry', 'popup');
     chrome.runtime.sendMessage(
       { type: 'cw_side_panel_register_binding', bindingId: bindingId, tabId: tabId, origin: pageUrl },
       function () { void chrome.runtime.lastError; }

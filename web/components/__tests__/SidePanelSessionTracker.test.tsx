@@ -21,6 +21,7 @@ const mocks = vi.hoisted(() => ({
   mode: true,
   binding: 'binding-1' as string | null,
   hostname: 'movie.douban.com' as string | null,
+  entry: 'floating_btn' as 'floating_btn' | 'popup' | 'site_link' | null,
 }))
 
 vi.mock('@/lib/analytics', () => ({
@@ -41,6 +42,7 @@ vi.mock('@/agent/workspace-assistant-context', () => ({
   isSidePanelMode: () => mocks.mode,
   getSidePanelBindingId: () => mocks.binding,
   getSidePanelHostname: () => mocks.hostname,
+  getSidePanelEntry: () => mocks.entry,
 }))
 
 const { SidePanelSessionTracker } = await import('../SidePanelSessionTracker')
@@ -57,6 +59,7 @@ beforeEach(() => {
   mocks.mode = true
   mocks.binding = 'binding-1'
   mocks.hostname = 'movie.douban.com'
+  mocks.entry = 'floating_btn'
   window.sessionStorage.clear()
 })
 
@@ -71,6 +74,7 @@ describe('SidePanelSessionTracker', () => {
     expect(mocks.track).toHaveBeenCalledTimes(1)
     expect(mocks.track).toHaveBeenCalledWith('eo2weave_sidebar_open', {
       website_domain: 'movie.douban.com',
+      entry_type: 'floating_btn',
     })
   })
 
@@ -119,6 +123,7 @@ describe('SidePanelSessionTracker', () => {
 
     expect(mocks.track).toHaveBeenCalledWith('eo2weave_sidebar_open', {
       website_domain: undefined,
+      entry_type: 'floating_btn',
     })
   })
 
@@ -128,6 +133,38 @@ describe('SidePanelSessionTracker', () => {
 
     expect(mocks.track).toHaveBeenCalledWith('eo2weave_sidebar_open', {
       website_domain: undefined,
+      entry_type: 'floating_btn',
+    })
+  })
+
+  it('reports each entry point distinctly', () => {
+    // The whole reason the extension passes an `entry` parameter: without it
+    // the three launch paths are byte-identical and the dashboard cannot tell
+    // which surface is actually being used.
+    for (const entry of ['floating_btn', 'popup', 'site_link'] as const) {
+      cleanup()
+      window.sessionStorage.clear()
+      mocks.track.mockClear()
+      mocks.entry = entry
+
+      mount()
+
+      expect(mocks.track).toHaveBeenCalledWith('eo2weave_sidebar_open', {
+        website_domain: 'movie.douban.com',
+        entry_type: entry,
+      })
+    }
+  })
+
+  it('omits entry_type when the launching extension did not send one', () => {
+    // An extension older than the `entry` parameter still opens the panel; the
+    // launch is real, only the dimension is missing.
+    mocks.entry = null
+    mount()
+
+    expect(mocks.track).toHaveBeenCalledWith('eo2weave_sidebar_open', {
+      website_domain: 'movie.douban.com',
+      entry_type: undefined,
     })
   })
 

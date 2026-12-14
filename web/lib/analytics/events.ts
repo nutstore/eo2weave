@@ -171,7 +171,7 @@ export const ANALYTICS_PROPERTY_ALLOW_LIST = {
    * two ever need to be told apart in one view, the property or the label has
    * to say so — the event name cannot.
    */
-  eo2weave_sidebar_open: ['website_domain'],
+  eo2weave_sidebar_open: ['website_domain', 'entry_type'],
 } as const
 
 export type AnalyticsEventName = keyof typeof ANALYTICS_PROPERTY_ALLOW_LIST
@@ -299,6 +299,20 @@ export interface AnalyticsEventMap {
      * absent dimension.
      */
     website_domain?: string
+
+    /**
+     * Which surface launched the panel.
+     *
+     * Without this the three entry points are indistinguishable: they build a
+     * byte-identical launch URL, and the floating button and a site link even
+     * share one `openSidePanelForTab` implementation. The extension now passes
+     * an `entry` query parameter so the web app can report it.
+     *
+     * Optional because an extension older than this change sends no `entry`,
+     * and an unrecognised value is dropped rather than forwarded (see
+     * SIDE_PANEL_ENTRY_VALUES) — a typo must not invent a category.
+     */
+    entry_type?: 'floating_btn' | 'popup' | 'site_link'
   }
 }
 

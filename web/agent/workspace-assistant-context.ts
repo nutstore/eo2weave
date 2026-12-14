@@ -50,6 +50,25 @@ const SIDE_PANEL_FLAG_KEY = '__cw_workspace_assistant_pending'
 const SIDE_PANEL_HOSTNAME_KEY = '__cw_workspace_assistant_hostname'
 const SIDE_PANEL_MODE_KEY = '__cw_workspace_assistant_mode'
 const SIDE_PANEL_BINDING_KEY = '__cw_workspace_assistant_binding'
+const SIDE_PANEL_ENTRY_KEY = '__cw_workspace_assistant_entry'
+
+/**
+ * Which surface launched the panel, as reported by the extension.
+ *
+ * An allow-list, not a pass-through: an unknown value is treated as absent
+ * rather than forwarded, so a typo (or an older/newer extension) cannot invent
+ * a new analytics category. Keep in sync with
+ * `browser-extension/lib/side-panel-entry.ts`.
+ */
+const SIDE_PANEL_ENTRY_VALUES = ['floating_btn', 'popup', 'site_link'] as const
+export type SidePanelEntry = (typeof SIDE_PANEL_ENTRY_VALUES)[number]
+
+function parseSidePanelEntry(raw: string | null | undefined): SidePanelEntry | null {
+  if (!raw) return null
+  return (SIDE_PANEL_ENTRY_VALUES as ReadonlyArray<string>).includes(raw)
+    ? (raw as SidePanelEntry)
+    : null
+}
 
 //=============================================================================
 // Module-level state
@@ -61,6 +80,7 @@ const SIDE_PANEL_BINDING_KEY = '__cw_workspace_assistant_binding'
 
 let _sidePanelBindingId: string | null = null
 let _sidePanelHostname: string | null = null
+let _sidePanelEntry: SidePanelEntry | null = null
 
 export function isSidePanelMode(): boolean {
   return _sidePanelBindingId !== null
@@ -73,6 +93,11 @@ export function getSidePanelBindingId(): string | null {
 
 export function getSidePanelHostname(): string | null {
   return _sidePanelHostname
+}
+
+/** Which surface launched the panel; null when the launch did not say. */
+export function getSidePanelEntry(): SidePanelEntry | null {
+  return _sidePanelEntry
 }
 
 /**
@@ -114,6 +139,7 @@ function recoverFromSessionStorage() {
     _sidePanelBindingId = sessionStorage.getItem(SIDE_PANEL_BINDING_KEY)
     const persistedHostname = sessionStorage.getItem(SIDE_PANEL_HOSTNAME_KEY)
     if (persistedHostname) _sidePanelHostname = persistedHostname
+    _sidePanelEntry = parseSidePanelEntry(sessionStorage.getItem(SIDE_PANEL_ENTRY_KEY))
   } catch { /* ignore: sessionStorage unavailable, defaults are fine */ }
 }
 recoverFromSessionStorage()
@@ -290,6 +316,15 @@ function captureTriggerOnLoad() {
     _sidePanelHostname = hostname
     sessionStorage.setItem(SIDE_PANEL_FLAG_KEY, '1')
     sessionStorage.setItem(SIDE_PANEL_HOSTNAME_KEY, hostname)
+  }
+
+  // Which surface launched the panel. Persisted so a settle reload (which
+  // strips the query string) still reports the right entry point.
+  _sidePanelEntry = parseSidePanelEntry(params.get('entry'))
+  if (_sidePanelEntry) {
+    try {
+      sessionStorage.setItem(SIDE_PANEL_ENTRY_KEY, _sidePanelEntry)
+    } catch { /* ignore: in-memory value is enough for this page load */ }
   }
 
   // The binding is now in sessionStorage. Remove all transient metadata from

@@ -26,6 +26,10 @@
  * which entry point fired; guessing one would be worse than omitting the
  * dimension. Adding it needs the extension to pass one extra query parameter.
  *
+ * The extension now does exactly that (`entry`), so the event carries
+ * `entry_type`. An extension older than that change sends no parameter and the
+ * property is simply absent.
+ *
  * ── Why dedupe on the binding ─────────────────────────────────────────
  *
  * A panel session can boot more than once: the Edge settle protocol re-registers
@@ -40,6 +44,7 @@
 import { useEffect, useRef } from 'react'
 import {
   getSidePanelBindingId,
+  getSidePanelEntry,
   getSidePanelHostname,
   isSidePanelMode,
 } from '@/agent/workspace-assistant-context'
@@ -84,6 +89,9 @@ export function SidePanelSessionTracker(): null {
     // event is still reported — just without the dimension.
     track('eo2weave_sidebar_open', {
       website_domain: toReportableDomain(getSidePanelHostname()) ?? undefined,
+      // Null when the extension that launched the panel predates the `entry`
+      // parameter, or sent a value this build does not know.
+      entry_type: getSidePanelEntry() ?? undefined,
     })
   }, [])
 
