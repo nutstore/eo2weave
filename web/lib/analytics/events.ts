@@ -249,8 +249,16 @@ export interface AnalyticsEventMap {
   eo2weave_credit_claim: NoProps
 
   eo2weave_credit_claim_success: {
-    /** Credits actually credited, e.g. `400`. Reported as a string per plan. */
-    credit_amount: string
+    /**
+     * Credits actually credited, e.g. `400`.
+     *
+     * Numeric, not String as the plan wrote it. A string property can only be
+     * grouped and counted in DataFinder; "average credits per claim" and any
+     * distribution or percentile would be impossible. The source value
+     * (`receipt.credited_credit`) is already a number, so this reports it as
+     * received rather than round-tripping through a lossy conversion.
+     */
+    credit_amount: number
   }
 
   eo2weave_credit_notice: {

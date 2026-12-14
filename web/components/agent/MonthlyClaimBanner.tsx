@@ -212,7 +212,7 @@ export function MonthlyClaimBanner({ t, onClaimed, dismissed, onDismiss, onReope
         // Report the amount that ACTUALLY landed, so a retry cannot
         // double-count the same grant.
         track('eo2weave_credit_claim_success', {
-          credit_amount: String(result.receipt.credited_credit),
+          credit_amount: result.receipt.credited_credit,
         })
         setClaim(null)
         // The balance just changed: drop the shared reading so the credit
@@ -231,7 +231,7 @@ export function MonthlyClaimBanner({ t, onClaimed, dismissed, onDismiss, onReope
           if (Object.prototype.hasOwnProperty.call(retry, 'receipt')) {
             toast.success(t('settings.gatewayRateLimits.claimedTitle', { count: (retry as MonthlyClaimResponse).receipt.credited_credit }))
             track('eo2weave_credit_claim_success', {
-              credit_amount: String((retry as MonthlyClaimResponse).receipt.credited_credit),
+              credit_amount: (retry as MonthlyClaimResponse).receipt.credited_credit,
             })
             setClaim(null)
             invalidateGatewayRateLimits()

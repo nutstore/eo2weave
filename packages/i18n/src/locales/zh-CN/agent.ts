@@ -51,7 +51,7 @@ export const agent = {
         supported: "当前模型支持图片输入",
         unsupported: "当前模型不支持图片输入",
         capture: "截取当前页面",
-        screenshotUnavailable: "请在浏览器侧栏中使用截图功能",
+        screenshotUnavailable: "请在浏览器侧边栏中使用截图功能",
     },
     pageScreenshot: {
         title: "截取当前页面",
