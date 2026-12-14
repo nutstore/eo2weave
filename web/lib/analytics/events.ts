@@ -145,6 +145,18 @@ export const ANALYTICS_PROPERTY_ALLOW_LIST = {
 
   /** The selected AI connection took effect. */
   eo2weave_ai_connect_success: ['connection_name'],
+
+  /**
+   * The floating "怡氧®AI" button was clicked on a third-party page and the
+   * side panel opened.
+   *
+   * The click happens in the extension's content script, which cannot report
+   * on its own — that would fork the event dictionary, the sanitiser and the
+   * region gate into a second runtime. Instead the extension records the
+   * click and the web app pulls it on boot, so every report still goes
+   * through lib/analytics.
+   */
+  eo2weave_floating_btn: ['website_domain'],
 } as const
 
 export type AnalyticsEventName = keyof typeof ANALYTICS_PROPERTY_ALLOW_LIST
@@ -251,6 +263,18 @@ export interface AnalyticsEventMap {
      * type accepts any string while still autocompleting the known values.
      */
     connection_name: 'nutstore' | 'custom' | (string & {})
+  }
+
+  eo2weave_floating_btn: {
+    /**
+     * Hostname of the third-party page the floating button was clicked on.
+     *
+     * Same privacy contract as `eo2weave_webmcp_auth.website_domain`: bare
+     * hostname only. Optional because the click still happened when the
+     * launch URL carried no parseable origin, and a placeholder would be
+     * worse than an absent dimension.
+     */
+    website_domain?: string
   }
 }
 
