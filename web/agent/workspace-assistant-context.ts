@@ -210,13 +210,21 @@ type AgentWebPanelBridge = {
  * Returns true when a session was recovered (or already live).
  */
 export async function recoverSidePanelSession(): Promise<boolean> {
-  if (isSidePanelMode()) return true
+  // Already live AND fully described → nothing to recover.
+  //
+  // A live session with a MISSING hostname must still fall through: a panel
+  // that reloaded after routing has its binding restored from sessionStorage
+  // while the hostname can be absent (older sessions, or a routing handler
+  // that consumed the key). Returning early here would leave
+  // `getSidePanelHostname()` null for the rest of the page load, and every
+  // consumer of it would silently see "no site".
+  if (isSidePanelMode() && getSidePanelHostname()) return true
   const agentWeb = await waitForAgentWebBridge()
   const getMetadata = agentWeb?.getSidePanelLaunchMetadata
-  if (!getMetadata) return false
+  if (!getMetadata) return isSidePanelMode()
   try {
     const meta = await getMetadata()
-    if (!meta?.ok || typeof meta.binding !== 'string') return false
+    if (!meta?.ok || typeof meta.binding !== 'string') return isSidePanelMode()
     _sidePanelBindingId = meta.binding
     if (typeof meta.hostname === 'string' && meta.hostname) {
       _sidePanelHostname = meta.hostname
@@ -230,7 +238,7 @@ export async function recoverSidePanelSession(): Promise<boolean> {
     return true
   } catch (err) {
     console.warn('[Workspace Assistant] side-panel session recovery failed:', err)
-    return false
+    return isSidePanelMode()
   }
 }
 
@@ -368,8 +376,13 @@ export async function handleWorkspaceAssistantOnReady(
   if (!sessionStorage.getItem(SIDE_PANEL_FLAG_KEY)) return
   sessionStorage.removeItem(SIDE_PANEL_FLAG_KEY)
 
+  // The HOSTNAME key is deliberately NOT removed: it is the panel's site
+  // identity for the rest of the session, not one-shot routing state.
+  // `recoverFromSessionStorage()` reads it back after a reload, and the Edge
+  // settle protocol reloads the panel document — deleting it here leaves
+  // `getSidePanelHostname()` null for every consumer afterwards (page-context
+  // labelling, the launch analytics event, site-specific UI).
   const hostname = sessionStorage.getItem(SIDE_PANEL_HOSTNAME_KEY)
-  sessionStorage.removeItem(SIDE_PANEL_HOSTNAME_KEY)
 
   // Prefer hostname. A panel opened without an origin has no deterministic
   // routing key, so leave the current project unchanged.

@@ -119,8 +119,9 @@ export function ConversationView({
   // 豆瓣 onboarding gate: block asking until the monthly credits are claimed.
   // Scoped to 豆瓣 on purpose — the rule belongs to that site's onboarding, not
   // to a global credit policy (the global claim prompt is MonthlyClaimBanner).
-  // The binding cannot change without a panel reload, so resolve it once.
-  const isDouban = useMemo(() => isDoubanSidePanel(), [])
+  // Not memoized: `recoverSidePanelSession()` can backfill the hostname AFTER
+  // this component mounts, and a cached verdict would keep the gate stale.
+  const isDouban = isDoubanSidePanel()
   const doubanGate = useGatewayCreditGate()
   const doubanGated = isDouban && doubanGate.gated
 

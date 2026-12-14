@@ -2,7 +2,6 @@
  * ConversationEmptyState — placeholder when no messages exist.
  */
 
-import { useMemo } from 'react'
 import { MessageSquare } from 'lucide-react'
 import { useT } from '@/i18n'
 import { useConversationStore } from '@/store/conversation.store'
@@ -25,8 +24,10 @@ export function ConversationEmptyState({
   onPickQuestion,
 }: ConversationEmptyStateProps = {}) {
   const t = useT()
-  // Side-panel binding is fixed for the panel's lifetime — resolve once.
-  const isDouban = useMemo(() => isDoubanSidePanel(), [])
+  // Not memoized: `recoverSidePanelSession()` can backfill the hostname AFTER
+  // this component mounts (a panel that reloaded after routing), and a cached
+  // verdict would keep the block hidden for the rest of the page load.
+  const isDouban = isDoubanSidePanel()
   // Direct conversations get their own positioning copy (casual-chat framing).
   const isDirect = useConversationStore(
     (s) => !!s.activeConversationId && s.conversations.find((c) => c.id === s.activeConversationId)?.kind === 'direct'
