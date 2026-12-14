@@ -1,4 +1,4 @@
-import { useCallback } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { motion } from 'framer-motion'
 import { RefreshCw } from 'lucide-react'
 import { projectWorkspacePath } from '@/lib/route-paths'
@@ -57,6 +57,17 @@ export function ConversationList({
   onRetryLoad,
   t,
 }: ConversationListProps) {
+  // The list can hold 250+ conversations, so the active row is frequently
+  // thousands of pixels outside the viewport. When the conversation changes
+  // from OUTSIDE this list (a global-search jump, a schedule, a deep link) the
+  // highlight moves off-screen and the switch reads as "nothing happened" —
+  // reveal it. Clicking a row is a no-op here: it is already visible.
+  const listRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!activeWorkspaceId) return
+    const row = listRef.current?.querySelector<HTMLElement>('[aria-current="page"]')
+    row?.scrollIntoView({ block: 'nearest' })
+  }, [activeWorkspaceId])
   // Issue #147: a failed loadFromDB leaves `conversations` empty with
   // `loadError` set. Rendering the list here would show an empty sidebar that
   // reads as "history wiped" — render an error banner with Retry instead,
@@ -168,7 +179,7 @@ export function ConversationList({
         />
       )}
 
-      <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto px-3 pb-2">
+      <div ref={listRef} className="custom-scrollbar min-h-0 flex-1 overflow-y-auto px-3 pb-2">
         {conversationLoadError !== null && (
           <div
             role="alert"

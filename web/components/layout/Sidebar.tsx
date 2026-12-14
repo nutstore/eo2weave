@@ -69,6 +69,8 @@ interface SidebarProps {
   onSelectWorkspace?: (workspaceId: string) => void
   /** Create a new conversation immediately (persisted) and navigate to it. */
   onCreateConversation?: () => void
+  /** Open the global message search dialog (Cmd/Ctrl+F). */
+  onOpenSearch?: () => void
 }
 
 export const Sidebar = memo(function Sidebar({
@@ -82,6 +84,7 @@ export const Sidebar = memo(function Sidebar({
   onRevealComplete,
   onSelectWorkspace,
   onCreateConversation,
+  onOpenSearch,
 }: SidebarProps) {
   const t = useT()
   const router = useRouter()
@@ -478,6 +481,16 @@ export const Sidebar = memo(function Sidebar({
             </DropdownMenuContent>
           </DropdownMenu>
           <div className="flex items-center gap-0.5">
+            <BrandButton
+              iconButton
+              variant="ghost"
+              className="h-7 w-7 text-tertiary hover:bg-hover hover:text-secondary"
+              onClick={() => onOpenSearch?.()}
+              title={`${t('search.title')} (Ctrl/⌘+F)`}
+              aria-label={t('search.title')}
+            >
+              <Icon name="search" className="h-4 w-4" />
+            </BrandButton>
             <BrandButton
               iconButton
               variant="ghost"

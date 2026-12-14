@@ -74,6 +74,11 @@ export default function WorkspaceRouteView() {
       onSelectWorkspace={(wsId: string) => {
         router.push(projectWorkspacePath(projectId, wsId))
       }}
+      onReplaceWorkspace={(wsId: string) => {
+        // Search-result jumps replace instead of push: scanning several results
+        // must not stack history entries.
+        router.replace(projectWorkspacePath(projectId, wsId))
+      }}
       onDraftConversationCreated={(wsId: string) => {
         // First message sent from the WelcomeScreen (bare URL): replace, not
         // push, so the welcome state leaves no history entry.

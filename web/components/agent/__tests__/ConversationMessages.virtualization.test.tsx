@@ -187,8 +187,9 @@ describe('ConversationMessages virtualization', () => {
     expect(container.querySelector('[data-testid="virtuoso-mock"]')).toBeNull()
     expect(container.querySelectorAll('[data-testid="message-bubble"]')).toHaveLength(45)
     expect(container.querySelectorAll('[data-testid="assistant-turn"]')).toHaveLength(45)
-    // data-turn-index is only stamped on user turns (MessageNavBar contract)
-    expect(container.querySelectorAll('[data-turn-index]')).toHaveLength(45)
+    // Every turn carries the anchor (user AND assistant): scroll-to-turn and
+    // the global-search highlight both resolve turns by data-turn-index.
+    expect(container.querySelectorAll('[data-turn-index]')).toHaveLength(90)
     expect(virtuosoSpy).not.toHaveBeenCalled()
   })
 

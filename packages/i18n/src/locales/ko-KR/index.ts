@@ -29,6 +29,7 @@ import { agent } from './agent'
 import { agentProfile } from './agentProfile'
 import { sidebar } from './sidebar'
 import { goToFile } from './goToFile'
+import { search } from './search'
 import { keyboardShortcuts } from './keyboardShortcuts'
 import { assets } from './assets'
 import { processes } from './processes'
@@ -89,6 +90,7 @@ export const koKR = {
   agentProfile,
   sidebar,
   goToFile,
+  search,
   keyboardShortcuts,
   workflow,
   questionCard,

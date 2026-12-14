@@ -9,6 +9,7 @@ export const keyboardShortcuts = {
   categoryGeneral: "일반",
   actions: {
     openCommandPalette: "명령 팔레트 열기",
+    searchMessages: "메시지 검색",
     toggleProjectSwitcher: "프로젝트 전환기 열기",
     goToFile: "파일로 이동",
     toggleSidebar: "사이드바 전환",

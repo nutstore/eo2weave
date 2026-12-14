@@ -27,6 +27,58 @@ import type { FileMentionItem } from './FileMentionExtension'
 import { VIRTUALIZATION_THRESHOLD } from '@/components/agent/virtualization-constants'
 
 /**
+ * Scroll a turn into view in the plain (non-virtualized) renderer.
+ *
+ * A jump that lands right after a conversation switch can run before the turn
+ * nodes are painted, so retry briefly instead of giving up silently.
+ *
+ * `behavior: 'auto'` on purpose: smooth scrolling is a no-op on this scroller
+ * (measured in the running app), and a search jump should land immediately
+ * anyway — animating across a long transcript just delays the answer.
+ */
+function scrollPlainToTurn(turnIndex: number, attempt = 0): void {
+  const el = document.querySelector<HTMLElement>(`[data-turn-index="${turnIndex}"]`)
+  const container = el?.closest('[class*="overflow-y-auto"]') as HTMLElement | null
+  if (!el || !container) {
+    if (attempt < 20) window.setTimeout(() => scrollPlainToTurn(turnIndex, attempt + 1), 50)
+    return
+  }
+  container.scrollTo({ top: Math.max(0, el.offsetTop - 80), behavior: 'auto' })
+}
+
+/**
+ * Scroll the matched MESSAGE into view.
+ *
+ * Assistant answer blocks carry `data-message-id`, so a search hit can land on
+ * the exact paragraph its snippet showed instead of the top of a turn that may
+ * be 1000px+ tall. Returns false when the element is not mounted (virtualized
+ * off-window, or a user turn which has no per-message anchor) so the caller can
+ * fall back to the turn anchor.
+ */
+function scrollPlainToMessage(messageId: string): boolean {
+  const el = document.querySelector<HTMLElement>(`[data-message-id="${messageId}"]`)
+  const container = el?.closest('[class*="overflow-y-auto"]') as HTMLElement | null
+  if (!el || !container) return false
+  // Rect math instead of offsetTop: the element may sit inside a positioned
+  // wrapper, where offsetTop would be relative to that wrapper, not the scroller.
+  const top = el.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop
+  container.scrollTo({ top: Math.max(0, top - 80), behavior: 'auto' })
+  return true
+}
+
+/**
+ * Refine a jump to the exact message, retrying while the item mounts.
+ *
+ * Virtualized lists mount the target item asynchronously after scrollToIndex,
+ * so the first attempt usually misses. Bounded retries (≈600ms) keep this from
+ * spinning when the message genuinely has no anchor (user turns).
+ */
+function scrollToMessageWithRetry(messageId: string, attempt = 0): void {
+  if (scrollPlainToMessage(messageId)) return
+  if (attempt < 10) window.setTimeout(() => scrollToMessageWithRetry(messageId, attempt + 1), 60)
+}
+
+/**
  * Async window sizing of the Virtuoso scroller (px).
  */
 const SCROLL_DECCELERATION = 700
@@ -154,7 +206,7 @@ const TurnRenderer = memo(function TurnRenderer({
   // from breaking on every token.
   const rp = streaming?.runtimeProps
   return turn.type === 'user' ? (
-    <div data-turn-index={turnIndex}>
+    <div data-turn-index={turnIndex} data-message-id={turn.message.id}>
       <MessageBubble
         message={turn.message}
         conversationId={ctx.conversationId ?? undefined}
@@ -170,6 +222,11 @@ const TurnRenderer = memo(function TurnRenderer({
       />
     </div>
   ) : (
+    // The anchor lives on this wrapper for BOTH turn kinds: scroll-to-turn
+    // resolves turns by `data-turn-index`, and assistant turns previously had
+    // no anchor at all. The search highlight is applied to the matched message
+    // (each message carries its own data-message-id) by an effect below.
+    <div data-turn-index={turnIndex}>
     <AssistantTurnBubble
       turn={turn}
       toolResults={isLast && streaming ? streaming.toolResults : ctx.toolResults}
@@ -190,6 +247,7 @@ const TurnRenderer = memo(function TurnRenderer({
       onPreviewAsset={ctx.onPreviewAsset}
       iterationLimitReached={turnIndex === ctx.totalTurns - 1 ? ctx.iterationLimitReached : null}
     />
+    </div>
   )
 })
 
@@ -365,6 +423,18 @@ export interface ConversationMessagesHandle {
   getUserNavItems: () => Array<{ turnIndex: number; preview: string; number: number }>
   scrollToTurnIndex: (index: number, align?: 'start' | 'center' | 'end') => void
   /**
+   * Jump to a specific message (global search results). Resolves the message to
+   * its turn, scrolls there and flashes the turn.
+   *
+   * `fallbackTimestamp` covers hits whose message never becomes a turn: tool
+   * results and system messages are excluded from `groupMessagesIntoTurns`, yet
+   * they are rendered inside the assistant turn that produced them. When the id
+   * is not found we land on the last turn at or before that time instead.
+   *
+   * Returns false only when there is nothing to anchor to at all.
+   */
+  scrollToMessageId: (messageId: string, fallbackTimestamp?: number) => boolean
+  /**
    * Issue #141: jump to the latest turn. Virtualized mode routes through
    * Virtuoso's scrollTo (top: Number.MAX_SAFE_INTEGER), which clamps against
    * the scroller's real scrollHeight — footer content included — and works
@@ -491,21 +561,55 @@ export const ConversationMessages = memo(forwardRef(function ConversationMessage
     }),
   )
 
-  // Derive the same shapes that used to come from props
-  const activeDraftAssistant = streamingData ? {
-    toolCalls: streamingData.draftAssistant?.toolCalls || [],
-    steps: streamingData.draftAssistant?.steps || [],
-    toolResults: streamingData.draftAssistant?.toolResults || {},
-    reasoning: streamingData.draftAssistant?.reasoning || '',
-    content: streamingData.draftAssistant?.content || '',
-  } : null
+  // Derive the same shapes that used to come from props.
+  //
+  // Every field is hoisted into a local FIRST, so the memo bodies below never
+  // reference the whole `streamingData` object: its identity changes on ANY
+  // selected field, so touching it inside a memo either forces a per-token
+  // recompute or trips exhaustive-deps.
+  //
+  // Both shapes are MEMOIZED because plain object literals gave them a new
+  // reference on every render, which rebuilt `streamingTurnCtx` (they are its
+  // dependencies) even when no streaming field had changed. `hasStreamingData`
+  // stays in the deps because the field deps alone cannot see the null→object
+  // transition of a runtime that appears with every draft field still empty.
+  const hasStreamingData = streamingData !== null
+  const runtimeDraft = streamingData?.draftAssistant
+  const hasRuntimeDraft = Boolean(runtimeDraft)
+  const draftToolCalls = runtimeDraft?.toolCalls
+  const draftSteps = runtimeDraft?.steps
+  const draftToolResults = runtimeDraft?.toolResults
+  const draftReasoning = runtimeDraft?.reasoning
+  const draftContent = runtimeDraft?.content
+  const liveReasoning = streamingData?.streamingReasoning
+  const liveContent = streamingData?.streamingContent
+  const runtimeCurrentToolCall = streamingData?.currentToolCall
+  const runtimeStreamingToolArgs = streamingData?.streamingToolArgs
+  const runtimeToolArgsByCallId = streamingData?.streamingToolArgsByCallId
+  const runtimeActiveToolCalls = streamingData?.activeToolCalls
+  const isReasoningStreaming = streamingData?.isReasoningStreaming
+  const isContentStreaming = streamingData?.isContentStreaming
 
-  const activeStreamingState = streamingData ? {
-    currentToolCall: streamingData.currentToolCall,
-    streamingToolArgs: streamingData.streamingToolArgs,
-    streamingToolArgsByCallId: streamingData.streamingToolArgsByCallId,
-    activeToolCalls: streamingData.activeToolCalls,
-  } : null
+  const activeDraftAssistant = useMemo(() => hasStreamingData ? {
+    toolCalls: draftToolCalls || [],
+    steps: draftSteps || [],
+    toolResults: draftToolResults || {},
+    reasoning: draftReasoning || '',
+    content: draftContent || '',
+  } : null, [
+    hasStreamingData, draftToolCalls, draftSteps, draftToolResults, draftReasoning, draftContent,
+  ])
+
+  const activeStreamingState = useMemo(() => hasStreamingData ? {
+    // `??` defaults only satisfy the shape's non-optional fields: the selector
+    // above already normalizes activeToolCalls/streamingToolArgsByCallId.
+    currentToolCall: runtimeCurrentToolCall ?? null,
+    streamingToolArgs: runtimeStreamingToolArgs ?? '',
+    streamingToolArgsByCallId: runtimeToolArgsByCallId ?? {},
+    activeToolCalls: runtimeActiveToolCalls ?? [],
+  } : null, [
+    hasStreamingData, runtimeCurrentToolCall, runtimeStreamingToolArgs, runtimeToolArgsByCallId, runtimeActiveToolCalls,
+  ])
 
   const isWaitingForModel =
     status === 'pending' ||
@@ -527,19 +631,19 @@ export const ConversationMessages = memo(forwardRef(function ConversationMessage
 
   const streamingState = useMemo(
     () =>
-      !streamingData || !isProcessing
+      !hasStreamingData || !isProcessing
         ? undefined
         : {
-            reasoning: streamingData.isReasoningStreaming,
-            content: streamingData.isContentStreaming,
+            reasoning: isReasoningStreaming ?? false,
+            content: isContentStreaming ?? false,
           },
-    [streamingData?.isReasoningStreaming, streamingData?.isContentStreaming, isProcessing],
+    [hasStreamingData, isReasoningStreaming, isContentStreaming, isProcessing],
   )
 
   const streamingContentMessage = useMemo(() => {
-    if (!streamingData || !streamingData.draftAssistant || !isProcessing) return undefined
-    const reasoning = streamingData.draftAssistant.reasoning || streamingData.streamingReasoning
-    const content = streamingData.draftAssistant.content || streamingData.streamingContent
+    if (!hasRuntimeDraft || !isProcessing) return undefined
+    const reasoning = draftReasoning || liveReasoning || ''
+    const content = draftContent || liveContent || ''
     if (!reasoning && !content) return undefined
     let lastAssistant: Message | undefined
     // Reverse scan WITHOUT copying the array — this memo recomputes on every
@@ -557,10 +661,11 @@ export const ConversationMessages = memo(forwardRef(function ConversationMessage
     ) return undefined
     return { reasoning, content }
   }, [
-    streamingData?.streamingReasoning,
-    streamingData?.streamingContent,
-    streamingData?.draftAssistant?.reasoning,
-    streamingData?.draftAssistant?.content,
+    hasRuntimeDraft,
+    draftReasoning,
+    draftContent,
+    liveReasoning,
+    liveContent,
     activeMessages,
     isProcessing,
   ])
@@ -593,6 +698,55 @@ export const ConversationMessages = memo(forwardRef(function ConversationMessage
   // Keep Virtuoso's measured bottom as the single source of truth for the
   // virtualized path; outer vertical padding would offset its measurements.
   const [isUserAtBottom, setIsUserAtBottom] = useState(() => isUserAtBottomRef?.current ?? true)
+
+  // ── Search-jump highlight ──
+  // The class is applied in an EFFECT, not during render: the jump is followed
+  // by a store write (clearSearchJump) that re-renders the list, and a class
+  // added during that same commit was wiped before anyone could see it. Effects
+  // run after the commit, and later renders leave the node alone (React only
+  // rewrites className when the prop changes, and no prop owns this class).
+  // Keyed by MESSAGE id — the highlight belongs on the text the snippet showed.
+  const [flashMessageId, setFlashMessageId] = useState<string | null>(null)
+  const flashTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const flashMessage = useCallback((messageId: string) => {
+    if (flashTimerRef.current) clearTimeout(flashTimerRef.current)
+    setFlashMessageId(messageId)
+    // Keep in step with the `.search-hit-flash` animation duration (2.2s).
+    flashTimerRef.current = setTimeout(() => setFlashMessageId(null), 2300)
+  }, [])
+  useEffect(() => {
+    if (!flashMessageId) return
+    let cancelled = false
+    let retryTimer: ReturnType<typeof setTimeout> | null = null
+    let clearTimer: ReturnType<typeof setTimeout> | null = null
+    let attempt = 0
+    const apply = () => {
+      if (cancelled) return
+      // Virtualized lists mount the target item asynchronously, so retry.
+      const el = document.querySelector<HTMLElement>(`[data-message-id="${flashMessageId}"]`)
+      if (!el) {
+        if (attempt++ < 25) retryTimer = setTimeout(apply, 60)
+        return
+      }
+      el.classList.add('search-hit-flash')
+      clearTimer = setTimeout(() => el.classList.remove('search-hit-flash'), 2300)
+    }
+    apply()
+    return () => {
+      cancelled = true
+      if (retryTimer) clearTimeout(retryTimer)
+      if (clearTimer) clearTimeout(clearTimer)
+      document
+        .querySelector(`[data-message-id="${flashMessageId}"]`)
+        ?.classList.remove('search-hit-flash')
+    }
+  }, [flashMessageId])
+  useEffect(
+    () => () => {
+      if (flashTimerRef.current) clearTimeout(flashTimerRef.current)
+    },
+    []
+  )
   /**
    * Single funnel for every virtualized at-bottom transition:
    * - writes the shared isUserAtBottomRef (the cross-component seed),
@@ -989,6 +1143,44 @@ export const ConversationMessages = memo(forwardRef(function ConversationMessage
         container.scrollTo({ top: targetTop, behavior: 'smooth' })
       }
     },
+    scrollToMessageId: (messageId: string, fallbackTimestamp?: number) => {
+      let index = turns.findIndex((turn) =>
+        turn.type === 'user'
+          ? turn.message.id === messageId
+          : turn.messages.some((message) => message.id === messageId)
+      )
+
+      if (index < 0 && typeof fallbackTimestamp === 'number') {
+        // Tool / system hits have no turn of their own — anchor to the last turn
+        // that starts at or before the hit so the surrounding context is visible.
+        index = -1
+        for (let i = 0; i < turns.length; i++) {
+          const turn = turns[i]
+          const turnTime = turn.type === 'user' ? turn.message.timestamp : turn.timestamp
+          if (turnTime <= fallbackTimestamp) index = i
+          else break
+        }
+      }
+
+      if (index < 0) return false
+
+      // A jump is an explicit "look here": release the at-bottom pinning first,
+      // otherwise the re-render that follows (the highlight state) re-asserts the
+      // bottom position and the scroll is undone before the user sees it.
+      if (isUserAtBottomRef) isUserAtBottomRef.current = false
+      setIsUserAtBottom(false)
+
+      if (shouldVirtualize && virtuosoRef.current) {
+        virtuosoRef.current.scrollToIndex({ index, align: 'center' })
+      } else {
+        scrollPlainToTurn(index)
+      }
+      // Then refine to the matched message: an assistant turn can be 1000px+
+      // tall, so the turn anchor alone can leave the hit above the viewport.
+      scrollToMessageWithRetry(messageId)
+      flashMessage(messageId)
+      return true
+    },
     // Issue #141 (review round 2): "go to latest" must land on the true
     // bottom of the scroller, which INCLUDES the Virtuoso footer (draft
     // bubble / queued messages). scrollToIndex({ index: 'LAST', align: 'end'
@@ -1048,7 +1240,7 @@ export const ConversationMessages = memo(forwardRef(function ConversationMessage
         container.scrollTo({ top: (el as HTMLElement).offsetTop, behavior: 'smooth' })
       }
     },
-  }), [turns, shouldVirtualize, isProcessing, handleVirtualAtBottomChange]))
+  }), [turns, shouldVirtualize, isProcessing, handleVirtualAtBottomChange, flashMessage, isUserAtBottomRef]))
 
   const shouldRenderDraftAssistant = isProcessing && (!lastTurn || lastTurn.type !== 'assistant')
   const shouldAttachRuntimeToDraft = shouldRenderDraftAssistant

@@ -29,6 +29,7 @@ import { agent } from './agent'
 import { agentProfile } from './agentProfile'
 import { sidebar } from './sidebar'
 import { goToFile } from './goToFile'
+import { search } from './search'
 import { keyboardShortcuts } from './keyboardShortcuts'
 import { extension } from './extension'
 import { sidePanelRecipe } from './sidePanelRecipe'
@@ -89,6 +90,7 @@ export const enUS = {
   agentProfile,
   sidebar,
   goToFile,
+  search,
   keyboardShortcuts,
   workflow,
   questionCard,
