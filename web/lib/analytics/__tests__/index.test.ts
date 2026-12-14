@@ -160,22 +160,6 @@ describe('lib/analytics facade', () => {
     })
   })
 
-  describe('identify', () => {
-    it('sets user_unique_id', async () => {
-      const { identify } = await load()
-      identify('u_123')
-      expect(collectEvent).toHaveBeenCalledWith('config', { user_unique_id: 'u_123' })
-    })
-
-    it('clears with null, never with an empty string', async () => {
-      const { identify } = await load()
-      identify(null)
-      // The SDK silently IGNORES 'null'/'undefined'/'0'/''/'None' — an empty
-      // string would look like a logout while keeping the previous id.
-      expect(collectEvent).toHaveBeenCalledWith('config', { user_unique_id: null })
-    })
-  })
-
   describe('trackBeforeUnload', () => {
     it('uses beconEvent so the report survives an immediate navigation', async () => {
       const { trackBeforeUnload } = await load()

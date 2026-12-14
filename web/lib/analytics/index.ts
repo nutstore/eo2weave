@@ -90,9 +90,7 @@ export function detectSurface(): Surface {
  * all — no `init`, no `start`, no request.
  *
  * `start` is what actually releases buffered events, so it is called
- * immediately after `init`: events reported before the user identity is known
- * are still flushed, and `identify()` later attaches the id to subsequent
- * events plus the user profile.
+ * immediately after `init`.
  */
 export function initAnalytics(config: AnalyticsConfig = getAnalyticsConfig()): void {
   if (typeof window === 'undefined') return
@@ -237,27 +235,6 @@ export function track<E extends AnalyticsEventName>(
     collectEvent(event, payload)
   } catch (error) {
     console.warn(`[analytics] failed to report "${event}":`, error)
-  }
-}
-
-/**
- * Attach the logged-in account to subsequent events.
- *
- * `user_unique_id` is the ONLY identity this module sets. Passing `null`
- * clears it on logout — note the SDK silently ignores the strings `'null'`,
- * `'undefined'`, `'0'`, `''` and `'None'`, so an empty string would look like
- * a successful logout while leaving the previous id in place. `null` is the
- * documented way to reset.
- */
-export function identify(userUniqueId: string | null): void {
-  if (typeof window === 'undefined') return
-  ensureInitialised()
-  const collectEvent = getCollectEvent()
-  if (!collectEvent) return
-  try {
-    collectEvent('config', { user_unique_id: userUniqueId })
-  } catch (error) {
-    console.warn('[analytics] failed to set identity:', error)
   }
 }
 
