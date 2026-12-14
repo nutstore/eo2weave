@@ -111,6 +111,15 @@ export function PackageOptInModal({ packageInfo, legacy, onClose }: PackageOptIn
 
   // The dialog is only ever mounted when it is actually shown, so mounting IS
   // the display event. Hostname only — never the URL, path or page title.
+  //
+  // The BINDING hostname is deliberate here, unlike the page-context snapshot
+  // (workspace-assistant-context.ts), which must use the LIVE URL: the question
+  // this event answers is "which site did the user open the panel on", and
+  // navigating the bound tab afterwards is explicitly out of scope (product
+  // decision 2026-12-14). Do NOT "fix" this to the live URL — that would
+  // report the site the user wandered to instead of the site that triggered
+  // the prompt. `eo2weave_sidebar_open` uses the same launch-site semantics,
+  // so the two events stay joinable on `website_domain`.
   const websiteDomain = toReportableDomain(getSidePanelHostname())
   const reportedDisplay = useRef(false)
   useEffect(() => {
