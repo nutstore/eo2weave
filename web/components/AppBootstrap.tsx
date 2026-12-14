@@ -612,13 +612,6 @@ export function AppBootstrap({ children }: { children?: React.ReactNode }) {
     }
   }, [])
 
-  // Set up offline queue monitoring
-  useEffect(() => {
-    import('@/store/offline-queue.store').then(({ setupOfflineMonitoring }) => {
-      return setupOfflineMonitoring()
-    })
-  }, [])
-
   // ── Gateway session reconciler (issues #171 + #172) ──
   // A tab that only OBSERVES another tab's Nutstore AI login/logout/access-
   // refresh gets invalidation from the auth layer's storage listener but no
@@ -626,7 +619,7 @@ export function AppBootstrap({ children }: { children?: React.ReactNode }) {
   // despite a valid shared session. The reconciler subscribes to the auth
   // layer's session events (no static auth→provider import cycle — it lives
   // in its own module) and re-adopts/reconciles. Dynamic import + dispose on
-  // unmount, same lifecycle pattern as the offline queue above.
+  // unmount.
   useEffect(() => {
     let dispose: (() => void) | null = null
     let cancelled = false
