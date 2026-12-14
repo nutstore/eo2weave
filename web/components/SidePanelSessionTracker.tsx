@@ -1,6 +1,12 @@
 /**
- * Reports `eo2weave_side_panel_open` — the side panel started a new session,
- * i.e. the user launched 怡氧®AI from a page they were browsing.
+ * Reports `eo2weave_sidebar_open` — the side panel started a new session, i.e.
+ * the user launched 怡氧®AI from a page they were browsing.
+ *
+ * Note the deliberate vocabulary split: this component and the rest of the
+ * codebase say "side panel" (matching `chrome.sidePanel` and the launch URL's
+ * `?source=side_panel`), while the event name says "sidebar" because that is
+ * what product chose for the analytics contract. See the comment on the event
+ * in lib/analytics/events.ts before renaming either side.
  *
  * Why the web app and not the extension:
  *
@@ -76,7 +82,7 @@ export function SidePanelSessionTracker(): null {
 
     // The launch is real even when its origin cannot be normalised, so the
     // event is still reported — just without the dimension.
-    track('eo2weave_side_panel_open', {
+    track('eo2weave_sidebar_open', {
       website_domain: toReportableDomain(getSidePanelHostname()) ?? undefined,
     })
   }, [])

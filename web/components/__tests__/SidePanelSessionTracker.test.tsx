@@ -69,7 +69,7 @@ describe('SidePanelSessionTracker', () => {
     mount()
 
     expect(mocks.track).toHaveBeenCalledTimes(1)
-    expect(mocks.track).toHaveBeenCalledWith('eo2weave_side_panel_open', {
+    expect(mocks.track).toHaveBeenCalledWith('eo2weave_sidebar_open', {
       website_domain: 'movie.douban.com',
     })
   })
@@ -117,7 +117,7 @@ describe('SidePanelSessionTracker', () => {
     mocks.hostname = null
     mount()
 
-    expect(mocks.track).toHaveBeenCalledWith('eo2weave_side_panel_open', {
+    expect(mocks.track).toHaveBeenCalledWith('eo2weave_sidebar_open', {
       website_domain: undefined,
     })
   })
@@ -126,7 +126,7 @@ describe('SidePanelSessionTracker', () => {
     mocks.hostname = 'localhost'
     mount()
 
-    expect(mocks.track).toHaveBeenCalledWith('eo2weave_side_panel_open', {
+    expect(mocks.track).toHaveBeenCalledWith('eo2weave_sidebar_open', {
       website_domain: undefined,
     })
   })

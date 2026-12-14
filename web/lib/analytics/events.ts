@@ -150,14 +150,28 @@ export const ANALYTICS_PROPERTY_ALLOW_LIST = {
    * The side panel opened a new session, i.e. the user launched 怡氧®AI from a
    * page they were browsing.
    *
-   * PROVISIONAL NAME. The plan calls this `eo2weave_floating_btn`, which named
-   * only the floating button. There are now three launch entry points (floating
-   * button, extension popup CTA, `a[data-creatorweave-open]` site link) and all
-   * three build a byte-identical launch URL, so the web app cannot tell them
-   * apart — see SidePanelSessionTracker. Rename once the plan settles on the
-   * entry-point vocabulary.
+   * ── On the name ─────────────────────────────────────────────────────
+   *
+   * Product chose `sidebar` here, and this is the ONE deliberate exception to
+   * the codebase's vocabulary: everywhere else (69 files, the launch URL's
+   * `?source=side_panel`, `chrome.sidePanel`, `isSidePanelMode()`) this thing
+   * is called a side panel. Do not "fix" the event name to match the code —
+   * it is an analytics contract, and renaming an event after data exists is a
+   * permanent break, because DataFinder cannot join the old name's history to
+   * the new one.
+   *
+   * Microsoft's own docs record the split: the API is `sidePanel`, while
+   * Edge's UI calls it a sidebar and notes that "the Chrome UI uses the term
+   * side panel". So both words name the same thing; the event follows the
+   * user-facing word, the code follows the API word.
+   *
+   * Consequence to keep in mind when reading dashboards: this product ALSO has
+   * an in-app sidebar (`web/components/layout/sidebar/` — the conversation
+   * list, whose copy says 展开侧栏). `eo2weave_sidebar_open` is NOT that. If the
+   * two ever need to be told apart in one view, the property or the label has
+   * to say so — the event name cannot.
    */
-  eo2weave_side_panel_open: ['website_domain'],
+  eo2weave_sidebar_open: ['website_domain'],
 } as const
 
 export type AnalyticsEventName = keyof typeof ANALYTICS_PROPERTY_ALLOW_LIST
@@ -266,7 +280,7 @@ export interface AnalyticsEventMap {
     connection_name: 'nutstore' | 'custom' | (string & {})
   }
 
-  eo2weave_side_panel_open: {
+  eo2weave_sidebar_open: {
     /**
      * Hostname of the page the panel was launched from, e.g. `movie.douban.com`.
      *
