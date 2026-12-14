@@ -61,7 +61,8 @@ import { FlowCanvasPanel } from './FlowCanvasPanel'
 import { BackgroundSubagentTasks } from './BackgroundSubagentTasks'
 import { MonthlyClaimBanner } from './MonthlyClaimBanner'
 import { CreditShortageBanner } from './CreditShortageBanner'
-import { isDoubanSidePanel } from './douban-side-panel'
+import { isDoubanUrl } from './douban-url'
+import { useFollowedTab } from './useFollowedTab'
 import { useGatewayCreditGate } from './useGatewayCreditGate'
 import { ErrorActionCard, AlertGlyph } from './ErrorActionCard'
 
@@ -119,9 +120,10 @@ export function ConversationView({
   // 豆瓣 onboarding gate: block asking until the monthly credits are claimed.
   // Scoped to 豆瓣 on purpose — the rule belongs to that site's onboarding, not
   // to a global credit policy (the global claim prompt is MonthlyClaimBanner).
-  // Not memoized: `recoverSidePanelSession()` can backfill the hostname AFTER
-  // this component mounts, and a cached verdict would keep the gate stale.
-  const isDouban = isDoubanSidePanel()
+  // The 豆瓣 onboarding follows the page the panel is CURRENTLY showing, not
+  // the site it was launched on: switching tabs must add or remove the block.
+  const followedTab = useFollowedTab()
+  const isDouban = isDoubanUrl(followedTab?.url)
   const doubanGate = useGatewayCreditGate()
   const doubanGated = isDouban && doubanGate.gated
 
@@ -507,7 +509,11 @@ export function ConversationView({
         <div ref={messagesAreaRef} className="relative min-h-0 flex-1">
           <div ref={scrollContainerRef} className="custom-scrollbar absolute inset-0 overflow-y-auto">
           {activeMessages.length === 0 && !isProcessing ? (
-            <ConversationEmptyState doubanGated={doubanGated} onPickQuestion={handlePickFollowUp} />
+            <ConversationEmptyState
+              isDouban={isDouban}
+              doubanGated={doubanGated}
+              onPickQuestion={handlePickFollowUp}
+            />
           ) : (
             <ConversationMessages
               ref={conversationMessagesRef}

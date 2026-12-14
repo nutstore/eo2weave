@@ -6,13 +6,17 @@ import { MessageSquare } from 'lucide-react'
 import { useT } from '@/i18n'
 import { useConversationStore } from '@/store/conversation.store'
 import { DoubanPromptStarters } from './DoubanPromptStarters'
-import { isDoubanSidePanel } from './douban-side-panel'
 
 export interface ConversationEmptyStateProps {
   /**
-   * True when the 豆瓣 credit gate blocks asking. Owned by ConversationView,
-   * which disables the composer with the same value so the block and the
-   * input can never disagree.
+   * True when the page the panel is CURRENTLY following is 豆瓣. Owned by
+   * ConversationView (it also needs the value for the credit gate), so the
+   * block and the composer can never disagree about which site this is.
+   */
+  isDouban?: boolean
+  /**
+   * True when the 豆瓣 credit gate blocks asking. Also owned by
+   * ConversationView, which disables the composer with the same value.
    */
   doubanGated?: boolean
   /** Send a suggested question (the composer's send path). */
@@ -20,14 +24,11 @@ export interface ConversationEmptyStateProps {
 }
 
 export function ConversationEmptyState({
+  isDouban = false,
   doubanGated = false,
   onPickQuestion,
 }: ConversationEmptyStateProps = {}) {
   const t = useT()
-  // Not memoized: `recoverSidePanelSession()` can backfill the hostname AFTER
-  // this component mounts (a panel that reloaded after routing), and a cached
-  // verdict would keep the block hidden for the rest of the page load.
-  const isDouban = isDoubanSidePanel()
   // Direct conversations get their own positioning copy (casual-chat framing).
   const isDirect = useConversationStore(
     (s) => !!s.activeConversationId && s.conversations.find((c) => c.id === s.activeConversationId)?.kind === 'direct'
@@ -63,7 +64,7 @@ export function ConversationEmptyState({
               : t('conversation.empty.description')}
           </p>
         </div>
-        <DoubanPromptStarters gated={doubanGated} onPick={onPickQuestion} />
+        {isDouban && <DoubanPromptStarters gated={doubanGated} onPick={onPickQuestion} />}
       </div>
     </div>
   )

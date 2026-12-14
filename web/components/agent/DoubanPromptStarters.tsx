@@ -4,10 +4,13 @@
  * Design source: 怡氧知知页面设计/侧边栏与签到积分引导
  * (`prompt-starters` / `.suggestion` in the prototype HTML).
  *
- * Scope (product decision 2026-12-14): this block is 豆瓣-specific and
- * side-panel-only. It is deliberately NOT a generic "suggested questions"
- * feature — the copy is movie-review specific, and the gate below only makes
- * sense for a site whose WebMCP package we ship.
+ * Scope (product decision 2026-12-14): 豆瓣-specific. It is deliberately NOT a
+ * generic "suggested questions" feature — the copy is movie-review specific.
+ *
+ * Visibility is the CALLER's decision: the block shows whenever the page the
+ * panel is currently following is 豆瓣 (see `useFollowedTab` + `isDoubanUrl`),
+ * not only when the panel was launched there. This component is therefore
+ * presentational — it renders, or the caller does not mount it.
  *
  * Gating: see `useGatewayCreditGate` for the rule. When gated the buttons are
  * disabled (not hidden) so the user can still see what the site can do; the
@@ -19,7 +22,6 @@
 import { useMemo } from 'react'
 import { useT } from '@/i18n'
 import { track } from '@/lib/analytics'
-import { isDoubanSidePanel } from './douban-side-panel'
 
 const QUESTION_COUNT = 3
 
@@ -32,8 +34,6 @@ export interface DoubanPromptStartersProps {
 
 export function DoubanPromptStarters({ gated, onPick }: DoubanPromptStartersProps) {
   const t = useT()
-  // The binding cannot change without a panel reload, so resolve once.
-  const isDouban = useMemo(() => isDoubanSidePanel(), [])
 
   const questions = useMemo(
     () =>
@@ -42,8 +42,6 @@ export function DoubanPromptStarters({ gated, onPick }: DoubanPromptStartersProp
       ),
     [t],
   )
-
-  if (!isDouban) return null
 
   return (
     <div className="w-full space-y-2 pt-2">

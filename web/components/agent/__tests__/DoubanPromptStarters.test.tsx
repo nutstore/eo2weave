@@ -3,29 +3,21 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 /**
- * 豆瓣 suggested-question starters.
+ * 豆瓣 prompt starters.
  *
- * The event name and the `question_number` property are spelled out rather
- * than imported: a rename is a silent data break in DataFinder, so the test
- * should fail loudly if someone changes them.
- *
- * The gating contract is the part most likely to regress silently: the block
- * must render for 豆瓣 ONLY, and the buttons must be inert while the credit
- * gate is on. A regression there either leaks the movie copy onto every site
- * or lets a zero-credit user into a request that will fail.
+ * Two separate contracts, tested separately:
+ *   - `isDoubanUrl` decides WHICH page counts as 豆瓣. It judges the page the
+ *     panel is currently following, so the URL is the input — not a hostname
+ *     captured at launch.
+ *   - The component is presentational: it renders whatever the caller decided,
+ *     and reports clicks. The event name and `question_number` are spelled out
+ *     rather than imported, because a rename is a silent data break in
+ *     DataFinder.
  */
 
-const mocks = vi.hoisted(() => ({
-  track: vi.fn(),
-  mode: true,
-  hostname: 'movie.douban.com' as string | null,
-}))
+const mocks = vi.hoisted(() => ({ track: vi.fn() }))
 
 vi.mock('@/lib/analytics', () => ({ track: mocks.track }))
-vi.mock('@/agent/workspace-assistant-context', () => ({
-  isSidePanelMode: () => mocks.mode,
-  getSidePanelHostname: () => mocks.hostname,
-}))
 // Passthrough translator: assert on keys, so the test does not depend on the
 // copy in any particular locale.
 vi.mock('@/i18n', () => ({
@@ -33,7 +25,7 @@ vi.mock('@/i18n', () => ({
 }))
 
 const { DoubanPromptStarters } = await import('../DoubanPromptStarters')
-const { isDoubanSidePanel } = await import('../douban-side-panel')
+const { isDoubanUrl } = await import('../douban-url')
 
 const QUESTIONS = [
   'conversation.empty.doubanStarters.q1',
@@ -43,60 +35,44 @@ const QUESTIONS = [
 
 beforeEach(() => {
   mocks.track.mockClear()
-  mocks.mode = true
-  mocks.hostname = 'movie.douban.com'
 })
 
 afterEach(() => {
   cleanup()
 })
 
-describe('isDoubanSidePanel', () => {
+describe('isDoubanUrl', () => {
   it('matches the movie subdomain', () => {
-    mocks.hostname = 'movie.douban.com'
-    expect(isDoubanSidePanel()).toBe(true)
+    expect(isDoubanUrl('https://movie.douban.com/')).toBe(true)
+    expect(isDoubanUrl('https://movie.douban.com/subject/123/?from=showing')).toBe(true)
   })
 
   it('matches the bare apex and other subdomains', () => {
-    mocks.hostname = 'douban.com'
-    expect(isDoubanSidePanel()).toBe(true)
-    mocks.hostname = 'www.douban.com'
-    expect(isDoubanSidePanel()).toBe(true)
+    expect(isDoubanUrl('https://douban.com/')).toBe(true)
+    expect(isDoubanUrl('https://www.douban.com/group/')).toBe(true)
   })
 
   it('does not match a lookalike domain', () => {
-    mocks.hostname = 'notdouban.com'
-    expect(isDoubanSidePanel()).toBe(false)
-    mocks.hostname = 'douban.com.evil.test'
-    expect(isDoubanSidePanel()).toBe(false)
+    expect(isDoubanUrl('https://notdouban.com/')).toBe(false)
+    expect(isDoubanUrl('https://douban.com.evil.test/')).toBe(false)
+    expect(isDoubanUrl('https://douban.company/')).toBe(false)
   })
 
-  it('is false outside side-panel mode even on a douban hostname', () => {
-    mocks.mode = false
-    mocks.hostname = 'movie.douban.com'
-    expect(isDoubanSidePanel()).toBe(false)
+  it('does not match other sites', () => {
+    expect(isDoubanUrl('https://www.xiaohongshu.com/explore')).toBe(false)
+    expect(isDoubanUrl('https://workspace.jianguoyun.com/')).toBe(false)
   })
 
-  it('is false when the binding has no hostname', () => {
-    mocks.hostname = null
-    expect(isDoubanSidePanel()).toBe(false)
+  it('is false for empty or unparseable input', () => {
+    expect(isDoubanUrl(null)).toBe(false)
+    expect(isDoubanUrl(undefined)).toBe(false)
+    expect(isDoubanUrl('')).toBe(false)
+    expect(isDoubanUrl('not a url')).toBe(false)
   })
 })
 
 describe('DoubanPromptStarters', () => {
-  it('renders nothing outside the side panel', () => {
-    mocks.mode = false
-    const { container } = render(<DoubanPromptStarters gated={false} />)
-    expect(container).toBeEmptyDOMElement()
-  })
-
-  it('renders nothing on a non-douban site', () => {
-    mocks.hostname = 'www.xiaohongshu.com'
-    const { container } = render(<DoubanPromptStarters gated={false} />)
-    expect(container).toBeEmptyDOMElement()
-  })
-
-  it('renders the label and all three questions on douban', () => {
+  it('renders the label and all three questions', () => {
     render(<DoubanPromptStarters gated={false} />)
     expect(screen.getByText('conversation.empty.doubanStarters.label')).toBeInTheDocument()
     for (const key of QUESTIONS) {
