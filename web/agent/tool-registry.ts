@@ -15,6 +15,9 @@ import { useSettingsStore } from '@/store/settings.store'
 import { useExtensionStore } from '@/store/extension.store'
 import { isMobileDeviceForExtension } from '@/lib/extension-distribution'
 
+// Keep diagnostic logging out of production browser consoles.
+const DEV = process.env.NODE_ENV !== 'production'
+
 /**
  * Compatibility aliases for renamed tools. The canonical (new) name maps to
  * legacy names the LLM may still emit from older prompts/muscle memory.
@@ -542,7 +545,7 @@ export class ToolRegistry {
     if (!this.has('web_search')) {
       this.register(webSearchDefinition, webSearchExecutor)
       this.register(webFetchDefinition, webFetchExecutor)
-      console.log(
+      if (DEV) console.log(
         available
           ? '[ToolRegistry] ✅ Web bridge tools registered (Browser Extension detected)'
           : '[ToolRegistry] ✅ Web bridge tools registered (extension absent — calls will surface the install prompt)'
@@ -563,7 +566,7 @@ export class ToolRegistry {
     if (this.has('create_checkpoint')) return // Already registered
     this.register(createCheckpointDefinition, createCheckpointExecutor)
     this.register(rollbackCheckpointDefinition, rollbackCheckpointExecutor)
-    console.log('[ToolRegistry] ✅ Checkpoint tools registered (native directory handle available)')
+    if (DEV) console.log('[ToolRegistry] ✅ Checkpoint tools registered (native directory handle available)')
   }
 
   /**
@@ -616,7 +619,7 @@ export class ToolRegistry {
     this.register(pageScrollDefinition, pageScrollExecutor)
     this.register(pageEvaluateDefinition, pageEvaluateExecutor)
 
-    console.log('[ToolRegistry] ✅ Page action tools registered (Browser Extension + side panel; mode-filtered)')
+    if (DEV) console.log('[ToolRegistry] ✅ Page action tools registered (Browser Extension + side panel; mode-filtered)')
     return true
   }
 
@@ -630,10 +633,10 @@ export class ToolRegistry {
     const has = this.has('page_screenshot')
     if (shouldHave && !has) {
       this.register(pageScreenshotDefinition, pageScreenshotExecutor)
-      console.log('[ToolRegistry] ✅ page_screenshot registered (vision model detected)')
+      if (DEV) console.log('[ToolRegistry] ✅ page_screenshot registered (vision model detected)')
     } else if (!shouldHave && has) {
       this.unregister('page_screenshot')
-      console.log('[ToolRegistry] page_screenshot unregistered (model does not support vision)')
+      if (DEV) console.log('[ToolRegistry] page_screenshot unregistered (model does not support vision)')
     }
   }
 
@@ -668,12 +671,12 @@ export class ToolRegistry {
     const has = this.has('get_page_tools')
     if (shouldHave && !has) {
       this.register(getPageToolsDefinition, getPageToolsExecutor)
-      console.log('[ToolRegistry] ✅ get_page_tools registered (side-panel mode)')
+      if (DEV) console.log('[ToolRegistry] ✅ get_page_tools registered (side-panel mode)')
       return true
     }
     if (!shouldHave && has) {
       this.unregister('get_page_tools')
-      console.log('[ToolRegistry] get_page_tools unregistered (not in side-panel mode)')
+      if (DEV) console.log('[ToolRegistry] get_page_tools unregistered (not in side-panel mode)')
     }
     return shouldHave
   }
@@ -708,12 +711,12 @@ export class ToolRegistry {
     if (!isExecBridgeAvailable()) return false
     if (!this.has('exec')) {
       this.register(execDefinition, execExecutor)
-      console.log('[ToolRegistry] ✅ Exec tool registered (Native Host bridge detected)')
+      if (DEV) console.log('[ToolRegistry] ✅ Exec tool registered (Native Host bridge detected)')
     }
     // Background-process management rides along with the exec bridge.
     if (!this.has('processes')) {
       this.register(processesDefinition, processesExecutor)
-      console.log('[ToolRegistry] ✅ Processes tool registered')
+      if (DEV) console.log('[ToolRegistry] ✅ Processes tool registered')
     }
     return true
   }
@@ -737,14 +740,14 @@ export class ToolRegistry {
       // If previously registered, unregister it
       if (this.has('generate_image')) {
         this.unregister('generate_image')
-        console.log('[ToolRegistry] generate_image tool unregistered (model no longer available)')
+        if (DEV) console.log('[ToolRegistry] generate_image tool unregistered (model no longer available)')
       }
       return false
     }
     if (this.has('generate_image')) return true // Already registered
 
     this.register(imageGenDefinition, imageGenExecutor)
-    console.log('[ToolRegistry] ✅ Image generation tool registered')
+    if (DEV) console.log('[ToolRegistry] ✅ Image generation tool registered')
     return true
   }
 
