@@ -9,6 +9,29 @@ export function isSupported(): boolean {
 }
 
 /**
+ * Open the OS folder picker and report a successful grant.
+ *
+ * Every local-folder entry point in the app must go through here. The tracking
+ * plan's `eo2weave_folder_auth_success` ("用户选择本地文件夹且授权成功后上报，
+ * 每次成功授权上报一次；取消选择或授权失败不触发") is a plain count with no
+ * properties, so its ONLY value is being complete: a path that skips this
+ * helper silently shrinks the metric, and because the shortfall depends on
+ * which entry users take, it cannot be corrected after the fact.
+ *
+ * Reporting lives at the picker rather than at each call site for exactly that
+ * reason — a new entry point cannot forget it. A resolved handle IS the grant:
+ * the OS prompt was accepted. Cancellation rejects (AbortError) and therefore
+ * never reports, matching the plan.
+ */
+export async function pickDirectory(
+  options: DirectoryPickerOptions = {},
+): Promise<FileSystemDirectoryHandle> {
+  const handle = await window.showDirectoryPicker(options)
+  track('eo2weave_folder_auth_success')
+  return handle
+}
+
+/**
  * Select a folder with readwrite permission for Agent file operations.
  * @returns FileSystemDirectoryHandle with write access
  */
@@ -18,21 +41,7 @@ export async function selectFolderReadWrite(): Promise<FileSystemDirectoryHandle
   }
 
   try {
-    const handle = await (
-      window.showDirectoryPicker as (options?: {
-        mode?: 'read' | 'readwrite'
-        id?: string
-        startIn?: 'desktop' | 'documents' | 'downloads' | 'music' | 'pictures' | 'videos'
-      }) => Promise<FileSystemDirectoryHandle>
-    )({
-      mode: 'readwrite',
-    })
-    // A resolved handle IS the successful grant: the OS prompt was accepted
-    // with write access. Reported here rather than at each of the six call
-    // sites so no entry point can forget it. Cancellations throw below and
-    // are therefore never reported.
-    track('eo2weave_folder_auth_success')
-    return handle
+    return await pickDirectory({ mode: 'readwrite' })
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') {
       throw new Error('User cancelled')

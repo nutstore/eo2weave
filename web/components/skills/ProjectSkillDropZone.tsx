@@ -13,6 +13,7 @@ import { useState, useCallback, useRef } from 'react'
 import { Upload, FolderOpen, CheckCircle, AlertCircle, FileText, Folder, AlertTriangle, FileArchive } from 'lucide-react'
 import { BrandButton } from '@creatorweave/ui'
 import { cn } from '@/lib/utils'
+import { pickDirectory } from '@/services/fsAccess.service'
 import { useT } from '@/i18n'
 import {
   copyDirectoryRecursive,
@@ -344,7 +345,7 @@ export function ProjectSkillDropZone({ roots, onUploaded, onClose }: ProjectSkil
   const handlePickFolder = useCallback(async () => {
     // Try directory picker first (Chrome 86+). If user cancels, abort silently.
     try {
-      const dirHandle = await window.showDirectoryPicker({ mode: 'read' })
+      const dirHandle = await pickDirectory({ mode: 'read' })
       await handleUpload(dirHandle)
       return
     } catch (err) {

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
+import { pickDirectory } from '@/services/fsAccess.service'
 import {
   AlertTriangle,
   Database,
@@ -235,7 +236,7 @@ export function HomeSettingsDrawer({
 
   const handlePickBackupDirectory = async () => {
     try {
-      const handle = await window.showDirectoryPicker({ mode: 'readwrite' })
+      const handle = await pickDirectory({ mode: 'readwrite' })
       const perm = await handle.queryPermission({ mode: 'readwrite' })
       if (perm !== 'granted') {
         const requested = await handle.requestPermission({ mode: 'readwrite' })

@@ -24,6 +24,7 @@
 import type { ExecuteRequest, ExecuteResult, WorkerResponse } from './worker-types'
 import { DEFAULT_TIMEOUT } from './constants'
 import { generateId, logger, formatTime, isExecutionSuccessful } from './utils'
+import { pickDirectory } from '@/services/fsAccess.service'
 
 //=============================================================================
 // OPFS Error Detection
@@ -413,7 +414,7 @@ export class PythonExecutor {
     }
 
     try {
-      const handle = await window.showDirectoryPicker()
+      const handle = await pickDirectory()
       await this.mountDir(handle)
       return { handle }
     } catch (error) {

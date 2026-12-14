@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { FolderOpen, HardDrive, X } from 'lucide-react'
 import { toast } from 'sonner'
+import { pickDirectory } from '@/services/fsAccess.service'
 import {
   BrandButton,
   BrandDialog,
@@ -114,7 +115,7 @@ export function CreateProjectDialog({
   const handlePickFsAccess = useCallback(async () => {
     if (typeof window === 'undefined' || !window.showDirectoryPicker) return
     try {
-      const handle = await window.showDirectoryPicker({ mode: 'read' })
+      const handle = await pickDirectory({ mode: 'read' })
       const folderName = handle.name
       setPickedFs((current) => {
         if (current.some((entry) => entry.name === folderName)) {
