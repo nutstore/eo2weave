@@ -61,6 +61,10 @@ describe('lib/analytics facade', () => {
       // Automatic page views are off: the product team wants one controlled
       // definition per metric, and `weblp_eo2weave` is the landing-page one.
       expect(options).toMatchObject({ disable_auto_pv: true })
+      // Failed events are kept locally and replayed on the next page load.
+      // 5.2.6 already does this unconditionally; the key is declared so the
+      // intent is visible and a build that reintroduces the switch honours it.
+      expect(options).toMatchObject({ enable_storage: true })
       expect(isAnalyticsReady()).toBe(true)
     })
 

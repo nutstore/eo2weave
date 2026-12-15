@@ -129,6 +129,15 @@ export function initAnalytics(config: AnalyticsConfig = getAnalyticsConfig()): v
       spa: true,
       // The SDK's own monitor events carry no product value here.
       disable_sdk_monitor: true,
+      // Failed-event storage: undelivered events are kept locally and replayed
+      // on the next page load. The 5.2.6 build already does this
+      // unconditionally — the degrade plugin stores on every `http-error`
+      // without consulting this key, and `checkStorage()` replays on init —
+      // and the docs list `enable_storage` as default-on from 5.2.6. Set it
+      // explicitly anyway: it states the intent, and a build that reintroduces
+      // the switch will honour it. (`enable_degrade`, the backoff strategy for
+      // those replays, is a separate opt-in and is left off.)
+      enable_storage: true,
     })
 
     // Safety net: strip anything outside the dictionary from events this
@@ -295,6 +304,13 @@ export function __resetAnalyticsForTests(): void {
  * If storage is unavailable the event is NOT reported: without a place to
  * remember the flag, every page load would look like the first one and the
  * metric would be meaningless.
+ *
+ * ── Release-day spike (product decision) ──────────────────────────────
+ * The flag is per browser profile, so on the day this ships every existing
+ * user is reported as "first" — the first-day count is a spike, not a cohort
+ * of new users. Product accepted that: read these two as "first report since
+ * instrumentation", not "first ever". No code workaround (e.g. suppressing
+ * the event when an extension is already installed) is wanted.
  */
 export function trackOnce<E extends AnalyticsEventName>(
   event: E,
