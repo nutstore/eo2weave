@@ -12,25 +12,8 @@ import { fromFileSystemHandle } from '@creatorweave/fs-provider/file-system-hand
 
 import { getWorkspaceManager } from '@/opfs'
 import { getFileContentType } from '@/opfs/utils/opfs-utils'
+import { inferMimeType } from '@/types/asset'
 import type { VfsBackend, VfsReadResult, VfsReadOptions, VfsDirEntry, VfsListOptions } from '../vfs-backend'
-
-function inferMimeType(path: string): string {
-  const ext = path.split('.').pop()?.toLowerCase() ?? ''
-  const map: Record<string, string> = {
-    csv: 'text/csv', tsv: 'text/tab-separated-values',
-    json: 'application/json', xml: 'text/xml',
-    txt: 'text/plain', md: 'text/markdown',
-    png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg',
-    gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml',
-    pdf: 'application/pdf',
-    xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    xls: 'application/vnd.ms-excel',
-    docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-    nol: 'application/zip',
-    zip: 'application/zip',
-  }
-  return map[ext] ?? 'application/octet-stream'
-}
 
 /**
  * Navigate to a file/directory within a root directory handle,

@@ -43,16 +43,26 @@ const MIME_MAP: Record<string, string> = {
   // Text
   txt: 'text/plain',
   csv: 'text/csv',
+  tsv: 'text/tab-separated-values',
   json: 'application/json',
+  jsonl: 'application/x-ndjson',
   xml: 'application/xml',
   html: 'text/html',
   htm: 'text/html',
   md: 'text/markdown',
   css: 'text/css',
   js: 'text/javascript',
+  mjs: 'text/javascript',
   ts: 'text/typescript',
+  tsx: 'text/typescript',
+  jsx: 'text/javascript',
   yaml: 'application/x-yaml',
   yml: 'application/x-yaml',
+  toml: 'text/toml',
+  py: 'text/x-python',
+  rs: 'text/rust',
+  go: 'text/go',
+  wasm: 'application/wasm',
   // Images
   png: 'image/png',
   jpg: 'image/jpeg',
@@ -79,17 +89,21 @@ const MIME_MAP: Record<string, string> = {
   webm: 'video/webm',
   // Archive
   zip: 'application/zip',
+  nol: 'application/zip',
   gz: 'application/gzip',
   tar: 'application/x-tar',
 }
 
 /**
  * Infer MIME type from file extension.
- * Falls back to 'application/octet-stream' for unknown extensions.
+ * Falls back to `fallback` (default 'application/octet-stream') for unknown extensions.
+ *
+ * Text-oriented backends that serve agent file reads pass 'text/plain' so an
+ * unknown extension is still offered to the LLM as readable text.
  */
-export function inferMimeType(filename: string): string {
+export function inferMimeType(filename: string, fallback = 'application/octet-stream'): string {
   const ext = filename.includes('.') ? filename.split('.').pop()!.toLowerCase() : ''
-  return MIME_MAP[ext] || 'application/octet-stream'
+  return MIME_MAP[ext] || fallback
 }
 
 /**

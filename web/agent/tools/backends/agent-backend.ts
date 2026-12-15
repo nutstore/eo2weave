@@ -8,17 +8,8 @@ import { fromFileSystemHandle } from '@creatorweave/fs-provider/file-system-hand
  */
 
 import type { AgentManager } from '@/opfs'
+import { inferMimeType } from '@/types/asset'
 import type { VfsBackend, VfsReadResult, VfsReadOptions, VfsDirEntry, VfsListOptions } from '../vfs-backend'
-
-function inferMimeType(path: string): string {
-  const ext = path.split('.').pop()?.toLowerCase() ?? ''
-  const map: Record<string, string> = {
-    md: 'text/markdown', txt: 'text/plain',
-    ts: 'text/typescript', js: 'text/javascript',
-    json: 'application/json',
-  }
-  return map[ext] ?? 'text/plain'
-}
 
 export class AgentBackend implements VfsBackend {
   readonly label = 'agent' as const
@@ -49,7 +40,7 @@ export class AgentBackend implements VfsBackend {
     return {
       content: options?.encoding === 'binary' ? new TextEncoder().encode(content) : content,
       size,
-      mimeType: inferMimeType(path),
+      mimeType: inferMimeType(path, 'text/plain'),
       source: 'agent',
     }
   }

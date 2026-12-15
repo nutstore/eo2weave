@@ -16,6 +16,7 @@ import { resolveVfsTarget } from './vfs-resolver'
 import { isSubagentPermissionDenied, SUBAGENT_PERMISSION_DENIED } from './agent-file-protection'
 import { performOcr, isOcrCompatibleImage } from '@/services/ocr.service'
 import { toolOkJson, toolErrorJson } from './tool-envelope'
+import { inferMimeType } from '@/types/asset'
 
 //=============================================================================
 // OCR Tool Definition
@@ -31,15 +32,6 @@ function isImageFile(path: string, mimeType: string): boolean {
   // Fallback: check file extension
   const ext = path.split('.').pop()?.toLowerCase() ?? ''
   return SUPPORTED_IMAGE_EXTENSIONS.has(ext)
-}
-
-function inferMimeType(path: string): string {
-  const ext = path.split('.').pop()?.toLowerCase() ?? ''
-  const map: Record<string, string> = {
-    png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg',
-    gif: 'image/gif', webp: 'image/webp', bmp: 'image/bmp',
-  }
-  return map[ext] ?? 'application/octet-stream'
 }
 
 export const ocrDefinition: ToolDefinition = {

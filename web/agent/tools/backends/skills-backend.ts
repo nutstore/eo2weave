@@ -25,24 +25,10 @@ import type {
   VfsDirEntry,
   VfsListOptions,
 } from '../vfs-backend'
+import { inferMimeType } from '@/types/asset'
 
 /** OPFS root directory name for all skills */
 const SKILLS_ROOT = '.skills'
-
-function inferMimeType(path: string): string {
-  const ext = path.split('.').pop()?.toLowerCase() ?? ''
-  const map: Record<string, string> = {
-    md: 'text/markdown',
-    txt: 'text/plain',
-    py: 'text/x-python',
-    ts: 'text/typescript',
-    js: 'text/javascript',
-    json: 'application/json',
-    yaml: 'text/yaml',
-    yml: 'text/yaml',
-  }
-  return map[ext] ?? 'text/plain'
-}
 
 /**
  * Get or create the `.skills` directory handle in OPFS root.
@@ -111,7 +97,7 @@ export class SkillsBackend implements VfsBackend {
     return {
       content,
       size: file.size,
-      mimeType: inferMimeType(path),
+      mimeType: inferMimeType(path, 'text/plain'),
       source: 'skills',
       mtime: file.lastModified,
     }
