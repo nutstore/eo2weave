@@ -135,9 +135,12 @@ export function initAnalytics(config: AnalyticsConfig = getAnalyticsConfig()): v
       // without consulting this key, and `checkStorage()` replays on init —
       // and the docs list `enable_storage` as default-on from 5.2.6. Set it
       // explicitly anyway: it states the intent, and a build that reintroduces
-      // the switch will honour it. (`enable_degrade`, the backoff strategy for
-      // those replays, is a separate opt-in and is left off.)
+      // the switch will honour it.
       enable_storage: true,
+      // `enable_degrade` — the backoff strategy for those replays — is
+      // DELIBERATELY left off (product decision). Do not add it without
+      // asking: it changes retry timing under a failing endpoint, which is a
+      // product call, not a default worth "improving".
     })
 
     // Safety net: strip anything outside the dictionary from events this

@@ -65,6 +65,9 @@ describe('lib/analytics facade', () => {
       // 5.2.6 already does this unconditionally; the key is declared so the
       // intent is visible and a build that reintroduces the switch honours it.
       expect(options).toMatchObject({ enable_storage: true })
+      // The backoff strategy for those replays is a product call and is
+      // deliberately off — guard the decision, not just the default.
+      expect(options).not.toHaveProperty('enable_degrade')
       expect(isAnalyticsReady()).toBe(true)
     })
 
