@@ -77,4 +77,33 @@ describe('MarkdownTable fullscreen expand', () => {
     fireEvent.keyDown(window, { key: 'Escape' })
     expect(container.querySelectorAll('table')).toHaveLength(1)
   })
+
+  it('caps the fullscreen cell width so long values wrap', () => {
+    const { container } = render(<MarkdownContent content={TABLE} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'agent.table.expand' }))
+    const overlayTable = container.querySelectorAll('table')[1]
+    const overlayWrapper = overlayTable.closest('div[class*="[&_td]:max-w-[320px]"]')
+    expect(overlayWrapper).not.toBeNull()
+  })
+})
+
+describe('MarkdownTable cell line breaks', () => {
+  it('renders <br> inside a cell as a real line break', () => {
+    const table = ['| 文件 | 说明 |', '| --- | --- |', '| a.ts:1 <br> b.ts:2 | x |'].join('\n')
+    const { container } = render(<MarkdownContent content={table} />)
+
+    const cell = container.querySelector('tbody td')
+    expect(cell?.querySelectorAll('br')).toHaveLength(1)
+    expect(cell?.textContent).not.toContain('<br>')
+  })
+
+  it('keeps <br> literal inside inline code', () => {
+    const table = ['| 列 |', '| --- |', '| `<br>` |'].join('\n')
+    const { container } = render(<MarkdownContent content={table} />)
+
+    const cell = container.querySelector('tbody td')
+    expect(cell?.querySelectorAll('br')).toHaveLength(0)
+    expect(cell?.textContent).toContain('<br>')
+  })
 })
