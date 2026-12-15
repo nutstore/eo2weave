@@ -427,17 +427,9 @@ export function TopBar({
                 visible at every width. */}
             <ConversationUsageEntry />
 
-            {/* New conversation — primary action */}
-            <ActionTooltip label={t('sidebar.newWorkspace')}>
-              <BrandButton
-                iconButton
-                className="h-7 w-7"
-                onClick={() => onNewConversation?.()}
-                aria-label={t('sidebar.newWorkspace')}
-              >
-                <MessageSquarePlus className="h-[14px] w-[14px]" />
-              </BrandButton>
-            </ActionTooltip>
+            {/* New conversation moved to the composer's context bar (see
+                ComposerContextBar) so it sits next to the input the user is
+                already looking at. The sidebar drawer keeps its own entry. */}
 
             {/* More menu */}
             <ActionTooltip label={t('topbar.tooltips.more')}>

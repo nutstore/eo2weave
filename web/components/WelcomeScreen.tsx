@@ -109,6 +109,11 @@ function getInitialStep(
 interface WelcomeScreenProps {
   onStartConversation: (text: string) => void
   onOpenSettings?: (tab?: SettingsTab) => void
+  /**
+   * Start a fresh conversation. Rendered in the composer's context bar, the
+   * same slot ConversationView uses — the top bar no longer carries it.
+   */
+  onNewConversation?: () => void
 }
 
 /** "?" entry in the top-right corner of a setup card — opens the
@@ -145,7 +150,7 @@ function SetupGuideLink() {
   )
 }
 
-export function WelcomeScreen({ onStartConversation, onOpenSettings }: WelcomeScreenProps) {
+export function WelcomeScreen({ onStartConversation, onOpenSettings, onNewConversation }: WelcomeScreenProps) {
   const [inputValue, setInputValue] = useState('')
   // Reactive count so the send button enables as soon as a file is staged
   const pendingAssetCount = useAssetStore((s) => s.pendingAssets.length)
@@ -783,6 +788,7 @@ export function WelcomeScreen({ onStartConversation, onOpenSettings }: WelcomeSc
               <ComposerContextBar
                 leading={<ActiveTabIndicator inline onSummarize={handleSummarizePage} />}
                 convId={undefined}
+                onNewConversation={onNewConversation}
               />
               <AgentRichInput
                 ref={richInputRef}
