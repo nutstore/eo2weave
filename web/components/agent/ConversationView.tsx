@@ -238,7 +238,7 @@ export function ConversationView({
   // staged files (#307, same defect as the iteration-limit continue button).
   const handleRetry = useCallback(() => {
     if (!convId) return
-    sendMessage('继续', { consumePendingAssets: false })
+    sendMessage('继续', { consumePendingAssets: false, isResume: true })
   }, [convId, sendMessage])
 
   const hasImageModels = useHasImageModels()

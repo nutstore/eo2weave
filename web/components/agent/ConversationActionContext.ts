@@ -16,8 +16,10 @@ export interface ConversationActionContextValue {
   /** Insert a quoted selection into the composer, below any existing draft */
   insertQuote: (lines: string[]) => void
   /** Send a user message and trigger AI response; `consumePendingAssets: false`
-   *  for internal resume sends keeps the composer's staged files intact */
-  sendMessage: (text: string, options?: { consumePendingAssets?: boolean }) => void
+   *  for internal resume sends keeps the composer's staged files intact.
+   *  `isResume` marks a send that is not a user request (iteration-limit
+   *  continue, error-banner retry) so it is not counted as `eo2weave_ai_request`. */
+  sendMessage: (text: string, options?: { consumePendingAssets?: boolean; isResume?: boolean }) => void
 }
 
 export const ConversationActionContext = createContext<ConversationActionContextValue | null>(null)

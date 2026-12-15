@@ -457,6 +457,9 @@ export function useConversationLogic() {
         /** Called when the send was rejected and `text` was NOT delivered —
          *  lets the input UI restore what the user typed (optimistic clear). */
         onInputRejected?: (text: string) => void
+        /** Internal resume sends (iteration-limit continue, error-banner retry):
+         *  not user requests, so they must not count as `eo2weave_ai_request`. */
+        isResume?: boolean
       }
     ) => {
       // Attachment-only send (plan A): empty text is valid when staged
@@ -465,6 +468,17 @@ export function useConversationLogic() {
         (options?.assets && options.assets.length > 0) ||
         useAssetStore.getState().pendingAssets.length > 0
       if (!text.trim() && !hasStagedAssets) return
+
+      // "首次上报" / "每天上报1次": the SDK has no such semantics, so the dedupe
+      // flags live in localStorage (see lib/analytics). Reported here rather
+      // than in handleSend so EVERY user-initiated send counts — the composer,
+      // the 豆瓣 starters, 总结网页, the WelcomeScreen's first message and the
+      // file-comment send. Internal resumes opt out with `isResume`.
+      const reportUserSend = () => {
+        if (options?.isResume) return
+        trackOnce('eo2weave_ai_first_request')
+        trackOncePerDay('eo2weave_ai_request')
+      }
 
       // Read latest from store to avoid stale closures
       const {
@@ -692,6 +706,7 @@ export function useConversationLogic() {
           useInputDraftStore.getState().clearDraft(targetConvId)
           setDraftTextToRestore(null)
           draftConvIdRef.current = null
+          reportUserSend()
         } else {
           // Keep staged files available for retry and remove the OPFS copies
           // that were only written in preparation for this failed enqueue.
@@ -720,6 +735,7 @@ export function useConversationLogic() {
       // provider unregistering inside the remaining synchronous window.)
 
       await runAgent(targetConvId, pType, mName, mTokens, dh, options?.agentOverrideId ?? null)
+      reportUserSend()
     },
     [t]
   )
@@ -877,23 +893,14 @@ export function useConversationLogic() {
       // Assets are resolved inside sendMessage (from options or pendingAssets store).
       //
       // `rejected` flips only when sendMessage refuses the send (no key, no
-      // model, upload failure, queue full), so the analytics below describes
-      // messages that actually went out. Internal resume sends (iteration
-      // limit, error retry) call sendMessage directly and never reach here —
-      // they are not user requests.
-      let rejected = false
+      // model, upload failure, queue full). The analytics live inside
+      // sendMessage now, so every user-initiated path is covered and internal
+      // resumes (iteration limit, error retry) opt out with `isResume`.
       void sendMessage(textToSend, {
         agentOverrideId: inputTrimmed ? (currentMentionedAgentIds[0] ?? null) : null,
         onInputRejected: () => {
-          rejected = true
           restoreInput()
         },
-      }).then(() => {
-        if (rejected) return
-        // "首次上报" and "每天上报1次": the SDK has no such semantics, so the
-        // dedupe flags live in localStorage (see lib/analytics).
-        trackOnce('eo2weave_ai_first_request')
-        trackOncePerDay('eo2weave_ai_request')
       })
     }
   }, [handleSlashCommand, restoreDraftIntoInput, sendMessage, setInput, setMentionedAgentIds])
