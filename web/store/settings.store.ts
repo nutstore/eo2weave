@@ -11,8 +11,6 @@ import type { LLMProviderType } from '@/agent/providers/types'
 import { getGatewayDispatchCredentialKey } from '@/agent/providers/gateway-credential-alias'
 import { credentialRegistry } from '@/agent/providers/credential-state'
 import { API_KEY_CHANGE_STORAGE_KEY, isApiKeyProviderIdentity } from '@/security/api-key-change'
-import { track } from '@/lib/analytics'
-import { analyticsConnectionName } from '@/lib/analytics/connection-name'
 import {
   isCustomProviderType,
   isPotentiallyDynamicProviderType,
@@ -1405,12 +1403,6 @@ export const useSettingsStore = create<SettingsState, [['zustand/persist', unkno
           }
         }
         set(updates as SettingsState)
-
-        // "确认用户选择的 AI 连接配置生效": the atomic switch is the moment the
-        // chosen connection becomes the active one.
-        track('eo2weave_ai_connect_success', {
-          connection_name: analyticsConnectionName(newProviderType),
-        })
 
         // hasApiKey tracks the ACTIVE provider's key — the user just switched
         // it, so re-evaluate. This is what lets a first-time user who saved a

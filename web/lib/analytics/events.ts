@@ -152,7 +152,23 @@ export const ANALYTICS_PROPERTY_ALLOW_LIST = {
   /** A message was sent successfully. Reported at most once per day. */
   eo2weave_ai_request: [],
 
-  /** The selected AI connection took effect. */
+  /**
+   * An AI connection became usable — NOT a model switch.
+   *
+   * The plan says "确认用户选择的 AI 连接配置生效", and each connection class
+   * has its own success moment:
+   *
+   *   - `nutstore`      the 坚果云 AI login commit (tokens persisted, provider
+   *                     registered, model selected) — lib/gateway-login.ts
+   *   - `chatgpt`       the extension's authorization poll flipping
+   *                     `codexOAuthRegistered` — store/extension.store.ts
+   *   - `custom` / any  saving the API key — ProviderManager.handleSaveKey
+   *     catalogue id
+   *
+   * Deliberately NOT reported from `switchProviderAndModel`: picking a model
+   * out of the list is not a connection succeeding, and it fires even for a
+   * provider that has no key yet.
+   */
   eo2weave_ai_connect_success: ['connection_name'],
 
   /**

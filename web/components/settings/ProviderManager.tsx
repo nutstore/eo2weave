@@ -32,6 +32,8 @@ import { toast } from 'sonner'
 import { useSettingsStore } from '@/store/settings.store'
 import type { CustomProviderConfig } from '@/store/settings.store'
 import { saveApiKey, loadApiKey, deleteApiKey } from '@/security/api-key-store'
+import { track } from '@/lib/analytics'
+import { analyticsConnectionName } from '@/lib/analytics/connection-name'
 import {
   getProvidersByCategory,
   getModelsForProvider,
@@ -392,6 +394,13 @@ export function ProviderCard({
       return
     }
     await saveApiKey(providerKey, trimmedKey)
+    // "确认用户选择的 AI 连接配置生效": for a catalogue provider (glm, 火山方舟, …)
+    // or a user-added custom one, the API key IS the connection — saving it is
+    // the success moment. 坚果云 AI reports from its login commit instead, and
+    // codex-oauth from the extension's authorization poll.
+    track('eo2weave_ai_connect_success', {
+      connection_name: analyticsConnectionName(providerType),
+    })
     setHasKey(true)
     setSaved(true)
     credentialRegistry.commit(providerKey, { kind: 'unknown' })
