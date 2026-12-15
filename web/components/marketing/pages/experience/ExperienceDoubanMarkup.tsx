@@ -306,7 +306,7 @@ export function ExperienceDoubanMarkup() {
 <span className="douban-motion-permission-icon">
 <img src="/marketing/logo.svg" alt="" />
 </span>
-<strong>让知知了解当前网页</strong>
+<strong>让怡氧®AI了解当前网页</strong>
 <p>授权后，即可结合豆瓣电影的公开内容回答问题。</p>
 <span className="douban-motion-allow">允许</span>
 <img className="douban-motion-cursor douban-motion-cursor-allow" src="/marketing/assets/cursor-arrow.svg" alt="" />
