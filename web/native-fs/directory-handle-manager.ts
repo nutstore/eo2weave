@@ -1,4 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { pickDirectory } from '@/services/fsAccess.service'
+
 /**
  * Directory Handle Manager
  *
@@ -133,10 +135,22 @@ export class DirectoryHandleManager {
     }
 
     try {
-      const handle = await (window as any).showDirectoryPicker({
+      // This manager's own options type is looser than the platform API: it
+      // carries a legacy 'readwrite-experimental' mode (declared but never
+      // passed anywhere) and a `multiple` flag showDirectoryPicker does not
+      // accept. Narrow to what the browser actually takes so the picker call
+      // is type-checked instead of hidden behind `as any`.
+      const handle = await pickDirectory({
         id: 'app-directory',
-        mode: options.mode || 'readwrite',
-        startIn: options.startIn,
+        mode: options.mode === 'read' ? 'read' : 'readwrite',
+        startIn: options.startIn as
+          | 'desktop'
+          | 'documents'
+          | 'downloads'
+          | 'music'
+          | 'pictures'
+          | 'videos'
+          | undefined,
       })
 
       if (!handle) {

@@ -25,8 +25,13 @@ function installBridge(ctx: unknown) {
 }
 
 describe('ActiveTabIndicator summarize action', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     fetchBoundPageContext.mockReset()
+    // The followed-tab reader is a module-level singleton shared across
+    // consumers; without this reset a previous test's reading (and its poller)
+    // would leak into the next one.
+    const { __resetFollowedTabForTests } = await import('../useFollowedTab')
+    __resetFollowedTabForTests()
   })
 
   afterEach(() => {

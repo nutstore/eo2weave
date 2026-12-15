@@ -1,9 +1,10 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Loader2, BookOpen } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@creatorweave/ui'
 import { isSidePanelMode } from '@/agent/workspace-assistant-context'
+import { useFollowedTab } from './useFollowedTab'
 import { useT } from '@/i18n'
 
 /**
@@ -21,45 +22,6 @@ import { useT } from '@/i18n'
  * 2s interval keeps the chip fresh without burning the bridge; the poll
  * stops while the document is hidden (panel is not being looked at).
  */
-const POLL_INTERVAL_MS = 2000
-
-interface FollowedTabInfo {
-  title: string | null
-  url: string | null
-  /** Text the user has selected on that page, if the provider reports it. */
-  selectedText: string | null
-}
-
-function readFollowedTab(): Promise<FollowedTabInfo | null> {
-  const agentWeb = (
-    globalThis as {
-      __agentWeb?: {
-        fetchBoundPageContext?: (binding: string) => Promise<
-          { url?: unknown; title?: unknown; selectedText?: unknown } | null
-        >
-      }
-    }
-  ).__agentWeb
-  const fetchContext = agentWeb?.fetchBoundPageContext
-  // Dynamic import: keeps this component out of the non-side-panel graph and
-  // avoids a circular import at module-eval time.
-  return import('@/agent/workspace-assistant-context').then(async ({ getSidePanelBindingId }) => {
-    const binding = getSidePanelBindingId()
-    if (!fetchContext || !binding) return null
-    try {
-      const ctx = await fetchContext(binding)
-      if (!ctx || typeof ctx !== 'object') return null
-      const pick = (key: 'url' | 'title' | 'selectedText'): string | null => {
-        const value = (ctx as Record<string, unknown>)[key]
-        return typeof value === 'string' && value ? value : null
-      }
-      return { url: pick('url'), title: pick('title'), selectedText: pick('selectedText') }
-    } catch {
-      return null
-    }
-  })
-}
-
 export function ActiveTabIndicator({
   onSummarize,
   summarizing = false,
@@ -80,35 +42,12 @@ export function ActiveTabIndicator({
   inline?: boolean
 } = {}) {
   const t = useT()
-  const [info, setInfo] = useState<FollowedTabInfo | null>(null)
+  // Shared with the 豆瓣 prompt starters so the chip and the starters can never
+  // disagree about which page the panel is following.
+  const info = useFollowedTab()
   // Gate on module-load state: side-panel mode is static for the page's
   // lifetime (captured once from the launch URL / extension recovery).
   const [enabled] = useState(() => isSidePanelMode())
-
-  useEffect(() => {
-    if (!enabled) return
-    let cancelled = false
-    let timer: ReturnType<typeof setTimeout> | null = null
-
-    const tick = async () => {
-      if (cancelled) return
-      if (document.visibilityState === 'visible') {
-        const next = await readFollowedTab()
-        if (!cancelled && next) {
-          setInfo((prev) =>
-            prev?.title === next.title && prev?.url === next.url ? prev : next,
-          )
-        }
-      }
-      if (!cancelled) timer = setTimeout(tick, POLL_INTERVAL_MS)
-    }
-    void tick()
-
-    return () => {
-      cancelled = true
-      if (timer) clearTimeout(timer)
-    }
-  }, [enabled])
 
   // Strict-hide gate — evaluated after all hooks (Rules of Hooks).
   if (!enabled) return null

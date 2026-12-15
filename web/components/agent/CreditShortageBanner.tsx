@@ -35,6 +35,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useSettingsStore } from '@/store/settings.store'
 import { useWorkspacePreferencesStore } from '@/store/workspace-preferences.store'
+import { track } from '@/lib/analytics'
 import { useConversationRuntimeStore } from '@/store/conversation-runtime.store'
 import { credentialRegistry } from '@/agent/providers/credential-state'
 import { ErrorActionCard, AlertGlyph } from './ErrorActionCard'
@@ -253,6 +254,28 @@ export function CreditShortageBanner({ t }: CreditShortageBannerProps) {
 
   if (!show || noticeDismissed) return null
 
+  return <LowCreditNotice t={t} />
+}
+
+/**
+ * The banner body.
+ *
+ * Split out purely so the display event can be reported from a mount effect:
+ * the parent returns `null` while the notice is hidden, so mounting this
+ * component IS "the notice was actually shown".
+ *
+ * This is the `low` variant ("积分即将用尽"). The plan's `empty` variant
+ * ("积分不足" + 购买积分) is a different surface altogether: the failed-request
+ * error card in ConversationView, reported there.
+ */
+function LowCreditNotice({ t }: { t: CreditShortageBannerProps['t'] }) {
+  const reported = useRef(false)
+  useEffect(() => {
+    if (reported.current) return
+    reported.current = true
+    track('eo2weave_credit_notice', { notice_type: 'low' })
+  }, [])
+
   return (
     <ErrorActionCard
       tone="amber"
@@ -260,6 +283,7 @@ export function CreditShortageBanner({ t }: CreditShortageBannerProps) {
       title={t('conversation.creditShortage.title')}
       actionLabel={t('conversation.creditShortage.cta')}
       onAction={() => {
+        track('eo2weave_credit_notice_btn', { notice_type: 'low' })
         // One-shot request consumed by WorkspaceLayout: opens the unified
         // SettingsDialog on the LLM tab (the credit panel lives there).
         useWorkspacePreferencesStore.getState().setSettingsOpenRequest(true)

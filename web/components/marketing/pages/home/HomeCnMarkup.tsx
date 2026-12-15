@@ -2,6 +2,16 @@ import { ExtensionMenu } from '../../chrome/ExtensionMenu'
 import { chromeCopy } from '../../chrome/copy'
 import type { CSSProperties } from 'react'
 import { BrandName } from '@/components/BrandName'
+import { track } from '@/lib/analytics'
+
+/**
+ * The standalone "在线使用" link — shown only when the extension is NOT
+ * detected. Once it is detected the ExtensionMenu CTA becomes "立即使用" and
+ * reports `use_now` instead, so the two never overlap.
+ */
+function reportOnlineUse(): void {
+  track('weblp_eo2weave_use_btn', { button_type: 'online_use' })
+}
 
 export function HomeCnMarkup() {
   return (
@@ -15,8 +25,8 @@ export function HomeCnMarkup() {
 </h1>
 <p className="description">怡氧®AI 是一款运行在浏览器中的 AI 工作空间，无需安装桌面客户端。你可以在侧边栏选用不同的 AI 模型，让怡氧®AI 在授权范围内理解网页、完成网站操作，并处理本地文件，帮你完成复杂任务。</p>
 <div className="actions">
-<a className="button secondary" href="/projects" data-extension-not-detected target="_blank" rel="noopener noreferrer">在线使用</a>
-<ExtensionMenu variant="hero" copy={chromeCopy.cn.header} />
+<a className="button secondary" href="/projects" data-extension-not-detected target="_blank" rel="noopener noreferrer" onClick={reportOnlineUse}>在线使用</a>
+<ExtensionMenu variant="hero" copy={chromeCopy.cn.header} analyticsPage="home" />
 </div>
 <p className="extension-entry-note" data-extension-not-detected>插件提供网页侧边栏、WebMCP 和联网搜索。</p>
 </div>
@@ -1112,8 +1122,8 @@ export function HomeCnMarkup() {
 <p data-extension-not-detected>安装浏览器插件后，在支持的网站中随时唤起怡氧®AI；也可以选择在线使用。</p>
 <p data-extension-connected hidden>已检测到浏览器插件，可以直接使用怡氧®AI。</p>
 <div className="closing-actions">
-<a className="button secondary" id="web-app" data-extension-not-detected href="https://weave.eo2suite.cn/projects" target="_blank" rel="noopener noreferrer">在线使用</a>
-<ExtensionMenu variant="hero" copy={chromeCopy.cn.header} />
+<a className="button secondary" id="web-app" data-extension-not-detected href="https://weave.eo2suite.cn/projects" target="_blank" rel="noopener noreferrer" onClick={reportOnlineUse}>在线使用</a>
+<ExtensionMenu variant="hero" copy={chromeCopy.cn.header} analyticsPage="home" />
 </div>
 </div>
 </div>

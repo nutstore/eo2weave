@@ -122,6 +122,13 @@ const nextConfig = {
       process.env.NEXT_PUBLIC_JIANGUOYUN_AI_BASE_URL || '',
     NEXT_PUBLIC_JIANGUOYUN_AI_CLIENT_ID:
       process.env.NEXT_PUBLIC_JIANGUOYUN_AI_CLIENT_ID || '',
+    // DataFinder analytics — the ONLY switch is a non-empty app_id; empty
+    // keeps analytics fully dark (see lib/analytics/config.ts).
+    // NEXT_PUBLIC_* is INLINED AT BUILD TIME: editing .env requires a rebuild,
+    // restarting the process is not enough.
+    NEXT_PUBLIC_DATAFINDER_APP_ID: process.env.NEXT_PUBLIC_DATAFINDER_APP_ID || '',
+    NEXT_PUBLIC_DATAFINDER_CHANNEL: process.env.NEXT_PUBLIC_DATAFINDER_CHANNEL || '',
+    NEXT_PUBLIC_DATAFINDER_SCRIPT_SRC: process.env.NEXT_PUBLIC_DATAFINDER_SCRIPT_SRC || '',
   },
   webpack(config, { webpack, isServer, dev }) {
     // Next's eval-source-map keeps module sources and base64 maps in executable

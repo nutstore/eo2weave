@@ -21,6 +21,8 @@ import {
 import { useSettingsStore } from '@/store/settings.store'
 import { withGatewayCredentialLock } from '@/agent/providers/gateway-credential-lock'
 import { getLastLogoutTimestamp } from '@/agent/providers/llm-gateway-auth'
+import { track } from '@/lib/analytics'
+import { analyticsConnectionName } from '@/lib/analytics/connection-name'
 
 /**
  * Hard deadline for post-approval model discovery. A gateway that accepts the
@@ -231,6 +233,14 @@ async function applyGatewayLoginTokensInner(
       }
 
       settings.triggerProviderRefresh()
+      // "确认用户选择的 AI 连接配置生效": for 坚果云 AI the login IS the connection
+      // success — the tokens are persisted, the provider is registered and the
+      // model is selected by the time we get here. Reported from the shared
+      // commit body so every entry point (WelcomeScreen login, the skill-install
+      // page, and the credential-expired re-login card) is covered.
+      track('eo2weave_ai_connect_success', {
+        connection_name: analyticsConnectionName(LLM_GATEWAY_PROVIDER_TYPE),
+      })
       return { ok: true, accessToken, models: discovery.models }
     }
   })

@@ -4,8 +4,9 @@ import Link from 'next/link'
 import { BrandName } from '@/components/BrandName'
 import { useEffect, useRef, useState } from 'react'
 import { getNutstoreAIConsoleJumpURL } from '@/lib/jianguoyun-ai-console'
+import { track } from '@/lib/analytics'
 import { ExtensionMenu } from './ExtensionMenu'
-import type { ExtensionCopy } from './ExtensionMenu'
+import type { AnalyticsPage, ExtensionCopy } from './ExtensionMenu'
 import { useExtensionStatus } from './useExtensionStatus'
 
 export type MarketingPageKey = 'home' | 'webmcp' | 'download' | 'experience'
@@ -27,6 +28,14 @@ export type HeaderCopy = ExtensionCopy & {
 const HELP_HREF = { cn: '/docs/zh', global: '/docs' }
 
 /**
+ * The tracking plan reports install/use choices only on the home page and the
+ * browser-extension page; every other marketing route reports nothing.
+ */
+function analyticsPageFor(page: MarketingPageKey): AnalyticsPage | undefined {
+  return page === 'home' || page === 'download' ? page : undefined
+}
+
+/**
  * Shared marketing header.
  *
  * Replaces the `<site-header>` custom element: the collapsed-nav breakpoint,
@@ -36,6 +45,10 @@ const HELP_HREF = { cn: '/docs/zh', global: '/docs' }
  */
 export function SiteHeader({ page, region, copy }: { page: MarketingPageKey; region: 'cn' | 'global'; copy: HeaderCopy }) {
   const extensionStatus = useExtensionStatus()
+
+  // The header's "在线使用" link is only rendered while the extension is NOT
+  // detected, so it never overlaps the CTA's `use_now` report.
+  const onOnlineUse = () => track('weblp_eo2weave_use_btn', { button_type: 'online_use' })
   const [scrolled, setScrolled] = useState(false)
   const [collapsed, setCollapsed] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -162,11 +175,17 @@ export function SiteHeader({ page, region, copy }: { page: MarketingPageKey; reg
           </Link>
           {/* Online use sits to the left of the install CTA, as in the design. */}
           {extensionStatus !== 'connected' && (
-            <a className="online-link" href="/projects" target="_blank" rel="noopener noreferrer">
+            <a
+              className="online-link"
+              href="/projects"
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={onOnlineUse}
+            >
               {copy.online}
             </a>
           )}
-          <ExtensionMenu variant="header" copy={copy} />
+          <ExtensionMenu variant="header" copy={copy} analyticsPage={analyticsPageFor(page)} />
         </nav>
       </div>
     </header>

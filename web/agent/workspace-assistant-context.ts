@@ -50,6 +50,25 @@ const SIDE_PANEL_FLAG_KEY = '__cw_workspace_assistant_pending'
 const SIDE_PANEL_HOSTNAME_KEY = '__cw_workspace_assistant_hostname'
 const SIDE_PANEL_MODE_KEY = '__cw_workspace_assistant_mode'
 const SIDE_PANEL_BINDING_KEY = '__cw_workspace_assistant_binding'
+const SIDE_PANEL_ENTRY_KEY = '__cw_workspace_assistant_entry'
+
+/**
+ * Which surface launched the panel, as reported by the extension.
+ *
+ * An allow-list, not a pass-through: an unknown value is treated as absent
+ * rather than forwarded, so a typo (or an older/newer extension) cannot invent
+ * a new analytics category. Keep in sync with
+ * `browser-extension/lib/side-panel-entry.ts`.
+ */
+const SIDE_PANEL_ENTRY_VALUES = ['floating_btn', 'extension_popup', 'site_link'] as const
+export type SidePanelEntry = (typeof SIDE_PANEL_ENTRY_VALUES)[number]
+
+function parseSidePanelEntry(raw: string | null | undefined): SidePanelEntry | null {
+  if (!raw) return null
+  return (SIDE_PANEL_ENTRY_VALUES as ReadonlyArray<string>).includes(raw)
+    ? (raw as SidePanelEntry)
+    : null
+}
 
 //=============================================================================
 // Module-level state
@@ -61,6 +80,7 @@ const SIDE_PANEL_BINDING_KEY = '__cw_workspace_assistant_binding'
 
 let _sidePanelBindingId: string | null = null
 let _sidePanelHostname: string | null = null
+let _sidePanelEntry: SidePanelEntry | null = null
 
 export function isSidePanelMode(): boolean {
   return _sidePanelBindingId !== null
@@ -73,6 +93,11 @@ export function getSidePanelBindingId(): string | null {
 
 export function getSidePanelHostname(): string | null {
   return _sidePanelHostname
+}
+
+/** Which surface launched the panel; null when the launch did not say. */
+export function getSidePanelEntry(): SidePanelEntry | null {
+  return _sidePanelEntry
 }
 
 /**
@@ -114,6 +139,7 @@ function recoverFromSessionStorage() {
     _sidePanelBindingId = sessionStorage.getItem(SIDE_PANEL_BINDING_KEY)
     const persistedHostname = sessionStorage.getItem(SIDE_PANEL_HOSTNAME_KEY)
     if (persistedHostname) _sidePanelHostname = persistedHostname
+    _sidePanelEntry = parseSidePanelEntry(sessionStorage.getItem(SIDE_PANEL_ENTRY_KEY))
   } catch { /* ignore: sessionStorage unavailable, defaults are fine */ }
 }
 recoverFromSessionStorage()
@@ -184,13 +210,21 @@ type AgentWebPanelBridge = {
  * Returns true when a session was recovered (or already live).
  */
 export async function recoverSidePanelSession(): Promise<boolean> {
-  if (isSidePanelMode()) return true
+  // Already live AND fully described → nothing to recover.
+  //
+  // A live session with a MISSING hostname must still fall through: a panel
+  // that reloaded after routing has its binding restored from sessionStorage
+  // while the hostname can be absent (older sessions, or a routing handler
+  // that consumed the key). Returning early here would leave
+  // `getSidePanelHostname()` null for the rest of the page load, and every
+  // consumer of it would silently see "no site".
+  if (isSidePanelMode() && getSidePanelHostname()) return true
   const agentWeb = await waitForAgentWebBridge()
   const getMetadata = agentWeb?.getSidePanelLaunchMetadata
-  if (!getMetadata) return false
+  if (!getMetadata) return isSidePanelMode()
   try {
     const meta = await getMetadata()
-    if (!meta?.ok || typeof meta.binding !== 'string') return false
+    if (!meta?.ok || typeof meta.binding !== 'string') return isSidePanelMode()
     _sidePanelBindingId = meta.binding
     if (typeof meta.hostname === 'string' && meta.hostname) {
       _sidePanelHostname = meta.hostname
@@ -204,7 +238,7 @@ export async function recoverSidePanelSession(): Promise<boolean> {
     return true
   } catch (err) {
     console.warn('[Workspace Assistant] side-panel session recovery failed:', err)
-    return false
+    return isSidePanelMode()
   }
 }
 
@@ -292,6 +326,15 @@ function captureTriggerOnLoad() {
     sessionStorage.setItem(SIDE_PANEL_HOSTNAME_KEY, hostname)
   }
 
+  // Which surface launched the panel. Persisted so a settle reload (which
+  // strips the query string) still reports the right entry point.
+  _sidePanelEntry = parseSidePanelEntry(params.get('entry'))
+  if (_sidePanelEntry) {
+    try {
+      sessionStorage.setItem(SIDE_PANEL_ENTRY_KEY, _sidePanelEntry)
+    } catch { /* ignore: in-memory value is enough for this page load */ }
+  }
+
   // The binding is now in sessionStorage. Remove all transient metadata from
   // the URL; `sender.url` is never used as binding state.
   const cleanHash = legacyQueryStart === -1 ? hash : hash.slice(0, legacyQueryStart)
@@ -333,8 +376,13 @@ export async function handleWorkspaceAssistantOnReady(
   if (!sessionStorage.getItem(SIDE_PANEL_FLAG_KEY)) return
   sessionStorage.removeItem(SIDE_PANEL_FLAG_KEY)
 
+  // The HOSTNAME key is deliberately NOT removed: it is the panel's site
+  // identity for the rest of the session, not one-shot routing state.
+  // `recoverFromSessionStorage()` reads it back after a reload, and the Edge
+  // settle protocol reloads the panel document — deleting it here leaves
+  // `getSidePanelHostname()` null for every consumer afterwards (page-context
+  // labelling, the launch analytics event, site-specific UI).
   const hostname = sessionStorage.getItem(SIDE_PANEL_HOSTNAME_KEY)
-  sessionStorage.removeItem(SIDE_PANEL_HOSTNAME_KEY)
 
   // Prefer hostname. A panel opened without an origin has no deterministic
   // routing key, so leave the current project unchanged.

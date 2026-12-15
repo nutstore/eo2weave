@@ -295,6 +295,18 @@ export function getProviderConfig(type: LLMProviderType): Omit<LLMProviderConfig
 }
 
 /**
+ * Provider id for the extension-driven ChatGPT (Codex) OAuth connection.
+ *
+ * Registered dynamically at runtime by `store/extension.store.ts` once the
+ * extension reports a live ChatGPT authorization, which is why
+ * `isCustomProviderType()` returns true for it — it lives in the same dynamic
+ * registry as user-defined `custom-*` providers. Code that needs to treat it
+ * as its own thing must therefore compare the id explicitly, BEFORE falling
+ * back to the custom check.
+ */
+export const CODEX_OAUTH_PROVIDER_ID = 'codex-oauth'
+
+/**
  * Provider types that are registered asynchronously after app startup.
  * `checkHasApiKey()` defers its conclusion when the user's `providerType`
  * is one of these but the registry doesn't yet have a config — otherwise
@@ -306,7 +318,7 @@ export function getProviderConfig(type: LLMProviderType): Omit<LLMProviderConfig
  * a new async-registered provider, add it here too.
  */
 const POTENTIALLY_DYNAMIC_PROVIDER_IDS: ReadonlySet<string> = new Set([
-  'codex-oauth',
+  CODEX_OAUTH_PROVIDER_ID,
   'llm-gateway',
 ])
 

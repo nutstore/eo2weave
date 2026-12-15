@@ -138,6 +138,7 @@ import {
 } from '@creatorweave/shared'
 import { SidePanelBindingStore, type SidePanelBinding } from '../lib/side-panel-binding-store'
 import { getCwWebappBaseUrl, CW_WEBAPP_APP_PATH } from '../lib/webapp-origins'
+import type { SidePanelEntry } from '../lib/side-panel-entry'
 import {
   classifyExtensionDistribution,
   type ExtensionInstallType,
@@ -1658,11 +1659,17 @@ export default defineBackground(() => {
   // ── Side panel open (shared: floating page button toggle + popup CTA) ──
   // Synchronous on purpose: chrome.sidePanel.open() must be called within
   // the user-gesture call stack of the triggering onMessage handler.
+  //
+  // `entry` records WHICH surface launched the panel. It has to travel in the
+  // URL because all three launch paths otherwise produce a byte-identical one,
+  // leaving the web app unable to tell them apart — and the web app is where
+  // analytics reports from. See SIDE_PANEL_ENTRY_* below for the vocabulary.
   function openSidePanelForTab(
     tabId: number,
     pageUrl: string,
     windowId?: number,
     respond?: (ok: boolean) => void,
+    entry?: SidePanelEntry,
   ): void {
     const bindingId = crypto.randomUUID()
     rememberSidePanelBinding(bindingId, tabId)
@@ -1675,6 +1682,7 @@ export default defineBackground(() => {
         params.set('origin', new URL(pageUrl).origin)
       } catch {}
     }
+    if (entry) params.set('entry', entry)
 
     // Site (.cn/.com) is chosen at runtime by browser language; dev builds
     // target the local Vite server (handled inside getCwWebappBaseUrl).
@@ -1914,6 +1922,11 @@ export default defineBackground(() => {
           // The launcher waits for the launch outcome to decide whether to
           // restore the link navigation (#487).
           ok => sendResponse({ ok }),
+          // Which surface got us here. `cw_side_panel_toggle` is sent only by
+          // the floating button; `cw_side_panel_open` only by an
+          // `a[data-creatorweave-open]` link. Reaching this call means the panel
+          // was CLOSED, so this message is what opened it.
+          message.type === 'cw_side_panel_toggle' ? 'floating_btn' : 'site_link',
         )
       }
       if (_globalPanelOpenState.hydrated) {

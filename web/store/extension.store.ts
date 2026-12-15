@@ -9,6 +9,8 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { isWebBridgeAvailable } from '@/agent/tools/web-bridge.tool'
+import { track, trackOnce } from '@/lib/analytics'
+import { analyticsConnectionName } from '@/lib/analytics/connection-name'
 import { EXTENSION_LATEST_VERSION } from '@/app-build'
 import { isMobileDeviceForExtension, type GuideMethod } from '@/lib/extension-distribution'
 import {
@@ -412,6 +414,10 @@ export const useExtensionStore = create<ExtensionState>()(
 
         // Fire-and-forget: register codex-oauth + check version when extension is installed
         if (newStatus === 'installed') {
+          // "首次上报": the extension was detected for the first time in this
+          // browser profile. `trackOnce` keeps the dedupe flag in
+          // localStorage, so a reinstall or a new profile reports again.
+          trackOnce('eo2weave_extension_first_start')
           get().ensureCodexRegistered().catch(() => {})
           // Store listings update independently. Until a channel-specific
           // published version exists, only manual/self-hosted installs can be
@@ -572,6 +578,13 @@ export const useExtensionStore = create<ExtensionState>()(
                 return
               }
               set({ codexOAuthRegistered: true })
+              // "确认用户选择的 AI 连接配置生效": the ChatGPT authorization completes
+              // in the extension, but its RESULT lands here — this poll saw
+              // `authorized: true` and the provider is now registered. That flip
+              // is the web-side "connection succeeded" moment.
+              track('eo2weave_ai_connect_success', {
+                connection_name: analyticsConnectionName(CODEX_OAUTH_PROVIDER_ID),
+              })
               // Auto-pin codex models if none pinned yet + refresh provider list
               try {
                 const { useSettingsStore } = await import('@/store/settings.store')

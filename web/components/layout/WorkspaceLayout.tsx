@@ -1089,6 +1089,7 @@ export function WorkspaceLayout({
               <div className="relative h-full min-h-0 w-full overflow-hidden">
                 <WelcomeScreen
                   onStartConversation={handleStartConversation}
+                  onNewConversation={handleCreateConversation}
                   onOpenSettings={(tab) => {
                     if (tab) setSettingsInitialTab(tab)
                     setShowWorkspaceSettings(true)

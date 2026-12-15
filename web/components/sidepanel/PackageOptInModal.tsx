@@ -30,7 +30,7 @@
  * is not a decision (same rule as ToolAuthModal).
  */
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import {
   ChevronDown,
@@ -54,6 +54,8 @@ import {
   type PackageOptInInfo,
   type PackageOptInEnableResult,
 } from '@/agent/sidepanel-package-prompt'
+import { getSidePanelHostname } from '@/agent/workspace-assistant-context'
+import { toReportableDomain, track } from '@/lib/analytics'
 
 /**
  * Package id → lucide icon. The package manifest has no icon field (and the
@@ -107,6 +109,25 @@ export function PackageOptInModal({ packageInfo, legacy, onClose }: PackageOptIn
   const [lateNotice, setLateNotice] = useState<string | null>(null)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
+  // The dialog is only ever mounted when it is actually shown, so mounting IS
+  // the display event. Hostname only — never the URL, path or page title.
+  //
+  // The BINDING hostname is deliberate here, unlike the page-context snapshot
+  // (workspace-assistant-context.ts), which must use the LIVE URL: the question
+  // this event answers is "which site did the user open the panel on", and
+  // navigating the bound tab afterwards is explicitly out of scope (product
+  // decision 2026-12-14). Do NOT "fix" this to the live URL — that would
+  // report the site the user wandered to instead of the site that triggered
+  // the prompt. `eo2weave_sidebar_open` uses the same launch-site semantics,
+  // so the two events stay joinable on `website_domain`.
+  const websiteDomain = toReportableDomain(getSidePanelHostname())
+  const reportedDisplay = useRef(false)
+  useEffect(() => {
+    if (reportedDisplay.current) return
+    reportedDisplay.current = true
+    track('eo2weave_webmcp_auth', { website_domain: websiteDomain ?? undefined })
+  }, [websiteDomain])
+
   const Icon = packageIcon(packageInfo.id)
   const tools = packageInfo.tools ?? []
   // Tool-count disclosure, per protocol:
@@ -130,6 +151,7 @@ export function PackageOptInModal({ packageInfo, legacy, onClose }: PackageOptIn
     packageInfo.totalTools > tools.length
 
   const handleConfirm = async () => {
+    track('eo2weave_webmcp_auth_btn', { action: 'enable' })
     setSubmitting(true)
     setLateNotice(null)
     setErrorMessage(null)
@@ -244,6 +266,7 @@ export function PackageOptInModal({ packageInfo, legacy, onClose }: PackageOptIn
   }
 
   const handleDismiss = () => {
+    track('eo2weave_webmcp_auth_btn', { action: 'postpone' })
     dismissPackagePrompt(packageInfo.id)
     onClose()
   }

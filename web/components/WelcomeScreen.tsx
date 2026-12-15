@@ -55,6 +55,7 @@ import { useAgentsStore } from '@/store/agents.store'
 import { useWorkspacePreferencesStore } from '@/store/workspace-preferences.store'
 import { useProjectAgentsInit } from '@/hooks/useProjectAgentsInit'
 import { useGatewayLogin, isLLMGatewayConfigured } from '@/hooks/useGatewayLogin'
+import { track } from '@/lib/analytics'
 import { ENABLE_LLM_GATEWAY } from '@/lib/deploy-region'
 import { useExtensionStore } from '@/store/extension.store'
 import { isMobileDeviceForExtension } from '@/lib/extension-distribution'
@@ -65,6 +66,10 @@ import { supportsImageInput } from '@/agent/llm/pi-ai-model-resolver'
 import { captureTab, isPageActionAvailable } from '@/agent/tools/page-action-bridge'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@creatorweave/ui'
 import { MonthlyClaimBanner } from '@/components/agent/MonthlyClaimBanner'
+import { DoubanPromptStarters } from '@/components/agent/DoubanPromptStarters'
+import { isDoubanUrl } from '@/components/agent/douban-url'
+import { useFollowedTab } from '@/components/agent/useFollowedTab'
+import { useGatewayCreditGate } from '@/components/agent/useGatewayCreditGate'
 import { CreditShortageBanner } from '@/components/agent/CreditShortageBanner'
 
 type OnboardingStep = 'welcome' | 'api-key' | 'select-model' | 'ready'
@@ -104,6 +109,11 @@ function getInitialStep(
 interface WelcomeScreenProps {
   onStartConversation: (text: string) => void
   onOpenSettings?: (tab?: SettingsTab) => void
+  /**
+   * Start a fresh conversation. Rendered in the composer's context bar, the
+   * same slot ConversationView uses — the top bar no longer carries it.
+   */
+  onNewConversation?: () => void
 }
 
 /** "?" entry in the top-right corner of a setup card — opens the
@@ -140,7 +150,7 @@ function SetupGuideLink() {
   )
 }
 
-export function WelcomeScreen({ onStartConversation, onOpenSettings }: WelcomeScreenProps) {
+export function WelcomeScreen({ onStartConversation, onOpenSettings, onNewConversation }: WelcomeScreenProps) {
   const [inputValue, setInputValue] = useState('')
   // Reactive count so the send button enables as soon as a file is staged
   const pendingAssetCount = useAssetStore((s) => s.pendingAssets.length)
@@ -152,6 +162,15 @@ export function WelcomeScreen({ onStartConversation, onOpenSettings }: WelcomeSc
   // Prototype parity: after a successful claim the composer regains focus
   // (prototype claim handler ends with readyInput.focus()).
   const richInputRef = useRef<AgentRichInputHandle>(null)
+
+  // 豆瓣 onboarding — same rule as ConversationView: it follows the page the
+  // panel is CURRENTLY showing, not the site it was launched on. This screen is
+  // the side panel's real landing (a fresh project has no conversation, so
+  // WorkspaceLayout renders WelcomeScreen and ConversationView never mounts).
+  const followedTab = useFollowedTab()
+  const isDouban = isDoubanUrl(followedTab?.url)
+  const doubanGate = useGatewayCreditGate()
+  const doubanGated = isDouban && doubanGate.gated
   const hasApiKey = useSettingsStore((s) => s.hasApiKey)
   const hasApiKeyLoaded = useSettingsStore((s) => s.hasApiKeyLoaded)
   const modelCredentialStatus = useSettingsStore((s) => s.modelCredentialStatus)
@@ -306,6 +325,16 @@ export function WelcomeScreen({ onStartConversation, onOpenSettings }: WelcomeSc
 
   const { authState, isRunning: isGatewayLoginRunning, login: gatewayLogin, reset: resetGatewayLogin } = useGatewayLogin()
 
+  // "未登录状态下访问【对话页面】": the `api-key` step IS that gate — it lists
+  // the two ways to connect an AI (Nutstore AI login / own provider). Reported
+  // once per mount so re-renders do not inflate it.
+  const reportedConnectGate = useRef(false)
+  useEffect(() => {
+    if (step !== 'api-key' || reportedConnectGate.current) return
+    reportedConnectGate.current = true
+    track('eo2weave_connect_ai')
+  }, [step])
+
   // Open the standard extension install guide (store / zip flows). The card
   // itself does not log in — after install + ChatGPT authorization the
   // extension store registers codex-oauth and the readiness effect below
@@ -408,6 +437,20 @@ export function WelcomeScreen({ onStartConversation, onOpenSettings }: WelcomeSc
         return
       }
       onStartConversation(buildSummarizePagePrompt(page))
+    },
+    [onStartConversation, step, t, onOpenSettings],
+  )
+
+  // 豆瓣 starter question. Same contract as handleSummarizePage: send, do not
+  // prefill, and refuse while the setup steps are still in the way.
+  const handlePickQuestion = useCallback(
+    (question: string) => {
+      if (step !== 'ready') {
+        toast.warning(t('welcome.sendBlockedNotReady'))
+        if (step === 'api-key' || step === 'select-model') onOpenSettings?.('llm')
+        return
+      }
+      onStartConversation(question)
     },
     [onStartConversation, step, t, onOpenSettings],
   )
@@ -590,6 +633,7 @@ export function WelcomeScreen({ onStartConversation, onOpenSettings }: WelcomeSc
               <button
                 type="button"
                 onClick={async () => {
+                  track('eo2weave_connect_ai_btn', { button_type: 'login' })
                   await gatewayLogin()
                 }}
                 disabled={isGatewayLoginRunning}
@@ -621,7 +665,10 @@ export function WelcomeScreen({ onStartConversation, onOpenSettings }: WelcomeSc
 
             <button
               type="button"
-              onClick={() => onOpenSettings?.('llm')}
+              onClick={() => {
+                track('eo2weave_connect_ai_btn', { button_type: 'custom_config' })
+                onOpenSettings?.('llm')
+              }}
               className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left transition-colors hover:bg-muted/50"
             >
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-neutral-100 dark:bg-neutral-800">
@@ -708,6 +755,14 @@ export function WelcomeScreen({ onStartConversation, onOpenSettings }: WelcomeSc
             Without a usable model (no provider/model chosen) the input stays
             visible but disabled — the ModelQuickSwitch chip next to it is the
             configuration entry, and its placeholder points there (#82). */}
+        {/* 豆瓣 onboarding starters. Sits above the composer, matching the
+            ConversationView empty state. */}
+        {isDouban && !isLoading && step !== 'welcome' && (
+          <div className="mb-4">
+            <DoubanPromptStarters gated={doubanGated} onPick={handlePickQuestion} />
+          </div>
+        )}
+
         {!isLoading && step !== 'welcome' && (
           <>
             <div className="relative" data-tour="welcome-input">
@@ -733,16 +788,19 @@ export function WelcomeScreen({ onStartConversation, onOpenSettings }: WelcomeSc
               <ComposerContextBar
                 leading={<ActiveTabIndicator inline onSummarize={handleSummarizePage} />}
                 convId={undefined}
+                onNewConversation={onNewConversation}
               />
               <AgentRichInput
                 ref={richInputRef}
                 placeholder={
-                  hasSelectableModel
-                    ? t('welcome.placeholder')
-                    : t('conversation.input.placeholderNoModel')
+                  doubanGated
+                    ? t('conversation.empty.doubanStarters.gatedPlaceholder')
+                    : hasSelectableModel
+                      ? t('welcome.placeholder')
+                      : t('conversation.input.placeholderNoModel')
                 }
                 ariaLabel={t('conversation.input.ariaLabel')}
-                disabled={!hasSelectableModel}
+                disabled={!hasSelectableModel || doubanGated}
                 agents={[]}
                 onSearchFiles={handleSearchFiles}
                 activeAgentId={null}
@@ -758,7 +816,7 @@ export function WelcomeScreen({ onStartConversation, onOpenSettings }: WelcomeSc
                   // no selectable model (no key, or no provider/model chosen)
                   // also disables sending. The expired-credential case keeps
                   // the input editable; the send path shows the re-auth toast.
-                  isSendDisabled: (!inputValue.trim() && pendingAssetCount === 0) || !hasSelectableModel,
+                  isSendDisabled: (!inputValue.trim() && pendingAssetCount === 0) || !hasSelectableModel || doubanGated,
                   onSend: handleSubmit,
                   onCancel: () => {},
                   sendTitle: t('welcome.send'),

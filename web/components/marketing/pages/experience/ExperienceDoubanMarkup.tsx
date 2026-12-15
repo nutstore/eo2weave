@@ -1,4 +1,6 @@
 import { BrandName } from '@/components/BrandName'
+import { track } from '@/lib/analytics'
+
 export function ExperienceDoubanMarkup() {
   return (
     <>
@@ -16,7 +18,7 @@ export function ExperienceDoubanMarkup() {
 <article className="step">
 <div className="step-copy">
 <h3>1. 下载并解压安装包</h3>
-<p>点击<a className="text-link" href="/chrome-extension.zip" target="_blank" rel="noopener noreferrer" data-offline-download aria-label="下载 Chrome 扩展离线安装包">链接</a>下载 zip 文件。下载完成后解压，得到 extension 文件夹。</p>
+<p>点击<a className="text-link" href="/chrome-extension.zip" target="_blank" rel="noopener noreferrer" data-offline-download aria-label="下载 Chrome 扩展离线安装包" onClick={() => track('weblp_eo2weave_install_btn', { button_type: 'chrome_offline', page: 'experience' })}>链接</a>下载 zip 文件。下载完成后解压，得到 extension 文件夹。</p>
 </div>
 <div className="step-visual" aria-hidden="true">
 <svg viewBox="0 40 520 220" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -195,7 +197,7 @@ export function ExperienceDoubanMarkup() {
 <section className="douban-demo" id="experience" aria-labelledby="experience-title">
 <div className="douban-demo-inner">
 <div className="douban-demo-intro">
-<p className="marketing-mobile-note">请在电脑浏览器中安装插件并体验。 <a href="/projects">在线使用 →</a>
+<p className="marketing-mobile-note">请在电脑浏览器中安装插件并体验。 <a href="/projects" onClick={() => track('weblp_eo2weave_use_btn', { button_type: 'online_use' })}>在线使用 →</a>
 </p>
 <h2 id="experience-title">
 <span className="store-next-prompt">添加完成？下一步</span>亲手体验：让 AI 在真实网站上帮你干活</h2>
@@ -216,7 +218,7 @@ export function ExperienceDoubanMarkup() {
 </div>
 <div className="douban-showcase">
 <div className="douban-showcase-intro">
-<a className="douban-action" href="https://movie.douban.com/" target="_blank" rel="noopener noreferrer" id="open-douban">打开豆瓣电影 <span aria-hidden="true">↗</span>
+<a className="douban-action" href="https://movie.douban.com/" target="_blank" rel="noopener noreferrer" id="open-douban" onClick={() => track('weblp_eo2weave_experience_btn')}>打开豆瓣电影 <span aria-hidden="true">↗</span>
 </a>
 </div>
 <div className="douban-motion" role="img" aria-label="动画演示：点击打开豆瓣电影，点击怡氧®AI 悬浮按钮，授权当前页面，在输入框中输入问题并发送。">

@@ -84,13 +84,12 @@ describe('TopBar conversation-usage entry', () => {
     expect(entry?.querySelector('svg')).toBeNull()
   })
 
-  it('sits to the left of the new-conversation button in the narrow branch', () => {
+  it('keeps no new-conversation button in the narrow branch — it lives above the composer now', () => {
+    // The side panel (and any narrow viewport) used to carry the primary
+    // action in the header. It moved to ComposerContextBar so it sits next to
+    // the input; the sidebar drawer still owns its own entry.
     const { container } = renderTopBar(true)
-    const entry = usageEntry(container)!
-    const newConversation = container.querySelector('[aria-label="sidebar.newWorkspace"]')!
-    expect(newConversation).toBeTruthy()
-    // Node.DOCUMENT_POSITION_FOLLOWING (4): the primary action comes after it.
-    expect(entry.compareDocumentPosition(newConversation) & 4).toBe(4)
+    expect(container.querySelector('[aria-label="sidebar.newWorkspace"]')).toBeNull()
   })
 
   it('renders NO entry in the wide branch — the message-area chip owns that width', () => {

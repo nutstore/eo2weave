@@ -48,6 +48,7 @@ import { ScrollToBottomButton } from '@/components/agent/ScrollToBottomButton'
 import type { VirtualAtBottomHub } from '@/components/agent/ScrollToBottomButton'
 import { MessageNavBar } from './MessageNavBar'
 import { ComposerContextBar } from './ComposerContextBar'
+import { track } from '@/lib/analytics'
 import { buildSummarizePagePrompt } from './summarize-page-prompt'
 import { ConversationActionContext } from './ConversationActionContext'
 import { ConversationUsageChip } from './ConversationUsageChip'
@@ -62,6 +63,9 @@ import { FlowCanvasPanel } from './FlowCanvasPanel'
 import { BackgroundSubagentTasks } from './BackgroundSubagentTasks'
 import { MonthlyClaimBanner } from './MonthlyClaimBanner'
 import { CreditShortageBanner } from './CreditShortageBanner'
+import { isDoubanUrl } from './douban-url'
+import { useFollowedTab } from './useFollowedTab'
+import { useGatewayCreditGate } from './useGatewayCreditGate'
 import { ErrorActionCard, AlertGlyph } from './ErrorActionCard'
 
 /**
@@ -114,6 +118,16 @@ export function ConversationView({
   const modelName = useSettingsStore((s) => s.modelName)
   const providerType = useSettingsStore((s) => s.providerType)
   const modelCredentialStatus = useSettingsStore((s) => s.modelCredentialStatus)
+
+  // 豆瓣 onboarding gate: block asking until the monthly credits are claimed.
+  // Scoped to 豆瓣 on purpose — the rule belongs to that site's onboarding, not
+  // to a global credit policy (the global claim prompt is MonthlyClaimBanner).
+  // The 豆瓣 onboarding follows the page the panel is CURRENTLY showing, not
+  // the site it was launched on: switching tabs must add or remove the block.
+  const followedTab = useFollowedTab()
+  const isDouban = isDoubanUrl(followedTab?.url)
+  const doubanGate = useGatewayCreditGate()
+  const doubanGated = isDouban && doubanGate.gated
 
   const logic = useConversationLogic()
   // Staged attachments make an otherwise-empty input sendable (plan A)
@@ -255,7 +269,7 @@ export function ConversationView({
   // staged files (#307, same defect as the iteration-limit continue button).
   const handleRetry = useCallback(() => {
     if (!convId) return
-    sendMessage('继续', { consumePendingAssets: false })
+    sendMessage('继续', { consumePendingAssets: false, isResume: true })
   }, [convId, sendMessage])
 
   const hasImageModels = useHasImageModels()
@@ -527,7 +541,11 @@ export function ConversationView({
         <div ref={messagesAreaRef} className="relative min-h-0 flex-1">
           <div ref={scrollContainerRef} className="custom-scrollbar absolute inset-0 overflow-y-auto">
           {activeMessages.length === 0 && !isProcessing ? (
-            <ConversationEmptyState />
+            <ConversationEmptyState
+              isDouban={isDouban}
+              doubanGated={doubanGated}
+              onPickQuestion={handlePickFollowUp}
+            />
           ) : (
             <ConversationMessages
               ref={conversationMessagesRef}
@@ -659,7 +677,9 @@ export function ConversationView({
                 placeholder={
                   isProcessing
                     ? t('conversation.input.placeholderQueuing')
-                    : hasUsableModel
+                    : doubanGated
+                      ? t('conversation.empty.doubanStarters.gatedPlaceholder')
+                      : hasUsableModel
                       ? (isDirect
                           ? t('conversation.directChat.inputPlaceholder')
                           : t('conversation.input.placeholder'))
@@ -668,7 +688,7 @@ export function ConversationView({
                         : t('conversation.input.placeholderNoKey')
                 }
                 ariaLabel={t('conversation.input.ariaLabel')}
-                disabled={!hasSelectableModel || disabled}
+                disabled={!hasSelectableModel || disabled || doubanGated}
                 resetToken={inputResetToken}
                 initialText={draftTextToRestore ?? undefined}
                 onDraftRestored={onDraftRestored}
@@ -693,7 +713,7 @@ export function ConversationView({
                   // send stays disabled (#82) — the expired-credential case
                   // keeps the input editable but still blocks sending (the
                   // send path toasts the re-auth prompt).
-                  isSendDisabled: (!hasInput && pendingAssetCount === 0) || !hasUsableModel || disabled,
+                  isSendDisabled: (!hasInput && pendingAssetCount === 0) || !hasUsableModel || disabled || doubanGated,
                   onSend: handleSendAndFocus,
                   onCancel: handleCancel,
                   sendTitle: t('conversation.buttons.send'),
@@ -881,6 +901,15 @@ const ConversationErrorBanner = memo(function ConversationErrorBanner({
   // "rate_limited" (unsettled-request window), which keeps the generic
   // presentation.
   const isGatewayInsufficientCredit = errorCode === 'GATEWAY_INSUFFICIENT_CREDIT'
+  // The plan's `empty` variant. This card IS the "积分不足" notice, and it only
+  // ever renders from a failed request — mounting the banner with this error
+  // code is "the notice was actually shown", so one report per mount.
+  const reportedEmptyCredit = useRef(false)
+  useEffect(() => {
+    if (!isGatewayInsufficientCredit || reportedEmptyCredit.current) return
+    reportedEmptyCredit.current = true
+    track('eo2weave_credit_notice', { notice_type: 'empty' })
+  }, [isGatewayInsufficientCredit])
   if (isGatewayInsufficientCredit) {
     return (
       // Prototype's "积分不足" card via the shared card shell: amber tile,
@@ -892,6 +921,7 @@ const ConversationErrorBanner = memo(function ConversationErrorBanner({
         title={t('conversation.error.gatewayRechargeTitle')}
         actionLabel={t('conversation.error.gatewayRecharge')}
         onAction={() => {
+          track('eo2weave_credit_notice_btn', { notice_type: 'empty' })
           window.open(getNutstoreAIConsoleJumpURL(), '_blank', 'noopener,noreferrer')
         }}
         onDismiss={onDismiss}

@@ -5,8 +5,29 @@
 import { MessageSquare } from 'lucide-react'
 import { useT } from '@/i18n'
 import { useConversationStore } from '@/store/conversation.store'
+import { DoubanPromptStarters } from './DoubanPromptStarters'
 
-export function ConversationEmptyState() {
+export interface ConversationEmptyStateProps {
+  /**
+   * True when the page the panel is CURRENTLY following is 豆瓣. Owned by
+   * ConversationView (it also needs the value for the credit gate), so the
+   * block and the composer can never disagree about which site this is.
+   */
+  isDouban?: boolean
+  /**
+   * True when the 豆瓣 credit gate blocks asking. Also owned by
+   * ConversationView, which disables the composer with the same value.
+   */
+  doubanGated?: boolean
+  /** Send a suggested question (the composer's send path). */
+  onPickQuestion?: (question: string) => void
+}
+
+export function ConversationEmptyState({
+  isDouban = false,
+  doubanGated = false,
+  onPickQuestion,
+}: ConversationEmptyStateProps = {}) {
   const t = useT()
   // Direct conversations get their own positioning copy (casual-chat framing).
   const isDirect = useConversationStore(
@@ -37,10 +58,13 @@ export function ConversationEmptyState() {
           <h3 className="mb-2 text-lg font-semibold text-foreground">
             {t('conversation.empty.title')}
           </h3>
-          <p className="max-w-md text-sm leading-relaxed text-neutral-500 text-neutral-400 text-neutral-400 dark:text-neutral-400">
-            {isDirect ? t('conversation.directChat.inputPlaceholder') : t('conversation.empty.description')}
+          <p className="max-w-md text-sm leading-relaxed text-neutral-500 dark:text-neutral-400">
+            {isDouban && doubanGated
+              ? t('conversation.empty.doubanStarters.gatedLead')
+              : t('conversation.empty.description')}
           </p>
         </div>
+        {isDouban && <DoubanPromptStarters gated={doubanGated} onPick={onPickQuestion} />}
       </div>
     </div>
   )

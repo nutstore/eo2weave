@@ -96,6 +96,15 @@ export const conversation = {
         "I can help you with code, data analysis, documentation, and more. Ask me anything!",
       onlineStatus: "Always Online",
       smartConversation: "Smart Conversation",
+      // Douban side-panel onboarding: claim credits before asking.
+      doubanStarters: {
+        label: "You could try asking",
+        q1: "Which recent film is the most divisive? What is everyone arguing about?",
+        q2: "Of the films out now, which are worth a ticket and which should I skip?",
+        q3: "Find me an underrated, high-rated thriller — the more mind-bending the better, no spoilers.",
+        gatedLead: "Claim your credits first, then let AI handle your Douban movie tasks.",
+        gatedPlaceholder: "Claim credits to start asking",
+      },
     },
     // Action row above the composer
     contextBar: {
