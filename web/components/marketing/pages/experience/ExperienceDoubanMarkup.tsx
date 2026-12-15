@@ -197,7 +197,7 @@ export function ExperienceDoubanMarkup() {
 <section className="douban-demo" id="experience" aria-labelledby="experience-title">
 <div className="douban-demo-inner">
 <div className="douban-demo-intro">
-<p className="marketing-mobile-note">请在电脑浏览器中安装插件并体验。 <a href="/projects">在线使用 →</a>
+<p className="marketing-mobile-note">请在电脑浏览器中安装插件并体验。 <a href="/projects" onClick={() => track('weblp_eo2weave_use_btn', { button_type: 'online_use' })}>在线使用 →</a>
 </p>
 <h2 id="experience-title">
 <span className="store-next-prompt">添加完成？下一步</span>亲手体验：让 AI 在真实网站上帮你干活</h2>

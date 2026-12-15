@@ -72,14 +72,14 @@ export function DownloadCn() {
 </div>
 </section>
 <section className="download-section shell" id="download-options" aria-label="浏览器扩展安装入口">
-<p className="marketing-mobile-note">请在电脑浏览器中安装插件并体验。 <a href="/projects">在线使用 →</a>
+<p className="marketing-mobile-note">请在电脑浏览器中安装插件并体验。 <a href="/projects" onClick={() => track('weblp_eo2weave_use_btn', { button_type: 'online_use' })}>在线使用 →</a>
 </p>
 <div className="download-actions">
 <ExtensionMenu variant="install" copy={chrome.header} analyticsPage="download" />
 <a className="install-button" data-browser="edge" data-store-install href="https://microsoftedge.microsoft.com/addons/detail/eo2weave/hnndljbngdmcldojkaedhpehlghkljdm" target="_blank" rel="noreferrer" onClick={onEdgeInstall}>
 <img src="/marketing/assets/microsoft-edge.svg" alt="" />安装 Edge 浏览器插件</a>
 </div>
-<div className="extension-connected" data-extension-connected hidden>已检测到插件，可以 <a href="/projects">立即使用</a>。</div>
+<div className="extension-connected" data-extension-connected hidden>已检测到插件，可以 <a href="/projects" onClick={() => track('weblp_eo2weave_use_btn', { button_type: 'use_now' })}>立即使用</a>。</div>
 <p className="extension-refresh" data-extension-not-detected>安装后如果页面未更新，请刷新页面。</p>
 </section>
 </div>
@@ -93,7 +93,7 @@ export function DownloadCn() {
 <article className="step">
 <div className="step-copy">
 <h3>1. 下载并解压安装包</h3>
-<p>点击<a className="text-link" href="/chrome-extension.zip" target="_blank" rel="noopener noreferrer" data-offline-download aria-label="下载 Chrome 扩展离线安装包">链接</a>下载 zip 文件。下载完成后解压，得到 extension 文件夹。</p>
+<p>点击<a className="text-link" href="/chrome-extension.zip" target="_blank" rel="noopener noreferrer" data-offline-download aria-label="下载 Chrome 扩展离线安装包" onClick={() => track('weblp_eo2weave_install_btn', { button_type: 'chrome_offline', page: 'download' })}>链接</a>下载 zip 文件。下载完成后解压，得到 extension 文件夹。</p>
 </div>
 <div className="step-visual" aria-hidden="true">
 <svg viewBox="0 40 520 220" fill="none" xmlns="http://www.w3.org/2000/svg">
