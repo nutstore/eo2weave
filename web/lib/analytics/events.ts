@@ -256,8 +256,16 @@ export interface AnalyticsEventMap {
 
   weblp_eo2weave_install_btn: {
     button_type: 'chrome_store' | 'chrome_offline' | 'edge_install'
-    /** Which page the install choice was made on. */
-    page: 'home' | 'download'
+    /**
+     * Which page the install choice was made on.
+     *
+     * `experience` is the guided tour's manual-install screen
+     * (`/experience?from=manual`), which carries the same zip link as the
+     * download page. Product approved the extra value: the click that lands a
+     * visitor there already reports `page: 'download'`, so this one means
+     * "re-downloaded from the manual guide", not "started installing".
+     */
+    page: 'home' | 'download' | 'experience'
   }
 
   weblp_eo2weave_use_btn: {

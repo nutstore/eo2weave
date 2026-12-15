@@ -18,7 +18,7 @@ export function ExperienceDoubanMarkup() {
 <article className="step">
 <div className="step-copy">
 <h3>1. 下载并解压安装包</h3>
-<p>点击<a className="text-link" href="/chrome-extension.zip" target="_blank" rel="noopener noreferrer" data-offline-download aria-label="下载 Chrome 扩展离线安装包">链接</a>下载 zip 文件。下载完成后解压，得到 extension 文件夹。</p>
+<p>点击<a className="text-link" href="/chrome-extension.zip" target="_blank" rel="noopener noreferrer" data-offline-download aria-label="下载 Chrome 扩展离线安装包" onClick={() => track('weblp_eo2weave_install_btn', { button_type: 'chrome_offline', page: 'experience' })}>链接</a>下载 zip 文件。下载完成后解压，得到 extension 文件夹。</p>
 </div>
 <div className="step-visual" aria-hidden="true">
 <svg viewBox="0 40 520 220" fill="none" xmlns="http://www.w3.org/2000/svg">
