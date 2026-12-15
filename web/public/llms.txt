@@ -1,11 +1,11 @@
-# EO2Weave (怡氧®AI)
+# EO2Weave（怡氧AI / 怡氧®AI）
 
 > AI-native creator workspace: local-first files, knowledge workflows, and
 > multi-agent orchestration. Available as a web app and as a Chrome/Edge browser
 > extension. Running a task sends the content that task needs to the AI model
 > service handling it.
 
-怡氧®AI 是面向创作者的 AI 原生工作台，提供网页应用与 Chrome/Edge 浏览器扩展两种入口。
+怡氧AI（官方写作 怡氧®AI，英文名 EO2Weave）是面向创作者的 AI 原生工作台，提供网页应用与 Chrome/Edge 浏览器扩展两种入口。三者指同一个产品。
 
 The two deployments share one codebase but not one model setup: the China site
 (weave.eo2suite.cn) offers built-in models through a Nutstore account, while the

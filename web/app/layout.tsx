@@ -165,6 +165,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                     '@context': 'https://schema.org',
                     '@type': 'SoftwareApplication',
                     name: '怡氧®AI',
+                    // Spellings the public uses without the registration mark and
+                    // the English product name, so answer engines resolve them
+                    // to this entity instead of treating them as unknown names.
+                    alternateName: ['怡氧AI', 'EO2Weave'],
+                    sameAs: ['https://github.com/nutstore/eo2weave'],
                     applicationCategory: 'BusinessApplication',
                     operatingSystem: 'Web',
                     url: SITE_URL,
@@ -176,6 +181,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                     '@context': 'https://schema.org',
                     '@type': 'SoftwareApplication',
                     name: 'EO2Weave',
+                    alternateName: ['怡氧AI', '怡氧®AI'],
+                    sameAs: ['https://github.com/nutstore/eo2weave'],
                     applicationCategory: 'BusinessApplication',
                     operatingSystem: 'Web',
                     url: SITE_URL,
