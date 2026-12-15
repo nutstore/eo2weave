@@ -66,6 +66,10 @@ import { supportsImageInput } from '@/agent/llm/pi-ai-model-resolver'
 import { captureTab, isPageActionAvailable } from '@/agent/tools/page-action-bridge'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@creatorweave/ui'
 import { MonthlyClaimBanner } from '@/components/agent/MonthlyClaimBanner'
+import { DoubanPromptStarters } from '@/components/agent/DoubanPromptStarters'
+import { isDoubanUrl } from '@/components/agent/douban-url'
+import { useFollowedTab } from '@/components/agent/useFollowedTab'
+import { useGatewayCreditGate } from '@/components/agent/useGatewayCreditGate'
 import { CreditShortageBanner } from '@/components/agent/CreditShortageBanner'
 
 type OnboardingStep = 'welcome' | 'api-key' | 'select-model' | 'ready'
@@ -153,6 +157,15 @@ export function WelcomeScreen({ onStartConversation, onOpenSettings }: WelcomeSc
   // Prototype parity: after a successful claim the composer regains focus
   // (prototype claim handler ends with readyInput.focus()).
   const richInputRef = useRef<AgentRichInputHandle>(null)
+
+  // 豆瓣 onboarding — same rule as ConversationView: it follows the page the
+  // panel is CURRENTLY showing, not the site it was launched on. This screen is
+  // the side panel's real landing (a fresh project has no conversation, so
+  // WorkspaceLayout renders WelcomeScreen and ConversationView never mounts).
+  const followedTab = useFollowedTab()
+  const isDouban = isDoubanUrl(followedTab?.url)
+  const doubanGate = useGatewayCreditGate()
+  const doubanGated = isDouban && doubanGate.gated
   const hasApiKey = useSettingsStore((s) => s.hasApiKey)
   const hasApiKeyLoaded = useSettingsStore((s) => s.hasApiKeyLoaded)
   const modelCredentialStatus = useSettingsStore((s) => s.modelCredentialStatus)
@@ -419,6 +432,20 @@ export function WelcomeScreen({ onStartConversation, onOpenSettings }: WelcomeSc
         return
       }
       onStartConversation(buildSummarizePagePrompt(page))
+    },
+    [onStartConversation, step, t, onOpenSettings],
+  )
+
+  // 豆瓣 starter question. Same contract as handleSummarizePage: send, do not
+  // prefill, and refuse while the setup steps are still in the way.
+  const handlePickQuestion = useCallback(
+    (question: string) => {
+      if (step !== 'ready') {
+        toast.warning(t('welcome.sendBlockedNotReady'))
+        if (step === 'api-key' || step === 'select-model') onOpenSettings?.('llm')
+        return
+      }
+      onStartConversation(question)
     },
     [onStartConversation, step, t, onOpenSettings],
   )
@@ -723,6 +750,14 @@ export function WelcomeScreen({ onStartConversation, onOpenSettings }: WelcomeSc
             Without a usable model (no provider/model chosen) the input stays
             visible but disabled — the ModelQuickSwitch chip next to it is the
             configuration entry, and its placeholder points there (#82). */}
+        {/* 豆瓣 onboarding starters. Sits above the composer, matching the
+            ConversationView empty state. */}
+        {isDouban && !isLoading && step !== 'welcome' && (
+          <div className="mb-4">
+            <DoubanPromptStarters gated={doubanGated} onPick={handlePickQuestion} />
+          </div>
+        )}
+
         {!isLoading && step !== 'welcome' && (
           <>
             <div className="relative" data-tour="welcome-input">
@@ -752,12 +787,14 @@ export function WelcomeScreen({ onStartConversation, onOpenSettings }: WelcomeSc
               <AgentRichInput
                 ref={richInputRef}
                 placeholder={
-                  hasSelectableModel
-                    ? t('welcome.placeholder')
-                    : t('conversation.input.placeholderNoModel')
+                  doubanGated
+                    ? t('conversation.empty.doubanStarters.gatedPlaceholder')
+                    : hasSelectableModel
+                      ? t('welcome.placeholder')
+                      : t('conversation.input.placeholderNoModel')
                 }
                 ariaLabel={t('conversation.input.ariaLabel')}
-                disabled={!hasSelectableModel}
+                disabled={!hasSelectableModel || doubanGated}
                 agents={[]}
                 onSearchFiles={handleSearchFiles}
                 activeAgentId={null}
@@ -773,7 +810,7 @@ export function WelcomeScreen({ onStartConversation, onOpenSettings }: WelcomeSc
                   // no selectable model (no key, or no provider/model chosen)
                   // also disables sending. The expired-credential case keeps
                   // the input editable; the send path shows the re-auth toast.
-                  isSendDisabled: (!inputValue.trim() && pendingAssetCount === 0) || !hasSelectableModel,
+                  isSendDisabled: (!inputValue.trim() && pendingAssetCount === 0) || !hasSelectableModel || doubanGated,
                   onSend: handleSubmit,
                   onCancel: () => {},
                   sendTitle: t('welcome.send'),
