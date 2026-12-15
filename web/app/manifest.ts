@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next'
+import { BRAND_CN, BRAND_EN } from '@creatorweave/shared'
 
 /**
  * Deployment-region locale switch — build-time inlined (see app/layout.tsx).
@@ -12,8 +13,8 @@ export const dynamic = 'force-static'
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: IS_CN_BUILD ? '怡氧®AI' : 'EO2Weave',
-    short_name: IS_CN_BUILD ? '怡氧®AI' : 'EO2Weave',
+    name: IS_CN_BUILD ? BRAND_CN : BRAND_EN,
+    short_name: IS_CN_BUILD ? BRAND_CN : BRAND_EN,
     description: IS_CN_BUILD
       ? '面向创作者的 AI 原生工作台：本地优先的文件、知识工作流与多智能体编排'
       : 'AI-native creator workspace with local-first files, knowledge workflows, and multi-agent orchestration',

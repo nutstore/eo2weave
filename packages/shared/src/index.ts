@@ -12,3 +12,5 @@ export {
   isTrustedCreatorWeaveSenderUrl,
   isSidePanelBindingId,
 } from './page-action-authorization'
+
+export { BRAND_CN, BRAND_EN, brandForRegion } from './brand'

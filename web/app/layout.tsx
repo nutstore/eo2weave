@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import Script from 'next/script'
+import { BRAND_CN, BRAND_EN } from '@creatorweave/shared'
 import './globals.css'
 import 'sonner/dist/styles.css'
 import { getAnalyticsConfig } from '@/lib/analytics/config'
@@ -73,26 +74,26 @@ function buildAnalyticsBootstrap(scriptSrc: string): string {
 // the stronger wording. See the per-deployment privacy policies under /help.
 const metadataByRegion: Metadata = IS_CN_BUILD
   ? {
-      title: '怡氧®AI',
+      title: BRAND_CN,
       description: '面向创作者的 AI 原生工作台：本地优先的文件、知识工作流与多智能体编排',
       alternates: { canonical: SITE_URL },
       openGraph: {
         type: 'website',
-        siteName: '怡氧®AI',
-        title: '怡氧®AI — AI 原生创作工作台',
+        siteName: BRAND_CN,
+        title: `${BRAND_CN} — AI 原生创作工作台`,
         description: '本地优先的文件、知识工作流与多智能体编排。文件保存在用户本机，PWA 离线可用；发起任务时请求内容会发送至模型服务方（账号内置模型或您自行配置的服务商）处理。',
         url: SITE_URL,
         locale: 'zh_CN',
       },
     }
   : {
-      title: 'EO2Weave',
+      title: BRAND_EN,
       description: 'AI-native creator workspace with local-first files, knowledge workflows, and multi-agent orchestration',
       alternates: { canonical: SITE_URL },
       openGraph: {
         type: 'website',
-        siteName: 'EO2Weave',
-        title: 'EO2Weave — AI-native creator workspace',
+        siteName: BRAND_EN,
+        title: `${BRAND_EN} — AI-native creator workspace`,
         description:
           'Local-first files, knowledge workflows, and multi-agent orchestration. Your files stay on your machine; task content is sent to the model provider you configure. PWA offline-ready.',
         url: SITE_URL,
@@ -106,7 +107,7 @@ export const metadata: Metadata = {
   // file convention (region-aware via NEXT_PUBLIC_DEPLOY_REGION).
   twitter: {
     card: 'summary_large_image',
-    title: IS_CN_BUILD ? '怡氧®AI — AI 原生创作工作台' : 'EO2Weave — AI-native creator workspace',
+    title: IS_CN_BUILD ? `${BRAND_CN} — AI 原生创作工作台` : `${BRAND_EN} — AI-native creator workspace`,
     description: IS_CN_BUILD
       ? '本地优先的文件、知识工作流与多智能体编排。文件保存在用户本机，PWA 离线可用；发起任务时请求内容会发送至模型服务方（账号内置模型或您自行配置的服务商）处理。'
       : 'Local-first files, knowledge workflows, and multi-agent orchestration. Your files stay on your machine; task content is sent to the model provider you configure. PWA offline-ready.',
@@ -164,7 +165,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                 ? {
                     '@context': 'https://schema.org',
                     '@type': 'SoftwareApplication',
-                    name: '怡氧®AI',
+                    name: BRAND_CN,
                     // Spellings the public uses without the registration mark and
                     // the English product name, so answer engines resolve them
                     // to this entity instead of treating them as unknown names.
@@ -180,7 +181,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                 : {
                     '@context': 'https://schema.org',
                     '@type': 'SoftwareApplication',
-                    name: 'EO2Weave',
+                    name: BRAND_EN,
                     alternateName: ['怡氧AI', '怡氧®AI'],
                     sameAs: ['https://github.com/nutstore/eo2weave'],
                     applicationCategory: 'BusinessApplication',
