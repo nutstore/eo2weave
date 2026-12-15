@@ -27,6 +27,7 @@ import { readAssetBlob, readWorkspaceFileBlob } from './asset-utils'
 import { HtmlSandboxPreview } from './HtmlSandboxPreview'
 import { Lightbox } from './Lightbox'
 import { MermaidDiagram } from './MermaidDiagram'
+import { MarkdownTable } from './MarkdownTable'
 import { useT } from '@/i18n'
 import { useWorkspaceStore } from '@/store/workspace.store'
 
@@ -569,13 +570,10 @@ function buildMarkdownComponents(streaming: boolean) {
       </blockquote>
     )
   },
-  // Table
+  // Table — MarkdownTable adds the hover-revealed fullscreen expand overlay
+  // (wide tables get squeezed inside max-w-prose; see MarkdownTable.tsx).
   table({ children }: React.ComponentPropsWithoutRef<'table'>) {
-    return (
-      <div className="my-2 overflow-x-auto">
-        <table className="w-full border-collapse text-sm">{children}</table>
-      </div>
-    )
+    return <MarkdownTable>{children}</MarkdownTable>
   },
   th({ children }: React.ComponentPropsWithoutRef<'th'>) {
     return (
