@@ -48,6 +48,7 @@ import { ScrollToBottomButton } from '@/components/agent/ScrollToBottomButton'
 import type { VirtualAtBottomHub } from '@/components/agent/ScrollToBottomButton'
 import { MessageNavBar } from './MessageNavBar'
 import { ComposerContextBar } from './ComposerContextBar'
+import { track } from '@/lib/analytics'
 import { buildSummarizePagePrompt } from './summarize-page-prompt'
 import { ConversationActionContext } from './ConversationActionContext'
 import { ConversationUsageChip } from './ConversationUsageChip'
@@ -869,6 +870,15 @@ const ConversationErrorBanner = memo(function ConversationErrorBanner({
   // "rate_limited" (unsettled-request window), which keeps the generic
   // presentation.
   const isGatewayInsufficientCredit = errorCode === 'GATEWAY_INSUFFICIENT_CREDIT'
+  // The plan's `empty` variant. This card IS the "积分不足" notice, and it only
+  // ever renders from a failed request — mounting the banner with this error
+  // code is "the notice was actually shown", so one report per mount.
+  const reportedEmptyCredit = useRef(false)
+  useEffect(() => {
+    if (!isGatewayInsufficientCredit || reportedEmptyCredit.current) return
+    reportedEmptyCredit.current = true
+    track('eo2weave_credit_notice', { notice_type: 'empty' })
+  }, [isGatewayInsufficientCredit])
   if (isGatewayInsufficientCredit) {
     return (
       // Prototype's "积分不足" card via the shared card shell: amber tile,
@@ -880,6 +890,7 @@ const ConversationErrorBanner = memo(function ConversationErrorBanner({
         title={t('conversation.error.gatewayRechargeTitle')}
         actionLabel={t('conversation.error.gatewayRecharge')}
         onAction={() => {
+          track('eo2weave_credit_notice_btn', { notice_type: 'empty' })
           window.open(getNutstoreAIConsoleJumpURL(), '_blank', 'noopener,noreferrer')
         }}
         onDismiss={onDismiss}

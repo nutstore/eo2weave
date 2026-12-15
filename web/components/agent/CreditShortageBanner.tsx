@@ -264,8 +264,9 @@ export function CreditShortageBanner({ t }: CreditShortageBannerProps) {
  * the parent returns `null` while the notice is hidden, so mounting this
  * component IS "the notice was actually shown".
  *
- * Only the `low` variant exists in the product today; the plan's `empty`
- * variant has no UI yet and is therefore not reported.
+ * This is the `low` variant ("积分即将用尽"). The plan's `empty` variant
+ * ("积分不足" + 购买积分) is a different surface altogether: the failed-request
+ * error card in ConversationView, reported there.
  */
 function LowCreditNotice({ t }: { t: CreditShortageBannerProps['t'] }) {
   const reported = useRef(false)
