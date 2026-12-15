@@ -24,10 +24,14 @@ import { useT } from '@/i18n'
 /**
  * Styling for the fullscreen copy of the table.
  *
- * - `w-max`: let the table take its natural (unwrapped) width and scroll
- *   horizontally instead of squeezing every column down. Chinese text has a
- *   ~1-character min-content width, so a `w-full` table silently collapses a
- *   20-column table into vertical strips rather than overflowing.
+ * - `w-max`: let the table take its natural width and scroll horizontally
+ *   instead of squeezing every column down. Chinese text has a ~1-character
+ *   min-content width, so a `w-full` table silently collapses a 20-column
+ *   table into vertical strips rather than overflowing.
+ * - `max-w-[320px]` on the cells: `w-max` alone lets a cell with a long
+ *   value stretch the table to thousands of pixels with no wrapping at all.
+ *   Capping each cell keeps long values readable and lets the table stay
+ *   scrollable instead of becoming one endless line.
  * - `text-xs` + `px-2 py-1`: compact density buys noticeably more columns per
  *   screen, which is the whole point of expanding a wide table.
  * - first column `sticky left-0`: keeps the row identity visible while the
@@ -40,8 +44,8 @@ const FULLSCREEN_TABLE_CLASSES = [
   '[&_table]:w-max',
   '[&_table]:border-collapse',
   '[&_table]:text-xs',
-  '[&_th]:px-2 [&_th]:py-1 [&_th]:text-xs',
-  '[&_td]:px-2 [&_td]:py-1 [&_td]:text-xs',
+  '[&_th]:max-w-[320px] [&_th]:px-2 [&_th]:py-1 [&_th]:text-xs',
+  '[&_td]:max-w-[320px] [&_td]:px-2 [&_td]:py-1 [&_td]:text-xs',
   '[&_th:first-child]:sticky [&_th:first-child]:left-0 [&_th:first-child]:z-20',
   '[&_td:first-child]:sticky [&_td:first-child]:left-0 [&_td:first-child]:z-10',
   '[&_td:first-child]:bg-white dark:[&_td:first-child]:bg-neutral-900',

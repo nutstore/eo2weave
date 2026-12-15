@@ -391,6 +391,7 @@ const REHYPE_PLUGINS: any = [rehypeKatex]
 
 interface MarkdownAstNode {
   type?: string
+  value?: string
   meta?: string
   data?: { hProperties?: Record<string, unknown> }
   children?: MarkdownAstNode[]
@@ -407,10 +408,47 @@ function preserveCodeFenceMeta() {
   return (tree: MarkdownAstNode) => visit(tree)
 }
 
+/**
+ * LLMs routinely emit `<br>` inside GFM table cells to force a line break —
+ * a GFM table cell cannot contain a real newline. react-markdown escapes raw
+ * HTML by default (AI output must stay XSS-safe, so `rehype-raw` is NOT
+ * enabled for messages), which leaves a literal `<br>` on screen.
+ *
+ * Rewrite those tags into mdast `break` nodes — but ONLY inside table cells.
+ * Inline code is untouched (a `<br>` there is a literal example), and text
+ * outside tables keeps rendering the tag verbatim, as before.
+ */
+const BR_TAG = /<br\s*\/?>/i
+
+function tableCellLineBreaks() {
+  const visit = (node: MarkdownAstNode) => {
+    if (node.type === 'tableCell' && node.children) {
+      node.children = node.children.flatMap((child) => {
+        if (child.type !== 'html' || !child.value || !BR_TAG.test(child.value)) return [child]
+        const parts = child.value.split(BR_TAG)
+        const out: MarkdownAstNode[] = []
+        parts.forEach((part, i) => {
+          if (part) out.push({ type: 'text', value: part })
+          if (i < parts.length - 1) out.push({ type: 'break' })
+        })
+        return out
+      })
+    }
+    node.children?.forEach(visit)
+  }
+  return (tree: MarkdownAstNode) => visit(tree)
+}
+
 // remark-breaks converts single line breaks (\n) into <br>, so poetry,
 // lyrics, and other content that relies on one-line-per-statement renders
 // correctly instead of being merged into a single paragraph.
-const INTERACTIVE_HTML_REMARK_PLUGINS: any = [remarkGfm, remarkMath, remarkBreaks, preserveCodeFenceMeta]
+const INTERACTIVE_HTML_REMARK_PLUGINS: any = [
+  remarkGfm,
+  remarkMath,
+  remarkBreaks,
+  preserveCodeFenceMeta,
+  tableCellLineBreaks,
+]
 
 /**
  * Extract plain text from react-markdown children (may be string, ReactNode[], etc.)
