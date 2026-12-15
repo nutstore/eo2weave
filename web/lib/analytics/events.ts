@@ -114,7 +114,15 @@ export const ANALYTICS_PROPERTY_ALLOW_LIST = {
   /** Chose how to connect an AI provider from the signed-out chat page. */
   eo2weave_connect_ai_btn: ['button_type'],
 
-  /** The credit-claim prompt was shown. */
+  /**
+   * The credit-claim prompt was shown.
+   *
+   * The plan says "【对话页面】显示领取积分提示时上报". Product confirmed that
+   * BOTH screens showing the card count as the 对话页面: ConversationView (an
+   * existing conversation) and WelcomeScreen (the landing with no conversation
+   * yet — which is what the side panel usually opens on). Do not "fix" this to
+   * ConversationView only; that would drop the first impression of the card.
+   */
   eo2weave_credit_claim: [],
 
   /**
@@ -234,10 +242,14 @@ export interface AnalyticsEventMap {
      * as `not_installed` — the property means "bridge present at page-view
      * time", not "extension installed, we are certain".
      *
-     * Deliberately NOT deferred until detection settles: page views are the
-     * denominator for every landing funnel, and a visitor who bounces inside
-     * the detection window would be dropped from it entirely. A slightly stale
-     * dimension is a smaller error than a missing page view.
+     * The page view waits for the first status read, then reports once per
+     * mount. That wait is one render — `useExtensionStatus` starts at
+     * `checking` and publishes the real value from its own mount effect. It is
+     * NOT deferred until a bridge that has not landed yet shows up: page views
+     * are the denominator for every landing funnel, and a visitor who bounces
+     * before the content script injects would otherwise be dropped from it
+     * entirely. A slightly stale dimension is a smaller error than a missing
+     * page view.
      */
     extension_status: 'installed' | 'not_installed'
   }
