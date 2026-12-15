@@ -119,6 +119,11 @@ export const agent = {
         },
     },
 
+    // Markdown 표 (전체 화면 확대 오버레이)
+    table: {
+        expand: "표를 전체 화면으로 보기",
+    },
+
     pageWriteAuth: {
         title: "AI가 현재 페이지를 조작하려고 합니다",
         approve: "허용",

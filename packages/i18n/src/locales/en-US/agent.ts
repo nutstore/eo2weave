@@ -166,6 +166,11 @@ export const agent = {
             resetTitle: "Reset view",
         },
     },
+
+    // Markdown table (fullscreen expand overlay)
+    table: {
+        expand: "View table fullscreen",
+    },
     // Tool renderer status labels
     toolStatus: {
         running: "Running...",

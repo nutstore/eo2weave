@@ -118,6 +118,11 @@ export const agent = {
         },
     },
 
+    // Markdown テーブル（全画面拡大オーバーレイ）
+    table: {
+        expand: "表を全画面で表示",
+    },
+
     pageWriteAuth: {
         title: "AIが現在のページを操作しようとしています",
         approve: "許可",

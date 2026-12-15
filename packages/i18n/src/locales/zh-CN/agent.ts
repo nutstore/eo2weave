@@ -166,6 +166,11 @@ export const agent = {
             resetTitle: "重置视图",
         },
     },
+
+    // Markdown 表格（全屏放大浮层）
+    table: {
+        expand: "全屏查看表格",
+    },
     // Tool renderer status labels
     toolStatus: {
         running: "运行中…",
