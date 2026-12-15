@@ -19,9 +19,10 @@ export type MarketingRegion = 'cn' | 'global'
  * funnel.
  *
  * `experience` additionally carries the `from` query parameter, which records
- * whether the visit came from the store listing or the manual-install
- * instructions. Anything other than the two documented values is dropped
- * rather than reported as-is, because the event has no meaning without it.
+ * how the visitor got there: the store listing, the manual-install
+ * instructions, or the 在线演示 link on the WebMCP page. Anything other than
+ * those three documented values is dropped rather than reported as-is, because
+ * the event has no meaning without it.
  *
  * `home` is reported from the component instead of here, because it needs the
  * extension status — see the page-view effect below.
@@ -36,7 +37,7 @@ function reportPageView(page: MarketingPageKey): void {
       return
     case 'experience': {
       const from = new URLSearchParams(window.location.search).get('from')
-      if (from === 'store' || from === 'manual') {
+      if (from === 'store' || from === 'manual' || from === 'webmcp') {
         track('weblp_eo2weave_experience', { from })
       }
       return

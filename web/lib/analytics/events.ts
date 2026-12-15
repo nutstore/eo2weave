@@ -270,7 +270,7 @@ export interface AnalyticsEventMap {
 
   weblp_eo2weave_experience: {
     /** `from` query parameter on the guided-tour URL. */
-    from: 'store' | 'manual'
+    from: 'store' | 'manual' | 'webmcp'
   }
 
   weblp_eo2weave_experience_btn: NoProps

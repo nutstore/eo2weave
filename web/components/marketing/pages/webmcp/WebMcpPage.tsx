@@ -149,7 +149,7 @@ export function WebMcpPage({ region }: { region: 'cn' | 'global' }) {
           </p>
           <div className="cta-actions">
             <ExtensionMenu variant="hero" copy={chrome.header} />
-            <a href="/experience" className="btn btn-outline">
+            <a href="/experience?from=webmcp" className="btn btn-outline">
               {copy.demoLink} <span aria-hidden="true">↗</span>
             </a>
           </div>

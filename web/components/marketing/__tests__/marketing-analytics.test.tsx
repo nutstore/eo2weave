@@ -126,6 +126,14 @@ describe('landing page views', () => {
     expect(mocks.track).toHaveBeenCalledWith('weblp_eo2weave_experience', { from: 'manual' })
   })
 
+  it('reports the guided tour with from=webmcp', () => {
+    // The 在线演示 link on the WebMCP page is the third (and only other) way in.
+    // It used to land on a bare /experience and report nothing.
+    setUrl('/experience?from=webmcp')
+    renderLayout('experience')
+    expect(mocks.track).toHaveBeenCalledWith('weblp_eo2weave_experience', { from: 'webmcp' })
+  })
+
   it('drops the guided tour view when from is missing or unrecognised', () => {
     setUrl('/experience')
     renderLayout('experience')
