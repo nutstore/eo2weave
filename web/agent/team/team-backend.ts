@@ -1,6 +1,7 @@
 import { fromFileSystemHandle } from '@creatorweave/fs-provider/file-system-handle'
 import { getFileContentType } from '@/opfs/utils/opfs-utils'
 import type { VfsBackend, VfsReadResult, VfsReadOptions, VfsDirEntry, VfsListOptions } from '../tools/vfs-backend'
+import { inferMimeType } from '@/types/asset'
 
 /**
  * TeamBackend — VfsBackend adapter for one run's board directory.
@@ -14,23 +15,6 @@ import type { VfsBackend, VfsReadResult, VfsReadOptions, VfsDirEntry, VfsListOpt
  * fallback and no conflict detection: they are scratch space for one run, not
  * documents the user owns.
  */
-
-function inferMimeType(path: string): string {
-  const ext = path.split('.').pop()?.toLowerCase() ?? ''
-  const map: Record<string, string> = {
-    csv: 'text/csv',
-    json: 'application/json',
-    txt: 'text/plain',
-    md: 'text/markdown',
-    jsonl: 'application/x-ndjson',
-    png: 'image/png',
-    jpg: 'image/jpeg',
-    jpeg: 'image/jpeg',
-    webp: 'image/webp',
-    svg: 'image/svg+xml',
-  }
-  return map[ext] ?? 'application/octet-stream'
-}
 
 function splitPath(path: string): string[] {
   const parts = path.split('/').filter(Boolean)

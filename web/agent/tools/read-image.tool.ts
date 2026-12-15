@@ -5,6 +5,7 @@ import { fileToBase64, isOcrCompatibleImage } from '@/services/ocr.service'
 import { t as translateStatic } from '@creatorweave/i18n'
 import { useI18nStore } from '@/i18n/store'
 import { toolErrorJson, toolOkJson } from './tool-envelope'
+import { inferMimeType } from '@/types/asset'
 
 const SUPPORTED_IMAGE_EXTENSIONS = new Set(['png', 'jpg', 'jpeg', 'webp', 'bmp', 'gif'])
 const MAX_SOURCE_BYTES = 10 * 1024 * 1024
@@ -23,19 +24,6 @@ class ReadImagePreparationError extends Error {
   ) {
     super(message)
   }
-}
-
-function inferMimeType(path: string): string {
-  const ext = path.split('.').pop()?.toLowerCase() ?? ''
-  const mimeTypes: Record<string, string> = {
-    png: 'image/png',
-    jpg: 'image/jpeg',
-    jpeg: 'image/jpeg',
-    webp: 'image/webp',
-    bmp: 'image/bmp',
-    gif: 'image/gif',
-  }
-  return mimeTypes[ext] ?? 'application/octet-stream'
 }
 
 function isSupportedImage(path: string, mimeType: string): boolean {

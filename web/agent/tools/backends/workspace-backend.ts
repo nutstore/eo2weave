@@ -14,6 +14,7 @@ import { resolveNativeDirectoryHandle } from '../tool-utils'
 import type { ReadPolicy } from '@/opfs/types/opfs-types'
 import { getWorkspaceManager } from '@/opfs'
 import { isGitIgnored, parseGitIgnore, type GitIgnoreRule } from '@/opfs/native-disk/gitignore-policy'
+import { inferMimeType } from '@/types/asset'
 import { fromFileSystemHandle } from '@creatorweave/fs-provider/file-system-handle'
 import { FsError } from '@creatorweave/fs-provider'
 
@@ -96,23 +97,6 @@ function createDeleteIgnoreChecker(
     const directory = slash < 0 ? '' : path.slice(0, slash)
     return isGitIgnored(path, await readRules(directory), kind)
   }
-}
-
-function inferMimeType(path: string): string {
-  const ext = path.split('.').pop()?.toLowerCase() ?? ''
-  const map: Record<string, string> = {
-    ts: 'text/typescript', tsx: 'text/typescript',
-    js: 'text/javascript', jsx: 'text/javascript', mjs: 'text/javascript',
-    json: 'application/json', css: 'text/css', html: 'text/html',
-    md: 'text/markdown', txt: 'text/plain', svg: 'image/svg+xml',
-    png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg',
-    gif: 'image/gif', webp: 'image/webp', ico: 'image/x-icon',
-    py: 'text/x-python', rs: 'text/rust', go: 'text/go',
-    toml: 'text/toml', yaml: 'text/yaml', yml: 'text/yaml',
-    xml: 'text/xml', csv: 'text/csv', pdf: 'application/pdf',
-    wasm: 'application/wasm', nol: 'application/zip', zip: 'application/zip',
-  }
-  return map[ext] ?? 'application/octet-stream'
 }
 
 export class WorkspaceBackend implements VfsBackend {
