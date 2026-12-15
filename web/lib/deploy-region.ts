@@ -1,3 +1,5 @@
+import { brandForRegion } from '@creatorweave/shared'
+
 /**
  * Deployment-region feature gates — build-time inlined.
  *
@@ -29,4 +31,4 @@ export const ENABLE_LLM_GATEWAY = IS_CN_BUILD
  * UI language: an overseas user who switches the interface to Chinese still
  * sees the product name, and vice versa.
  */
-export const AGENT_DISPLAY_NAME = IS_CN_BUILD ? '怡氧®AI' : 'EO2Weave'
+export const AGENT_DISPLAY_NAME = brandForRegion(IS_CN_BUILD)

@@ -1,5 +1,6 @@
 import type { FooterCopy } from './SiteFooter'
 import type { HeaderCopy } from './SiteHeader'
+import { BRAND_CN, BRAND_EN } from '@creatorweave/shared'
 
 type ChromeCopy = { header: HeaderCopy; footer: FooterCopy }
 
@@ -32,7 +33,7 @@ export const chromeCopy: Record<'cn' | 'global', ChromeCopy> = {
   cn: {
     header: {
       ...extension.cn,
-      brand: '怡氧®AI',
+      brand: BRAND_CN,
       home: '首页',
       webmcp: 'WebMCP',
       pricing: '定价',
@@ -44,7 +45,7 @@ export const chromeCopy: Record<'cn' | 'global', ChromeCopy> = {
       closeMenu: '关闭导航菜单',
     },
     footer: {
-      brand: '怡氧®AI',
+      brand: BRAND_CN,
       copyright: '© 2026 上海奕惟网络科技有限公司',
       privacyHref: '/help/privacy',
       privacy: '隐私政策',
@@ -62,7 +63,7 @@ export const chromeCopy: Record<'cn' | 'global', ChromeCopy> = {
   global: {
     header: {
       ...extension.global,
-      brand: 'EO2Weave',
+      brand: BRAND_EN,
       home: 'Home',
       webmcp: 'WebMCP',
       help: 'Help',
@@ -72,7 +73,7 @@ export const chromeCopy: Record<'cn' | 'global', ChromeCopy> = {
       closeMenu: 'Close navigation menu',
     },
     footer: {
-      brand: 'EO2Weave',
+      brand: BRAND_EN,
       copyright: '© 2026 EO2Weave',
       privacyHref: '/help/privacy',
       privacy: 'Privacy policy',
