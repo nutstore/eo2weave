@@ -54,6 +54,7 @@ export const filePreview = {
     saveFailed: "Save failed",
     unsavedOnClose: "You have unsaved changes. Close anyway?",
     unsavedOnSwitch: "You have unsaved changes. Discard them?",
+    discardChanges: "Discard changes",
     // Display mode toggle
     switchToOverlay: "Switch to full-width overlay",
     switchToSplit: "Switch to side-by-side split",

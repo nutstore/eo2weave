@@ -1344,14 +1344,14 @@ export function FilePreview({ filePath, fileHandle, onClose, blob: externalBlob 
       <ConfirmDialog
         open={!!pendingConfirm}
         anchor={pendingConfirm?.anchor ?? null}
-        title={pendingConfirm?.kind === 'discard' ? t('filePreview.previewMode') : t('filePreview.close')}
+        title={pendingConfirm?.kind === 'discard' ? t('filePreview.discardChanges') : t('filePreview.close')}
         description={
           pendingConfirm?.kind === 'discard'
             ? t('filePreview.unsavedOnSwitch')
             : t('filePreview.unsavedOnClose')
         }
         confirmLabel={
-          pendingConfirm?.kind === 'discard' ? t('filePreview.previewMode') : t('filePreview.close')
+          pendingConfirm?.kind === 'discard' ? t('filePreview.discardChanges') : t('filePreview.close')
         }
         tone="danger"
         onOpenChange={(open) => {
