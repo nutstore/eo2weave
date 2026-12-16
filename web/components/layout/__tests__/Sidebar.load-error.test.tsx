@@ -171,8 +171,10 @@ describe('Sidebar — conversation loadError banner (issue #147)', () => {
     expect(mockConversationState.retryLoadFromDB).toHaveBeenCalledTimes(1)
     expect(mockConversationState.loadFromDB).toHaveBeenCalledTimes(0)
     // No conversation rows rendered while the error is present — neither the
-    // row link (role="listitem" + workspaceLabel aria-label) nor its title.
-    expect(screen.queryByRole('listitem', { name: 'Chat: My chat' })).toBeNull()
+    // row link (workspaceLabel aria-label) nor its title. The row's accessible
+    // name lives on the <a>, not on its role="listitem" wrapper: listitem does
+    // not support name-from-content, so the wrapper has no accessible name.
+    expect(screen.queryByRole('link', { name: 'Chat: My chat' })).toBeNull()
     expect(screen.queryByText('My chat')).toBeNull()
   })
 
@@ -204,8 +206,8 @@ describe('Sidebar — conversation loadError banner (issue #147)', () => {
       screen.getByText('Failed to load messages for active conversation'),
     ).toBeTruthy()
     // …but the loaded rows stay usable so the user can pick another chat.
-    expect(screen.getByRole('listitem', { name: 'Chat: Failing chat' })).toBeTruthy()
-    expect(screen.getByRole('listitem', { name: 'Chat: Other chat' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Chat: Failing chat' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Chat: Other chat' })).toBeTruthy()
   })
 
   it('shows a workspace error with Retry while keeping conversation rows visible', () => {
@@ -219,7 +221,7 @@ describe('Sidebar — conversation loadError banner (issue #147)', () => {
 
     expect(screen.getByText('Failed to open active workspace')).toBeTruthy()
     expect(screen.getByText('OPFS workspace unavailable')).toBeTruthy()
-    expect(screen.getByRole('listitem', { name: 'Chat: My chat' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Chat: My chat' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
     expect(mockConversationState.retryLoadFromDB).toHaveBeenCalledTimes(1)
   })
