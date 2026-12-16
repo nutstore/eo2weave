@@ -170,7 +170,6 @@ eo2weave/
 │   │   ├── components/          # React components
 │   │   │   ├── agent/           # Conversation components
 │   │   │   ├── batch-operations/# Batch operations UI
-│   │   │   ├── code-viewer/     # File comparison
 │   │   │   ├── data/            # Data visualization
 │   │   │   ├── file-viewer/     # File tree, preview
 │   │   │   ├── layout/          # Layout components
