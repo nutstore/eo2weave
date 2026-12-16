@@ -19,7 +19,7 @@ Counts exclude, on purpose:
 - `web/components/settings/ProviderManager.tsx` — its single call is already inside a `process.env.NODE_ENV` guard (L1780).
 - `web/components/workspace/command-palette-commands.tsx` — 10 stubs that lived inside the dead `createDefaultHandlers` export, which no module imported; the export was removed by #382, so they never ran. Not log gating.
 
-A raw count over the TypeScript sources (`grep -ro "console\.log" web/components web/hooks --include='*.ts' --include='*.tsx' | wc -l`) returns **45**: 25 live ungated calls (the number above), 11 in already-guarded or never-executed code, and 9 sample strings in a demo component directory that has since been deleted. None of those samples ever executed.
+A raw count over the TypeScript sources (`grep -ro "console\.log" web/components web/hooks --include='*.ts' --include='*.tsx' | wc -l`) returns **26** since #530 removed the orphaned code-viewer module: 25 live ungated calls (the number above) and 1 call in already-guarded code (`web/components/settings/ProviderManager.tsx`, inside a `process.env.NODE_ENV !== 'production'` guard).
 
 Not a candidate: "unify the size formatters". `formatBytes` in `web/lib/utils.ts` already have unit tests (`web/lib/utils.test.ts`, since #119), and the three local variants (`web/storage/diagnostics.ts`, `web/components/sync/FileDiffViewer.tsx`, `web/skills/skill-resources.ts`) are deliberately different — see the #14 note in `skill-resources.ts`.
 
