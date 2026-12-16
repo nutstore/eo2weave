@@ -58,10 +58,10 @@ function makeContext(overrides: Record<string, unknown> = {}) {
         : async () => {
             askState.calls += 1
             return askState.handler === 'yes'
-              ? { answer: 'yes', confirmed: true, timed_out: false }
+              ? { answer: 'yes', confirmed: true }
               : askState.handler === 'no'
-                ? { answer: 'no', confirmed: true, timed_out: false }
-                : { answer: 'no', confirmed: false, timed_out: false }
+                ? { answer: 'no', confirmed: true }
+                : { answer: 'no', confirmed: false }
           },
     ...overrides,
   } as never
@@ -181,28 +181,33 @@ describe('switch_agent_mode', () => {
     expect(modeState.byWorkspace['conv-a']).toBe('plan')
   })
 
-  it('gives up after the timeout instead of blocking the run forever', async () => {
-    // tool-invocation.ts exempts prompt-level tools from the execution timeout,
-    // so the executor owns the bound. A user who walks away must not pin the run.
+  it('waits for the user instead of expiring the question', async () => {
+    // A question card has no timeout: the user's decision cannot "expire" into
+    // an answer they never gave. Advancing past the old 300s bound must leave
+    // the call pending, and the answer still lands when it arrives.
     vi.useFakeTimers()
     try {
       modeState.byWorkspace = { 'conv-a': 'plan' }
+      let answerIt: ((r: { answer: string; confirmed: boolean }) => void) | undefined
       const pending = createSwitchModeExecutor()(
         { mode: 'act', reason: 'need to edit files' },
         {
           workspaceId: 'conv-a',
           currentToolCallId: 'call-1',
-          // Never answers — the user closed the tab.
-          askUserQuestion: () => new Promise(() => {}),
+          askUserQuestion: () => new Promise((resolve) => { answerIt = resolve }),
         } as never
       )
 
-      await vi.advanceTimersByTimeAsync(300_000)
+      let settled = false
+      void pending.then(() => { settled = true })
+      await vi.advanceTimersByTimeAsync(3_600_000)
+      expect(settled).toBe(false)
+
+      answerIt?.({ answer: 'yes', confirmed: true })
       const result = JSON.parse(await pending)
 
-      expect(result.success).toBe(false)
-      expect(result.timed_out).toBe(true)
-      expect(modeState.byWorkspace['conv-a']).toBe('plan')
+      expect(result.success).toBe(true)
+      expect(modeState.byWorkspace['conv-a']).toBe('act')
     } finally {
       vi.useRealTimers()
     }

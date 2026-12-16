@@ -135,7 +135,7 @@ export const askUserQuestionDefinition: ToolDefinition = {
         },
         default_answer: {
           type: 'string',
-          description: '默认答案（可选），用于 UI 预选以及超时/取消时的降级回答。',
+          description: '默认答案（可选），用于 UI 预选以及取消时的降级回答。',
         },
         context: {
           type: 'object',
@@ -151,10 +151,6 @@ export const askUserQuestionDefinition: ToolDefinition = {
             },
           },
           description: '附加上下文信息，帮助用户理解问题的背景。',
-        },
-        timeout_ms: {
-          type: 'number',
-          description: '超时时间（毫秒）。默认 300000（5 分钟）。范围：5000 ~ 3600000。',
         },
       },
       required: ['question'],
@@ -181,14 +177,12 @@ export const askUserQuestionExecutor: ToolExecutor = async (
     options,
     default_answer,
     context: questionContext,
-    timeout_ms = 300_000,
   } = args as {
     question: string
     type?: 'yes_no' | 'single_choice' | 'multi_choice' | 'free_text'
     options?: Array<{ label: string; description?: string; recommended?: boolean }>
     default_answer?: string
     context?: { affected_files?: string[]; preview?: string }
-    timeout_ms?: number
   }
 
   // --- Parameter validation ---
@@ -257,50 +251,32 @@ export const askUserQuestionExecutor: ToolExecutor = async (
     )
   }
 
-  // Clamp timeout to safe bounds [5s, 1h]
-  const clampedTimeout = Math.max(5_000, Math.min(timeout_ms, 3_600_000))
-
   // --- No handler: fallback ---
   if (!context.askUserQuestion) {
     return toolOkJson('ask_user_question', {
       answer: default_answer ?? 'yes',
       confirmed: false,
-      timed_out: false,
     }, {
       warning:
         'No askUserQuestion handler registered. Used default answer. This is expected in subagent contexts.',
     })
   }
 
-  // --- Wait for user response with timeout ---
-  let timeoutId: ReturnType<typeof setTimeout> | undefined
+  // --- Wait for the user's answer ---
+  // No timeout: the card waits until the user answers, skips, or the run is
+  // cancelled (the abort signal resolves the handler with confirmed=false).
+  // A question that "expires" answers the model with a value the user never
+  // gave, and leaves the pending-question registration behind.
   try {
-    const timeoutPromise = new Promise<{ answer: string; confirmed: boolean; timed_out: boolean }>(
-      (resolve) => {
-        timeoutId = setTimeout(
-          () =>
-            resolve({
-              answer: default_answer ?? 'timeout',
-              confirmed: false,
-              timed_out: true,
-            }),
-          clampedTimeout
-        )
-      }
-    )
-
-    const result = await Promise.race([
-      context.askUserQuestion({
-        question,
-        type: questionType,
-        options,
-        defaultAnswer: default_answer,
-        context: questionContext,
-        signal: context.abortSignal,
-        toolCallId: context.currentToolCallId,
-      }),
-      timeoutPromise,
-    ])
+    const result = await context.askUserQuestion({
+      question,
+      type: questionType,
+      options,
+      defaultAnswer: default_answer,
+      context: questionContext,
+      signal: context.abortSignal,
+      toolCallId: context.currentToolCallId,
+    })
 
     return toolOkJson('ask_user_question', result)
   } catch {
@@ -308,15 +284,9 @@ export const askUserQuestionExecutor: ToolExecutor = async (
     return toolOkJson('ask_user_question', {
       answer: default_answer ?? 'cancelled',
       confirmed: false,
-      timed_out: false,
     }, {
       warning: 'Question was cancelled (agent loop aborted).',
     })
-  } finally {
-    // Always clean up the timeout timer to prevent memory leaks
-    if (timeoutId !== undefined) {
-      clearTimeout(timeoutId)
-    }
   }
 }
 
@@ -325,6 +295,6 @@ export const askUserQuestionPromptDoc: ToolPromptDoc = {
   section: '### User Interaction',
   lines: [
     '- `ask_user_question(question, type?, options?, ...)` - Ask the user a question and wait for their response within the current loop',
-    '- `confirmed: false` means no answer was recorded: either the user skipped the prompt or it timed out (`timed_out: true` = they never answered). Do not silently pick an option for them; proceed with the safest default and say so, or stop and ask again in plain chat — after a timeout, do not re-ask the same question.',
+    '- `confirmed: false` means no answer was recorded: the user skipped the prompt, or the run was cancelled. Do not silently pick an option for them; proceed with the safest default and say so, or stop and ask again in plain chat.',
   ],
 }

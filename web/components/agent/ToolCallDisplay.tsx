@@ -228,14 +228,12 @@ export const ToolCallDisplay = memo(function ToolCallDisplay(props: ToolCallDisp
     let resultAnswer: string | undefined
     let resultWarning: string | undefined
     let resultConfirmed: boolean | undefined
-    let resultTimedOut = false
     if (result) {
       try {
         const parsed = JSON.parse(result) as Record<string, unknown>
         const data = parsed.data as Record<string, unknown> | undefined
         if (data && typeof data.answer === 'string') resultAnswer = data.answer
         if (data && typeof data.confirmed === 'boolean') resultConfirmed = data.confirmed
-        if (data && data.timed_out === true) resultTimedOut = true
         if (typeof parsed.warning === 'string') resultWarning = parsed.warning
       } catch { /* ignore */ }
     }
@@ -244,7 +242,7 @@ export const ToolCallDisplay = memo(function ToolCallDisplay(props: ToolCallDisp
       ? (answer: string) => {
           const q = getPendingQuestion(conversationId, toolCallId)
           if (q) {
-            q.resolve({ answer, confirmed: true, timed_out: false })
+            q.resolve({ answer, confirmed: true })
             removePendingQuestion(conversationId, toolCallId)
           }
         }
@@ -254,7 +252,7 @@ export const ToolCallDisplay = memo(function ToolCallDisplay(props: ToolCallDisp
           const q = getPendingQuestion(conversationId, toolCallId)
           if (q) {
             const fallback = typeof ctx.args.default_answer === 'string' ? ctx.args.default_answer : 'skipped'
-            q.resolve({ answer: fallback, confirmed: false, timed_out: false })
+            q.resolve({ answer: fallback, confirmed: false })
             removePendingQuestion(conversationId, toolCallId)
           }
         }
@@ -285,7 +283,6 @@ export const ToolCallDisplay = memo(function ToolCallDisplay(props: ToolCallDisp
         resultAnswer={resultAnswer}
         resultWarning={resultWarning}
         resultConfirmed={resultConfirmed}
-        resultTimedOut={resultTimedOut}
         onAnswer={handleAnswer}
         onSkip={handleSkip}
       />

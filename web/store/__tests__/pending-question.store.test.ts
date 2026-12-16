@@ -91,7 +91,7 @@ describe('pending-question.store — subscription surface', () => {
     clearPendingQuestions('conv-a')
 
     for (const q of [first, second]) {
-      expect(q.resolve).toHaveBeenCalledWith({ answer: 'no', confirmed: false, timed_out: false })
+      expect(q.resolve).toHaveBeenCalledWith({ answer: 'no', confirmed: false })
     }
   })
 })

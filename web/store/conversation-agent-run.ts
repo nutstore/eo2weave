@@ -1232,7 +1232,7 @@ async function runAgentBody(
               // This correlates the pending question with the UI's ToolCallDisplay.
               const toolCallId =
                 params.toolCallId ?? `ask-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
-              return new Promise<{ answer: string; confirmed: boolean; timed_out: boolean }>(
+              return new Promise<{ answer: string; confirmed: boolean }>(
                 (resolve) => {
                   setPendingQuestion({
                     conversationId,
@@ -1258,7 +1258,6 @@ async function runAgentBody(
                       resolve({
                         answer: params.defaultAnswer ?? 'cancelled',
                         confirmed: false,
-                        timed_out: false,
                       })
                     }
                     if (params.signal.aborted) {

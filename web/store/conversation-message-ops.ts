@@ -60,7 +60,7 @@ export function makeSyntheticAskUserResult(argsJson: string): string {
     ok: true,
     tool: 'ask_user_question',
     version: 2,
-    data: { answer: defaultAnswer, confirmed: false, timed_out: false },
+    data: { answer: defaultAnswer, confirmed: false },
     warning: '[Interrupted] 页面刷新或关闭，未提交答案。已自动使用 default_answer。',
   })
 }

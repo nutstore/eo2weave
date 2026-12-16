@@ -69,12 +69,10 @@ export interface QuestionCardProps {
   resultWarning?: string
   /**
    * Whether the recorded result is a real user answer. `false` means the question
-   * was declined (Skip / timeout / abort) and the card must not present the
+   * was declined (Skip / abort) and the card must not present the
    * fallback answer as something the user chose.
    */
   resultConfirmed?: boolean
-  /** Whether the question ended by timeout (only meaningful when declined) */
-  resultTimedOut?: boolean
   /** Callback when user submits an answer */
   onAnswer?: (answer: string) => void
   /** Declining the question: ends it with confirmed=false, the run continues */
@@ -97,14 +95,13 @@ export function QuestionCard({
   resultAnswer,
   resultWarning,
   resultConfirmed,
-  resultTimedOut,
   onAnswer,
   onSkip,
 }: QuestionCardProps) {
   const t = useT()
   const normalizedOptions = (options ?? []).map(normalizeOption)
   // Declined = the run got a result without the user choosing anything (skip,
-  // timeout, abort). Older transcript rows have no `confirmed` field at all —
+  // abort). Older transcript rows have no `confirmed` field at all —
   // those keep rendering as an ordinary answer.
   const declined = answered && resultConfirmed === false
 
@@ -134,11 +131,7 @@ export function QuestionCard({
                 : 'text-primary-700 dark:text-primary-300')
             }
           >
-            {declined
-              ? resultTimedOut
-                ? t('questionCard.timedOut')
-                : t('questionCard.skipped')
-              : t('questionCard.answered')}
+            {declined ? t('questionCard.skipped') : t('questionCard.answered')}
           </span>
         </div>
 

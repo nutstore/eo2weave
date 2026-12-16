@@ -314,36 +314,26 @@ export const syncToDiskExecutor: ToolExecutor = async (args, context) => {
       includeDeletions ? 'agent.diskWritePolicy.syncQuestionDeletions' : 'agent.diskWritePolicy.syncQuestion',
       { count: eligibleCount },
     )
-    // Bounded wait: tool-invocation.ts exempts prompt-level tools from the
-    // execution timeout, so the executor owns the bound. A timeout is a decline.
-    let timeoutId: ReturnType<typeof setTimeout> | undefined
-    const timeoutPromise = new Promise<{ answer: string; confirmed: boolean; timed_out: boolean }>((resolve) => {
-      timeoutId = setTimeout(() => resolve({ answer: 'no', confirmed: false, timed_out: true }), 300_000)
-    })
-    let answer: { answer: string; confirmed: boolean; timed_out: boolean } = {
+    // The card waits for the user: tool-invocation.ts exempts prompt-level tools
+    // from the execution timeout, and the executor adds none of its own. A
+    // timeout here would report a consent the user never gave (and leave the
+    // pending-question registration behind).
+    let answer: { answer: string; confirmed: boolean } = {
       answer: 'no',
       confirmed: false,
-      timed_out: false,
     }
-    try {
-      answer = await Promise.race([
-        context.askUserQuestion({
-          question,
-          type: 'yes_no',
-          // Highlight "No": writing to the user's disk is opt-in.
-          defaultAnswer: 'no',
-          context: {
-            affected_files: eligibleFileChanges.map((c) => c.path),
-          },
-          fileChanges: eligibleFileChanges,
-          signal: context.abortSignal,
-          toolCallId: context.currentToolCallId,
-        }),
-        timeoutPromise,
-      ])
-    } finally {
-      if (timeoutId !== undefined) clearTimeout(timeoutId)
-    }
+    answer = await context.askUserQuestion({
+      question,
+      type: 'yes_no',
+      // Highlight "No": writing to the user's disk is opt-in.
+      defaultAnswer: 'no',
+      context: {
+        affected_files: eligibleFileChanges.map((c) => c.path),
+      },
+      fileChanges: eligibleFileChanges,
+      signal: context.abortSignal,
+      toolCallId: context.currentToolCallId,
+    })
     // `confirmed` separates "the user said no" from "nobody answered".
     approved = answer.confirmed && answer.answer.trim().toLowerCase() === 'yes'
     if (!approved) {

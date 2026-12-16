@@ -128,51 +128,24 @@ export function createSwitchModeExecutor(opts?: {
     // No handler (script agent, nested invocation) → treat as declined. Never
     // assume consent the user never gave.
     const question = t(useI18nStore.getState().locale, mode === 'act' ? 'agent.mode.switchQuestionAct' : 'agent.mode.switchQuestionPlan', { reason: reason ?? '' })
-    // Bounded wait, same as ask_user_question's clamp: tool-invocation.ts exempts
-    // prompt-level tools from the execution timeout, so without this a user who
-    // walks away leaves the run blocked forever. A timeout is a decline, never
-    // consent.
-    const askTimeoutMs = 300_000
-    let timeoutId: ReturnType<typeof setTimeout> | undefined
-    const timeoutPromise = new Promise<{ answer: string; confirmed: boolean; timed_out: boolean }>((resolve) => {
-      timeoutId = setTimeout(
-        () => resolve({ answer: 'no', confirmed: false, timed_out: true }),
-        askTimeoutMs
-      )
-    })
-    let answer: { answer: string; confirmed: boolean; timed_out: boolean } = {
-      answer: 'no',
-      confirmed: false,
-      timed_out: false,
-    }
-    try {
-      answer = context.askUserQuestion
-        ? await Promise.race([
-            context.askUserQuestion({
-              question,
-              type: 'yes_no',
-              // Highlight "No": widening the boundary is opt-in, never the default.
-              defaultAnswer: 'no',
-              signal: context.abortSignal,
-              toolCallId: context.currentToolCallId,
-            }),
-            timeoutPromise,
-          ])
-        : answer
-    } finally {
-      if (timeoutId !== undefined) clearTimeout(timeoutId)
-      // A timeout settles the race without ever resolving the handler's
-      // promise, so the pending registration (and its transcript card) would
-      // linger for the rest of the session. Every other exit — answered,
-      // skipped, aborted — clears it in its own path.
-      if (answer.timed_out && context.currentToolCallId) {
-        const { removePendingQuestion } = await import('@/store/pending-question.store')
-        removePendingQuestion(workspaceId, context.currentToolCallId)
-      }
+    // The card waits for the user: tool-invocation.ts exempts prompt-level tools
+    // from the execution timeout, and the executor adds none of its own. A mode
+    // switch is a decision only the user can make — an "expired" answer would
+    // put a consent the user never gave on the record.
+    let answer: { answer: string; confirmed: boolean } = { answer: 'no', confirmed: false }
+    if (context.askUserQuestion) {
+      answer = await context.askUserQuestion({
+        question,
+        type: 'yes_no',
+        // Highlight "No": widening the boundary is opt-in, never the default.
+        defaultAnswer: 'no',
+        signal: context.abortSignal,
+        toolCallId: context.currentToolCallId,
+      })
     }
 
     // `confirmed` is what separates "the user said no" from "nobody answered"
-    // (skip / timeout / abort). Only an explicit yes switches the mode.
+    // (skip / abort). Only an explicit yes switches the mode.
     const approved = answer.confirmed && answer.answer.trim().toLowerCase() === 'yes'
     if (!approved) {
       return JSON.stringify({
@@ -181,7 +154,6 @@ export function createSwitchModeExecutor(opts?: {
           ? 'The user declined the mode switch; the mode was not changed.'
           : 'Nobody answered the mode-switch request; the mode was not changed.',
         current_mode: currentMode,
-        timed_out: answer.timed_out,
         hint: 'Do not retry the same switch. Continue with what the current mode allows, or explain what you would need Act mode for.',
       })
     }

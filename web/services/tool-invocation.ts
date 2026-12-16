@@ -220,6 +220,14 @@ export async function invokeTool(
       isError: patched?.isError ?? normalized.isError,
     }
   } finally {
+    // A pending question is answerable only while its tool call runs. Once the
+    // call settles — answered, skipped, aborted, or killed by an outer timeout —
+    // the card is no longer interactive, so a leftover registration would pin
+    // the sidebar's "waiting for you" marker for the rest of the session.
+    if (call.context.workspaceId) {
+      const { removePendingQuestion } = await import('@/store/pending-question.store')
+      removePendingQuestion(call.context.workspaceId, toolCallId)
+    }
     if (call.parentCallId) input.callbacks?.onToolCallComplete?.(toolCall, raw)
     if (toolName !== 'read' && toolName !== 'search') notifyOtherToolCall(call.context)
   }
