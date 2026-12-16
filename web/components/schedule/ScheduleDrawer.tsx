@@ -11,6 +11,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { Clock, Plus, Play, Trash2, Edit2, X, CheckCircle, MessageSquare } from 'lucide-react'
 import { Drawer } from '@/components/ui/drawer'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { BrandButton } from '@creatorweave/ui'
 import { useT } from '@/i18n'
 import { useScheduleStore } from '@/store/schedule.store'
@@ -63,6 +64,8 @@ export function ScheduleDrawer({
   const [view, setView] = useState<'list' | 'create' | 'edit'>('list')
   const [editingSchedule, setEditingSchedule] = useState<Schedule | null>(null)
   const [runningIds, setRunningIds] = useState<Set<string>>(new Set())
+  // Schedule awaiting delete confirmation in the anchored bubble
+  const [pendingDelete, setPendingDelete] = useState<{ id: string; anchor: HTMLElement } | null>(null)
 
   const loadSchedules = useCallback(async () => {
     setLoading(true)
@@ -293,11 +296,7 @@ export function ScheduleDrawer({
                           iconButton
                           title={t('schedule.delete')}
                           className="text-red-500 hover:text-red-600"
-                          onClick={() => {
-                            if (confirm(t('schedule.confirmDelete'))) {
-                              handleDelete(schedule.id)
-                            }
-                          }}
+                          onClick={(e) => setPendingDelete({ id: schedule.id, anchor: e.currentTarget })}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </BrandButton>
@@ -321,6 +320,23 @@ export function ScheduleDrawer({
             />
           )}
         </div>
+
+        <ConfirmDialog
+          open={!!pendingDelete}
+          anchor={pendingDelete?.anchor ?? null}
+          title={t('schedule.delete')}
+          description={t('schedule.confirmDelete')}
+          confirmLabel={t('schedule.delete')}
+          tone="danger"
+          onOpenChange={(open) => {
+            if (!open) setPendingDelete(null)
+          }}
+          onConfirm={async () => {
+            if (!pendingDelete) return
+            await handleDelete(pendingDelete.id)
+            setPendingDelete(null)
+          }}
+        />
       </div>
     </Drawer>
   )

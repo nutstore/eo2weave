@@ -33,6 +33,7 @@ import { useExtensionStore } from '@/store/extension.store'
 import { ShieldCheck } from 'lucide-react'
 import { useTrustedSourceStore } from '@/store/trusted-source.store'
 import { ExternalTrustCard } from '@/components/external-tools/ExternalTrustCard'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 
 type TransportType = 'legacy_sse' | 'streamable_http'
 
@@ -97,6 +98,8 @@ export function MCPSettings() {
   const [showToken, setShowToken] = useState(false)
   const [formErrors, setFormErrors] = useState<Record<string, string>>({})
   const [connectingServerId, setConnectingServerId] = useState<string | null>(null)
+  // Server awaiting delete confirmation in the anchored bubble
+  const [pendingDelete, setPendingDelete] = useState<{ id: string; anchor: HTMLElement } | null>(null)
 
   // Global default-trust switch state — only for the per-server status
   // badge; the switch itself lives in the shared ExternalTrustCard above.
@@ -285,10 +288,6 @@ export function MCPSettings() {
   }
 
   const handleDelete = async (serverId: string) => {
-    if (!confirm(tf('mcp.confirmDelete', 'Are you sure you want to delete this MCP server?'))) {
-      return
-    }
-
     try {
       await mcpManager.removeServer(serverId)
       await loadServers()
@@ -868,7 +867,7 @@ export function MCPSettings() {
 
                     {/* Delete */}
                     <button
-                      onClick={() => handleDelete(server.id)}
+                      onClick={(e) => setPendingDelete({ id: server.id, anchor: e.currentTarget })}
                       className="text-tertiary flex h-7 w-7 items-center justify-center rounded-md transition-colors hover:bg-danger/10 hover:text-danger"
                       title={tf('mcp.actions.deleteServer', 'Delete')}
                     >
@@ -889,6 +888,23 @@ export function MCPSettings() {
           })}
         </div>
       )}
+
+      <ConfirmDialog
+        open={!!pendingDelete}
+        anchor={pendingDelete?.anchor ?? null}
+        title={tf('mcp.actions.deleteServer', 'Delete')}
+        description={tf('mcp.confirmDelete', 'Are you sure you want to delete this MCP server?')}
+        confirmLabel={tf('mcp.actions.deleteServer', 'Delete')}
+        tone="danger"
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete(null)
+        }}
+        onConfirm={async () => {
+          if (!pendingDelete) return
+          await handleDelete(pendingDelete.id)
+          setPendingDelete(null)
+        }}
+      />
     </div>
   )
 }

@@ -5,6 +5,7 @@
 import React, { useState, useCallback, useMemo } from 'react'
 import { useConversationContextStore } from '@/store/conversation-context.store'
 import { ChevronDown, Check, Clock, Trash2, Plus } from 'lucide-react'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { useT } from '@/i18n'
 
 export interface ConversationSwitcherProps {
@@ -23,6 +24,8 @@ export const ConversationSwitcher: React.FC<ConversationSwitcherProps> = ({
 }) => {
   const t = useT()
   const [open, setOpen] = useState(false)
+  // Conversation awaiting delete confirmation in the anchored bubble
+  const [pendingDelete, setPendingDelete] = useState<{ id: string; anchor: HTMLElement } | null>(null)
   const activeConversationId = useConversationContextStore((s) => s.activeWorkspaceId)
   const conversations = useConversationContextStore((s) => s.workspaces)
   const switchWorkspace = useConversationContextStore((s) => s.switchWorkspace)
@@ -52,21 +55,22 @@ export const ConversationSwitcher: React.FC<ConversationSwitcherProps> = ({
   )
 
   const handleDelete = useCallback(
-    async (e: React.MouseEvent, conversationId: string) => {
+    (e: React.MouseEvent, conversationId: string) => {
       e.stopPropagation() // Prevent triggering switch
-
-      if (!confirm(t('session.conversationSwitcher.deleteConfirm'))) {
-        return
-      }
-
-      try {
-        await deleteWorkspace(conversationId)
-      } catch (error) {
-        console.error('[ConversationSwitcher] Failed to delete conversation:', error)
-      }
+      setPendingDelete({ id: conversationId, anchor: e.currentTarget as HTMLElement })
     },
-    [deleteWorkspace]
+    []
   )
+
+  const handleConfirmDelete = useCallback(async () => {
+    if (!pendingDelete) return
+    try {
+      await deleteWorkspace(pendingDelete.id)
+    } catch (error) {
+      console.error('[ConversationSwitcher] Failed to delete conversation:', error)
+    }
+    setPendingDelete(null)
+  }, [pendingDelete, deleteWorkspace])
 
   const activeConversation = useMemo(() => {
     return conversations.find((w) => w.id === activeConversationId)
@@ -199,6 +203,19 @@ export const ConversationSwitcher: React.FC<ConversationSwitcherProps> = ({
           </div>
         </>
       )}
+
+      <ConfirmDialog
+        open={!!pendingDelete}
+        anchor={pendingDelete?.anchor ?? null}
+        title={t('session.conversationSwitcher.deleteCache')}
+        description={t('session.conversationSwitcher.deleteConfirm')}
+        confirmLabel={t('common.delete')}
+        tone="danger"
+        onOpenChange={(next) => {
+          if (!next) setPendingDelete(null)
+        }}
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   )
 }
