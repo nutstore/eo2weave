@@ -2,7 +2,7 @@
  * ConversationSwitcher - dropdown menu for switching between OPFS conversations.
  */
 
-import React, { useState, useCallback, useMemo } from 'react'
+import React, { useState, useCallback, useMemo, useRef } from 'react'
 import { useConversationContextStore } from '@/store/conversation-context.store'
 import { ChevronDown, Check, Clock, Trash2, Plus } from 'lucide-react'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
@@ -26,6 +26,7 @@ export const ConversationSwitcher: React.FC<ConversationSwitcherProps> = ({
   const [open, setOpen] = useState(false)
   // Conversation awaiting delete confirmation in the anchored bubble
   const [pendingDelete, setPendingDelete] = useState<{ id: string; anchor: HTMLElement } | null>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
   const activeConversationId = useConversationContextStore((s) => s.activeWorkspaceId)
   const conversations = useConversationContextStore((s) => s.workspaces)
   const switchWorkspace = useConversationContextStore((s) => s.switchWorkspace)
@@ -57,7 +58,12 @@ export const ConversationSwitcher: React.FC<ConversationSwitcherProps> = ({
   const handleDelete = useCallback(
     (e: React.MouseEvent, conversationId: string) => {
       e.stopPropagation() // Prevent triggering switch
-      setPendingDelete({ id: conversationId, anchor: e.currentTarget as HTMLElement })
+      // Close the dropdown first and anchor to the always-mounted trigger:
+      // deleteWorkspace rewrites the list, so the row that held the delete
+      // button unmounts mid-flight and a row-anchored bubble would lose its
+      // anchor (same pattern FolderSelector uses for root removal).
+      setOpen(false)
+      setPendingDelete({ id: conversationId, anchor: triggerRef.current ?? (e.currentTarget as HTMLElement) })
     },
     []
   )
@@ -85,6 +91,7 @@ export const ConversationSwitcher: React.FC<ConversationSwitcherProps> = ({
     <div className="relative">
       {/* Trigger button */}
       <button
+        ref={triggerRef}
         type="button"
         onClick={() => setOpen(!open)}
         disabled={isLoading || conversations.length === 0}
