@@ -123,10 +123,16 @@ const RootFileTreePanel = memo(function RootFileTreePanel({
           row needs a hover background spanning its full width, and padding on
           the same element would inset that background instead. */}
       <div className="px-2 pt-1.5">
-        <div className="flex w-full items-center gap-1.5 rounded-md px-1.5 py-1.5 text-xs font-semibold text-secondary transition-colors hover:bg-hover">
+        <div className="flex w-full items-center gap-1.5 rounded-md text-xs font-semibold text-secondary transition-colors hover:bg-hover">
+          {/* The toggle button owns the whole row — name AND branch badge — so
+              a click anywhere on the row expands/collapses the root. The badge
+              used to sit outside the button and swallowed most of the row's
+              hit area whenever the branch name was long. Only the refresh
+              button keeps its own hit area. */}
           <button
             type="button"
-            className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
+            className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-1.5 py-1.5 text-left"
+            aria-expanded={!collapsed || shouldReveal}
             onClick={() => onToggleCollapse(root.name)}
           >
             {collapsed && !shouldReveal ? (
@@ -136,15 +142,15 @@ const RootFileTreePanel = memo(function RootFileTreePanel({
             )}
             <Icon name="folder" className="h-3 w-3 shrink-0 text-warning" />
             <span className="truncate">{root.name}</span>
+            {/* The name takes the remaining width and is what truncates; the
+                branch badge keeps its natural size because this row is the only
+                place the branch is shown, so cutting it off loses information
+                the name can recover from the tooltip. */}
+            <GitBranchBadge info={gitBranch} className="min-w-0 shrink-0 justify-end overflow-hidden" />
           </button>
-          {/* The name takes the remaining width and is what truncates; the
-              branch badge keeps its natural size because this row is the only
-              place the branch is shown, so cutting it off loses information
-              the name can recover from the tooltip. */}
-          <GitBranchBadge info={gitBranch} className="min-w-0 shrink-0 justify-end overflow-hidden" />
           <button
             type="button"
-            className="shrink-0 rounded p-1 text-tertiary transition-colors hover:bg-border hover:text-secondary"
+            className="mr-1.5 shrink-0 rounded p-1 text-tertiary transition-colors hover:bg-border hover:text-secondary"
             title={t('common.refresh')}
             aria-label={t('common.refresh')}
             onClick={() => {
