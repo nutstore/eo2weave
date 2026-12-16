@@ -5,6 +5,8 @@ export const projectRoots = {
     description: "プロジェクトフォルダーの追加、削除、管理",
     addFolder: "フォルダーを追加",
     chooseLocalFolder: "ローカルフォルダーを選択",
+    // Shorter pill label for the empty state (wide screens only).
+    chooseFolder: "フォルダーを選択",
     openLocalFolder: "ローカルフォルダーを開く",
     openViaNativeHost: "ローカル接続でフォルダーを開く",
     empty: "フォルダーはまだ追加されていません",

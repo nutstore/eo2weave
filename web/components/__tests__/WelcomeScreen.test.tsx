@@ -32,8 +32,15 @@ const { captureTabMock, addFilesMock, addNativeHostRootMock, toastWarningMock, t
   folderAccessState: {
     roots: [] as unknown[],
     rootsHydrated: true,
+    // Fields the composer's FolderSelector destructures from the store — it
+    // renders inside the permission strip now, so the mock must carry them.
+    activeProjectId: 'proj-1',
     addRoot: async () => {},
+    adoptPickedRoot: async () => {},
     addNativeHostRoot: async () => true,
+    removeRoot: async () => {},
+    loadRoots: async () => {},
+    toggleReadOnly: async () => {},
   },
   // In-memory draft store mock mirroring useInputDraftStore's contract
   // (saveDraft drops empty drafts, peekDraft is non-destructive).
@@ -98,12 +105,10 @@ vi.mock('@/store/conversation.store', () => ({
 }))
 
 vi.mock('@/store/folder-access.store', () => ({
-  useFolderAccessStore: (selector: (state: {
-    roots: unknown[]
-    rootsHydrated: boolean
-    addRoot: () => Promise<void>
-    addNativeHostRoot: () => Promise<boolean>
-  }) => unknown) => selector(folderAccessState),
+  // Supports both call styles: selector-based (WelcomeScreen) and bare
+  // (FolderSelector reads the whole store).
+  useFolderAccessStore: (selector?: (state: typeof folderAccessState) => unknown) =>
+    selector ? selector(folderAccessState) : folderAccessState,
 }))
 
 vi.mock('@/store/project.store', () => ({

@@ -50,6 +50,7 @@ import { buildSummarizePagePrompt } from './agent/summarize-page-prompt'
 import { AgentDropdown } from './agent/AgentDropdown'
 import { AgentModeSelect } from './agent/AgentModeSelect'
 import { DiskWritePolicySelect } from './agent/DiskWritePolicySelect'
+import { FolderSelector } from '@/components/layout/FolderSelector'
 import type { FileMentionItem } from './agent/FileMentionExtension'
 import { useAgentsStore } from '@/store/agents.store'
 import { useWorkspacePreferencesStore } from '@/store/workspace-preferences.store'
@@ -838,6 +839,8 @@ export function WelcomeScreen({ onStartConversation, onOpenSettings, onNewConver
                 }
                 toolbarPills={(
                   <>
+                    {/* Authorized folders sit left of the agent pill. */}
+                    <FolderSelector />
                     <AgentDropdown
                       allAgents={allAgents}
                       activeAgentId={activeAgentId}

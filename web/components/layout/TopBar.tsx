@@ -24,7 +24,6 @@ import {
 import { ProjectSwitcher } from './ProjectSwitcher'
 import { SettingsDialog } from '@/components/settings/SettingsDialog'
 import type { SettingsTab } from '@/components/settings/SettingsDialog'
-import { FolderSelector } from './FolderSelector'
 import { useT } from '@/i18n'
 import {
   BrandButton,
@@ -370,11 +369,6 @@ export function TopBar({
           )}
             </>
           )}
-          {isMobile && !activeConversationIsDirect && routeSpace === 'projects' && (
-            <div className="flex min-w-0 shrink items-center">
-              <FolderSelector />
-            </div>
-          )}
         </div>
 
         {/* Right: Actions */}
@@ -446,12 +440,9 @@ export function TopBar({
           </div>
         ) : (
           <div className="flex items-center gap-2">
-            {/* Folder Selector — hidden in direct conversations (no folder semantics) */}
-            {!activeConversationIsDirect && (
-              <div className="shrink-0">
-                <FolderSelector />
-              </div>
-            )}
+            {/* Folder authorization moved into the composer toolbar
+                (FolderSelector pill) — it belongs next to the input, not in the
+                top bar. */}
 
             {/* Conversation usage — deliberately NOT here: on wide viewports
                 the amounts belong to the message area, not the chrome (see
@@ -497,8 +488,6 @@ export function TopBar({
                 )}
               </DropdownMenuContent>
             </DropdownMenu>
-
-            <div className="h-5 w-px bg-muted" />
 
             <ActionTooltip label={t('topbar.tooltips.appSettings')}>
               <BrandButton iconButton className="shrink-0" onClick={() => openSettings()}>

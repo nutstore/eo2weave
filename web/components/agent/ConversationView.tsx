@@ -26,6 +26,7 @@ import { ImageGenDropdown, useHasImageModels } from './ImageGenDropdown'
 import { ActiveTabIndicator } from './ActiveTabIndicator'
 import { AgentModeSelect } from './AgentModeSelect'
 import { DiskWritePolicySelect } from './DiskWritePolicySelect'
+import { FolderSelector } from '@/components/layout/FolderSelector'
 import { useConversationLogic } from './useConversationLogic'
 import { useConversationStore } from '@/store/conversation.store'
 import { useWorkspacePreferencesStore } from '@/store/workspace-preferences.store'
@@ -745,6 +746,10 @@ export function ConversationView({
                 )}
                 toolbarPills={(
                   <>
+                    {/* Authorized folders sit left of the agent pill — the
+                        "what can it read / who does it run as" pair. Direct
+                        chats have no folder semantics, so it is omitted. */}
+                    {!isDirect && <FolderSelector />}
                     <AgentDropdown
                       allAgents={allAgents}
                       activeAgentId={activeAgentId}
