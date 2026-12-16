@@ -407,7 +407,6 @@ export interface ToolContext {
   }) => Promise<{
     answer: string
     confirmed: boolean
-    timed_out: boolean
   }>
   /**
    * The current tool call ID from the LLM's tool_calls response.

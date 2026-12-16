@@ -66,7 +66,7 @@ function setSuccessfulSyncResult(result: { success: number; failed: number; conf
  * assert "the user is being asked right now" BEFORE answering — the ordering
  * guarantee (never touch the disk before consent) is what these tests pin.
  */
-type AskResult = { answer: string; confirmed: boolean; timed_out: boolean }
+type AskResult = { answer: string; confirmed: boolean }
 type AskParams = {
   question: string
   fileChanges?: Array<{ path: string }>
@@ -76,11 +76,11 @@ const askState = { asked: [] as AskParams[] }
 let pendingAsk: ((result: AskResult) => void) | null = null
 
 function approveAsk() {
-  pendingAsk?.({ answer: 'yes', confirmed: true, timed_out: false })
+  pendingAsk?.({ answer: 'yes', confirmed: true })
   pendingAsk = null
 }
 function denyAsk() {
-  pendingAsk?.({ answer: 'no', confirmed: true, timed_out: false })
+  pendingAsk?.({ answer: 'no', confirmed: true })
   pendingAsk = null
 }
 function resetAsk() {

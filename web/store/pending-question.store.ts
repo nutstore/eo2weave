@@ -38,7 +38,7 @@ export interface PendingQuestion {
    */
   fileChanges?: FileChange[]
   /** Resolve the pending question with the user's answer */
-  resolve: (result: { answer: string; confirmed: boolean; timed_out: boolean }) => void
+  resolve: (result: { answer: string; confirmed: boolean }) => void
 }
 
 /**
@@ -131,7 +131,7 @@ export function clearPendingQuestions(conversationId: string): void {
   for (const [key, q] of pendingQuestions) {
     if (q.conversationId === conversationId) {
       // Resolve with cancelled to unblock any waiting executors
-      q.resolve({ answer: q.defaultAnswer ?? 'cancelled', confirmed: false, timed_out: false })
+      q.resolve({ answer: q.defaultAnswer ?? 'cancelled', confirmed: false })
       pendingQuestions.delete(key)
       removed = true
     }

@@ -57,7 +57,7 @@ describe('ToolCallDisplay — pending question card', () => {
    * registers the question AFTER the tool row's render flush, and the memoized
    * row has no prop change while it waits for an answer. The component must
    * re-render on registration (store subscription) or the card never appears
-   * and the run stalls until its timeout declines it.
+   * and the run stays blocked on a question the user cannot see.
    */
   it('renders the card when the question is registered after the first render', () => {
     render(

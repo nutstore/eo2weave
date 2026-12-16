@@ -580,7 +580,6 @@ export const questionCard = {
     recommended: "추천",
     skip: "이 질문 건너뛰기",
     skipped: "건너뜀",
-    timedOut: "시간 초과",
     noAnswer: "응답하지 않았습니다 — 에이전트가 그대로 진행했습니다.",
 } as const
 

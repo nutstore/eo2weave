@@ -58,7 +58,7 @@ it.each(['modify', 'delete'])('excludes a conflicting %s from saved counts, file
     workspaceId: 'workspace-a',
     // A delete-bearing flush asks through the question card; this test is about
     // the commit card, so consent is a given.
-    askUserQuestion: async () => ({ answer: 'yes', confirmed: true, timed_out: false }),
+    askUserQuestion: async () => ({ answer: 'yes', confirmed: true }),
   } as unknown as ToolContext) as string
   const result = JSON.parse(raw)
   expect(result.data.synced).toEqual(['clean.ts'])

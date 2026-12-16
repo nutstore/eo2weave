@@ -581,7 +581,6 @@ export const questionCard = {
     recommended: "推奨",
     skip: "この質問をスキップ",
     skipped: "スキップ済み",
-    timedOut: "タイムアウト",
     noAnswer: "回答はありません — エージェントがそのまま続行しました。",
 } as const
 

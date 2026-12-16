@@ -618,7 +618,6 @@ export const questionCard = {
     recommended: "Recommended",
     skip: "Skip this question",
     skipped: "Skipped",
-    timedOut: "Timed out",
     noAnswer: "No answer was given — the agent continued without one.",
 } as const
 

@@ -45,6 +45,10 @@ const DEFAULT_SYSTEM_PROMPT = getUniversalSystemPrompt()
 const DEFAULT_TOOL_TIMEOUT = 30000
 const TOOL_TIMEOUT_EXEMPTIONS = new Set<string>([
   'spawn_subagent', 'ask_user_question', 'generate_image', 'search_tools',
+  // install_skill asks the user to consent before overwriting an installed
+  // skill (and before updating bundle members). A question card waits for the
+  // user, so the 30s wrapper timer must not kill the call mid-question.
+  'install_skill',
   // exec manages its own timeout internally (per-call override, default 120s,
   // hard cap 600s). The outer wrapper timer starts when the tool call begins —
   // before exec_auth queueing and the serializeExecExecution chain — so a 30s
