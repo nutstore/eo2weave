@@ -174,6 +174,35 @@ const nextConfig = {
           path.join(dirname, 'shims/monaco-editor.server.ts')
         )
       )
+      // @sqlite.org/sqlite-wasm's `node` export condition resolves to
+      // dist/node.mjs, which requires node:fs/os/path at module scope. The
+      // server bundle never runs SQLite (browser worker + OPFS only) and the
+      // bundled require cannot resolve those builtins, so prerendering logged
+      // `Cannot find module 'node:fs'` for every static page. Alias it to a
+      // stub instead. This is an alias rather than a NormalModuleReplacement
+      // plugin so it also reaches the worker child compilation that
+      // `new Worker(new URL('./sqlite-worker.ts', import.meta.url))` creates.
+      config.resolve.alias = {
+        ...(config.resolve.alias || {}),
+        '@sqlite.org/sqlite-wasm$': path.join(dirname, 'shims/sqlite-wasm.server.ts'),
+      }
+      // @earendil-works/pi-ai's env-api-keys module eagerly runs
+      // `import("node:" + "fs" | "os" | "path")` whenever process.versions.node
+      // exists. The specifier is a runtime expression, so webpack cannot
+      // resolve it: the imports reject with MODULE_NOT_FOUND and, with no
+      // `.catch` in the library, every prerendered page logged three unhandled
+      // rejections. Provider API-key lookup only matters in the browser, so the
+      // server build gets a stub with the same exports.
+      config.plugins.push(
+        new webpack.NormalModuleReplacementPlugin(
+          /[\\/]env-api-keys\.js$/,
+          (resource) => {
+            if (resource.context?.includes('@earendil-works/pi-ai')) {
+              resource.request = path.join(dirname, 'shims/pi-ai-env-api-keys.server.ts')
+            }
+          }
+        )
+      )
       // fall through: server bundles still need the node:zlib replacement and
       // fs/path/process fallbacks below — do NOT return early here.
     }

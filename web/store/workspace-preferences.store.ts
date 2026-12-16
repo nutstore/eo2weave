@@ -6,7 +6,7 @@
  */
 
 import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
+import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware'
 import { immer } from 'zustand/middleware/immer'
 import { enableMapSet } from 'immer'
 import { useWorkspaceStore } from './workspace.store'
@@ -184,6 +184,17 @@ interface WorkspacePreferencesState extends WorkspacePreferences {
   // Reset actions
   resetAll: () => void
   resetToDefaults: () => void
+}
+
+/**
+ * Storage stand-in for the server pass (prerender), where `localStorage` does
+ * not exist. zustand's persist middleware warns on every update when its
+ * storage is unavailable; this keeps the build log clean.
+ */
+const serverNoopStorage: StateStorage = {
+  getItem: () => null,
+  setItem: () => {},
+  removeItem: () => {},
 }
 
 export const useWorkspacePreferencesStore = create<WorkspacePreferencesState>()(
@@ -375,6 +386,13 @@ export const useWorkspacePreferencesStore = create<WorkspacePreferencesState>()(
     })),
     {
       name: 'bfosa-workspace-preferences',
+      // Prerendering evaluates this store in Node, where localStorage does not
+      // exist; zustand's persist middleware then warns "Unable to update item …
+      // the given storage is currently unavailable" on every update. A no-op
+      // storage keeps the server pass silent — nothing persists there anyway.
+      storage: createJSONStorage(() =>
+        typeof window === 'undefined' ? serverNoopStorage : window.localStorage
+      ),
       // v8: renamed the run-end auto-apply flag to a disk-write policy. The old
       // boolean meant "apply without asking" → maps to 'direct' / 'confirm'.
       version: 8,
