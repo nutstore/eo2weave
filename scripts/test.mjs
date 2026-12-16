@@ -14,7 +14,7 @@ console.log('🧪 Running tests...')
 console.log('')
 
 // pnpm only — the repo is a pnpm monorepo (npm test would bypass the workspace setup)
-process.chdir(path.join(projectRoot, 'web'))
+cd(path.join(projectRoot, 'web'))
 
 console.log('⚙️  Running webpack config tests...')
 await $`pnpm test:config`

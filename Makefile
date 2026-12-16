@@ -16,7 +16,7 @@ help: ## Show help message
 	@echo '  make setup         - First-time setup (install all dependencies)'
 	@echo '  make setup-hooks   - Install git pre-commit hooks'
 	@echo '  make dev           - Start development server'
-	@echo '  make build         - Build all projects (extension + frontend)'
+	@echo '  make build         - Build all projects (UI package + extension + frontend)'
 	@echo '  make test          - Run all tests'
 	@echo '  make clean         - Clean build artifacts'
 	@echo ''
@@ -29,6 +29,7 @@ help: ## Show help message
 	@echo '$(GREEN)Individual Commands:$(NC)'
 	@echo '  make install-deps  - Install pnpm dependencies only'
 	@echo '  make build-web     - Build frontend'
+	@echo '  make build-ui      - Build shared UI package'
 	@echo '  make test-web      - Run frontend tests'
 
 setup: ## First-time setup (install all dependencies)
@@ -48,9 +49,13 @@ install-deps: ## Install pnpm dependencies
 dev: ## Start development server
 	@node scripts/dev.mjs
 
-build: ## Build all projects (extension + frontend)
+build: ## Build all projects (UI package + extension + frontend)
 	@node scripts/build.mjs
 
+build-ui: ## Build shared UI package only
+	@echo '$(BLUE)Building shared UI package...$(NC)'
+	@cd packages/ui && pnpm run build
+	@echo '$(GREEN)✅ Shared UI package built!$(NC)'
 
 build-web: ## Build frontend only
 	@echo '$(BLUE)Building frontend...$(NC)'
