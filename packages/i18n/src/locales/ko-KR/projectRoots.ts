@@ -5,6 +5,8 @@ export const projectRoots = {
     description: "프로젝트 폴더 추가, 제거, 관리",
     addFolder: "폴더 추가",
     chooseLocalFolder: "로컬 폴더 선택",
+    // Shorter pill label for the empty state (wide screens only).
+    chooseFolder: "폴더 선택",
     openLocalFolder: "로컬 폴더 열기",
     openViaNativeHost: "로컬 호스트로 폴더 열기",
     empty: "아직 추가된 폴더가 없습니다",

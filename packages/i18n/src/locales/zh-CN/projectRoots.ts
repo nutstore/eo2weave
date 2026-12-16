@@ -5,6 +5,8 @@ export const projectRoots = {
     description: "添加、删除或管理项目文件夹",
     addFolder: "添加文件夹",
     chooseLocalFolder: "选择本地文件夹",
+    // Shorter pill label for the empty state (wide screens only).
+    chooseFolder: "选择文件夹",
     openLocalFolder: "打开本地文件夹",
     openViaNativeHost: "通过本机连接打开文件夹",
     empty: "还未添加文件夹",

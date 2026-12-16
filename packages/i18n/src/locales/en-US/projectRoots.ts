@@ -5,6 +5,8 @@ export const projectRoots = {
     description: "Add, remove, or manage project folders",
     addFolder: "Add Folder",
     chooseLocalFolder: "Choose local folder",
+    // Shorter pill label for the empty state (wide screens only).
+    chooseFolder: "Choose folder",
     openLocalFolder: "Open local folder",
     openViaNativeHost: "Open folder via native host",
     empty: "No folders added yet",
