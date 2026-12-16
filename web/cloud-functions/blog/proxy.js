@@ -90,6 +90,65 @@ export function isUnderBlogPath(pathname) {
   return pathname === '/blog' || pathname.startsWith('/blog/');
 }
 
+// WordPress serves its own assets straight from disk and never varies them per
+// user, but the origin Apache sends no Cache-Control for them. Without a policy
+// of our own the fallback below pins every asset to no-store and the browser
+// re-downloads the whole block editor on each admin page load. Only paths that
+// are provably static files qualify: a WordPress core/theme prefix, a known
+// asset extension, a non-HTML content type and no Set-Cookie on the response.
+// Everything else keeps the origin's policy or the no-store fallback.
+const STATIC_ASSET_PREFIXES = ['/blog/wp-includes/', '/blog/wp-content/'];
+
+const STATIC_ASSET_EXTENSIONS = new Set([
+  'js',
+  'mjs',
+  'css',
+  'png',
+  'jpg',
+  'jpeg',
+  'gif',
+  'svg',
+  'webp',
+  'avif',
+  'ico',
+  'woff',
+  'woff2',
+  'ttf',
+  'otf',
+  'eot',
+]);
+
+// A week, not a year: theme and plugin files can be replaced without changing
+// their URL, and the origin's ETag / Last-Modified make revalidation cheap.
+const STATIC_ASSET_CACHE_CONTROL = 'public, max-age=604800';
+
+export function isStaticAssetPath(pathname) {
+  if (!STATIC_ASSET_PREFIXES.some((prefix) => pathname.startsWith(prefix))) return false;
+  const lastSegment = pathname.slice(pathname.lastIndexOf('/') + 1);
+  const dot = lastSegment.lastIndexOf('.');
+  // `dot <= 0` also rejects a bare extension (`.js`) and names without one.
+  if (dot <= 0) return false;
+  return STATIC_ASSET_EXTENSIONS.has(lastSegment.slice(dot + 1).toLowerCase());
+}
+
+// Cache policy for a response the origin left unspecified.
+export function fallbackCacheControl({ method, status, pathname, headers }) {
+  const cacheableMethod = method === 'GET' || method === 'HEAD';
+  const cacheableStatus = status === 200 || status === 206 || status === 304;
+  const contentType = String(headers['content-type'] ?? '').toLowerCase();
+  const isHtml = contentType.startsWith('text/html');
+  if (
+    cacheableMethod &&
+    cacheableStatus &&
+    !headers['set-cookie'] &&
+    !isHtml &&
+    isStaticAssetPath(pathname)
+  ) {
+    return STATIC_ASSET_CACHE_CONTROL;
+  }
+  return 'no-store';
+}
+
 // `new URL` normalizes encoded dot segments but leaves encoded separators
 // (`%2f`, `%5c`) intact, so `isUnderBlogPath` alone accepts paths that an origin
 // decoding them would route outside the proxied prefix.
@@ -342,10 +401,15 @@ async function bridgeResponse(res, response, method, publicUrl, origin) {
     response.setHeader(name, value);
   }
 
-  // Preserve the origin's cache policy. Never infer public cacheability from
-  // URL paths or file extensions when the origin does not specify a policy.
+  // Preserve the origin's cache policy. When the origin does not specify one,
+  // only a provably static asset may be declared publicly cacheable; every
+  // other response stays no-store so dynamic and per-user pages are never
+  // stored by the browser or the CDN.
   if (!response.hasHeader('cache-control')) {
-    response.setHeader('cache-control', 'no-store');
+    response.setHeader(
+      'cache-control',
+      fallbackCacheControl({ method, status, pathname: publicUrl.pathname, headers: res.headers }),
+    );
   }
 
   const withoutBody = method === 'HEAD' || status === 204 || status === 304;
