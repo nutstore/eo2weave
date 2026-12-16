@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('next/link', () => ({
@@ -53,6 +53,17 @@ function renderRow(overrides: Partial<Parameters<typeof ConversationItem>[0]> = 
  * a pulsing dot next to it would claim progress that is not happening.
  */
 describe('ConversationItem — waiting for answer', () => {
+  it('keeps the rename input outside the navigation link', () => {
+    const onSelect = vi.fn()
+    renderRow({ isEditing: true, editingTitle: 'New title', onSelect })
+
+    const input = screen.getByRole('textbox')
+    const link = screen.getByRole('link', { hidden: true })
+    expect(link.contains(input)).toBe(false)
+    fireEvent.click(input)
+    expect(onSelect).not.toHaveBeenCalled()
+  })
+
   it('shows the waiting marker instead of the running dot', () => {
     renderRow({ isRunning: true, isWaitingForAnswer: true })
 

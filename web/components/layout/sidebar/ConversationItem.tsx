@@ -97,11 +97,9 @@ export const NewWorkspaceButton = memo(function NewWorkspaceButton({
  * Memoized conversation item — prevents all 30+ ContextMenu instances from
  * re-rendering when only one item's state changes.
  *
- * The row is rendered as a next/link so the target workspace page is
- * prefetched on hover/viewport and middle/right-click "open in new tab"
- * works. `onSelect` keeps only the non-navigation side effects (touch
- * last-accessed timestamp, close the mobile sidebar, in-place fallback when
- * no onSelectWorkspace prop was provided).
+ * The row uses a next/link for prefetch and open-in-new-tab; the rename input
+ * is its sibling so focusing or clicking it cannot trigger link navigation.
+ * `onSelect` handles the non-navigation side effects (closing the mobile sidebar).
  */
 export const ConversationItem = memo(function ConversationItem({
   id,
@@ -139,9 +137,11 @@ export const ConversationItem = memo(function ConversationItem({
   return (
     <ContextMenu>
       <ContextMenuTrigger asChild>
+        <div role="listitem" className="relative">
         <Link
           href={href}
-          role="listitem"
+          aria-hidden={isEditing ? true : undefined}
+          tabIndex={isEditing ? -1 : undefined}
           aria-current={isActive ? 'page' : undefined}
           aria-label={workspaceLabel}
           className={`group relative flex min-h-9 cursor-pointer items-center gap-2 rounded-[7px] py-[5px] pl-2.5 pr-1.5 text-[13px] leading-[1.35] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1 ${
@@ -235,30 +235,7 @@ export const ConversationItem = memo(function ConversationItem({
               label={t('sidebar.scheduleIndicator')}
             />
           )}
-          {isEditing ? (
-            <input
-              ref={renameInputRef as React.LegacyRef<HTMLInputElement>}
-              type="text"
-              value={editingTitle}
-              onChange={(e) => onEditingTitleChange(e.target.value)}
-              onCompositionStart={() => onComposingChange(true)}
-              onCompositionEnd={() => onComposingChange(false)}
-              onKeyDown={(e) => {
-                e.stopPropagation()
-                if (e.key === 'Enter' && !composing) {
-                  onConfirmRename()
-                } else if (e.key === 'Escape') {
-                  onCancelRename()
-                }
-              }}
-              onBlur={onRenameBlur}
-              onClick={(e) => e.stopPropagation()}
-              className="min-w-0 flex-1 rounded border border-primary-100 bg-card px-1.5 py-0.5 text-xs text-primary outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:border-primary-600 dark:bg-card dark:text-primary"
-              maxLength={100}
-            />
-          ) : (
-            <span className="min-w-0 flex-1 truncate" title={title}>{title}</span>
-          )}
+          <span className="min-w-0 flex-1 truncate" title={title}>{title}</span>
           {/* Presence, not a counter — see ResourceTabPanel: the exact number is
               one hover away, and mutating digits next to a conversation title
               pull the eye out of the transcript while the agent is streaming. */}
@@ -271,6 +248,29 @@ export const ConversationItem = memo(function ConversationItem({
             />
           )}
         </Link>
+        {isEditing && (
+          <input
+            ref={renameInputRef as React.LegacyRef<HTMLInputElement>}
+            type="text"
+            aria-label={t('sidebar.renameWorkspace')}
+            value={editingTitle}
+            onChange={(e) => onEditingTitleChange(e.target.value)}
+            onCompositionStart={() => onComposingChange(true)}
+            onCompositionEnd={() => onComposingChange(false)}
+            onKeyDown={(e) => {
+              e.stopPropagation()
+              if (e.key === 'Enter' && !composing) {
+                onConfirmRename()
+              } else if (e.key === 'Escape') {
+                onCancelRename()
+              }
+            }}
+            onBlur={onRenameBlur}
+            className="absolute inset-x-2.5 top-1/2 -translate-y-1/2 rounded border border-primary-100 bg-card px-1.5 py-0.5 text-xs text-primary outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:border-primary-600 dark:bg-card dark:text-primary"
+            maxLength={100}
+          />
+        )}
+        </div>
       </ContextMenuTrigger>
       <ContextMenuContent className="w-48">
         <ContextMenuItem
