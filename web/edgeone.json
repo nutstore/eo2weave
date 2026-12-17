@@ -20,12 +20,6 @@
       ]
     },
     {
-      "source": "/wasm/*.wasm",
-      "headers": [
-        { "key": "Content-Type", "value": "application/wasm" }
-      ]
-    },
-    {
       "source": "/assets/pyodide/*",
       "headers": [
         { "key": "Cross-Origin-Resource-Policy", "value": "cross-origin" }
