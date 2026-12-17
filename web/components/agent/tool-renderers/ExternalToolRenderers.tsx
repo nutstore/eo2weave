@@ -383,7 +383,6 @@ function formatSearchMode(mode: SearchMode): string {
   }
 }
 
-/** Format milliseconds as a short, readable duration. */
 /** workspace_jianguoyun_com__fetch_ticket_messages → fetch_ticket_messages */
 function extractNameFromFullName(fullName: unknown): string {
   if (typeof fullName !== 'string') return ''
