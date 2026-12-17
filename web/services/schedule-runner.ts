@@ -27,6 +27,7 @@ import { resolveIterationLimit } from '@/agent/loop/iteration-limit'
 import { useFolderAccessStore } from '@/store/folder-access.store'
 import { LLM_PROVIDER_CONFIGS, isCustomProviderType, type LLMProviderType } from '@/agent/providers/types'
 import { describeCredentialFailure } from '@/agent/providers/credential-failure'
+import { formatDuration } from '@/lib/utils'
 
 const SCHEDULE_SYSTEM_PROMPT = `你是定时任务，每次按以下 prompt 执行。
 可参考项目文件以获取上下文。
@@ -498,12 +499,4 @@ async function appendConversationSummary(
   } catch (err) {
     console.error('[ScheduleRunner] Failed to insert summary message:', err)
   }
-}
-
-function formatDuration(ms: number): string {
-  if (ms < 1000) return `${ms}ms`
-  if (ms < 60_000) return `${(ms / 1000).toFixed(1)}s`
-  const mins = Math.floor(ms / 60_000)
-  const secs = Math.floor((ms % 60_000) / 1000)
-  return `${mins}m ${secs}s`
 }

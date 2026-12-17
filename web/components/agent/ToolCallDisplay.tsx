@@ -56,6 +56,7 @@ import './tool-renderers/PageScreenshotRenderer'
 import './tool-renderers/ReadImageRenderer'
 import './tool-renderers/SearchConversationsRenderer'
 import './tool-renderers/SyncToDiskRenderer'
+import { formatDuration } from '@/lib/utils'
 
 // ─── Subagent types (kept local) ──────────────────────────────
 
@@ -111,11 +112,6 @@ function parseSpawnResult(result: string | undefined): { content?: string; agent
   } catch {
     return null
   }
-}
-
-function formatDuration(ms: number): string {
-  if (ms < 1000) return `${ms}ms`
-  return `${(ms / 1000).toFixed(1)}s`
 }
 
 // ─── Build render context from props ─────────────────────────
