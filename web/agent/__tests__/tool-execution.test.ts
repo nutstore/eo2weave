@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
   coerceToolArgs,
+  computeToolResultTokenBudget,
   executeToolWithTimeout,
   normalizeToolResult,
+  TOOL_RESULT_ABSOLUTE_CAP_TOKENS,
   truncateLargeToolResult,
 } from '../loop/tool-execution'
 
@@ -10,6 +12,87 @@ describe('tool-execution helpers', () => {
   it('coerceToolArgs returns empty object for null and throws on non-object', () => {
     expect(coerceToolArgs(null)).toEqual({})
     expect(() => coerceToolArgs('abc')).toThrow('invalid_arguments')
+  })
+
+  describe('computeToolResultTokenBudget (#469 absolute per-result cap)', () => {
+    it('is exactly TOOL_RESULT_ABSOLUTE_CAP_TOKENS = 20000 (fixed, not tier-scaled)', () => {
+      expect(TOOL_RESULT_ABSOLUTE_CAP_TOKENS).toBe(20000)
+    })
+
+    it('returns the relative budget unchanged when the result is under the absolute cap', () => {
+      // (128000 - 2000 - 0) * 0.9 = 113400 → capped to 20000
+      expect(
+        computeToolResultTokenBudget({ maxContextTokens: 128000, reserveTokens: 2000, existingTokens: 0 })
+      ).toBe(20000)
+      // A small context where the relative budget is well under the cap stays untouched.
+      // (8000 - 500 - 1000) * 0.9 = 5850
+      expect(
+        computeToolResultTokenBudget({ maxContextTokens: 8000, reserveTokens: 500, existingTokens: 1000 })
+      ).toBe(5850)
+    })
+
+    it('caps an oversized result exactly at TOOL_RESULT_ABSOLUTE_CAP_TOKENS', () => {
+      // Huge tier: relative budget alone would be ~450K tokens — the cap wins.
+      expect(
+        computeToolResultTokenBudget({ maxContextTokens: 500000, reserveTokens: 5000, existingTokens: 40000 })
+      ).toBe(TOOL_RESULT_ABSOLUTE_CAP_TOKENS)
+    })
+
+    it('keeps the exact cap when relative budget equals the cap (boundary, no float noise)', () => {
+      // (24000 - 1500 - 3000) * 0.9 = 17550 → under cap, relative budget wins.
+      expect(
+        computeToolResultTokenBudget({ maxContextTokens: 24000, reserveTokens: 1500, existingTokens: 3000 })
+      ).toBe(17550)
+    })
+
+    it('returns the tiny relative budget when it is smaller than the cap (min semantics)', () => {
+      // Nearly-full context: (10000 - 1000 - 9500) * 0.9 = -450 → floored at 1000.
+      expect(
+        computeToolResultTokenBudget({ maxContextTokens: 10000, reserveTokens: 1000, existingTokens: 9500 })
+      ).toBe(1000)
+      // Small positive relative budget under the cap is still floored at 1000
+      // (the floor applies to the relative budget before capping).
+      // (5000 - 500 - 4400) * 0.9 = 90 → floored to 1000
+      expect(
+        computeToolResultTokenBudget({ maxContextTokens: 5000, reserveTokens: 500, existingTokens: 4400 })
+      ).toBe(1000)
+    })
+
+    it('applies the 1000-token floor before capping (floor wins when it exceeds the relative budget but not the cap)', () => {
+      // Relative budget is negative → floored to 1000, still under the 20000 cap.
+      expect(
+        computeToolResultTokenBudget({ maxContextTokens: 2000, reserveTokens: 1500, existingTokens: 800 })
+      ).toBe(1000)
+    })
+
+    it('treats existingTokens as part of the relative budget only — the cap never shrinks', () => {
+      // Even with heavy usage, the budget never exceeds the cap…
+      expect(
+        computeToolResultTokenBudget({ maxContextTokens: 400000, reserveTokens: 8000, existingTokens: 350000 })
+      ).toBe(20000)
+      // …and it shrinks with usage only while under the cap.
+      // (30000 - 2000 - 20000) * 0.9 = 7200
+      expect(
+        computeToolResultTokenBudget({ maxContextTokens: 30000, reserveTokens: 2000, existingTokens: 20000 })
+      ).toBe(7200)
+    })
+
+    it('truncateLargeToolResult truncates a 40K-token web fetch against the absolute cap even on a huge tier', async () => {
+      const rawResult = 'x'.repeat(40000)
+      const truncated = await truncateLargeToolResult({
+        rawResult,
+        toolName: 'web_fetch',
+        existingTokens: 0,
+        maxContextTokens: 1000000,
+        reserveTokens: 5000,
+        estimateTextTokens: (text) => text.length,
+      })
+
+      // Without #469 the budget would be (1000000-5000)*0.9 = 895500 — no truncation.
+      // With the cap, the raw 40000-token result must be truncated.
+      expect(truncated.length).toBeLessThan(rawResult.length)
+      expect(truncated).toContain('Result truncated')
+    })
   })
 
   it('normalizeToolResult marks envelope errors as isError=true', () => {

@@ -39,6 +39,35 @@ export interface OverflowMetadata {
   workspaceId?: string
 }
 
+/** Absolute per-result token cap (#469): applies to ALL tools, independent of context tier. */
+export const TOOL_RESULT_ABSOLUTE_CAP_TOKENS = 20000
+
+export interface ComputeToolResultTokenBudgetInput {
+  maxContextTokens: number
+  reserveTokens: number
+  /** Real token usage from the last API response (0 on the first turn). */
+  existingTokens: number
+}
+
+/**
+ * Compute the maximum token budget a single tool result may occupy.
+ *
+ * The budget is the smaller of:
+ *  - the relative budget: 90% of (maxContextTokens - reserveTokens - existingTokens),
+ *    floored at 1000 tokens to keep truncation usable even on nearly-full contexts;
+ *  - the ABSOLUTE cap TOOL_RESULT_ABSOLUTE_CAP_TOKENS (#469), so one oversized
+ *    web/agent fetch can never consume ~90% of the remaining context window and
+ *    trigger compression immediately. The cap is fixed — it does not scale with
+ *    the context tier.
+ */
+export function computeToolResultTokenBudget(input: ComputeToolResultTokenBudgetInput): number {
+  const relativeBudget = Math.max(
+    1000, // Minimum 1000 tokens
+    (input.maxContextTokens - input.reserveTokens - input.existingTokens) * 0.9
+  )
+  return Math.min(relativeBudget, TOOL_RESULT_ABSOLUTE_CAP_TOKENS)
+}
+
 export interface TruncateLargeToolResultInput {
   rawResult: string
   toolName: string
@@ -297,11 +326,14 @@ export async function truncateLargeToolResult(input: TruncateLargeToolResultInpu
   const existingTokens = input.existingTokens ?? 0
 
   // Calculate the maximum token budget for the tool result (total budget - existing messages - reserve).
-  // Leave an extra 10% margin to account for estimation errors.
-  const availableForTool = Math.max(
-    1000, // Minimum 1000 tokens
-    (input.maxContextTokens - input.reserveTokens - existingTokens) * 0.9
-  )
+  // Leave an extra 10% margin to account for estimation errors, and clamp against the
+  // absolute per-result cap (#469) so one oversized result cannot consume most of the
+  // remaining context window regardless of how much room is left.
+  const availableForTool = computeToolResultTokenBudget({
+    maxContextTokens: input.maxContextTokens,
+    reserveTokens: input.reserveTokens,
+    existingTokens,
+  })
 
   // If the result fits within the budget, no truncation needed.
   const estimatedResultTokens = input.estimateTextTokens(input.rawResult)
