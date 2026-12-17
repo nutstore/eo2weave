@@ -55,6 +55,7 @@ export const filePreview = {
     saveFailed: "저장 실패",
     unsavedOnClose: "저장하지 않은 변경 사항이 있습니다. 닫으시겠습니까?",
     unsavedOnSwitch: "저장하지 않은 변경 사항이 있습니다. 삭제하시겠습니까?",
+    discardChanges: "변경 사항 버리기",
     // 표시 모드 전환
     switchToOverlay: "전체 너비 오버레이로 전환",
     switchToSplit: "나란히 분할로 전환",

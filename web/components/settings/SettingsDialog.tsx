@@ -40,6 +40,7 @@ import {
   Store,
 } from 'lucide-react'
 import { toast } from 'sonner'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { useT, useLocale, LOCALE_LABELS } from '@/i18n'
 import { ModelSettings } from './ModelSettings'
 import { SecretManager } from './SecretManager'
@@ -482,6 +483,7 @@ function ExtensionSettingsPanel() {
 /** Layout panel — sidebar/conversation/preview panel size sliders */
 function WorkspaceLayoutPanel() {
   const t = useT()
+  const [confirmAnchor, setConfirmAnchor] = useState<HTMLElement | null>(null)
   const {
     panelSizes,
     resetPanelSizes,
@@ -489,12 +491,6 @@ function WorkspaceLayoutPanel() {
     setConversationRatio,
     setPreviewRatio,
   } = useWorkspacePreferencesStore()
-
-  const handleResetLayout = () => {
-    if (confirm(t('workspaceSettings.layout.resetLayoutConfirm'))) {
-      resetPanelSizes()
-    }
-  }
 
   return (
     <div className="space-y-6 py-1">
@@ -552,11 +548,26 @@ function WorkspaceLayoutPanel() {
       </div>
 
       <div className="flex gap-2 border-subtle border-t pt-4">
-        <BrandButton variant="outline" onClick={handleResetLayout}>
+        <BrandButton variant="outline" onClick={(e) => setConfirmAnchor(e.currentTarget)}>
           <RotateCcw className="mr-2 h-4 w-4" />
           {t('workspaceSettings.layout.resetLayout')}
         </BrandButton>
       </div>
+
+      <ConfirmDialog
+        open={!!confirmAnchor}
+        anchor={confirmAnchor}
+        title={t('workspaceSettings.layout.resetLayout')}
+        description={t('workspaceSettings.layout.resetLayoutConfirm')}
+        confirmLabel={t('workspaceSettings.layout.resetLayout')}
+        onOpenChange={(open) => {
+          if (!open) setConfirmAnchor(null)
+        }}
+        onConfirm={() => {
+          resetPanelSizes()
+          setConfirmAnchor(null)
+        }}
+      />
     </div>
   )
 }
@@ -713,13 +724,8 @@ function WorkspaceShortcutsPanel({ onShowHelp }: { onShowHelp: () => void }) {
 /** Data management panel — reset */
 function WorkspaceDataPanel() {
   const t = useT()
+  const [confirmAnchor, setConfirmAnchor] = useState<HTMLElement | null>(null)
   const { resetToDefaults } = useWorkspacePreferencesStore()
-
-  const handleResetAll = () => {
-    if (confirm(t('workspaceSettings.data.resetAllConfirm'))) {
-      resetToDefaults()
-    }
-  }
 
   return (
     <div className="space-y-6 py-1">
@@ -752,12 +758,28 @@ function WorkspaceDataPanel() {
           <p className="mb-3 text-xs text-tertiary dark:text-muted">
             {t('workspaceSettings.data.resetAllDescription')}
           </p>
-          <BrandButton variant="outline" onClick={handleResetAll}>
+          <BrandButton variant="outline" onClick={(e) => setConfirmAnchor(e.currentTarget)}>
             <RotateCcw className="mr-2 h-4 w-4" />
             {t('workspaceSettings.data.resetAll')}
           </BrandButton>
         </div>
       </div>
+
+      <ConfirmDialog
+        open={!!confirmAnchor}
+        anchor={confirmAnchor}
+        title={t('workspaceSettings.data.resetAll')}
+        description={t('workspaceSettings.data.resetAllConfirm')}
+        confirmLabel={t('workspaceSettings.data.resetAll')}
+        tone="danger"
+        onOpenChange={(open) => {
+          if (!open) setConfirmAnchor(null)
+        }}
+        onConfirm={() => {
+          resetToDefaults()
+          setConfirmAnchor(null)
+        }}
+      />
     </div>
   )
 }

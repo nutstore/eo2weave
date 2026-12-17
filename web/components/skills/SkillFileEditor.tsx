@@ -6,7 +6,7 @@
  * padding, blue accent icons. Monaco theme follows the resolved app theme.
  */
 
-import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import {
   X, File as FileIcon, Folder, FolderOpen, ChevronRight, ChevronDown,
   FilePlus, FolderPlus, Trash2, Save, Pencil, RefreshCw, Circle,
@@ -26,6 +26,7 @@ import { useSkillsStore } from '@/store/skills.store'
 import { useSkillsFiles, type SkillFileNode } from '@/skills/use-skills-files'
 import { useThemeStore } from '@/store/theme.store'
 import { cn } from '@/lib/utils'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { useT } from '@/i18n'
 import '@/lib/monaco-setup'
 
@@ -80,7 +81,9 @@ export function SkillFileEditor({ skill, open, onClose }: SkillFileEditorProps) 
   const [saving, setSaving] = useState(false)
   const [showNewFileInput, setShowNewFileInput] = useState<null | { type: 'file' | 'folder'; parentDir: string }>(null)
   const [newItemName, setNewItemName] = useState('')
-  const [contextMenu, setContextMenu] = useState<null | { x: number; y: number; node: SkillFileNode }>(null)
+  const [contextMenu, setContextMenu] = useState<null | { x: number; y: number; node: SkillFileNode; anchor: HTMLElement }>(null)
+  // Pending confirmation (unsaved switch / delete) shown in an anchored bubble
+  const [pendingConfirm, setPendingConfirm] = useState<null | { kind: 'switch' | 'delete'; node: SkillFileNode; anchor: HTMLElement }>(null)
   const [renamingNode, setRenamingNode] = useState<SkillFileNode | null>(null)
   const [renameValue, setRenameValue] = useState('')
 
@@ -105,12 +108,7 @@ export function SkillFileEditor({ skill, open, onClose }: SkillFileEditorProps) 
     return () => window.removeEventListener('click', handler)
   }, [contextMenu])
 
-  const handleFileSelect = useCallback(async (node: SkillFileNode) => {
-    if (node.kind !== 'file') return
-    if (activeFile && fileContent !== originalContent) {
-      if (!confirm(t('skillFileEditor.unsavedChanges'))) return
-      await doSave()
-    }
+  const openFile = useCallback(async (node: SkillFileNode) => {
     try {
       const content = await readFile(node.path)
       setActiveFile(node.path)
@@ -121,8 +119,16 @@ export function SkillFileEditor({ skill, open, onClose }: SkillFileEditorProps) 
       setFileContent('')
       setOriginalContent('')
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeFile, fileContent, originalContent, readFile])
+  }, [readFile])
+
+  const handleFileSelect = useCallback(async (node: SkillFileNode, anchor: HTMLElement) => {
+    if (node.kind !== 'file') return
+    if (activeFile && fileContent !== originalContent) {
+      setPendingConfirm({ kind: 'switch', node, anchor })
+      return
+    }
+    await openFile(node)
+  }, [activeFile, fileContent, originalContent, openFile])
 
   const doSave = useCallback(async () => {
     if (!activeFile) return
@@ -179,9 +185,7 @@ export function SkillFileEditor({ skill, open, onClose }: SkillFileEditorProps) 
     }
   }, [showNewFileInput, newItemName, skillDir, createFile, t])
 
-  const handleDelete = useCallback(async (node: SkillFileNode) => {
-    const relativeName = node.path.split('/').pop() || node.path
-    if (!confirm(`${t('skillFileEditor.confirmDelete')} "${relativeName}"?`)) return
+  const deleteNode = useCallback(async (node: SkillFileNode) => {
     try {
       if (node.kind === 'file') await deleteFile(node.path)
       else await deleteDir(node.path)
@@ -195,6 +199,22 @@ export function SkillFileEditor({ skill, open, onClose }: SkillFileEditorProps) 
       alert(t('skillFileEditor.deleteFailed'))
     }
   }, [deleteFile, deleteDir, activeFile, t])
+
+  const handleDelete = useCallback((node: SkillFileNode, anchor: HTMLElement) => {
+    setPendingConfirm({ kind: 'delete', node, anchor })
+  }, [])
+
+  const handleConfirmPending = useCallback(async () => {
+    if (!pendingConfirm) return
+    const { kind, node } = pendingConfirm
+    if (kind === 'switch') {
+      await doSave()
+      await openFile(node)
+    } else {
+      await deleteNode(node)
+    }
+    setPendingConfirm(null)
+  }, [pendingConfirm, doSave, openFile, deleteNode])
 
   const handleStartRename = useCallback((node: SkillFileNode) => {
     setRenamingNode(node)
@@ -310,7 +330,7 @@ export function SkillFileEditor({ skill, open, onClose }: SkillFileEditorProps) 
                   onSelect={handleFileSelect}
                   onDelete={handleDelete}
                   onRename={handleStartRename}
-                  onContextMenu={(e, n) => { e.preventDefault(); setContextMenu({ x: e.clientX, y: e.clientY, node: n }) }}
+                  onContextMenu={(e, n) => { e.preventDefault(); setContextMenu({ x: e.clientX, y: e.clientY, node: n, anchor: e.currentTarget as HTMLElement }) }}
                   t={t}
                 />
               ))}
@@ -413,13 +433,36 @@ export function SkillFileEditor({ skill, open, onClose }: SkillFileEditorProps) 
             node={contextMenu.node}
             t={t}
             onClose={() => setContextMenu(null)}
-            onDelete={() => void handleDelete(contextMenu.node)}
+            onDelete={() => void handleDelete(contextMenu.node, contextMenu.anchor)}
             onRename={() => handleStartRename(contextMenu.node)}
             skillDir={skillDir || ''}
             onNewFile={(parent) => handleCreateNew('file', parent)}
             onNewFolder={(parent) => handleCreateNew('folder', parent)}
           />
         )}
+
+        <ConfirmDialog
+          open={!!pendingConfirm}
+          anchor={pendingConfirm?.anchor ?? null}
+          title={
+            pendingConfirm?.kind === 'delete'
+              ? pendingConfirm.node.path.split('/').pop() || pendingConfirm.node.path
+              : t('skillFileEditor.unsaved')
+          }
+          description={
+            pendingConfirm?.kind === 'delete'
+              ? `${t('skillFileEditor.confirmDelete')} "${pendingConfirm.node.path.split('/').pop() || pendingConfirm.node.path}"?`
+              : t('skillFileEditor.unsavedChanges')
+          }
+          confirmLabel={
+            pendingConfirm?.kind === 'delete' ? t('skillFileEditor.confirmDelete') : t('common.save')
+          }
+          tone={pendingConfirm?.kind === 'delete' ? 'danger' : 'primary'}
+          onOpenChange={(open) => {
+            if (!open) setPendingConfirm(null)
+          }}
+          onConfirm={handleConfirmPending}
+        />
       </BrandDialogContent>
     </BrandDialog>
   )
@@ -440,8 +483,8 @@ interface FileTreeNodeProps {
   onConfirmRename: () => void
   onCancelRename: () => void
   onToggle: (node: SkillFileNode) => void | Promise<void>
-  onSelect: (node: SkillFileNode) => void | Promise<void>
-  onDelete: (node: SkillFileNode) => void | Promise<void>
+  onSelect: (node: SkillFileNode, anchor: HTMLElement) => void | Promise<void>
+  onDelete: (node: SkillFileNode, anchor: HTMLElement) => void | Promise<void>
   onRename: (node: SkillFileNode) => void
   onContextMenu: (e: React.MouseEvent, node: SkillFileNode) => void
   t: (key: string) => string
@@ -455,15 +498,17 @@ function FileTreeNode({
   const isActive = node.kind === 'file' && node.path === activeFile
   const isRenaming = renamingNode?.path === node.path
   const [hovered, setHovered] = useState(false)
+  const rowRef = useRef<HTMLDivElement>(null)
 
-  const handleClick = useCallback(() => {
+  const handleClick = useCallback((anchor: HTMLElement) => {
     if (node.kind === 'directory') void onToggle(node)
-    else void onSelect(node)
+    else void onSelect(node, anchor)
   }, [node, onToggle, onSelect])
 
   return (
     <>
       <div
+        ref={rowRef}
         className={cn(
           'group relative flex cursor-pointer items-center py-[3px] pr-2 transition-colors',
           isActive
@@ -471,7 +516,7 @@ function FileTreeNode({
             : 'hover:bg-neutral-100 text-neutral-300 text-neutral-300 dark:text-neutral-300 dark:hover:bg-neutral-800'
         )}
         style={{ paddingLeft: `${depth * 12 + 8}px` }}
-        onClick={handleClick}
+        onClick={(e) => handleClick(e.currentTarget)}
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
         onContextMenu={(e) => onContextMenu(e, node)}
@@ -522,7 +567,7 @@ function FileTreeNode({
             </button>
             <button
               className="flex h-5 w-5 items-center justify-center rounded hover:bg-red-100 hover:text-red-600 dark:hover:bg-red-950/40 dark:hover:text-red-400"
-              onClick={(e) => { e.stopPropagation(); void onDelete(node) }}
+              onClick={(e) => { e.stopPropagation(); void onDelete(node, rowRef.current ?? e.currentTarget) }}
               title={t('skillFileEditor.confirmDelete')}
             >
               <Trash2 className="h-3 w-3" />

@@ -19,6 +19,7 @@ import { Editor, loader, type OnMount } from '@monaco-editor/react'
 import * as monaco from 'monaco-editor'
 import type { editor as MonacoEditor } from 'monaco-editor'
 import { formatBytes } from '@/lib/utils'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { useT } from '@/i18n'
 import { useWorkspacePreferencesStore } from '@/store/workspace-preferences.store'
 import { useConversationStore } from '@/store/conversation.store'
@@ -202,6 +203,8 @@ export function FilePreview({ filePath, fileHandle, onClose, blob: externalBlob 
   const setFilePreviewMode = useWorkspacePreferencesStore((s) => s.setFilePreviewMode)
   const [content, setContent] = useState<string | null>(null)
   const [editMode, setEditMode] = useState(false)
+  // Pending confirmation for closing / discarding unsaved edits (anchored bubble)
+  const [pendingConfirm, setPendingConfirm] = useState<{ kind: 'close' | 'discard'; anchor: HTMLElement } | null>(null)
   const [editedContent, setEditedContent] = useState('')
   const [originalForDiff, setOriginalForDiff] = useState('')
   const [saving, setSaving] = useState(false)
@@ -839,13 +842,40 @@ export function FilePreview({ filePath, fileHandle, onClose, blob: externalBlob 
     return () => window.removeEventListener('keydown', handler)
   }, [editMode, handleSave])
 
-  // Warn on close if dirty
-  const handleClose = useCallback(() => {
+  // Toggle edit/preview, snapshotting the base content when entering edit mode
+  const applyToggleEdit = useCallback(() => {
+    if (!editMode) {
+      const base = content ?? formatTextContent ?? ''
+      setEditedContent(base)
+      setOriginalForDiff(base)
+    }
+    setEditMode(!editMode)
+  }, [editMode, content, formatTextContent])
+
+  // Warn on close if dirty (anchored bubble next to the close button)
+  const handleClose = useCallback((anchor: HTMLElement) => {
     if (isDirty) {
-      if (!confirm(t('filePreview.unsavedOnClose'))) return
+      setPendingConfirm({ kind: 'close', anchor })
+      return
     }
     onClose()
-  }, [isDirty, t, onClose])
+  }, [isDirty, onClose])
+
+  const handleToggleEdit = useCallback((anchor: HTMLElement) => {
+    if (editMode && isDirty) {
+      setPendingConfirm({ kind: 'discard', anchor })
+      return
+    }
+    applyToggleEdit()
+  }, [editMode, isDirty, applyToggleEdit])
+
+  const handleConfirmPending = useCallback(async () => {
+    if (!pendingConfirm) return
+    const { kind } = pendingConfirm
+    setPendingConfirm(null)
+    if (kind === 'close') onClose()
+    else applyToggleEdit()
+  }, [pendingConfirm, onClose, applyToggleEdit])
 
   const handleDownload = useCallback(async () => {
     if (!filePath) return
@@ -1028,18 +1058,7 @@ export function FilePreview({ filePath, fileHandle, onClose, blob: externalBlob 
           {canEdit && (
             <button
               type="button"
-              onClick={() => {
-                if (editMode && isDirty) {
-                  if (!confirm(t('filePreview.unsavedOnSwitch'))) return
-                }
-                if (!editMode) {
-                  // Entering edit mode: snapshot current content
-                  const base = content ?? formatTextContent ?? ''
-                  setEditedContent(base)
-                  setOriginalForDiff(base)
-                }
-                setEditMode(!editMode)
-              }}
+              onClick={(e) => handleToggleEdit(e.currentTarget)}
               className={`rounded px-1.5 py-0.5 text-[10px] font-medium transition-colors ${
                 editMode
                   ? 'bg-blue-600 text-white'
@@ -1078,7 +1097,7 @@ export function FilePreview({ filePath, fileHandle, onClose, blob: externalBlob 
           </button>
           <button
             type="button"
-            onClick={handleClose}
+            onClick={(e) => handleClose(e.currentTarget)}
             className="rounded p-1 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600 text-neutral-500 text-neutral-500 dark:text-neutral-500 dark:hover:bg-neutral-800 dark:hover:text-neutral-300"
             title={t('filePreview.close')}
           >
@@ -1321,6 +1340,25 @@ export function FilePreview({ filePath, fileHandle, onClose, blob: externalBlob 
           border-radius: 2px;
         }
       `}</style>
+
+      <ConfirmDialog
+        open={!!pendingConfirm}
+        anchor={pendingConfirm?.anchor ?? null}
+        title={pendingConfirm?.kind === 'discard' ? t('filePreview.discardChanges') : t('filePreview.close')}
+        description={
+          pendingConfirm?.kind === 'discard'
+            ? t('filePreview.unsavedOnSwitch')
+            : t('filePreview.unsavedOnClose')
+        }
+        confirmLabel={
+          pendingConfirm?.kind === 'discard' ? t('filePreview.discardChanges') : t('filePreview.close')
+        }
+        tone="danger"
+        onOpenChange={(open) => {
+          if (!open) setPendingConfirm(null)
+        }}
+        onConfirm={handleConfirmPending}
+      />
     </div>
   )
 }

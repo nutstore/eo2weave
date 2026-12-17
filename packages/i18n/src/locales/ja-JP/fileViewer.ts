@@ -57,6 +57,7 @@ export const filePreview = {
     saveFailed: "保存に失敗しました",
     unsavedOnClose: "未保存の変更があります。閉じますか？",
     unsavedOnSwitch: "未保存の変更があります。破棄しますか？",
+    discardChanges: "変更を破棄",
     // 表示モード切替
     switchToOverlay: "全幅オーバーレイに切り替え",
     switchToSplit: "並列スプリットに切り替え",

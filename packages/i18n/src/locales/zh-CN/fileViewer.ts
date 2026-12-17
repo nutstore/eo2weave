@@ -55,6 +55,7 @@ export const filePreview = {
     saveFailed: "保存失败",
     unsavedOnClose: "有未保存的修改，确定关闭吗？",
     unsavedOnSwitch: "有未保存的修改，确定放弃吗？",
+    discardChanges: "放弃修改",
     // 显示模式切换
     switchToOverlay: "切换为全屏覆盖",
     switchToSplit: "切换为并排分屏",

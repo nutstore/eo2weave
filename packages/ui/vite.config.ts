@@ -4,9 +4,13 @@ import { resolve } from 'path'
 
 export default defineConfig({
   plugins: [
+    // Per-file declarations only. `rollupTypes` (api-extractor) can't be used
+    // here: it derives its entry from `package.json#types`, which points at
+    // `src/index.ts` so the web app can consume the source via
+    // `transpilePackages`. That resolves to `src/index.d.ts`, which is outside
+    // `outDir` and therefore never written, failing the build.
     dts({
       include: ['src/**/*'],
-      rollupTypes: true,
     }),
   ],
   resolve: {

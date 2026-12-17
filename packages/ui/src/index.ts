@@ -74,6 +74,7 @@ export {
 // Popover - exported for workflow configuration
 export {
   Popover,
+  PopoverAnchor,
   PopoverTrigger,
   PopoverContent,
 } from './components/ui/popover'

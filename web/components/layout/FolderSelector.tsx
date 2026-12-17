@@ -35,12 +35,16 @@ import {
   DropdownMenuTrigger,
 } from '@creatorweave/ui'
 import { useNativeHostPing } from '@/hooks/useNativeHostPing'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { cn } from '@/lib/utils'
 import type { RootInfo } from '@/types/folder-access'
 
 export function FolderSelector() {
   const t = useT()
   const containerRef = useRef<HTMLDivElement>(null)
+  // Anchor for the removal confirmation bubble (the folder pill stays mounted
+  // while the popover closes, so the bubble never loses its anchor).
+  const triggerRef = useRef<HTMLButtonElement>(null)
 
   // Multi-root state
   const { roots, activeProjectId, addRoot, adoptPickedRoot, addNativeHostRoot, removeRoot, loadRoots, toggleReadOnly } =
@@ -50,6 +54,8 @@ export function FolderSelector() {
   const [isRootsOpen, setIsRootsOpen] = useState(false)
   const [isAdding, setIsAdding] = useState(false)
   const [isAddingNativeHost, setIsAddingNativeHost] = useState(false)
+  // Root awaiting removal confirmation in the app dialog (never window.confirm)
+  const [pendingRemoval, setPendingRemoval] = useState<RootInfo | null>(null)
 
   const runtimeCapability = getRuntimeCapability()
   const canPickDirectory = runtimeCapability.canPickDirectory
@@ -130,16 +136,18 @@ export function FolderSelector() {
     }
   }, [addNativeHostRoot, isAddingNativeHost, nativeHostAvailable])
 
-  const handleRemoveRoot = useCallback(
-    async (root: RootInfo) => {
-      const confirmed = window.confirm(
-        t('projectRoots.confirmRemove', { name: root.name })
-      )
-      if (!confirmed) return
-      await removeRoot(root.id)
-    },
-    [removeRoot, t]
-  )
+  const handleRemoveRoot = useCallback((root: RootInfo) => {
+    // Close the folder popover first so the confirmation dialog is the only
+    // layer on screen (and the only role="dialog" in the DOM).
+    setIsRootsOpen(false)
+    setPendingRemoval(root)
+  }, [])
+
+  const handleConfirmRemove = useCallback(async () => {
+    if (!pendingRemoval) return
+    await removeRoot(pendingRemoval.id)
+    setPendingRemoval(null)
+  }, [pendingRemoval, removeRoot])
 
   const handleRestorePermission = useCallback(
     async (root: RootInfo) => {
@@ -249,6 +257,7 @@ export function FolderSelector() {
       >
         <PopoverTrigger asChild>
           <button
+            ref={triggerRef}
             type="button"
             aria-label={t('projectRoots.title')}
             aria-expanded={isRootsOpen}
@@ -329,6 +338,23 @@ export function FolderSelector() {
           )}
         </PopoverContent>
       </Popover>
+
+      <ConfirmDialog
+        open={!!pendingRemoval}
+        anchor={triggerRef.current}
+        title={t('projectRoots.removeRoot')}
+        description={
+          pendingRemoval
+            ? t('projectRoots.confirmRemove', { name: pendingRemoval.name })
+            : undefined
+        }
+        confirmLabel={t('projectRoots.removeRoot')}
+        tone="danger"
+        onOpenChange={(open) => {
+          if (!open) setPendingRemoval(null)
+        }}
+        onConfirm={handleConfirmRemove}
+      />
     </div>
   )
 }

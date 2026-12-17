@@ -36,6 +36,7 @@ import {
   BrandDialogClose,
 } from '@creatorweave/ui'
 import { useWorkspacePreferencesStore } from '@/store/workspace-preferences.store'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { useTheme } from '@/store/theme.store'
 import { useT } from '@/i18n'
 import { KeyboardShortcutsHelp } from './KeyboardShortcutsHelp'
@@ -52,6 +53,7 @@ export function WorkspaceSettingsDialog({ open, onOpenChange }: WorkspaceSetting
   const [activeTab, setActiveTab] = useState<SettingsTab>('layout')
   const [showShortcutsHelp, setShowShortcutsHelp] = useState(false)
   const [isTabTransitioning, setIsTabTransitioning] = useState(false)
+  const [confirm, setConfirm] = useState<{ kind: 'layout' | 'all'; anchor: HTMLElement } | null>(null)
 
   const handleTabChange = useCallback((tabId: SettingsTab) => {
     if (tabId !== activeTab) {
@@ -76,18 +78,6 @@ export function WorkspaceSettingsDialog({ open, onOpenChange }: WorkspaceSetting
   } = useWorkspacePreferencesStore()
 
   const { setTheme, mode } = useTheme()
-
-  const handleResetLayout = () => {
-    if (confirm(t('workspaceSettings.layout.resetLayoutConfirm'))) {
-      resetPanelSizes()
-    }
-  }
-
-  const handleResetAll = () => {
-    if (confirm(t('workspaceSettings.data.resetAllConfirm'))) {
-      resetToDefaults()
-    }
-  }
 
   const tabs: { id: SettingsTab; label: string; icon: React.ReactNode }[] = [
     { id: 'layout', label: t('workspaceSettings.tabs.layout'), icon: <LayoutDashboard className="h-4 w-4" /> },
@@ -229,7 +219,10 @@ export function WorkspaceSettingsDialog({ open, onOpenChange }: WorkspaceSetting
                   </div>
 
                   <div className="border-subtle flex gap-2 border-t pt-4">
-                    <BrandButton variant="outline" onClick={handleResetLayout}>
+                    <BrandButton
+                      variant="outline"
+                      onClick={(e) => setConfirm({ kind: 'layout', anchor: e.currentTarget })}
+                    >
                       <RotateCcw className="mr-2 h-4 w-4" />
                       {t('workspaceSettings.layout.resetLayout')}
                     </BrandButton>
@@ -406,7 +399,10 @@ export function WorkspaceSettingsDialog({ open, onOpenChange }: WorkspaceSetting
                       <p className="mb-3 text-xs text-tertiary dark:text-muted">
                         {t('workspaceSettings.data.resetAllDescription')}
                       </p>
-                      <BrandButton variant="outline" onClick={handleResetAll}>
+                      <BrandButton
+                        variant="outline"
+                        onClick={(e) => setConfirm({ kind: 'all', anchor: e.currentTarget })}
+                      >
                         <RotateCcw className="mr-2 h-4 w-4" />
                         {t('workspaceSettings.data.resetAll')}
                       </BrandButton>
@@ -429,6 +425,35 @@ export function WorkspaceSettingsDialog({ open, onOpenChange }: WorkspaceSetting
               {t('workspaceSettings.done')}
             </BrandButton>
           </div>
+
+          <ConfirmDialog
+            open={!!confirm}
+            anchor={confirm?.anchor ?? null}
+            title={
+              confirm?.kind === 'all'
+                ? t('workspaceSettings.data.resetAll')
+                : t('workspaceSettings.layout.resetLayout')
+            }
+            description={
+              confirm?.kind === 'all'
+                ? t('workspaceSettings.data.resetAllConfirm')
+                : t('workspaceSettings.layout.resetLayoutConfirm')
+            }
+            confirmLabel={
+              confirm?.kind === 'all'
+                ? t('workspaceSettings.data.resetAll')
+                : t('workspaceSettings.layout.resetLayout')
+            }
+            tone={confirm?.kind === 'all' ? 'danger' : 'primary'}
+            onOpenChange={(open) => {
+              if (!open) setConfirm(null)
+            }}
+            onConfirm={() => {
+              if (confirm?.kind === 'all') resetToDefaults()
+              else resetPanelSizes()
+              setConfirm(null)
+            }}
+          />
         </BrandDialogContent>
       </BrandDialog>
 

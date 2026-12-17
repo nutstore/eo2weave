@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   agentState: vi.fn(),
   error: vi.fn(),
   adopt: vi.fn(),
+  removeRoot: vi.fn(),
 }))
 
 vi.mock('@/agent/workspace-assistant-context', () => ({ isSidePanelMode: () => mocks.sidePanel }))
@@ -27,7 +28,7 @@ vi.mock('@/store/folder-access.store', () => ({
     }],
     activeProjectId: 'project-photos', loadRoots: mocks.loadRoots,
     addRoot: vi.fn(), adoptPickedRoot: mocks.adopt, addNativeHostRoot: vi.fn(),
-    removeRoot: vi.fn(), toggleReadOnly: vi.fn(),
+    removeRoot: mocks.removeRoot, toggleReadOnly: vi.fn(),
   }),
 }))
 
@@ -102,5 +103,51 @@ describe('FolderSelector permission restoration', () => {
       'project-photos', 'photos', expect.objectContaining({ requestPermission: mocks.requestPermission }),
     ))
     expect(window.open).not.toHaveBeenCalled()
+  })
+})
+
+describe('FolderSelector removal confirmation', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    mocks.sidePanel = true
+    mocks.loadRoots.mockResolvedValue(undefined)
+  })
+
+  afterEach(() => {
+    cleanup()
+    vi.restoreAllMocks()
+  })
+
+  async function openRemoveConfirm() {
+    render(<FolderSelector />)
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'projectRoots.title' }))
+    await user.click(screen.getByRole('button', { name: 'projectRoots.menuLabel: photos' }))
+    await user.click(screen.getByRole('menuitem', { name: 'projectRoots.removeRoot' }))
+    return user
+  }
+
+  // The folder popover also renders role="dialog" (and stays mounted while its
+  // exit animation runs), so target the confirm bubble by its accessible name.
+  const confirmBubble = () => screen.getByRole('dialog', { name: 'projectRoots.removeRoot' })
+
+  it('confirms removal in an app dialog instead of window.confirm', async () => {
+    const nativeConfirm = vi.spyOn(window, 'confirm')
+    const user = await openRemoveConfirm()
+
+    expect(confirmBubble()).toHaveAttribute('data-state', 'open')
+    expect(screen.getByText('projectRoots.confirmRemove')).toBeInTheDocument()
+    expect(nativeConfirm).not.toHaveBeenCalled()
+    expect(mocks.removeRoot).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole('button', { name: 'projectRoots.removeRoot' }))
+    await waitFor(() => expect(mocks.removeRoot).toHaveBeenCalledWith('root-photos'))
+  })
+
+  it('keeps the folder when the dialog is cancelled', async () => {
+    const user = await openRemoveConfirm()
+    await user.click(screen.getByRole('button', { name: 'common.cancel' }))
+    await waitFor(() => expect(confirmBubble()).toHaveAttribute('data-state', 'closed'))
+    expect(mocks.removeRoot).not.toHaveBeenCalled()
   })
 })

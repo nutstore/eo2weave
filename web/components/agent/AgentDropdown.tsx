@@ -3,8 +3,9 @@
  */
 
 import { createPortal } from 'react-dom'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Icon } from '@/components/icons/hgi'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { useT } from '@/i18n'
 import { useAgentProfileStore } from '@/store/agent-profile.store'
 import type { AgentMeta } from '@/opfs'
@@ -25,6 +26,7 @@ export function AgentDropdown({
   const t = useT()
   const openProfile = useAgentProfileStore((s) => s.open)
   const [isOpen, setIsOpen] = useState(false)
+  const [pendingDelete, setPendingDelete] = useState<string | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
@@ -95,11 +97,18 @@ export function AgentDropdown({
     }
   }, [isOpen])
 
-  const handleDeleteAgent = async (agentId: string) => {
+  const handleDeleteAgent = (agentId: string) => {
     if (agentId === 'default') return
-    if (!window.confirm(`Delete agent "${agentId}"?`)) return
-    await deleteAgent(agentId)
+    // Close the menu first; the bubble anchors to the always-mounted pill.
+    setIsOpen(false)
+    setPendingDelete(agentId)
   }
+
+  const handleConfirmDeleteAgent = useCallback(async () => {
+    if (!pendingDelete) return
+    await deleteAgent(pendingDelete)
+    setPendingDelete(null)
+  }, [pendingDelete, deleteAgent])
 
   return (
     <div ref={containerRef} className="agent-dropdown-container relative">
@@ -193,6 +202,19 @@ export function AgentDropdown({
         </div>,
         document.body,
       )}
+
+      <ConfirmDialog
+        open={!!pendingDelete}
+        anchor={triggerRef.current}
+        title={pendingDelete ? t('agent.delete', { id: pendingDelete }) : ''}
+        description={pendingDelete ? t('agent.confirmDelete', { id: pendingDelete }) : undefined}
+        confirmLabel={t('common.delete')}
+        tone="danger"
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete(null)
+        }}
+        onConfirm={handleConfirmDeleteAgent}
+      />
     </div>
   )
 }
