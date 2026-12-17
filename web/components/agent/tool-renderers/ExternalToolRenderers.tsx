@@ -8,8 +8,9 @@ import { Plug, Search } from 'lucide-react'
 import { CopyIconButton } from '../CopyIconButton'
 import { registerRenderer } from './registry'
 import type { ToolRenderCtx } from './types'
-import { formatBytes } from '@/lib/utils'
+import { formatBytes, formatDuration } from '@/lib/utils'
 import { useT } from '@/i18n'
+
 
 // ── search_tools ──
 
@@ -380,13 +381,6 @@ function formatSearchMode(mode: SearchMode): string {
     case 'bm25_rerank': return 'BM25+rerank'
     case 'fallback': return 'fallback'
   }
-}
-
-/** Format milliseconds as a short, readable duration. */
-function formatDuration(ms: number): string {
-  if (ms < 1000) return `${ms}ms`
-  if (ms < 10000) return `${(ms / 1000).toFixed(2)}s`
-  return `${(ms / 1000).toFixed(1)}s`
 }
 
 /** workspace_jianguoyun_com__fetch_ticket_messages → fetch_ticket_messages */
