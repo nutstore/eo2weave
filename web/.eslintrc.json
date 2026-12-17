@@ -35,13 +35,9 @@
           {
             "name": "@i18n",
             "message": "Use @creatorweave/i18n"
-          },
-          {
-            "name": "@conversation",
-            "message": "Use @creatorweave/conversation"
           }
         ],
-        "patterns": ["@ui/*", "@i18n/*", "@conversation/*"]
+        "patterns": ["@ui/*", "@i18n/*"]
       }
     ],
     "prefer-const": "error",
