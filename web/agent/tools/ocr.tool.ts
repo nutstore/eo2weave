@@ -17,6 +17,7 @@ import { isSubagentPermissionDenied, SUBAGENT_PERMISSION_DENIED } from './agent-
 import { performOcr, isOcrCompatibleImage } from '@/services/ocr.service'
 import { toolOkJson, toolErrorJson } from './tool-envelope'
 import { inferMimeType } from '@/types/asset'
+import { validateRootPrefix } from './path-guards'
 
 //=============================================================================
 // OCR Tool Definition
@@ -69,6 +70,9 @@ export const ocrExecutor: ToolExecutor = async (
   if (!path) {
     return toolErrorJson('ocr', 'invalid_arguments', 'path is required')
   }
+
+  const rootPrefixError = await validateRootPrefix('ocr', path, context)
+  if (rootPrefixError) return rootPrefixError
 
   try {
     // Resolve the VFS target (workspace, assets, or agent)

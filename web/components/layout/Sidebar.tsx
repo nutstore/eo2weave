@@ -129,19 +129,22 @@ export const Sidebar = memo(function Sidebar({
 
   // Multi-root: get all roots from folder-access store
   const roots = useFolderAccessStore((state) => state.roots)
-  // Pure-OPFS mode: when no native directory is mounted, render a virtual
-  // "OPFS drafts" root so the file panel is always visible (with an empty
-  // state if no files have been written yet). Files written by the LLM land
-  // here directly, bypassing the pending/approval workflow.
+  // The virtual "OPFS drafts" root is ALWAYS rendered, alongside any mounted
+  // native folders. Files the LLM writes straight into OPFS (git repos
+  // included) must stay reachable even after a local folder is mounted —
+  // making this root a fallback-only row hid every OPFS file the moment a
+  // folder was mounted.
   // NOTE: we intentionally do NOT consult `hasDirectoryHandle` here — that
   // boolean can be stale (set true by a previous grant, never cleared after
   // the user removes the root). `roots.length` from folder-access.store is
   // the authoritative source of truth for "is a native dir mounted right now".
   const displayRoots = useMemo(() => {
-    if (roots.length > 0) return roots
-    return [
-      { id: '__opfs__', name: t('fileTree.opfsDraftRoot'), handle: null as FileSystemDirectoryHandle | null },
-    ]
+    const opfsRoot = {
+      id: '__opfs__',
+      name: t('fileTree.opfsDraftRoot'),
+      handle: null as FileSystemDirectoryHandle | null,
+    }
+    return roots.length > 0 ? [...roots, opfsRoot] : [opfsRoot]
   }, [roots, t])
   const workspaceStats = useConversationContextStore((state) => state.workspaces)
   // Extract lastAccessedAt as a stable map — avoids re-sorting when other workspace fields
@@ -578,7 +581,10 @@ export const Sidebar = memo(function Sidebar({
               roots={displayRoots}
               selectedFilePath={selectedFilePath}
               revealTargetPath={revealTargetPath}
-              rootsLength={displayRoots.length}
+              // Real (mounted) roots only: the virtual OPFS root always rides
+              // along, so displayRoots.length would break the "is this the
+              // only root" reveal heuristic in ResourceTabPanel.
+              rootsLength={roots.length}
               onFileSelect={handleFileSelect}
               onInspect={onInspect}
               onFileDelete={fileActions.handleFileDelete}

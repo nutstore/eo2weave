@@ -16,6 +16,7 @@ import { getRuntimeDirectoryHandle, getRuntimeHandlesForProject, buildHandleKey 
 import type { DiskExecutor } from '../native-disk/executor'
 import { toWorkspaceRelativePath } from '@/lib/python-mount-path'
 import { isGitIgnored, parseGitIgnore, type GitIgnoreRule } from '@/opfs/native-disk/gitignore-policy'
+import { isOpfsTopLevelEntry } from './opfs-top-level'
 
 /**
  * Result of resolving a workspace-relative path to a specific root.
@@ -60,6 +61,7 @@ export interface WorkspaceRuntimeInternals {
   readonly diskExec: DiskExecutor
   initialized: boolean
   initialize(): Promise<void>
+  getFilesDir(): Promise<FileSystemDirectoryHandle>
   resolveProjectId(): Promise<string | null>
   ensureRootMap(projectId: string): Promise<Map<string, RootMapEntry> | null>
   resolvePath(path: string, projectId?: string | null): Promise<ResolvedRoot>
@@ -155,13 +157,36 @@ export async function ensureRootMapImpl(
 }
 
 /**
+ * Is `name` an entry directly under the workspace `files/` directory?
+ *
+ * The file panel shows those entries next to the mounted roots, so a path
+ * starting with one of them is a workspace path that lives in OPFS — not a
+ * missing root prefix. Failures (workspace gone, OPFS unavailable) answer
+ * `false` and leave the old behaviour in charge.
+ */
+async function isOpfsTopLevelForRuntime(
+  rt: WorkspaceRuntimeInternals,
+  name: string
+): Promise<boolean> {
+  try {
+    const filesDir = await rt.getFilesDir()
+    return await isOpfsTopLevelEntry(filesDir, name)
+  } catch {
+    return false
+  }
+}
+
+/**
  * Resolve a workspace-relative path to its root and root-relative sub-path.
  *
  * Path patterns:
  * - `"my-app/src/App.tsx"` → `{ rootName: "my-app", relativePath: "src/App.tsx" }`
  * - `"src/App.tsx"`        → `{ rootName: <defaultRoot>, relativePath: "src/App.tsx" }`
+ * - `"git-probe/hello.txt"` (a browser-only OPFS top-level folder) →
+ *   `{ rootName: <projectId>, rootId: null, relativePath: "git-probe/hello.txt" }`
  *
  * If the first path segment matches a known root name, it's treated as a root prefix.
+ * If it matches a browser-only (OPFS) top-level entry, the path stays in `files/`.
  * Otherwise, the path is assigned to the default root.
  */
 export async function resolvePathImpl(
@@ -201,6 +226,20 @@ export async function resolvePathImpl(
       backend: rootInfo.backend,
       relativePath: segments.slice(1).join('/'),
       readOnly: rootInfo.readOnly,
+    }
+  }
+
+  // Not a mounted root. A browser-only (OPFS) top-level entry is a legitimate
+  // sibling of the mounted roots (the file panel lists both at the same
+  // level), so route it into the workspace files/ directory instead of
+  // rejecting it — or worse, silently pointing it at the only mounted root.
+  if (firstSegment && (await isOpfsTopLevelForRuntime(rt, firstSegment))) {
+    return {
+      rootName: projectId,
+      rootId: null,
+      backend: 'fsaccess',
+      relativePath: normalized,
+      readOnly: false,
     }
   }
 

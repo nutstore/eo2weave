@@ -1472,6 +1472,28 @@ export const useFolderAccessStore = create<FolderAccessStore>()(
       // Delete from SQLite
       await getProjectRootRepository().deleteRoot(rootId)
 
+      // Drop the OPFS mirror of the removed root: files written for a mounted
+      // root live under files/<rootName>/ in every workspace of the project,
+      // and leaving them behind kept ghost folders in the OPFS tree forever.
+      try {
+        const { removeRootMirrorDirs } = await import('@/opfs/workspace/root-mirror-cleanup')
+        await removeRootMirrorDirs(projectId, root.name)
+        // The active runtime caches the files index in memory — rebuild it so
+        // the OPFS tree drops the removed root's paths right away.
+        const { useWorkspaceStore } = await import('./workspace.store')
+        const activeWorkspaceId = useWorkspaceStore.getState().activeWorkspaceId
+        if (activeWorkspaceId) {
+          const { getWorkspaceManager } = await import('@/opfs')
+          const manager = await getWorkspaceManager()
+          const runtime = await manager.getWorkspace(activeWorkspaceId)
+          await runtime?.rebuildFilesIndex()
+        }
+        const { useOPFSStore } = await import('./opfs.store')
+        await useOPFSStore.getState().refresh()
+      } catch (error) {
+        console.warn('[FolderAccessStore] removeRoot: failed to clean the OPFS mirror:', error)
+      }
+
       // Revoke the native-host scope only when this was the LAST project
       // binding that scope. Otherwise the scope is still in use by other
       // projects and must stay alive (it is global on the host side).

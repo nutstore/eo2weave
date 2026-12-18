@@ -19,4 +19,5 @@ export const fileTree = {
     approvedNotSynced: "確認済み、ディスクへの書き込み待ち",
     loadFailed: "ディレクトリにアクセスできません",
     opfsDraftRoot: "OPFS 下書き",
+    localRoot: "ローカル",
 } as const

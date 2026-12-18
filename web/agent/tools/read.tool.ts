@@ -43,7 +43,7 @@ export const readDefinition: ToolDefinition = {
       properties: {
         path: {
           type: 'string',
-          description: 'File path to read. MUST include rootName prefix (e.g., "myRoot/src/file.ts"). Do NOT use bare relative paths like "src/file.ts".',
+          description: 'File path to read. MUST start with a top-level folder name (a mounted root or a browser-only folder, e.g. "myRoot/src/file.ts"). Do NOT use bare relative paths like "src/file.ts".',
         },
         start_line: {
           type: 'number',

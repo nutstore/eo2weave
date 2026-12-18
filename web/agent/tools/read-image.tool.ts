@@ -6,6 +6,7 @@ import { t as translateStatic } from '@creatorweave/i18n'
 import { useI18nStore } from '@/i18n/store'
 import { toolErrorJson, toolOkJson } from './tool-envelope'
 import { inferMimeType } from '@/types/asset'
+import { validateRootPrefix } from './path-guards'
 
 const SUPPORTED_IMAGE_EXTENSIONS = new Set(['png', 'jpg', 'jpeg', 'webp', 'bmp', 'gif'])
 const MAX_SOURCE_BYTES = 10 * 1024 * 1024
@@ -138,6 +139,9 @@ export const readImageExecutor: ToolExecutor = async (
 ): Promise<string> => {
   const path = typeof args.path === 'string' ? args.path : undefined
   if (!path) return toolErrorJson('read_image', 'invalid_arguments', 'path is required')
+
+  const rootPrefixError = await validateRootPrefix('read_image', path, context)
+  if (rootPrefixError) return rootPrefixError
 
   try {
     const target = await resolveVfsTarget(path, context, 'read')

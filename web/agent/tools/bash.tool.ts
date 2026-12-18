@@ -119,6 +119,20 @@ export const bashToolExecutor: ToolExecutor = async (
     }
   }
 
+  // `/workspace` lists the mounted roots only. Browser-only (OPFS) top-level
+  // folders are siblings of those roots in the file panel, so list them too —
+  // otherwise `ls /workspace` hides folders the agent can actually read.
+  if (rootNames.length > 0) {
+    try {
+      const { listWorkspaceOpfsTopLevelNames } = await import('@/opfs/workspace/opfs-top-level')
+      for (const name of await listWorkspaceOpfsTopLevelNames(context.workspaceId)) {
+        if (!rootNames.includes(name)) rootNames.push(name)
+      }
+    } catch {
+      // OPFS listing unavailable — /workspace stays mounts-only
+    }
+  }
+
   const defaultCwd = rootNames.length > 0
     ? `${WORKSPACE_MOUNT}/${rootNames[0]}`
     : WORKSPACE_MOUNT

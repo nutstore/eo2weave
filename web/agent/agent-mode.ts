@@ -117,6 +117,11 @@ export const TOOL_MODE_CLASSIFICATION: Map<string, ToolModeMetadata> = new Map([
   // Snapshot write tools (OPFS undo/restore — NOT real git)
   ['snapshot_restore', { name: 'snapshot_restore', category: 'write' }],
 
+  // Real git on browser-only folders. Classified 'write' because commit/push
+  // mutate the repository; the read-only commands live in the same tool, so
+  // the whole tool is gated to Act mode.
+  ['git', { name: 'git', category: 'write' }],
+
   // Sync disk → OPFS — EXEMPT from the Plan-mode write gate. The tool only
   // copies files INTO the OPFS files/ cache (mounted at /mnt/ in Pyodide) and
   // never overwrites a file that already exists there (the OPFS copy may hold
@@ -198,6 +203,7 @@ export const FOLDER_DEPENDENT_TOOLS: ReadonlySet<string> = new Set([
   'snapshot_log',
   'snapshot_show',
   'snapshot_restore',
+  'git',
   'sync-to-opfs',
   // VFS-backed image tools: their executors resolve readable paths against
   // the host project's mounted roots, so a direct-mode agent could read

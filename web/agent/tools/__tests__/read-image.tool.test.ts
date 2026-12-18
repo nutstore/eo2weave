@@ -9,6 +9,7 @@ const isOcrCompatibleImageMock = vi.fn()
 
 vi.mock('../vfs-resolver', () => ({
   resolveVfsTarget: (...args: unknown[]) => resolveVfsTargetMock(...args),
+  isVfsPath: (path: string) => path.startsWith('vfs://'),
 }))
 vi.mock('../agent-file-protection', () => ({
   isSubagentPermissionDenied: () => false,

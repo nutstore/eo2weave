@@ -38,7 +38,7 @@ export const writeDefinition: ToolDefinition = {
       properties: {
         path: {
           type: 'string',
-          description: 'File path to write. MUST include rootName prefix (e.g., "myRoot/src/file.ts").',
+          description: 'File path to write. MUST start with a top-level folder name (a mounted root or a browser-only folder, e.g. "myRoot/src/file.ts").',
         },
         content: {
           type: 'string',
