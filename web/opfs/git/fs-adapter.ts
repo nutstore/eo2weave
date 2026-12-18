@@ -189,9 +189,15 @@ export function makeOpfsFs(root: FileSystemDirectoryHandle): PromiseFsClient {
         const writable = await handle.createWritable()
         try {
           await writable.write(data as unknown as FileSystemWriteChunkType)
-        } finally {
-          await writable.close()
+        } catch (error) {
+          // A failed write must not commit whatever made it into the stream:
+          // close() flushes it, abort() drops it. (Quota errors and a closed
+          // disk both surface here, and both would otherwise leave a truncated
+          // loose object or pack behind.)
+          await writable.abort().catch(() => {})
+          throw error
         }
+        await writable.close()
       },
 
       async unlink(path: string): Promise<void> {

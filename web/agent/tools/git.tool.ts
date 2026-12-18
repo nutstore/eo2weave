@@ -76,7 +76,12 @@ export const gitDefinition: ToolDefinition = {
         context: { type: 'number', description: 'diff: lines of context around each change. Defaults to 3.' },
         max_chars: { type: 'number', description: 'diff: characters of patch text to return. Defaults to 30000, max 150000.' },
         commit: { type: 'string', description: 'undo: commit to move the branch to. Defaults to the previous commit.' },
-        mode: { type: 'string', enum: ['soft', 'hard'], description: 'undo: soft moves the branch only; hard also resets the working tree.' },
+        mode: {
+          type: 'string',
+          enum: ['soft', 'hard'],
+          description:
+            'undo: soft moves the branch only and leaves files alone; hard also resets the working tree, discarding uncommitted edits — commit first if you need them, there is no reflog to recover from.',
+        },
         ff_only: { type: 'boolean', description: 'pull: refuse to merge unless it is a fast-forward.' },
         abort_on_conflict: {
           type: 'boolean',
@@ -400,6 +405,7 @@ export const gitPromptDoc: ToolPromptDoc = {
     '  When a patch is truncated: pass `file` to focus on one file, `max_chars` (up to 150000) to raise the cap, or `context: 0` to drop the surrounding lines; `read` the working copy when you need the full current text.',
     '  Whenever patches were cut, the complete diff is also spilled to `fullDiffPath` — an asset file under `vfs://assets/git-diffs/`, outside every repo, so git never sees it. Read it with `read` (`start_line`/`line_count`) or `search` it, and `delete` it when you are done; it is also overwritten by the next diff and removed once a diff fits or you commit.',
     '  `commit` stages every change and commits it. If the working tree already matches HEAD it returns `nothingToCommit: true` with `sha: null` and creates no commit — do not retry, there is simply nothing to record.',
+    '  `undo` moves the branch back to the previous commit (`mode: soft`, the default) and leaves the working tree alone; `mode: hard` also resets every tracked file to it. There is no reflog behind this, so uncommitted edits that `hard` drops are gone for good — `commit` them first if you want to keep them.',
     '  `merge` reports a conflict as `MERGE_CONFLICT`, with the conflicting paths in `details.files`. With the default `abort_on_conflict: true` nothing is merged (branch and files unchanged). Call `merge` again with `abort_on_conflict: false` to leave standard conflict markers (`<<<<<<<` / `=======` / `>>>>>>>`) in the working tree, then `read` the listed files, edit each into the final content and `commit`. Committing while markers remain is refused with `UNMERGED_PATHS`, so the conflict block can never end up in history. To drop the merge instead, call `merge` with `abort: true` — the conflicted files go back to HEAD, edits the merge made cleanly are undone and files it added are removed.',
     '  `log` lists commits newest first. On a branch with no commits yet (a fresh `init`) it returns an empty list rather than an error.',
     '  Only browser-only folders support git. A folder mounted from local disk cannot: its writes go through an approval queue, so the repository would span two file systems.',

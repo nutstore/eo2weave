@@ -28,6 +28,55 @@ describe('makeOpfsFs', () => {
     })
   })
 
+  it('aborts the writable when the write itself fails, leaving the old content in place', async () => {
+    await fs.promises.writeFile('kept.txt', new TextEncoder().encode('original'))
+
+    // Force the next createWritable() to fail halfway through a write. The file
+    // handle is minted fresh on every lookup, so the directory handle is where
+    // the wrapper has to go.
+    const dir = root as unknown as {
+      getFileHandle: (name: string, options?: { create?: boolean }) => Promise<{
+        createWritable: () => Promise<{
+          write: (chunk: unknown) => Promise<void>
+          close: () => Promise<void>
+          abort: () => Promise<void>
+        }>
+      }>
+    }
+    const realGetFileHandle = dir.getFileHandle.bind(dir)
+    let aborted = false
+    let closed = false
+    dir.getFileHandle = async (name, options) => {
+      const handle = await realGetFileHandle(name, options)
+      const inner = await handle.createWritable()
+      // Patch the handle in place: the rest of the adapter still reads through
+      // getFile(), and the mock mints a fresh object on every lookup anyway.
+      handle.createWritable = async () => ({
+        async write(chunk: unknown) {
+          await inner.write(chunk)
+          throw new Error('disk full')
+        },
+        async close() {
+          closed = true
+          await inner.close()
+        },
+        async abort() {
+          aborted = true
+          await inner.abort()
+        },
+      })
+      return handle
+    }
+
+    await expect(
+      fs.promises.writeFile('kept.txt', new TextEncoder().encode('a much longer replacement')),
+    ).rejects.toThrow('disk full')
+
+    expect(aborted).toBe(true)
+    expect(closed).toBe(false)
+    expect(new TextDecoder().decode(await fs.promises.readFile('kept.txt'))).toBe('original')
+  })
+
   it('translates a missing file into ENOENT', async () => {
     await expect(fs.promises.readFile('nope.txt')).rejects.toMatchObject({ code: 'ENOENT' })
   })

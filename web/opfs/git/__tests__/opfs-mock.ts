@@ -63,6 +63,9 @@ function makeFileHandle(name: string, node: FileNode): FileSystemFileHandle {
           node.data = concat(chunks)
           node.lastModified = tick()
         },
+        async abort() {
+          chunks.length = 0
+        },
       }
     },
   } as unknown as FileSystemFileHandle
