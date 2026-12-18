@@ -67,19 +67,37 @@ export function authorizationFromToken(token?: string): string | undefined {
   return /^Bearer\s+/i.test(trimmed) ? trimmed : `Bearer ${trimmed}`
 }
 
-/** Returns true when the target directory already existed (and was empty). */
+/**
+ * Check that `dir` is a usable clone target.
+ *
+ * Returns true when the directory already existed (and was empty), false when
+ * nothing is there yet. Throws for anything that must not be written into: a
+ * non-empty directory, and — the reason for the second probe — an existing
+ * *file* with that name. `getDirectoryHandle` reports a file as a
+ * TypeMismatchError, and treating that like "missing" would let the failure
+ * cleanup below delete the user's file.
+ */
 async function assertTargetEmpty(filesDir: FileSystemDirectoryHandle, dir: string): Promise<boolean> {
-  let existing: FileSystemDirectoryHandle
+  let existing: FileSystemDirectoryHandle | null = null
   try {
     existing = await filesDir.getDirectoryHandle(dir)
   } catch {
+    existing = null
+  }
+  if (existing) {
+    const names = await listDirectoryNames(existing)
+    if (names.length > 0) {
+      throw new Error(`Target directory "${dir}" already exists and is not empty`)
+    }
+    return true
+  }
+  try {
+    await filesDir.getFileHandle(dir)
+  } catch {
+    // Nothing by that name — the clone may create the directory.
     return false
   }
-  const names = await listDirectoryNames(existing)
-  if (names.length > 0) {
-    throw new Error(`Target directory "${dir}" already exists and is not empty`)
-  }
-  return true
+  throw new Error(`Target "${dir}" already exists and is a file, not a directory`)
 }
 
 // ---------------------------------------------------------------------------
@@ -200,6 +218,51 @@ export interface CommitOptions extends GitRepoOptions {
   message: string
 }
 
+/**
+ * Do these file contents still hold a merge conflict block?
+ *
+ * isomorphic-git writes the usual three markers (`<<<<<<< ours`, `=======`,
+ * `>>>>>>> theirs`); a merge only counts as resolved once they are gone.
+ */
+function hasConflictMarkers(text: string): boolean {
+  let stage = 0
+  for (const line of text.split('\n')) {
+    if (stage === 0) {
+      if (/^<{7} /.test(line)) stage = 1
+    } else if (stage === 1) {
+      if (/^={7}$/.test(line)) stage = 2
+      else if (/^<{7} /.test(line)) stage = 1
+    } else if (/^>{7} /.test(line)) {
+      return true
+    }
+  }
+  return false
+}
+
+/**
+ * Paths left unmerged in the index by a merge that stopped on conflicts.
+ *
+ * isomorphic-git refuses to commit an index with unmerged entries, and a dry-run
+ * commit is the public way to ask it: it throws `UnmergedPathsError` (which
+ * carries the paths) before writing anything. Any other failure here — no HEAD
+ * yet, empty index — is not about merge conflicts, so it reads as "none".
+ */
+async function unmergedPaths(
+  fs: ReturnType<typeof makeOpfsFs>,
+  dir: string,
+  author: GitAuthor
+): Promise<string[]> {
+  try {
+    await git.commit({ fs, dir, message: 'unmerged check', author, dryRun: true })
+    return []
+  } catch (error) {
+    if (error instanceof git.Errors.UnmergedPathsError) {
+      return (error as unknown as { data?: { filepaths?: string[] } }).data?.filepaths ?? []
+    }
+    return []
+  }
+}
+
 export interface CommitResult {
   dir: string
   /** Commit sha, or null when the working tree already matched HEAD. */
@@ -212,6 +275,26 @@ export interface CommitResult {
 
 export async function commitRepo(options: CommitOptions): Promise<CommitResult> {
   const { fs, dir } = context(options)
+  const author = options.author ?? DEFAULT_AUTHOR
+  // Read the conflicted paths BEFORE staging: `stageAll` calls `git.add` on
+  // every path, and that clears the unmerged flag — afterwards there is nothing
+  // left to notice. The check also has to happen before staging (not after) so a
+  // refused commit leaves the index unmerged, and the next attempt is judged the
+  // same way.
+  const conflicted = await unmergedPaths(fs, dir, author)
+  // A merge is only resolved once the markers are gone: `stageAll` would
+  // happily stage a file that still holds `<<<<<<<` and record the conflict
+  // block as the resolution. Send it back instead.
+  const unresolved: string[] = []
+  for (const path of conflicted) {
+    try {
+      const text = String(await fs.promises.readFile(`${dir}/${path}`, 'utf8'))
+      if (hasConflictMarkers(text)) unresolved.push(path)
+    } catch {
+      // Gone from the working tree — deleting a conflicted file is a resolution.
+    }
+  }
+  if (unresolved.length > 0) throw new git.Errors.UnmergedPathsError(unresolved)
   const staged = await stageAll(fs, dir)
   // `git.commit` cheerfully writes an empty commit, so check the staged tree
   // against HEAD first. Read the matrix after staging: that also catches
@@ -227,7 +310,7 @@ export async function commitRepo(options: CommitOptions): Promise<CommitResult> 
     fs,
     dir,
     message: options.message,
-    author: options.author ?? DEFAULT_AUTHOR,
+    author,
   })
   // The diff is now empty; a spill from an earlier truncated diff is stale.
   if (options.assetsDir) await clearFullDiff(makeOpfsFs(options.assetsDir), dir)
@@ -322,6 +405,9 @@ export async function mergeRepo(options: MergeOptions) {
   const { fs, dir } = context(options)
   const ours = await git.currentBranch({ fs, dir })
   if (!ours) throw new Error('Not on a branch — cannot merge')
+  // A conflict comes out of here as a thrown MergeConflictError (isomorphic-git
+  // throws the object mergeTree returns), which the tool layer maps to
+  // MERGE_CONFLICT. The regression test pins that down.
   await git.merge({
     fs,
     dir,
@@ -331,6 +417,52 @@ export async function mergeRepo(options: MergeOptions) {
     abortOnConflict: options.abortOnConflict !== false,
   })
   return { dir, ours, theirs: options.branch }
+}
+
+export interface AbortMergeResult {
+  dir: string
+  /** False when no merge was in progress, so nothing was touched. */
+  aborted: boolean
+  /** Paths put back to their HEAD state (or removed, when HEAD has none). */
+  restored: string[]
+}
+
+/**
+ * Undo a merge that stopped on conflicts, leaving the repository as it was
+ * before the merge. Returns `aborted: false` instead of throwing when there is
+ * nothing to undo — asking twice is not an error.
+ *
+ * Like `git merge --abort`, this throws away every working-tree change relative
+ * to HEAD, not only the conflicted hunk — `restored` lists the paths that were
+ * touched so the caller can say so.
+ */
+export async function abortMergeRepo(options: GitRepoOptions): Promise<AbortMergeResult> {
+  const { fs, dir } = context(options)
+  if ((await unmergedPaths(fs, dir, options.author ?? DEFAULT_AUTHOR)).length === 0) {
+    return { dir, aborted: false, restored: [] }
+  }
+  // Resets the conflicted paths in both the index and the working tree.
+  await git.abortMerge({ fs, dir })
+  // `git.abortMerge` only touches conflicted paths, so files the merge wrote
+  // cleanly would stay half-merged behind it. Put those back as well: restore
+  // what HEAD has, drop what the merge added.
+  const matrix = await git.statusMatrix({ fs, dir })
+  const dirty = matrix
+    .filter(([, head, workdir, stage]) => !(head === 1 && workdir === 1 && stage === 1))
+    .map(([filepath, head]) => ({ filepath: filepath as string, inHead: head !== 0 }))
+  const restore = dirty.filter((file) => file.inHead).map((file) => file.filepath)
+  const drop = dirty.filter((file) => !file.inHead).map((file) => file.filepath)
+  if (restore.length > 0) {
+    await git.checkout({ fs, dir, ref: 'HEAD', force: true, filepaths: restore })
+  }
+  for (const filepath of drop) {
+    try {
+      await fs.promises.unlink(`${dir}/${filepath}`)
+    } catch {
+      // Already gone — nothing to drop.
+    }
+  }
+  return { dir, aborted: true, restored: [...restore, ...drop].sort() }
 }
 
 export interface UndoOptions extends GitRepoOptions {

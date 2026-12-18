@@ -1,6 +1,20 @@
 import { describe, it, expect } from 'vitest'
+import * as git from 'isomorphic-git'
 import { makeOpfsFs } from '../fs-adapter'
-import { branchRepo, commitRepo, diffRepo, initRepo, logRepo, pullRepo, pushRepo, statusRepo, undoRepo } from '../index'
+import {
+  abortMergeRepo,
+  branchRepo,
+  cloneRepo,
+  commitRepo,
+  diffRepo,
+  initRepo,
+  logRepo,
+  mergeRepo,
+  pullRepo,
+  pushRepo,
+  statusRepo,
+  undoRepo,
+} from '../index'
 import { makeOpfsRoot } from './opfs-mock'
 
 const enc = (text: string) => new TextEncoder().encode(text)
@@ -147,6 +161,139 @@ describe('git operations', () => {
 
     await expect(pullRepo({ filesDir, dir })).rejects.toThrow('No remote configured')
     await expect(pushRepo({ filesDir, dir })).rejects.toThrow('No remote configured')
+  })
+
+  it('mergeRepo surfaces a merge conflict instead of reporting success', async () => {
+    const { filesDir, fs, dir } = await setup()
+
+    await fs.promises.writeFile('my-app/a.txt', enc('base'))
+    await commitRepo({ filesDir, dir, message: 'base' })
+
+    await branchRepo({ filesDir, dir, name: 'feature' })
+    await git.checkout({ fs, dir, ref: 'feature' })
+    await fs.promises.writeFile('my-app/a.txt', enc('feature side'))
+    await commitRepo({ filesDir, dir, message: 'feature' })
+
+    await git.checkout({ fs, dir, ref: 'main' })
+    await fs.promises.writeFile('my-app/a.txt', enc('main side'))
+    await commitRepo({ filesDir, dir, message: 'main' })
+
+    // A conflicting merge must reject, not resolve: the tool layer maps a
+    // thrown MergeConflictError to MERGE_CONFLICT, and a resolved promise
+    // would be reported to the agent as a successful merge.
+    await expect(mergeRepo({ filesDir, dir, branch: 'feature' })).rejects.toBeInstanceOf(
+      git.Errors.MergeConflictError
+    )
+    // The merge was aborted: main still holds its own commit only.
+    expect((await logRepo({ filesDir, dir })).commits.map((commit) => commit.message)).toEqual([
+      'main',
+      'base',
+    ])
+  })
+
+  it('commitRepo refuses to commit while conflict markers remain, then commits once resolved', async () => {
+    const { filesDir, fs, dir } = await setup()
+
+    await fs.promises.writeFile('my-app/a.txt', enc('base\n'))
+    await commitRepo({ filesDir, dir, message: 'base' })
+    await branchRepo({ filesDir, dir, name: 'feature' })
+    await git.checkout({ fs, dir, ref: 'feature' })
+    await fs.promises.writeFile('my-app/a.txt', enc('feature side\n'))
+    await commitRepo({ filesDir, dir, message: 'feature' })
+    await git.checkout({ fs, dir, ref: 'main' })
+    await fs.promises.writeFile('my-app/a.txt', enc('main side\n'))
+    await commitRepo({ filesDir, dir, message: 'main' })
+
+    await expect(
+      mergeRepo({ filesDir, dir, branch: 'feature', abortOnConflict: false })
+    ).rejects.toBeInstanceOf(git.Errors.MergeConflictError)
+    // The markers are in the working tree — that is what the agent edits away.
+    expect(await fs.promises.readFile('my-app/a.txt', 'utf8')).toContain('<<<<<<< ')
+
+    // Committing as-is would record the conflict block as the "resolution".
+    await expect(commitRepo({ filesDir, dir, message: 'merge feature' })).rejects.toBeInstanceOf(
+      git.Errors.UnmergedPathsError
+    )
+    // Refused twice in a row, too: a refused attempt must not quietly stage the
+    // conflicted file and let the next one through.
+    await expect(commitRepo({ filesDir, dir, message: 'merge feature' })).rejects.toBeInstanceOf(
+      git.Errors.UnmergedPathsError
+    )
+    expect((await logRepo({ filesDir, dir })).commits.map((commit) => commit.message)).toEqual([
+      'main',
+      'base',
+    ])
+
+    // Once the markers are gone the same commit goes through.
+    await fs.promises.writeFile('my-app/a.txt', enc('main side\nfeature side\n'))
+    const result = await commitRepo({ filesDir, dir, message: 'merge feature' })
+    expect(result.sha).toBeTruthy()
+    expect(result.staged).toEqual(['a.txt'])
+    expect((await logRepo({ filesDir, dir })).commits.map((commit) => commit.message)).toEqual([
+      'merge feature',
+      'main',
+      'base',
+    ])
+    expect(await fs.promises.readFile('my-app/a.txt', 'utf8')).toBe('main side\nfeature side\n')
+  })
+
+  it('abortMergeRepo puts the working tree back to HEAD', async () => {
+    const { filesDir, fs, dir } = await setup()
+
+    await fs.promises.writeFile('my-app/a.txt', enc('line1\nbase\n'))
+    await fs.promises.writeFile('my-app/c.txt', enc('clean base\n'))
+    await commitRepo({ filesDir, dir, message: 'base' })
+    await branchRepo({ filesDir, dir, name: 'feature' })
+    await git.checkout({ fs, dir, ref: 'feature' })
+    await fs.promises.writeFile('my-app/a.txt', enc('line1\nfeature\n'))
+    await fs.promises.writeFile('my-app/c.txt', enc('clean feature\n'))
+    await fs.promises.writeFile('my-app/d.txt', enc('added on feature\n'))
+    await commitRepo({ filesDir, dir, message: 'feature' })
+    await git.checkout({ fs, dir, ref: 'main' })
+    await fs.promises.writeFile('my-app/a.txt', enc('line1\nmain\n'))
+    await commitRepo({ filesDir, dir, message: 'main' })
+
+    await expect(
+      mergeRepo({ filesDir, dir, branch: 'feature', abortOnConflict: false })
+    ).rejects.toBeInstanceOf(git.Errors.MergeConflictError)
+    // The merge left three different things behind: markers (a.txt), a clean
+    // merge (c.txt) and a file that only exists on the other branch (d.txt).
+    expect(await fs.promises.readFile('my-app/a.txt', 'utf8')).toContain('<<<<<<< ')
+    expect(await fs.promises.readFile('my-app/c.txt', 'utf8')).toBe('clean feature\n')
+
+    const result = await abortMergeRepo({ filesDir, dir })
+    expect(result).toEqual({ dir, aborted: true, restored: ['c.txt', 'd.txt'] })
+
+    expect(await fs.promises.readFile('my-app/a.txt', 'utf8')).toBe('line1\nmain\n')
+    expect(await fs.promises.readFile('my-app/c.txt', 'utf8')).toBe('clean base\n')
+    await expect(fs.promises.readFile('my-app/d.txt', 'utf8')).rejects.toThrow()
+    expect((await statusRepo({ filesDir, dir })).clean).toBe(true)
+    expect((await logRepo({ filesDir, dir })).commits.map((commit) => commit.message)).toEqual([
+      'main',
+      'base',
+    ])
+
+    // Nothing left to abort: a second call is a no-op, not an error.
+    expect(await abortMergeRepo({ filesDir, dir })).toEqual({ dir, aborted: false, restored: [] })
+  })
+
+  it('abortMergeRepo reports nothing to abort on a clean repository', async () => {
+    const { filesDir, dir } = await setup()
+
+    expect(await abortMergeRepo({ filesDir, dir })).toEqual({ dir, aborted: false, restored: [] })
+  })
+
+  it('cloneRepo refuses a target that is an existing file, and leaves the file alone', async () => {
+    const filesDir = makeOpfsRoot()
+    const fs = makeOpfsFs(filesDir)
+    await fs.promises.writeFile('notes.md', enc('keep me'))
+
+    // Throws before any network request: the url is never used.
+    await expect(
+      cloneRepo({ filesDir, dir: 'notes.md', url: 'https://example.invalid/repo.git' })
+    ).rejects.toThrow('is a file, not a directory')
+
+    expect(await fs.promises.readFile('notes.md', 'utf8')).toBe('keep me')
   })
 
   it('diffRepo lists files changed against HEAD', async () => {

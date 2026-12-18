@@ -2,6 +2,7 @@ import { Errors } from 'isomorphic-git'
 import type { ToolDefinition, ToolExecutor, ToolPromptDoc } from './tool-types'
 import { toolErrorJson, toolOkJson } from './tool-envelope'
 import {
+  abortMergeRepo,
   authorizationFromToken,
   branchRepo,
   cloneRepo,
@@ -77,7 +78,16 @@ export const gitDefinition: ToolDefinition = {
         commit: { type: 'string', description: 'undo: commit to move the branch to. Defaults to the previous commit.' },
         mode: { type: 'string', enum: ['soft', 'hard'], description: 'undo: soft moves the branch only; hard also resets the working tree.' },
         ff_only: { type: 'boolean', description: 'pull: refuse to merge unless it is a fast-forward.' },
-        abort_on_conflict: { type: 'boolean', description: 'merge: abort and throw on conflict. Defaults to true.' },
+        abort_on_conflict: {
+          type: 'boolean',
+          description:
+            'merge: true (default) aborts and throws on conflict, leaving the branch and files untouched; false writes the conflict markers (<<<<<<< / ======= / >>>>>>>) into the working tree so you can edit them away and commit.',
+        },
+        abort: {
+          type: 'boolean',
+          description:
+            'merge: undo a merge that stopped on conflicts and put the repository back to HEAD (conflict markers, cleanly merged edits and files the merge added are all dropped). Needs no branch.',
+        },
         author_name: { type: 'string', description: 'commit/pull/merge: author name.' },
         author_email: { type: 'string', description: 'commit/pull/merge: author email.' },
       },
@@ -126,13 +136,48 @@ async function isMountedRoot(
   }
 }
 
-function describeError(error: unknown): { code: string; message: string; hint?: string } {
+interface ConflictData {
+  filepaths?: string[]
+  bothModified?: string[]
+  deleteByUs?: string[]
+  deleteByTheirs?: string[]
+}
+
+function describeError(
+  error: unknown,
+  args: Record<string, unknown> = {}
+): { code: string; message: string; hint?: string; details?: Record<string, unknown> } {
   const message = error instanceof Error ? error.message : String(error)
   if (error instanceof Errors.MergeConflictError) {
+    const data = (error as unknown as { data?: ConflictData }).data
+    const files = data?.filepaths ?? []
+    const list = files.length > 0 ? files.join(', ') : 'one or more files'
+    // Same flag mergeRepo was called with: false leaves the conflict markers in
+    // the working tree, which is the state the agent has to edit its way out of.
+    const markersWritten = args.abort_on_conflict === false
     return {
       code: 'MERGE_CONFLICT',
-      message: 'Merge produced conflicts.',
-      hint: 'Resolve the conflicting files, then commit or abort the merge.',
+      message: `Merge conflicts in ${list}.`,
+      hint: markersWritten
+        ? `The working tree now holds conflict markers in ${list}: each file has "<<<<<<< ours" / "=======" / ">>>>>>> theirs" blocks. Read those files, edit each one into the final content (delete all three marker lines), then call commit — commit refuses with UNMERGED_PATHS while the markers are still there. To drop the merge instead, call merge with abort: true.`
+        : `Nothing was merged: the branch and your files are unchanged. Call merge again with abort_on_conflict: false to write the conflict markers into ${list}, then read, edit and commit.`,
+      details: {
+        files,
+        bothModified: data?.bothModified ?? [],
+        deleteByUs: data?.deleteByUs ?? [],
+        deleteByTheirs: data?.deleteByTheirs ?? [],
+        conflictMarkersWritten: markersWritten,
+      },
+    }
+  }
+  if (error instanceof Errors.UnmergedPathsError) {
+    const files = (error as unknown as { data?: { filepaths?: string[] } }).data?.filepaths ?? []
+    const list = files.length > 0 ? files.join(', ') : 'the conflicted files'
+    return {
+      code: 'UNMERGED_PATHS',
+      message: `Cannot commit: the merge is still unresolved in ${list}.`,
+      hint: `Edit each of ${list} into the final content so no "<<<<<<<" / "=======" / ">>>>>>>" marker lines remain, then commit again.`,
+      details: { files },
     }
   }
   if (error instanceof Errors.HttpError) {
@@ -287,6 +332,9 @@ export const gitExecutor: ToolExecutor = async (args, context) => {
           })
         )
       case 'merge':
+        if (args.abort === true) {
+          return toolOkJson(TOOL_NAME, await abortMergeRepo({ ...ref, author }))
+        }
         if (typeof args.branch !== 'string' || !args.branch.trim()) {
           return toolErrorJson(TOOL_NAME, 'INVALID_BRANCH', 'merge requires branch')
         }
@@ -301,8 +349,11 @@ export const gitExecutor: ToolExecutor = async (args, context) => {
         )
     }
   } catch (error) {
-    const described = describeError(error)
-    return toolErrorJson(TOOL_NAME, described.code, described.message, { hint: described.hint })
+    const described = describeError(error, args)
+    return toolErrorJson(TOOL_NAME, described.code, described.message, {
+      hint: described.hint,
+      details: described.details,
+    })
   }
 }
 
@@ -311,11 +362,12 @@ export const gitPromptDoc: ToolPromptDoc = {
   section: '### Git Tools',
   lines: [
     '- `git(command, dir, ...)` - Real git on a browser-only folder. `dir` is a directory name under the workspace files root; the repository is `files/<dir>/.git`.',
-    '  Commands: `init(dir, branch?)` · `clone(url, dir, token?, depth?)` · `pull(dir, ff_only?)` · `push(dir, branch?, force?)` · `commit(dir, message)` · `status(dir)` · `log(dir, limit?, file?)` · `diff(dir, from?, to?, file?, context?, max_chars?)` · `undo(dir, commit?, mode?)` · `branch(dir, name?)` · `merge(dir, branch, abort_on_conflict?)`.',
+    '  Commands: `init(dir, branch?)` · `clone(url, dir, token?, depth?)` · `pull(dir, ff_only?)` · `push(dir, branch?, force?)` · `commit(dir, message)` · `status(dir)` · `log(dir, limit?, file?)` · `diff(dir, from?, to?, file?, context?, max_chars?)` · `undo(dir, commit?, mode?)` · `branch(dir, name?)` · `merge(dir, branch?, abort?, abort_on_conflict?)`.',
     '  `diff` returns each changed file with a unified `patch` (`@@` hunks). Binary files (NUL in the first 8000 bytes) and files over 1 MB come back with `noPatch`. At most 30k characters of patch are returned per call: the file where that runs out is cut short (`patchTruncated: true`, the cut says how many characters are missing) and later files get `noPatch: budget_exhausted`.',
     '  When a patch is truncated: pass `file` to focus on one file, `max_chars` (up to 150000) to raise the cap, or `context: 0` to drop the surrounding lines; `read` the working copy when you need the full current text.',
     '  Whenever patches were cut, the complete diff is also spilled to `fullDiffPath` — an asset file under `vfs://assets/git-diffs/`, outside every repo, so git never sees it. Read it with `read` (`start_line`/`line_count`) or `search` it, and `delete` it when you are done; it is also overwritten by the next diff and removed once a diff fits or you commit.',
     '  `commit` stages every change and commits it. If the working tree already matches HEAD it returns `nothingToCommit: true` with `sha: null` and creates no commit — do not retry, there is simply nothing to record.',
+    '  `merge` reports a conflict as `MERGE_CONFLICT`, with the conflicting paths in `details.files`. With the default `abort_on_conflict: true` nothing is merged (branch and files unchanged). Call `merge` again with `abort_on_conflict: false` to leave standard conflict markers (`<<<<<<<` / `=======` / `>>>>>>>`) in the working tree, then `read` the listed files, edit each into the final content and `commit`. Committing while markers remain is refused with `UNMERGED_PATHS`, so the conflict block can never end up in history. To drop the merge instead, call `merge` with `abort: true` — the conflicted files go back to HEAD, edits the merge made cleanly are undone and files it added are removed.',
     '  `log` lists commits newest first. On a branch with no commits yet (a fresh `init`) it returns an empty list rather than an error.',
     '  Only browser-only folders support git. A folder mounted from local disk cannot: its writes go through an approval queue, so the repository would span two file systems.',
   ],

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { Errors } from 'isomorphic-git'
 import type { ToolContext } from '../tool-types'
 
 const statusRepoMock = vi.fn()
@@ -6,17 +7,21 @@ const branchRepoMock = vi.fn()
 const initRepoMock = vi.fn()
 const pullRepoMock = vi.fn()
 const pushRepoMock = vi.fn()
+const mergeRepoMock = vi.fn()
+const abortMergeRepoMock = vi.fn()
+const commitRepoMock = vi.fn()
 const findByProjectMock = vi.fn()
 
 vi.mock('@/opfs/git', () => ({
+  abortMergeRepo: abortMergeRepoMock,
   authorizationFromToken: vi.fn(() => undefined),
   branchRepo: branchRepoMock,
   cloneRepo: vi.fn(),
-  commitRepo: vi.fn(),
+  commitRepo: commitRepoMock,
   diffRepo: vi.fn(),
   initRepo: initRepoMock,
   logRepo: vi.fn(),
-  mergeRepo: vi.fn(),
+  mergeRepo: mergeRepoMock,
   pullRepo: pullRepoMock,
   pushRepo: pushRepoMock,
   statusRepo: statusRepoMock,
@@ -46,6 +51,9 @@ describe('git tool', () => {
     vi.clearAllMocks()
     pullRepoMock.mockReset()
     pushRepoMock.mockReset()
+    mergeRepoMock.mockReset()
+    abortMergeRepoMock.mockReset()
+    commitRepoMock.mockReset()
     findByProjectMock.mockResolvedValue([{ name: 'mounted-folder' }])
     statusRepoMock.mockResolvedValue({ dir: 'repo', branch: 'main', clean: true, files: [] })
     branchRepoMock.mockResolvedValue({ dir: 'repo', created: 'feature' })
@@ -98,6 +106,75 @@ describe('git tool', () => {
 
     expect(parsed.ok).toBe(true)
     expect(branchRepoMock).toHaveBeenCalledWith(expect.objectContaining({ name: 'feature' }))
+  })
+
+  it('reports a conflicting merge as MERGE_CONFLICT, not as success', async () => {
+    mergeRepoMock.mockRejectedValue(new Errors.MergeConflictError(['a.txt'], ['a.txt'], [], []))
+
+    const parsed = JSON.parse(await gitExecutor({ command: 'merge', dir: 'repo', branch: 'feature' }, context))
+
+    expect(parsed.ok).toBe(false)
+    expect(parsed.error.code).toBe('MERGE_CONFLICT')
+    // The agent is the one who resolves this, so it must be told which files.
+    expect(parsed.error.message).toContain('a.txt')
+    expect(parsed.error.details.files).toEqual(['a.txt'])
+    expect(parsed.error.details.bothModified).toEqual(['a.txt'])
+    expect(parsed.error.details.conflictMarkersWritten).toBe(false)
+    // Default merge aborted: the hint says how to get the markers instead.
+    expect(parsed.error.hint).toContain('abort_on_conflict: false')
+  })
+
+  it('tells the agent to edit the markers when the merge left them in the tree', async () => {
+    mergeRepoMock.mockRejectedValue(new Errors.MergeConflictError(['a.txt'], ['a.txt'], [], []))
+
+    const parsed = JSON.parse(
+      await gitExecutor(
+        { command: 'merge', dir: 'repo', branch: 'feature', abort_on_conflict: false },
+        context
+      )
+    )
+
+    expect(parsed.error.code).toBe('MERGE_CONFLICT')
+    expect(parsed.error.details.conflictMarkersWritten).toBe(true)
+    expect(parsed.error.hint).toContain('<<<<<<<')
+    expect(parsed.error.hint).toContain('a.txt')
+    // The escape hatch exists and the hint names it.
+    expect(parsed.error.hint).toContain('abort: true')
+  })
+
+  it('reports an unresolved merge on commit as UNMERGED_PATHS with the files', async () => {
+    commitRepoMock.mockRejectedValue(new Errors.UnmergedPathsError(['a.txt']))
+
+    const parsed = JSON.parse(
+      await gitExecutor({ command: 'commit', dir: 'repo', message: 'merge feature' }, context)
+    )
+
+    expect(parsed.ok).toBe(false)
+    expect(parsed.error.code).toBe('UNMERGED_PATHS')
+    expect(parsed.error.message).toContain('a.txt')
+    expect(parsed.error.details.files).toEqual(['a.txt'])
+    expect(parsed.error.hint).toContain('commit again')
+  })
+
+  it('hands merge with abort: true to abortMergeRepo, without needing a branch', async () => {
+    abortMergeRepoMock.mockResolvedValue({ dir: 'repo', aborted: true, restored: ['a.txt'] })
+
+    const parsed = JSON.parse(
+      await gitExecutor({ command: 'merge', dir: 'repo', abort: true }, context)
+    )
+
+    expect(parsed.ok).toBe(true)
+    expect(parsed.data).toEqual({ dir: 'repo', aborted: true, restored: ['a.txt'] })
+    expect(abortMergeRepoMock).toHaveBeenCalledWith(expect.objectContaining({ dir: 'repo' }))
+    expect(mergeRepoMock).not.toHaveBeenCalled()
+  })
+
+  it('still requires a branch when merge is not an abort', async () => {
+    const parsed = JSON.parse(await gitExecutor({ command: 'merge', dir: 'repo' }, context))
+
+    expect(parsed.ok).toBe(false)
+    expect(parsed.error.code).toBe('INVALID_BRANCH')
+    expect(abortMergeRepoMock).not.toHaveBeenCalled()
   })
 
   it('lists branches when no branch name is given', async () => {
