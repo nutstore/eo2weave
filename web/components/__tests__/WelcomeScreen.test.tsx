@@ -339,9 +339,6 @@ vi.mock('../agent/AgentDropdown', () => ({
 vi.mock('@/hooks/useProjectAgentsInit', () => ({
   useProjectAgentsInit: () => {},
 }))
-vi.mock('../agent/ThinkingDropdown', () => ({
-  ThinkingDropdown: () => <div data-testid="toolbar-thinking-dropdown" />,
-}))
 // The thinking toggle lives in the input's accessory bar (same as the
 // conversation view), so it is asserted there rather than in the toolbar.
 vi.mock('../agent/ModelThinkingControls', () => ({
