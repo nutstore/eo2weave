@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { makeOpfsRoot } from '@/opfs/git/__tests__/opfs-mock'
+import { makeOpfsFs } from '@/opfs/git/fs-adapter'
 import { removeRootMirrorDirs } from '../root-mirror-cleanup'
 
 /** Directory names directly under `dir`, sorted. */
@@ -69,6 +70,21 @@ describe('removeRootMirrorDirs', () => {
 
     expect(removed).toBe(1)
     expect(await names(ws3Files)).toEqual(['unrelated'])
+  })
+
+  it('skips a directory whose .git is a file rather than a directory', async () => {
+    const ws1Files = await dirAt(opfsRoot, 'projects', 'proj-1', 'workspaces', 'ws-1', 'files')
+    await dirAt(ws1Files, 'my-root')
+    const fs = makeOpfsFs(opfsRoot)
+    // A `.git` file is not a plain mirror either — a worktree/submodule pointer
+    // counts as real repo content, so leave the directory alone.
+    await fs.promises.writeFile(
+      'projects/proj-1/workspaces/ws-1/files/my-root/.git',
+      'gitdir: elsewhere'
+    )
+
+    expect(await removeRootMirrorDirs('proj-1', 'my-root')).toBe(0)
+    expect(await names(ws1Files)).toEqual(['my-root'])
   })
 
   it('returns 0 when the project has no workspace directory', async () => {

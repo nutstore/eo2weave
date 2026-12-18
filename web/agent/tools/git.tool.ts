@@ -118,11 +118,15 @@ function readDir(raw: unknown): string | null {
  * mirrored at files/<rootName>/ (that is where its pending changes live), so
  * without this check `git init dir="<mounted root>"` would quietly create a
  * repository inside the mirror — invisible on the user's real disk.
+ *
+ * Returns `null` when the lookup itself failed. That must not read as "not
+ * mounted": a repo created inside a mirror syncs `.git` straight onto the
+ * user's disk, while refusing a command is only an inconvenience.
  */
 async function isMountedRoot(
   projectId: string | null | undefined,
   dir: string
-): Promise<boolean> {
+): Promise<boolean | null> {
   if (!projectId) return false
   try {
     const { getProjectRootRepository } = await import(
@@ -131,8 +135,7 @@ async function isMountedRoot(
     const roots = await getProjectRootRepository().findByProject(projectId)
     return roots.some((root: { name: string }) => root.name === dir)
   } catch {
-    // Root lookup unavailable — do not block the command on a DB hiccup.
-    return false
+    return null
   }
 }
 
@@ -190,8 +193,26 @@ function describeError(
   }
   if (error instanceof Errors.NotFoundError) return { code: 'NOT_FOUND', message }
   if (error instanceof Errors.AlreadyExistsError) return { code: 'ALREADY_EXISTS', message }
+  if (error instanceof Errors.PushRejectedError) {
+    // A non-fast-forward push lands here, NOT on FastForwardError: isomorphic-git
+    // throws FastForwardError only from pull({ fastForwardOnly: true }).
+    const reason = (error as unknown as { data?: { reason?: string } }).data?.reason
+    return {
+      code: 'NOT_FAST_FORWARD',
+      message:
+        reason === 'not-fast-forward'
+          ? 'Push rejected: the remote branch has commits you do not have.'
+          : message,
+      hint: 'Pull first, then push again. `push` with force: true overwrites the remote branch instead.',
+      details: { reason: reason ?? null },
+    }
+  }
   if (error instanceof Errors.FastForwardError) {
-    return { code: 'NOT_FAST_FORWARD', message, hint: 'Pull first, then push again.' }
+    return {
+      code: 'NOT_FAST_FORWARD',
+      message,
+      hint: 'pull with ff_only: true only fast-forwards, and these branches have diverged. Pull without ff_only (or merge the remote branch), then push.',
+    }
   }
   if (/No remote configured/.test(message)) {
     return {
@@ -213,7 +234,19 @@ export const gitExecutor: ToolExecutor = async (args, context) => {
     return toolErrorJson(TOOL_NAME, 'INVALID_DIR', 'dir must be a single directory name under the workspace files root')
   }
 
-  if (await isMountedRoot(context.projectId, dir)) {
+  const mounted = await isMountedRoot(context.projectId, dir)
+  if (mounted === null) {
+    return toolErrorJson(
+      TOOL_NAME,
+      'ROOT_LOOKUP_FAILED',
+      `Could not tell whether "${dir}" is a folder mounted from local disk.`,
+      {
+        hint: 'The mounted-folder list could not be read. Retry in a moment — git will not write into a path it cannot classify.',
+        details: { dir },
+      }
+    )
+  }
+  if (mounted) {
     return toolErrorJson(
       TOOL_NAME,
       'MOUNTED_ROOT',

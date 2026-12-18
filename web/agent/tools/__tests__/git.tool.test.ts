@@ -177,6 +177,42 @@ describe('git tool', () => {
     expect(abortMergeRepoMock).not.toHaveBeenCalled()
   })
 
+  it('maps a non-fast-forward push rejection to NOT_FAST_FORWARD', async () => {
+    // A non-fast-forward push throws PushRejectedError, not FastForwardError.
+    pushRepoMock.mockRejectedValue(new Errors.PushRejectedError('not-fast-forward'))
+
+    const parsed = JSON.parse(await gitExecutor({ command: 'push', dir: 'repo' }, context))
+
+    expect(parsed.ok).toBe(false)
+    expect(parsed.error.code).toBe('NOT_FAST_FORWARD')
+    expect(parsed.error.message).toContain('remote branch has commits you do not have')
+    expect(parsed.error.hint).toContain('Pull first')
+    expect(parsed.error.details.reason).toBe('not-fast-forward')
+  })
+
+  it('does not tell the agent to pull again when an ff_only pull is refused', async () => {
+    pullRepoMock.mockRejectedValue(new Errors.FastForwardError())
+
+    const parsed = JSON.parse(
+      await gitExecutor({ command: 'pull', dir: 'repo', ff_only: true }, context)
+    )
+
+    expect(parsed.ok).toBe(false)
+    expect(parsed.error.code).toBe('NOT_FAST_FORWARD')
+    expect(parsed.error.hint).toContain('ff_only')
+    expect(parsed.error.hint).not.toContain('Pull first')
+  })
+
+  it('refuses to guess when the mounted-root lookup fails', async () => {
+    findByProjectMock.mockRejectedValue(new Error('db down'))
+
+    const parsed = JSON.parse(await gitExecutor({ command: 'status', dir: 'repo' }, context))
+
+    expect(parsed.ok).toBe(false)
+    expect(parsed.error.code).toBe('ROOT_LOOKUP_FAILED')
+    expect(parsed.error.details.dir).toBe('repo')
+  })
+
   it('lists branches when no branch name is given', async () => {
     await gitExecutor({ command: 'branch', dir: 'repo' }, context)
 

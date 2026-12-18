@@ -11,7 +11,7 @@
 const PROJECTS_ROOT_DIR = 'projects'
 const PROJECT_WORKSPACES_DIR = 'workspaces'
 const FILES_DIR = 'files'
-/** A directory containing this file is a native git repo, not a mirror. */
+/** A directory containing this git directory is a native repo, not a mirror. */
 const GIT_DIR_MARKER = '.git'
 
 /** Minimal shape of OPFS errors (they carry a DOMException-style `name`). */
@@ -53,30 +53,32 @@ export async function removeRootMirrorDirs(projectId: string, rootName: string):
     } catch {
       continue
     }
+    let candidate: FileSystemDirectoryHandle
     try {
-      const candidate = await filesDir.getDirectoryHandle(rootName)
-      await candidate.getFileHandle(GIT_DIR_MARKER)
-      // The directory carries a `.git` marker: it is an OPFS-native git
+      candidate = await filesDir.getDirectoryHandle(rootName)
+    } catch {
+      // This workspace never had a mirror for the root — nothing to remove.
+      continue
+    }
+    try {
+      await candidate.getDirectoryHandle(GIT_DIR_MARKER)
+      // The directory carries a `.git` directory: it is an OPFS-native git
       // repository (cloned/created by the agent's git tool), not a mirror of
       // an unmounted disk root. Deleting it would destroy unpushed commits.
       continue
     } catch (error) {
-      if (isNotFoundError(error)) {
-        // No `.git` marker — treat as a mirror and remove it.
-      } else if (isTypeMismatchError(error)) {
-        // `.git` exists but is a file?? Either way it is not a plain mirror;
-        // leave it alone.
-        continue
-      } else {
-        // Directory itself missing — this workspace never had the mirror.
+      if (!isNotFoundError(error)) {
+        // `.git` is there as something else, or the probe failed — either way
+        // this is not a plain mirror; leave it alone.
         continue
       }
+      // No `.git` directory: a plain mirror, safe to remove below.
     }
     try {
       await filesDir.removeEntry(rootName, { recursive: true })
       removed++
     } catch {
-      // This workspace never had a mirror for the root — fine.
+      // Removing the mirror failed (already gone, locked) — best effort.
     }
   }
   return removed
@@ -84,8 +86,4 @@ export async function removeRootMirrorDirs(projectId: string, rootName: string):
 
 function isNotFoundError(error: unknown): boolean {
   return error instanceof Error && (error as NodeError).name === 'NotFoundError'
-}
-
-function isTypeMismatchError(error: unknown): boolean {
-  return error instanceof Error && (error as NodeError).name === 'TypeMismatchError'
 }
