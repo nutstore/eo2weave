@@ -93,6 +93,15 @@ describe('WorkspaceRuntime baseline mtime', () => {
 
     runtime.hasFileInIndex = vi.fn(() => false)
     runtime.readFromFilesDir = vi.fn(async () => null)
+    // The path belongs to a mounted root (it has a disk landing); a path with
+    // no disk landing is a browser-only folder and skips the pending queue.
+    runtime.getNativeDirectoryHandleForPath = vi.fn(async () => ({} as FileSystemDirectoryHandle))
+    runtime.readFromNativeFS = vi.fn(async () => {
+      const err = new Error('not found')
+      ;(err as Error & { name: string }).name = 'NotFoundError'
+      throw err
+    })
+    runtime.tryLoadFromSnapshotHistory = vi.fn(async () => null)
     runtime.captureModifyBaseline = vi.fn(async () => {})
     runtime.writeToFilesDir = vi.fn(async () => {})
     runtime.saveMetadata = vi.fn(async () => {})
@@ -151,6 +160,15 @@ describe('WorkspaceRuntime baseline mtime', () => {
     runtime.metadata = { lastAccessedAt: 0 }
     runtime.filesIndex = new Set<string>(['src/a.ts'])
     runtime.hasAnyNativeDirectoryHandle = vi.fn(async () => true)
+    // The path belongs to a mounted root (it has a disk landing).
+    runtime.getNativeDirectoryHandleForPath = vi.fn(async () => null)
+    runtime.resolvePath = vi.fn(async () => ({
+      rootName: 'rootName',
+      rootId: 'root-1',
+      backend: 'fsaccess' as const,
+      relativePath: 'src/a.ts',
+      readOnly: false,
+    }))
 
     runtime.readFromFilesDir = vi.fn(async () => ({
       content: 'old-opfs',
@@ -460,6 +478,15 @@ describe('WorkspaceRuntime baseline mtime', () => {
     runtime.metadata = { lastAccessedAt: 0 }
     runtime.filesIndex = new Set<string>(['src/a.ts'])
     runtime.hasAnyNativeDirectoryHandle = vi.fn(async () => true)
+    // The path belongs to a mounted root (it has a disk landing).
+    runtime.getNativeDirectoryHandleForPath = vi.fn(async () => null)
+    runtime.resolvePath = vi.fn(async () => ({
+      rootName: 'rootName',
+      rootId: 'root-1',
+      backend: 'fsaccess' as const,
+      relativePath: 'src/a.ts',
+      readOnly: false,
+    }))
 
     runtime.hasFileInIndex = vi.fn((p: string) => p === 'src/a.ts')
     runtime.readFromFilesDir = vi.fn(async () => ({

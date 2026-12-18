@@ -11,6 +11,9 @@ const mocks = vi.hoisted(() => ({
   error: vi.fn(),
   adopt: vi.fn(),
   removeRoot: vi.fn(),
+  refreshPendingChanges: vi.fn(),
+  getPendingChanges: vi.fn(),
+  showPreviewPanel: vi.fn(),
 }))
 
 vi.mock('@/agent/workspace-assistant-context', () => ({ isSidePanelMode: () => mocks.sidePanel }))
@@ -20,6 +23,15 @@ vi.mock('@/i18n', () => ({ useT: () => (key: string) => key }))
 vi.mock('@/native-fs', () => ({ bindRuntimeDirectoryHandle: mocks.bind }))
 vi.mock('@/store/agent.store', () => ({ useAgentStore: { setState: mocks.agentState } }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: mocks.error } }))
+vi.mock('@/store/workspace.store', () => ({
+  useWorkspaceStore: {
+    getState: () => ({
+      refreshPendingChanges: mocks.refreshPendingChanges,
+      getPendingChanges: mocks.getPendingChanges,
+      showPreviewPanel: mocks.showPreviewPanel,
+    }),
+  },
+}))
 vi.mock('@/store/folder-access.store', () => ({
   useFolderAccessStore: () => ({
     roots: [{
@@ -142,6 +154,28 @@ describe('FolderSelector removal confirmation', () => {
 
     await user.click(screen.getByRole('button', { name: 'projectRoots.removeRoot' }))
     await waitFor(() => expect(mocks.removeRoot).toHaveBeenCalledWith('root-photos'))
+  })
+
+  it('spells out how many unsynced changes removal would discard, and offers to review them first', async () => {
+    mocks.refreshPendingChanges.mockResolvedValue(undefined)
+    mocks.getPendingChanges.mockReturnValue({
+      changes: [
+        { type: 'modify', path: 'photos/a.txt' },
+        { type: 'add', path: 'photos/sub/b.txt' },
+        { type: 'modify', path: 'other/c.txt' },
+      ],
+    })
+
+    await openRemoveConfirm()
+
+    await waitFor(() =>
+      expect(confirmBubble().textContent).toContain('projectRoots.confirmRemovePending')
+    )
+    const review = screen.getByRole('button', { name: 'projectRoots.reviewPendingBeforeRemove' })
+    await userEvent.setup().click(review)
+
+    expect(mocks.showPreviewPanel).toHaveBeenCalled()
+    expect(mocks.removeRoot).not.toHaveBeenCalled()
   })
 
   it('keeps the folder when the dialog is cancelled', async () => {

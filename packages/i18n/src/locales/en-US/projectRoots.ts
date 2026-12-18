@@ -31,6 +31,9 @@ export const projectRoots = {
     setAsDefault: "Set as default",
     removeRoot: "Remove folder",
     confirmRemove: 'Are you sure you want to remove "{name}" from this project?',
+    confirmRemovePending:
+      'It still holds {count} change(s) the AI made that were never synced to your disk — removing the folder discards them.',
+    reviewPendingBeforeRemove: "Review changes first",
     nativeHostBadge: "Native host authorization",
     browserAccessBadge: "Browser authorization",
     nativeHostUnavailable: "Local connection is unavailable",
