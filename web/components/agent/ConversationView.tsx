@@ -8,7 +8,6 @@ import dynamic from 'next/dynamic'
  *   - ConversationMessages   — message turn rendering
  *   - ConversationEmptyState — empty conversation placeholder
  *   - AgentDropdown          — agent selector dropdown
- *   - ThinkingDropdown       — thinking mode toggle
  *   - ContextUsageBar        — context window usage display
  */
 
