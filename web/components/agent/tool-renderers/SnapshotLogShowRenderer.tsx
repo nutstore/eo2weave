@@ -9,6 +9,7 @@
 
 import { GitBranch, GitCommitHorizontal, MoreHorizontal } from 'lucide-react'
 import { CopyIconButton } from '../CopyIconButton'
+import { StreamingSkeleton } from './StreamingSkeleton'
 import { registerRenderer } from './registry'
 import type { ToolRenderCtx } from './types'
 import { useT } from '@/i18n'
@@ -155,16 +156,6 @@ function getSnapshotDisplayTitle(summary: string | null, opCount: number): strin
 
 // ── Streaming placeholder ──
 
-function StreamingPlaceholder() {
-  return (
-    <div className="px-3 py-2 space-y-1">
-      {[60, 80, 50, 70, 55].map((w, i) => (
-        <div key={i} className="h-3 rounded bg-neutral-100 dark:bg-neutral-800 animate-pulse" style={{ width: w + '%' }} />
-      ))}
-    </div>
-  )
-}
-
 // ════════════════════════════════════════════════════════════════════════════
 // snapshot_log renderer
 // ════════════════════════════════════════════════════════════════════════════
@@ -203,7 +194,7 @@ registerRenderer({
     const log = extractLogData(ctx)
 
     if (!log) {
-      if (ctx.isExecuting) return <StreamingPlaceholder />
+      if (ctx.isExecuting) return <StreamingSkeleton widths={[60, 80, 50, 70, 55]} />
       return <div className="px-3 py-2 text-xs text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">No commits found</div>
     }
 
@@ -318,7 +309,7 @@ registerRenderer({
     const show = extractShowData(ctx)
 
     if (!show) {
-      if (ctx.isExecuting) return <StreamingPlaceholder />
+      if (ctx.isExecuting) return <StreamingSkeleton widths={[60, 80, 50, 70, 55]} />
       return <div className="px-3 py-2 text-xs text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">Commit not found</div>
     }
 

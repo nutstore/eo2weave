@@ -7,6 +7,7 @@
 
 import { GitBranch } from 'lucide-react'
 import { CopyIconButton } from '../CopyIconButton'
+import { StreamingSkeleton } from './StreamingSkeleton'
 import { registerRenderer } from './registry'
 import type { ToolRenderCtx } from './types'
 import { useT } from '@/i18n'
@@ -118,7 +119,7 @@ registerRenderer({
     const path = typeof ctx.args.path === 'string' ? ctx.args.path : undefined
 
     if (!diff) {
-      if (ctx.isExecuting) return <StreamingPlaceholder />
+      if (ctx.isExecuting) return <StreamingSkeleton widths={[50, 70, 40, 60]} />
       return (
         <div className="px-3 py-2 text-xs text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">No changes</div>
       )
@@ -165,12 +166,3 @@ registerRenderer({
   },
 })
 
-function StreamingPlaceholder() {
-  return (
-    <div className="px-3 py-2 space-y-1">
-      {[50, 70, 40, 60].map((w, i) => (
-        <div key={i} className="h-3 rounded bg-neutral-100 dark:bg-neutral-800 animate-pulse" style={{ width: w + '%' }} />
-      ))}
-    </div>
-  )
-}

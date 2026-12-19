@@ -16,6 +16,7 @@
 import { useState } from 'react'
 import { MessageSquare, Search, Clock, Download, Loader2, CheckCircle2 } from 'lucide-react'
 import { registerRenderer } from './registry'
+import { StreamingSkeleton } from './StreamingSkeleton'
 import type { ToolRenderCtx } from './types'
 import { useT } from '@/i18n'
 import {
@@ -682,7 +683,7 @@ registerRenderer({
     }
 
     if (ctx.isExecuting || ctx.isStreaming || !data) {
-      return <StreamingPlaceholder />
+      return <StreamingSkeleton widths={[80, 60, 70, 50, 65]} gap="space-y-1.5" icons />
     }
 
     const results = data.results ?? []
@@ -788,18 +789,3 @@ function LoadAllFooter({
   )
 }
 
-function StreamingPlaceholder() {
-  return (
-    <div className="px-3 py-2 space-y-1.5">
-      {[80, 60, 70, 50, 65].map((w, i) => (
-        <div key={i} className="flex items-center gap-2">
-          <div className="h-3 w-3 rounded bg-neutral-200 dark:bg-neutral-700 animate-pulse" />
-          <div
-            className="h-3 rounded bg-neutral-100 dark:bg-neutral-800 animate-pulse"
-            style={{ width: w + '%' }}
-          />
-        </div>
-      ))}
-    </div>
-  )
-}

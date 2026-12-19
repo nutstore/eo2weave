@@ -3,6 +3,7 @@
  */
 
 import { Folder } from 'lucide-react'
+import { StreamingSkeleton } from './StreamingSkeleton'
 import { registerRenderer } from './registry'
 import type { ToolRenderCtx } from './types'
 
@@ -50,7 +51,7 @@ registerRenderer({
     const pattern = typeof ctx.args.pattern === 'string' ? ctx.args.pattern : undefined
 
     if (entries.length === 0) {
-      if (ctx.isExecuting) return <StreamingPlaceholder />
+      if (ctx.isExecuting) return <StreamingSkeleton widths={[70, 55, 80, 45, 60]} gap="space-y-1.5" icons iconSize="h-3.5 w-3.5" />
       // Check for error response (e.g. directory_not_found)
       const errMsg = getErrorMessage(ctx)
       if (errMsg) {
@@ -193,15 +194,3 @@ function FileIcon({ name }: { name: string }) {
   )
 }
 
-function StreamingPlaceholder() {
-  return (
-    <div className="px-3 py-2 space-y-1.5">
-      {[70, 55, 80, 45, 60].map((w, i) => (
-        <div key={i} className="flex items-center gap-2">
-          <div className="h-3.5 w-3.5 rounded bg-neutral-200 dark:bg-neutral-700 animate-pulse" />
-          <div className="h-3 rounded bg-neutral-100 dark:bg-neutral-800 animate-pulse" style={{ width: w + '%' }} />
-        </div>
-      ))}
-    </div>
-  )
-}
