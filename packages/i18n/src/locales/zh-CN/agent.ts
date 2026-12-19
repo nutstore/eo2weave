@@ -12,9 +12,6 @@ export const agent = {
     create: "创建",
     delete: "删除 {id}",
     confirmDelete: '确认删除 Agent "{id}"？',
-    thinking: "思考中...",
-    callingTool: "调用工具中...",
-    callingToolWithName: "调用工具 {name}...",
     mode: {
         plan: "计划",
         act: "执行",

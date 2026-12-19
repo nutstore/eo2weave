@@ -12,9 +12,6 @@ export const agent = {
     create: "생성",
     delete: "{id} 삭제",
     confirmDelete: '에이전트 "{id}"을(를) 삭제하시겠습니까?',
-    thinking: "생각 중...",
-    callingTool: "도구 호출 중...",
-    callingToolWithName: "{name} 도구 호출 중...",
     mode: {
         plan: "계획",
         act: "실행",

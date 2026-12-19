@@ -12,9 +12,6 @@ export const agent = {
     create: "作成",
     delete: "{id}を削除",
     confirmDelete: "エージェント「{id}」を削除しますか？",
-    thinking: "思考中...",
-    callingTool: "ツール呼び出し中...",
-    callingToolWithName: "ツール {name} を呼び出し中...",
     mode: {
         plan: "プラン",
         act: "アクション",
