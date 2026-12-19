@@ -11,6 +11,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { FilePlus, ChevronDown, MessageSquarePlus, X, Send, MessageSquare, Maximize2, Minimize2 } from 'lucide-react'
 import { CopyIconButton } from '../CopyIconButton'
+import { StreamingSkeleton } from './StreamingSkeleton'
 import { useConversationActions } from '../ConversationActionContext'
 import { registerRenderer } from './registry'
 import { shortPath } from '@/lib/utils'
@@ -79,7 +80,7 @@ registerRenderer({
     const content = typeof ctx.args.content === 'string' ? ctx.args.content : undefined
 
     if (!content) {
-      if (ctx.isExecuting || ctx.isStreaming) return <StreamingPlaceholder />
+      if (ctx.isExecuting || ctx.isStreaming) return <StreamingSkeleton widths={[50, 65, 45, 55, 40]} gap="space-y-1.5" />
       return <div className="px-3 py-2 text-xs text-neutral-400">No content</div>
     }
 
@@ -580,14 +581,3 @@ function ContentPreview({ singlePath, content, isStreaming }: { singlePath?: str
   )
 }
 
-function StreamingPlaceholder() {
-  return (
-    <div className="px-3 py-2">
-      <div className="space-y-1.5">
-        {[50, 65, 45, 55, 40].map((w, i) => (
-          <div key={i} className="h-3 rounded bg-neutral-100 dark:bg-neutral-800" style={{ width: w + '%' }} />
-        ))}
-      </div>
-    </div>
-  )
-}

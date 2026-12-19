@@ -4,6 +4,7 @@
 
 import { FileText } from 'lucide-react'
 import { CopyIconButton } from '../CopyIconButton'
+import { StreamingSkeleton } from './StreamingSkeleton'
 import { registerRenderer } from './registry'
 import type { ToolRenderCtx } from './types'
 import { useT } from '@/i18n'
@@ -41,7 +42,7 @@ registerRenderer({
     }
 
     if (!content) {
-      if (ctx.isExecuting) return <StreamingPlaceholder />
+      if (ctx.isExecuting) return <StreamingSkeleton widths={[48, 60, 40, 55, 35]} header />
       return <NoResultDetail ctx={ctx} />
     }
 
@@ -100,19 +101,6 @@ function extractContent(ctx: ToolRenderCtx): string | undefined {
   const data = ctx.result?.data as Record<string, unknown> | undefined
   if (data && typeof data.content === 'string') return data.content
   return undefined
-}
-
-function StreamingPlaceholder() {
-  return (
-    <div className="px-3 py-2">
-      <div className="h-3 w-24 animate-pulse rounded bg-neutral-200 dark:bg-neutral-700 mb-2" />
-      <div className="space-y-1.5">
-        {[48, 60, 40, 55, 35].map((w, i) => (
-          <div key={i} className="h-3 rounded bg-neutral-100 dark:bg-neutral-800" style={{ width: w + '%' }} />
-        ))}
-      </div>
-    </div>
-  )
 }
 
 function ErrorDetail({ ctx }: { ctx: ToolRenderCtx }) {
