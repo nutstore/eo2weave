@@ -42,7 +42,7 @@ registerRenderer({
     }
 
     if (!content) {
-      if (ctx.isExecuting) return <StreamingSkeleton widths={[48, 60, 40, 55, 35]} header />
+      if (ctx.isExecuting) return <StreamingSkeleton widths={[48, 60, 40, 55, 35]} gap="space-y-1.5" header />
       return <NoResultDetail ctx={ctx} />
     }
 
