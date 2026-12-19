@@ -77,31 +77,3 @@ export async function triggerPrefetch(context: {
   return relevantPredictions
 }
 
-/**
- * Get current prefetch statistics
- */
-export function getPrefetchStatistics() {
-  const cache = getPrefetchCache()
-  return cache.getStats()
-}
-
-/**
- * Get prefetch status for a file
- */
-export function getPrefetchStatus(path: string) {
-  const cache = getPrefetchCache()
-  return cache.getStatus(path)
-}
-
-/**
- * Clear all prefetch data
- */
-export function clearPrefetchCache(): void {
-  const predictor = getFilePredictor()
-  const cache = getPrefetchCache()
-
-  predictor.clearCache()
-  cache.clear()
-
-  if (DEV) console.log('[Prefetch] Cache cleared')
-}
