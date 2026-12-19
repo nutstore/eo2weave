@@ -169,41 +169,5 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
   },
 }))
 
-// ============================================================================
-// Initial sync
-// ============================================================================
-
-// When folder-access.store changes, mirror it into agent.store
-import { useFolderAccessStore } from './folder-access.store'
-
-
 const DEV = process.env.NODE_ENV !== 'production'
-// Subscribe to folder-access.store changes and mirror them
-let previousStatus: string | null = null
 
-// Check for state changes after the store initializes
-const checkAndSync = () => {
-  const folderRecord = useFolderAccessStore.getState().getRecord()
-  if (!folderRecord) return
-
-  const currentStatus = folderRecord.status
-  if (currentStatus !== previousStatus) {
-    previousStatus = currentStatus
-    syncFromFolderAccess()
-  }
-}
-
-// Poll for state changes on a timer
-let syncInterval: ReturnType<typeof setInterval> | null = null
-
-export function startFolderAccessSync() {
-  if (syncInterval) return
-  syncInterval = setInterval(checkAndSync, 1000)
-}
-
-export function stopFolderAccessSync() {
-  if (syncInterval) {
-    clearInterval(syncInterval)
-    syncInterval = null
-  }
-}
