@@ -363,24 +363,6 @@ export function getToolDiscoveryMessage(userMessage: string): string | null {
 }
 
 /**
- * Build the stable portion of system prompt (base + agent mode).
- * These change infrequently and should be placed early for prompt cache hits.
- */
-export function buildStableSystemPrompt(
-  basePrompt: string,
-  agentMode?: 'plan' | 'act'
-): string {
-  let enhanced = basePrompt
-
-  // Add agent mode-specific enhancement (changes infrequently, per session)
-  if (agentMode) {
-    enhanced += getAgentModeEnhancement(agentMode)
-  }
-
-  return enhanced
-}
-
-/**
  * Get system prompt enhancement for agent mode
  *
  * `canSwitchMode: false` drops the "you may switch modes" sentence entirely.
