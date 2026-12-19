@@ -122,9 +122,6 @@ importers:
       '@cfworker/json-schema':
         specifier: ^4.1.1
         version: 4.1.1
-      '@creatorweave/behavior-tree':
-        specifier: workspace:*
-        version: link:../behavior-tree
       '@creatorweave/quickjs-runtime':
         specifier: workspace:*
         version: link:../quickjs-runtime
