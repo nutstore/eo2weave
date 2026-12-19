@@ -12,9 +12,6 @@ export const agent = {
     create: "Create",
     delete: "Delete {id}",
     confirmDelete: 'Delete agent "{id}"?',
-    thinking: "Thinking...",
-    callingTool: "Calling tool...",
-    callingToolWithName: "Calling tool {name}...",
     mode: {
         plan: "Plan",
         act: "Act",
