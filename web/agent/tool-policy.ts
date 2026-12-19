@@ -22,7 +22,7 @@ const PATH_ARG_KEYS = new Set([
   'directory',
 ])
 
-const MUTATING_TOOL_NAME = /(write|edit|delete|remove|rename|move|batch_edit|batch_write|sync)/i
+const MUTATING_TOOL_NAME = /(write|edit|delete|remove|rename|move|batch_write|sync)/i
 const COMMAND_TOOL_NAME = /(bash|shell|terminal|command|exec)/i
 
 const DEFAULT_PROTECTED_PATH_PATTERNS = [
