@@ -29,6 +29,11 @@ import {
 } from '@/agent/tools/file-discovery.helpers'
 import { rewritePythonMountPathForNonPythonTool, validateRootPrefix } from '@/agent/tools/path-guards'
 import { isSubagentPermissionDenied, SUBAGENT_PERMISSION_DENIED } from '@/agent/tools/agent-file-protection'
+import {
+  getWorkspaceFilesDir,
+  isOpfsTopLevelEntry,
+  listOpfsTopLevelEntries,
+} from '@/opfs/workspace/opfs-top-level'
 
 const DIRECTORY_TOOL_PARAMETERS: ToolDefinition['function']['parameters'] = {
   type: 'object',
@@ -313,6 +318,23 @@ async function resolveDiscoveryScope(
     }
   } catch { /* ignore, fall through to single-handle logic */ }
 
+  // Browser-only (OPFS) top-level entry — a sibling of the mounted roots. List
+  // it inside the workspace files/ directory; the mounted-root routing above
+  // only knows about roots. The sub-path stays relative to files/ (like the
+  // fallback handle below), so it keeps the top-level folder name.
+  try {
+    const firstSegment = subPath.split('/')[0]
+    const filesDir = await getWorkspaceFilesDir(toolContext.workspaceId)
+    if (filesDir && firstSegment && (await isOpfsTopLevelEntry(filesDir, firstSegment))) {
+      return {
+        kind: 'workspace' as const,
+        subPath,
+        resolveHandle: (path: string, options?: { allowMissing?: boolean }) =>
+          resolveDirectoryHandle(filesDir, path, options),
+      }
+    }
+  } catch { /* ignore, fall through to the single-handle logic */ }
+
   const rootHandle = await resolveDirectoryHandleWithConversationFallback(
     toolContext.directoryHandle,
     toolContext.workspaceId
@@ -346,7 +368,28 @@ async function executeListMode(args: Record<string, unknown>, context: unknown):
         const { getProjectRootRepository } = await import('@/sqlite/repositories/project-root.repository')
         const dbRoots = await getProjectRootRepository().findByProject(projectId)
         if (dbRoots.length > 0) {
-          return toolOkJson('ls', dbRoots.map((r: { name: string; readOnly: boolean }) => ({ name: r.name, kind: 'directory', readOnly: r.readOnly })))
+          // Browser-only (OPFS) top-level folders are listed next to the mounted
+          // roots in the file panel, so `ls()` has to show them too — otherwise
+          // the agent cannot discover a folder it is allowed to read.
+          const filesDir = await getWorkspaceFilesDir(toolContext.workspaceId)
+          const opfsEntries = filesDir ? await listOpfsTopLevelEntries(filesDir) : []
+          const mountedNames = new Set(dbRoots.map((r: { name: string }) => r.name))
+          return toolOkJson('ls', [
+            ...dbRoots.map((r: { name: string; readOnly: boolean }) => ({
+              name: r.name,
+              kind: 'directory',
+              readOnly: r.readOnly,
+              source: 'mounted',
+            })),
+            ...opfsEntries
+              .filter((entry) => !mountedNames.has(entry.name))
+              .map((entry) => ({
+                name: entry.name,
+                kind: entry.kind,
+                readOnly: false,
+                source: 'opfs',
+              })),
+          ])
         }
       }
     } catch { /* fall through to normal list */ }

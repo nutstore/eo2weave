@@ -19,4 +19,5 @@ export const fileTree = {
     approvedNotSynced: "확인됨, 디스크 저장 대기 중",
     loadFailed: "디렉터리에 접근할 수 없습니다",
     opfsDraftRoot: "OPFS 초안",
+    localRoot: "로컬",
 } as const

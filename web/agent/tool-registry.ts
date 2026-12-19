@@ -122,6 +122,9 @@ import {
   changesetPromptDoc,
 } from './tools/changeset.tool'
 
+// Git tool (real git on browser-only OPFS folders)
+import { gitDefinition, gitExecutor, gitPromptDoc } from './tools/git.tool'
+
 import {
   readConversationHistoryDefinition,
   readConversationHistoryExecutor,
@@ -253,6 +256,8 @@ const BUILTIN_TOOLS: Array<{ definition: ToolDefinition; executor: ToolExecutor 
   { definition: snapshotLogDefinition, executor: snapshotLogExecutor },
   { definition: snapshotShowDefinition, executor: snapshotShowExecutor },
   { definition: snapshotRestoreDefinition, executor: snapshotRestoreExecutor },
+  // Git tool (real git on browser-only OPFS folders — not the snapshot review tools above)
+  { definition: gitDefinition, executor: gitExecutor },
   // Sync native files to OPFS
   { definition: syncToOPFSDefinition, executor: syncToOPFSExecutor },
   // Agent-initiated pending-changes flush to real disk (prompt-authorized)
@@ -298,6 +303,7 @@ const ALL_PROMPT_DOCS: ToolPromptDoc[] = [
   canvasPromptDoc,
   snapshotPromptDoc,
   changesetPromptDoc,
+  gitPromptDoc,
   searchConversationsPromptDoc,
   readConversationHistoryPromptDoc,
   subagentPromptDoc,

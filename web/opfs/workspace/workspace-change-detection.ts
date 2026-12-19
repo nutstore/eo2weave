@@ -22,6 +22,7 @@ import type {
 const DEV = process.env.NODE_ENV !== 'production'
 import { scanFilesInWorker } from '@/workers/diff-worker-manager'
 import { toWorkspaceRelativePath } from '@/lib/python-mount-path'
+import { hasDiskLanding } from './disk-landing'
 import type { WorkspacePendingManager } from './workspace-pending'
 import type { DiskExecutor } from '../native-disk/executor'
 
@@ -352,6 +353,15 @@ export async function registerDetectedChangesImpl(
       let effectiveType: FileChange['type'] = change.type
 
       const normalizedPath = rt.normalizeWorkspacePath(change.path)
+
+      // A browser-only folder (files/<dir>/ — a git repository, say) has no
+      // disk landing even in a workspace that mounted local folders. Its
+      // pending record could never be synced, so do not create one: the OPFS
+      // copy already is the file. `null` means the lookup was inconclusive —
+      // fall through to the legacy behaviour.
+      if ((await hasDiskLanding(rt, normalizedPath, { explicitHandle: directoryHandle })) === false) {
+        continue
+      }
 
       if (directoryHandle) {
         // Multi-root: resolve the per-path native handle and strip the rootName

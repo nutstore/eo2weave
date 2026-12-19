@@ -57,9 +57,9 @@ export const sidebar = {
     changes: "Changes",
     snapshots: "Save Records",
     localFilesEmpty: {
-      title: "Let {brand} help you work with local files",
-      authorizedHint: "Authorize a local folder to view its files here and let AI search, edit, and create files.",
-      unlinkedHint: "Without authorization, files created or modified by AI are temporarily kept here.",
+      title: "Nothing here yet",
+      aiHint: "Ask the AI in the chat and the files it creates appear here — folders in browser storage also support git version control.",
+      localHint: "Authorize a local folder to browse and edit the files on this computer from here.",
     },
 
     // Save Records

@@ -84,7 +84,7 @@ export const editDefinition: ToolDefinition = {
       properties: {
         path: {
           type: 'string',
-          description: 'File path to edit. MUST include rootName prefix (e.g., "myRoot/src/config.ts"). Also supports vfs://agents/{id}/... paths.',
+          description: 'File path to edit. MUST start with a top-level folder name (a mounted root or a browser-only folder, e.g. "myRoot/src/config.ts"). Also supports vfs://agents/{id}/... paths.',
         },
         edits: {
           type: 'array',

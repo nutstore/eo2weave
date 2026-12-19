@@ -58,9 +58,9 @@ export const sidebar = {
     changes: "변경",
     snapshots: "저장 기록",
     localFilesEmpty: {
-      title: "{brand}가 로컬 파일 작업을 도와드립니다",
-      authorizedHint: "로컬 폴더를 승인하면 여기에서 파일 목록을 확인하고 AI가 검색, 편집, 파일 생성을 도울 수 있습니다.",
-      unlinkedHint: "승인하지 않으면 AI가 생성하거나 수정한 파일은 여기에 임시로 보관됩니다.",
+      title: "아직 파일이 없습니다",
+      aiHint: "대화에서 AI에게 요청하면 AI가 만든 파일이 여기에 표시됩니다. 브라우저 내 폴더는 git 버전 관리도 지원합니다.",
+      localHint: "로컬 폴더를 승인하면 여기에서 이 컴퓨터의 파일을 탐색하고 편집할 수 있습니다.",
     },
 
     // Snapshot List

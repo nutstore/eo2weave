@@ -12,6 +12,8 @@ import { checkSearchLoop } from '@/agent/tools/loop-guard'
 import { resolveVfsTarget } from '@/agent/tools/vfs-resolver'
 import { rewritePythonMountPathForNonPythonTool, validateRootPrefix } from '@/agent/tools/path-guards'
 import { isSubagentPermissionDenied, SUBAGENT_PERMISSION_DENIED } from '@/agent/tools/agent-file-protection'
+import { getWorkspaceFilesDir, isOpfsTopLevelEntry } from '@/opfs/workspace/opfs-top-level'
+import { resolveDirectoryHandle } from '@/agent/tools/file-discovery.helpers'
 
 function looksRegexLikeQuery(query: string): boolean {
   // Detect high-confidence regex signals that strongly suggest the caller intended
@@ -842,6 +844,24 @@ export const searchExecutor: ToolExecutor = async (args, context) => {
           if (nativeRootNames.includes(searchPath.split('/')[0])) {
             nativeHostRoutePath = searchPath
             rootRouted = true
+          }
+        }
+
+        // Browser-only (OPFS) top-level entry — a sibling of the mounted roots.
+        // Search inside that folder in the workspace files/ dir; without this
+        // the fall-through below resolves against the first mounted root's
+        // handle. Treated like a root so hit paths and overlay keys line up.
+        if (!rootRouted) {
+          const filesDir = await getWorkspaceFilesDir(context.workspaceId)
+          const firstSegment = searchPath.split('/')[0]
+          if (filesDir && firstSegment && (await isOpfsTopLevelEntry(filesDir, firstSegment))) {
+            const topLevel = await resolveDirectoryHandle(filesDir, firstSegment, { allowMissing: true })
+            if (topLevel.exists) {
+              directoryHandle = topLevel.handle
+              vfsSubPath = searchPath.split('/').slice(1).join('/')
+              resolvedRootName = firstSegment
+              rootRouted = true
+            }
           }
         }
       }

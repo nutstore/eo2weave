@@ -39,6 +39,27 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { cn } from '@/lib/utils'
 import type { RootInfo } from '@/types/folder-access'
 
+/**
+ * How many unsynced (pending) changes still target `rootName`?
+ *
+ * Removing a mounted root deletes its OPFS mirror under files/<rootName>/ —
+ * that mirror is exactly where those not-yet-approved changes live, so the
+ * confirmation has to state how many are at stake. A refresh first: the store
+ * copy may predate the agent's last edit.
+ */
+async function countUnsyncedChanges(rootName: string): Promise<number> {
+  try {
+    const { useWorkspaceStore } = await import('@/store/workspace.store')
+    await useWorkspaceStore.getState().refreshPendingChanges(true)
+    const changes = useWorkspaceStore.getState().getPendingChanges()?.changes ?? []
+    const prefix = `${rootName}/`
+    return changes.filter((c) => c.path === rootName || c.path.startsWith(prefix)).length
+  } catch (error) {
+    console.warn('[FolderSelector] Failed to count unsynced changes:', error)
+    return 0
+  }
+}
+
 export function FolderSelector() {
   const t = useT()
   const containerRef = useRef<HTMLDivElement>(null)
@@ -56,6 +77,13 @@ export function FolderSelector() {
   const [isAddingNativeHost, setIsAddingNativeHost] = useState(false)
   // Root awaiting removal confirmation in the app dialog (never window.confirm)
   const [pendingRemoval, setPendingRemoval] = useState<RootInfo | null>(null)
+  // Unsynced changes still targeting the root in `pendingRemoval`. `null` while
+  // we are still counting (or when the count is unknown): the dialog then
+  // shows the plain confirmation instead of a number it is not sure about.
+  const [removalPendingCount, setRemovalPendingCount] = useState<number | null>(null)
+  // Guards against a slow count landing on a dialog the user already closed or
+  // reopened for a different root.
+  const removalCountTokenRef = useRef(0)
 
   const runtimeCapability = getRuntimeCapability()
   const canPickDirectory = runtimeCapability.canPickDirectory
@@ -141,13 +169,31 @@ export function FolderSelector() {
     // layer on screen (and the only role="dialog" in the DOM).
     setIsRootsOpen(false)
     setPendingRemoval(root)
+    setRemovalPendingCount(null)
+    const token = ++removalCountTokenRef.current
+    void countUnsyncedChanges(root.name).then((count) => {
+      if (removalCountTokenRef.current !== token) return
+      setRemovalPendingCount(count)
+    })
   }, [])
 
   const handleConfirmRemove = useCallback(async () => {
     if (!pendingRemoval) return
     await removeRoot(pendingRemoval.id)
     setPendingRemoval(null)
+    setRemovalPendingCount(null)
   }, [pendingRemoval, removeRoot])
+
+  const handleReviewPendingFirst = useCallback(async () => {
+    setPendingRemoval(null)
+    setRemovalPendingCount(null)
+    try {
+      const { useWorkspaceStore } = await import('@/store/workspace.store')
+      useWorkspaceStore.getState().showPreviewPanel()
+    } catch (error) {
+      console.warn('[FolderSelector] Failed to open the sync preview:', error)
+    }
+  }, [])
 
   const handleRestorePermission = useCallback(
     async (root: RootInfo) => {
@@ -344,14 +390,30 @@ export function FolderSelector() {
         anchor={triggerRef.current}
         title={t('projectRoots.removeRoot')}
         description={
-          pendingRemoval
-            ? t('projectRoots.confirmRemove', { name: pendingRemoval.name })
-            : undefined
+          pendingRemoval ? (
+            <>
+              {t('projectRoots.confirmRemove', { name: pendingRemoval.name })}
+              {removalPendingCount ? (
+                <> {t('projectRoots.confirmRemovePending', { count: removalPendingCount })}</>
+              ) : null}
+            </>
+          ) : undefined
         }
         confirmLabel={t('projectRoots.removeRoot')}
         tone="danger"
+        extraAction={
+          removalPendingCount
+            ? {
+                label: t('projectRoots.reviewPendingBeforeRemove'),
+                onClick: () => void handleReviewPendingFirst(),
+              }
+            : undefined
+        }
         onOpenChange={(open) => {
-          if (!open) setPendingRemoval(null)
+          if (!open) {
+            setPendingRemoval(null)
+            setRemovalPendingCount(null)
+          }
         }}
         onConfirm={handleConfirmRemove}
       />

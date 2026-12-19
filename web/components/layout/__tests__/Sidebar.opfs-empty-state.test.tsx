@@ -16,6 +16,12 @@ vi.mock('@/store/opfs.store', () => ({
 
 const t = (key: string) => key
 
+// Native-host availability is a live probe; drive it per test.
+let mockNativeHostPing: 'probing' | 'available' | 'unavailable' = 'unavailable'
+vi.mock('@/hooks/useNativeHostPing', () => ({
+  useNativeHostPing: () => mockNativeHostPing,
+}))
+
 const opfsOnlyRoots = [{ id: '__opfs__', name: 'Drafts', handle: null }]
 
 function renderPanel() {
@@ -39,12 +45,18 @@ function emptyState() {
 }
 
 describe('ResourceTabPanel — OPFS-only root empty state guard', () => {
-  beforeEach(emptyState)
+  beforeEach(() => {
+    emptyState()
+    mockNativeHostPing = 'unavailable'
+  })
 
   it('shows the empty state when the OPFS workspace has no content', () => {
     renderPanel()
     // i18n is not mocked — the title key renders raw, which is fine for assertion
     expect(screen.getByText('sidebar.localFilesEmpty.title')).toBeTruthy()
+    // Both ways out are spelled out: ask the AI, or authorize a local folder.
+    expect(screen.getByText('sidebar.localFilesEmpty.aiHint')).toBeTruthy()
+    expect(screen.getByText('sidebar.localFilesEmpty.localHint')).toBeTruthy()
   })
 
   it('renders the cached file once the LLM wrote it', async () => {
@@ -73,6 +85,34 @@ describe('ResourceTabPanel — OPFS-only root empty state guard', () => {
       expect(screen.queryByText('sidebar.localFilesEmpty.title')).toBeNull()
     })
     await screen.findByText('b.md')
+  })
+
+  it('keeps a plain button when only the browser picker exists', () => {
+    renderPanel()
+    // default test setup has showDirectoryPicker and the probe is unavailable
+    const label = screen.getByText('projectRoots.chooseLocalFolder')
+    expect(label.closest('button')?.getAttribute('aria-haspopup')).toBeNull()
+  })
+
+  it('turns the folder CTA into a dropdown when both routes exist', () => {
+    mockNativeHostPing = 'available'
+    renderPanel()
+    const label = screen.getByText('projectRoots.chooseLocalFolder')
+    expect(label.closest('button')?.getAttribute('aria-haspopup')).toBe('menu')
+  })
+
+  it('keeps a plain button when the native host is the only route', () => {
+    mockNativeHostPing = 'available'
+    const win = window as unknown as { showDirectoryPicker?: unknown }
+    const original = win.showDirectoryPicker
+    delete win.showDirectoryPicker
+    try {
+      renderPanel()
+      const label = screen.getByText('projectRoots.chooseLocalFolder')
+      expect(label.closest('button')?.getAttribute('aria-haspopup')).toBeNull()
+    } finally {
+      win.showDirectoryPicker = original
+    }
   })
 
   it('keeps the empty state when only pending deletions remain', async () => {

@@ -58,9 +58,9 @@ export const sidebar = {
     changes: "変更",
     snapshots: "保存記録",
     localFilesEmpty: {
-      title: "{brand} でローカルファイルを操作",
-      authorizedHint: "ローカルフォルダーを許可すると、ここでファイルを確認し、AI に検索・編集・作成を依頼できます。",
-      unlinkedHint: "許可しない場合、AI が作成または変更したファイルはここに一時保存されます。",
+      title: "まだファイルがありません",
+      aiHint: "チャットで AI に依頼すると、作成されたファイルがここに表示されます。ブラウザー内のフォルダーは git のバージョン管理にも対応しています。",
+      localHint: "ローカルフォルダーを許可すると、ここからこのパソコンのファイルを閲覧・編集できます。",
     },
 
     // Snapshot List

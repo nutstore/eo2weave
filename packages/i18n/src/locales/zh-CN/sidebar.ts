@@ -57,9 +57,9 @@ export const sidebar = {
     changes: "变更",
     snapshots: "保存记录",
     localFilesEmpty: {
-      title: "让 {brand} 协助你处理本地文件",
-      authorizedHint: "授权本地文件夹后即可在此处查看文件目录，并让 AI 协助搜索、编辑和创建。",
-      unlinkedHint: "若暂不授权，AI 创建或修改的文件也会暂存于此。",
+      title: "这里还没有文件",
+      aiHint: "在对话里让 AI 动手，它创建的文件会出现在这里；浏览器内的文件夹还支持 git 版本管理。",
+      localHint: "授权本地文件夹后，可在此浏览、编辑本机文件。",
     },
 
     // Snapshot List
