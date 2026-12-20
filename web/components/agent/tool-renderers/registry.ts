@@ -15,8 +15,3 @@ export function registerRenderer(renderer: ToolRenderer) {
 export function getRenderer(toolName: string): ToolRenderer | undefined {
   return registry.get(toolName)
 }
-
-/** Get all registered renderers (for debugging) */
-export function getAllRenderers(): ReadonlyMap<string, ToolRenderer> {
-  return registry
-}

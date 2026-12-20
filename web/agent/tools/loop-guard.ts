@@ -313,10 +313,3 @@ export function checkContentSizeLimit(
   return { ok: true }
 }
 
-/**
- * Clear loop guard state for a specific context.
- * Call when an agent session ends or resets.
- */
-export function clearLoopGuard(context: ToolContext): void {
-  stateByContext.delete(context)
-}

@@ -118,17 +118,6 @@ class TraversalWorkerManager {
   }
 
   /**
-   * Abort the current traversal
-   */
-  abort() {
-    if (this.worker) {
-      this.worker.postMessage({ type: 'ABORT' } as WorkerMessage)
-    }
-    this.pendingItems = []
-    this.isComplete = true
-  }
-
-  /**
    * Terminate the worker
    */
   terminate() {
@@ -165,13 +154,4 @@ export async function* traverseDirectoryInWorker(
 ): AsyncGenerator<FileMetadata> {
   const manager = getTraversalWorkerManager()
   yield* manager.traverse(directoryHandle, basePath)
-}
-
-/**
- * Abort any ongoing traversal
- */
-export function abortTraversal() {
-  if (managerInstance) {
-    managerInstance.abort()
-  }
 }
