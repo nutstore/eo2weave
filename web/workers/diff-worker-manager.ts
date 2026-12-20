@@ -263,17 +263,6 @@ class DiffWorkerManager {
   }
 
   /**
-   * Abort the current operation
-   */
-  abort() {
-    if (this.worker) {
-      this.worker.postMessage({ type: 'ABORT' } as WorkerMessage)
-    }
-    this.isProcessing = false
-    this.pendingResponses = []
-  }
-
-  /**
    * Terminate the worker
    */
   terminate() {
@@ -335,13 +324,4 @@ export async function detectChangesInWorker(
 ): Promise<ChangeDetectionResult> {
   const manager = getDiffWorkerManager()
   return manager.detectChanges(before, after)
-}
-
-/**
- * Abort any ongoing diff operation
- */
-export function abortDiffOperation() {
-  if (managerInstance) {
-    managerInstance.abort()
-  }
 }
