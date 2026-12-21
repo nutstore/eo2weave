@@ -1,5 +1,13 @@
 import { describe, it, expect } from 'vitest'
-import { formatBytes, formatDuration } from './utils'
+import {
+  formatBytes,
+  formatClockFromSeconds,
+  formatDateTime,
+  formatDuration,
+  formatTokens,
+  formatTokensCompact,
+  shortPath,
+} from './utils'
 
 describe('formatBytes', () => {
   it('should format 0 bytes correctly', () => {
@@ -85,5 +93,65 @@ describe('formatDuration', () => {
 
   it('should handle zero duration', () => {
     expect(formatDuration(0)).toBe('0ms')
+  })
+})
+
+describe('shortPath', () => {
+  it('should leave paths with at most three segments unchanged', () => {
+    expect(shortPath('src/lib/utils.ts')).toBe('src/lib/utils.ts')
+    expect(shortPath('src/lib')).toBe('src/lib')
+  })
+
+  it('should collapse longer paths to the trailing three segments', () => {
+    expect(shortPath('src/web/lib/utils.ts')).toBe('...web/lib/utils.ts')
+  })
+})
+
+describe('formatTokens', () => {
+  it('should keep counts below one thousand as plain numbers', () => {
+    expect(formatTokens(999)).toBe('999')
+  })
+
+  it('should preserve the current precision at the K boundary', () => {
+    expect(formatTokens(1000)).toBe('1.00K')
+    expect(formatTokens(9999)).toBe('10.00K')
+    expect(formatTokens(10000)).toBe('10.0K')
+    expect(formatTokens(999_949)).toBe('999.9K')
+  })
+
+  it('should switch to millions at the K-to-M cutoff', () => {
+    expect(formatTokens(999_950)).toBe('1.00M')
+    expect(formatTokens(1_234_567)).toBe('1.23M')
+  })
+})
+
+describe('formatTokensCompact', () => {
+  it('should round to whole K and M units without decimals', () => {
+    expect(formatTokensCompact(999)).toBe('999')
+    expect(formatTokensCompact(1000)).toBe('1K')
+    expect(formatTokensCompact(1499)).toBe('1K')
+    expect(formatTokensCompact(1500)).toBe('2K')
+    expect(formatTokensCompact(1_500_000)).toBe('2M')
+  })
+})
+
+describe('formatDateTime', () => {
+  it('should return a dash for falsy timestamps', () => {
+    expect(formatDateTime()).toBe('-')
+    expect(formatDateTime(null)).toBe('-')
+    expect(formatDateTime(0)).toBe('-')
+  })
+})
+
+describe('formatClockFromSeconds', () => {
+  it('should format seconds using the current runtime locale', () => {
+    const seconds = 3661
+    const expected = new Date(seconds * 1000).toLocaleTimeString(undefined, {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    })
+
+    expect(formatClockFromSeconds(seconds)).toBe(expected)
   })
 })
