@@ -488,20 +488,6 @@ export function getCurrentWorkspaceAgentMode(): 'plan' | 'act' {
 }
 
 /**
- * Set the current workspace's agent mode.
- * Reads from workspace store to identify the active workspace.
- *
- * UI only. Anything that runs on behalf of a specific conversation (an agent
- * loop, a subagent, an externally dispatched run) must use
- * `getAgentModeForWorkspace` / `setAgentModeForWorkspace` instead: the active
- * workspace is whatever tab the user happens to be looking at, which is not
- * necessarily the conversation the work belongs to.
- */
-export function setCurrentWorkspaceAgentMode(mode: 'plan' | 'act'): void {
-  useWorkspacePreferencesStore.getState().setAgentMode(mode)
-}
-
-/**
  * Get the agent mode OWNED BY one conversation, independent of the open tab.
  *
  * A running agent loop resolves its mode boundary through this. Reading
