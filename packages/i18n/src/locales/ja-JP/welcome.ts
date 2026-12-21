@@ -15,9 +15,12 @@ export const welcome = {
     setupExtensionTitle: "ブラウザ拡張機能で GPT を利用",
     setupExtensionDesc: "拡張機能をインストールし、ChatGPT アカウントで Codex にログインするだけ。利用量は ChatGPT サブスクリプションの枠から消費され、API 課金は発生しません（API Key 不要）。おすすめモデル：GPT-6 Luna（または GPT-5.6 Luna）",
     setupExtensionRecommend: "推奨",
-    setupGatewayTitle: "堅果雲アカウントでログイン",
-    setupGatewayDesc: "堅果雲アカウントをお持ちですか？ワンクリックでログイン、API Key 不要",
-    setupGatewayRecommend: "推奨",
+    // Domestic login hero (prototype: login-view in 侧边栏与签到积分引导)
+    loginTitle: "堅果雲 AI にログインして会話を始める",
+    loginBenefitNoKey: "ワンクリックでログイン、API Key 入力不要",
+    loginBenefitModels: "複数の AI モデルを内蔵、すぐに使える",
+    loginCta: "堅果雲 AI にログイン",
+    loginCustomConfig: "カスタム設定",
     setupApiKeyTitle: "独自の API Key を構成",
     setupApiKeyDesc: "プロバイダーごとの API 課金。OpenAI、OpenRouter、Anthropic などに対応",
     // select-model step (key saved but no default provider/model chosen)

@@ -15,9 +15,12 @@ export const welcome = {
     setupExtensionTitle: "Use GPT via Browser Extension",
     setupExtensionDesc: "Install the extension and log in to Codex with your ChatGPT account — usage draws on your ChatGPT subscription, not API billing, so no API Key is needed. Recommended model: GPT-6 Luna (or GPT-5.6 Luna)",
     setupExtensionRecommend: "Recommended",
-    setupGatewayTitle: "Login with Jianguoyun Account",
-    setupGatewayDesc: "Have a Jianguoyun account? Login instantly — no API Key needed",
-    setupGatewayRecommend: "Recommended",
+    // Domestic login hero (prototype: login-view in 侧边栏与签到积分引导)
+    loginTitle: "Log in to Jianguoyun AI to start chatting",
+    loginBenefitNoKey: "One-click login — no API Key needed",
+    loginBenefitModels: "Multiple AI models built in, ready to use",
+    loginCta: "Log in to Jianguoyun AI",
+    loginCustomConfig: "Custom setup",
     setupApiKeyTitle: "Configure Your Own API Key",
     setupApiKeyDesc: "Billed per provider — supports OpenAI, OpenRouter, Anthropic, and more",
     // select-model step (key saved but no default provider/model chosen)
