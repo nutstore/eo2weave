@@ -25,10 +25,16 @@ import {
   parseStringList,
   readDirectoryEntriesSorted,
   resolveDirectoryHandle,
+  shouldDescendDirectory,
   shouldSkipDirectory,
 } from '@/agent/tools/file-discovery.helpers'
 import { rewritePythonMountPathForNonPythonTool, validateRootPrefix } from '@/agent/tools/path-guards'
 import { isSubagentPermissionDenied, SUBAGENT_PERMISSION_DENIED } from '@/agent/tools/agent-file-protection'
+import {
+  getWorkspaceFilesDir,
+  isOpfsTopLevelEntry,
+  listOpfsTopLevelEntries,
+} from '@/opfs/workspace/opfs-top-level'
 
 const DIRECTORY_TOOL_PARAMETERS: ToolDefinition['function']['parameters'] = {
   type: 'object',
@@ -78,7 +84,8 @@ const DIRECTORY_TOOL_PARAMETERS: ToolDefinition['function']['parameters'] = {
     },
     include_ignored: {
       type: 'boolean',
-      description: 'Include paths ignored by .gitignore and directories like node_modules/.git (default: false)',
+      description:
+        'Include paths ignored by .gitignore, descend into hidden (dot) directories, and include default-skipped directories like node_modules/dist (default: false). Hidden entries are always listed; dot directories are just not descended into by default. Explicit exclude_dirs are always honored.',
     },
     includeIgnored: {
       type: 'boolean',
@@ -313,6 +320,23 @@ async function resolveDiscoveryScope(
     }
   } catch { /* ignore, fall through to single-handle logic */ }
 
+  // Browser-only (OPFS) top-level entry — a sibling of the mounted roots. List
+  // it inside the workspace files/ directory; the mounted-root routing above
+  // only knows about roots. The sub-path stays relative to files/ (like the
+  // fallback handle below), so it keeps the top-level folder name.
+  try {
+    const firstSegment = subPath.split('/')[0]
+    const filesDir = await getWorkspaceFilesDir(toolContext.workspaceId)
+    if (filesDir && firstSegment && (await isOpfsTopLevelEntry(filesDir, firstSegment))) {
+      return {
+        kind: 'workspace' as const,
+        subPath,
+        resolveHandle: (path: string, options?: { allowMissing?: boolean }) =>
+          resolveDirectoryHandle(filesDir, path, options),
+      }
+    }
+  } catch { /* ignore, fall through to the single-handle logic */ }
+
   const rootHandle = await resolveDirectoryHandleWithConversationFallback(
     toolContext.directoryHandle,
     toolContext.workspaceId
@@ -346,7 +370,28 @@ async function executeListMode(args: Record<string, unknown>, context: unknown):
         const { getProjectRootRepository } = await import('@/sqlite/repositories/project-root.repository')
         const dbRoots = await getProjectRootRepository().findByProject(projectId)
         if (dbRoots.length > 0) {
-          return toolOkJson('ls', dbRoots.map((r: { name: string; readOnly: boolean }) => ({ name: r.name, kind: 'directory', readOnly: r.readOnly })))
+          // Browser-only (OPFS) top-level folders are listed next to the mounted
+          // roots in the file panel, so `ls()` has to show them too — otherwise
+          // the agent cannot discover a folder it is allowed to read.
+          const filesDir = await getWorkspaceFilesDir(toolContext.workspaceId)
+          const opfsEntries = filesDir ? await listOpfsTopLevelEntries(filesDir) : []
+          const mountedNames = new Set(dbRoots.map((r: { name: string }) => r.name))
+          return toolOkJson('ls', [
+            ...dbRoots.map((r: { name: string; readOnly: boolean }) => ({
+              name: r.name,
+              kind: 'directory',
+              readOnly: r.readOnly,
+              source: 'mounted',
+            })),
+            ...opfsEntries
+              .filter((entry) => !mountedNames.has(entry.name))
+              .map((entry) => ({
+                name: entry.name,
+                kind: entry.kind,
+                readOnly: false,
+                source: 'opfs',
+              })),
+          ])
         }
       }
     } catch { /* fall through to normal list */ }
@@ -508,7 +553,9 @@ async function executeListMode(args: Record<string, unknown>, context: unknown):
           if (handle.kind === 'directory') {
             if (shouldSkipDirectory(handle.name, includeIgnored, extraExcludes)) continue
             entries.push({ path: relPath, type: 'directory', size: 0, depth: childDepth })
-            queue.push({ handle: handle as FileSystemDirectoryHandle, path: relPath, depth: childDepth, rules })
+            if (shouldDescendDirectory(handle.name, includeIgnored)) {
+              queue.push({ handle: handle as FileSystemDirectoryHandle, path: relPath, depth: childDepth, rules })
+            }
           } else {
             let size = 0
             if (includeSizes) {
@@ -719,13 +766,15 @@ async function executeGlobMode(
 
             if (handle.kind === 'directory') {
               if (shouldSkipDirectory(handle.name, includeIgnored, extraExcludes)) continue
-              stack.push({
-                handle: handle as FileSystemDirectoryHandle,
-                fullPath,
-                localPath,
-                depth: nextDepth,
-                rules,
-              })
+              if (shouldDescendDirectory(handle.name, includeIgnored)) {
+                stack.push({
+                  handle: handle as FileSystemDirectoryHandle,
+                  fullPath,
+                  localPath,
+                  depth: nextDepth,
+                  rules,
+                })
+              }
               continue
             }
 
@@ -858,13 +907,15 @@ async function executeGlobMode(
 
           if (handle.kind === 'directory') {
             if (shouldSkipDirectory(handle.name, includeIgnored, extraExcludes)) continue
-            stack.push({
-              handle: handle as FileSystemDirectoryHandle,
-              fullPath,
-              localPath,
-              depth: nextDepth,
-              rules,
-            })
+            if (shouldDescendDirectory(handle.name, includeIgnored)) {
+              stack.push({
+                handle: handle as FileSystemDirectoryHandle,
+                fullPath,
+                localPath,
+                depth: nextDepth,
+                rules,
+              })
+            }
             continue
           }
 
@@ -927,6 +978,7 @@ export const lsPromptDoc: ToolPromptDoc = {
     '- `ls()` - List root directories (in multi-root: shows all root names)',
     '- `ls(pattern)` - Find files by pattern (e.g., "**/*.csv", "src/**/*.tsx")',
     '- `ls(path)` - Show directory structure',
+    '- Hidden (dot) entries are always listed, but dot directories are not descended into by default; pass `include_ignored: true` to also descend into them and include gitignored / node_modules / dist / build / coverage paths (explicit `exclude_dirs` always win).',
   ],
 }
 
@@ -1231,7 +1283,9 @@ async function listNativeHostWithOpfsMerge(
               if (shouldSkipDirectory(handle.name, includeIgnored, extraExcludes)) continue
               seenPaths.add(relPath)
               entries.push({ path: relPath, type: 'directory', size: 0, depth: childDepth })
-              queue.push({ handle: handle as FileSystemDirectoryHandle, path: relPath, depth: childDepth, rules })
+              if (shouldDescendDirectory(handle.name, includeIgnored)) {
+                queue.push({ handle: handle as FileSystemDirectoryHandle, path: relPath, depth: childDepth, rules })
+              }
             } else {
               seenPaths.add(relPath)
               let size = 0
@@ -1326,7 +1380,9 @@ async function collectOpfsGlobMatches(
         }
         if (handle.kind === 'directory') {
           if (shouldSkipDirectory(handle.name, includeIgnored, extraExcludes)) continue
-          stack.push({ handle: handle as FileSystemDirectoryHandle, relPath, depth: nextDepth, rules })
+          if (shouldDescendDirectory(handle.name, includeIgnored)) {
+            stack.push({ handle: handle as FileSystemDirectoryHandle, relPath, depth: nextDepth, rules })
+          }
           continue
         }
         const fullPath = `${trimmed}/${relPath}`

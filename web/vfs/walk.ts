@@ -1,5 +1,5 @@
 import type { VfsBackend, VfsDirEntry } from '@/agent/tools/vfs-backend'
-import { shouldSkipDirectory } from '@/agent/tools/file-discovery.helpers'
+import { shouldDescendDirectory, shouldSkipDirectory } from '@/agent/tools/file-discovery.helpers'
 import { isGitIgnored, parseGitIgnore, type GitIgnoreRule } from '@/opfs/native-disk/gitignore-policy'
 
 export interface WalkOptions {
@@ -47,7 +47,9 @@ export async function* walkBackend(backend: VfsBackend, path: string, options: W
       let size = entry.size
       if (options.includeSizes && entry.kind === 'file' && size === undefined && backend.stat) size = (await backend.stat(entry.path)).size
       yield { ...entry, size, relativePath }
-      if (entry.kind === 'directory') queue.push({ path: entry.path, relativePath, depth: current.depth + 1, rules })
+      if (entry.kind === 'directory' && shouldDescendDirectory(entry.name, options.includeIgnored ?? false)) {
+        queue.push({ path: entry.path, relativePath, depth: current.depth + 1, rules })
+      }
     }
   }
 }

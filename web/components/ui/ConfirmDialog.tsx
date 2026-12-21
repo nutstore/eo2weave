@@ -47,6 +47,11 @@ export interface ConfirmDialogProps {
   cancelLabel?: string
   /** Visual tone of the confirm button. Defaults to `primary` */
   tone?: 'primary' | 'danger'
+  /**
+   * Optional extra action rendered before Cancel — an escape hatch for "not
+   * now, let me go look first". Closing the bubble is the caller's job.
+   */
+  extraAction?: { label: string; onClick: () => void }
   /** Preferred side relative to the anchor. Defaults to `bottom` */
   side?: 'top' | 'bottom' | 'left' | 'right'
   /** Called when the bubble requests open/close (Esc, outside click, cancel) */
@@ -63,6 +68,7 @@ export function ConfirmDialog({
   confirmLabel,
   cancelLabel,
   tone = 'primary',
+  extraAction,
   side = 'bottom',
   onOpenChange,
   onConfirm,
@@ -122,6 +128,16 @@ export function ConfirmDialog({
           </p>
         ) : null}
         <div className="mt-3 flex justify-end gap-2">
+          {extraAction ? (
+            <BrandButton
+              variant="ghost"
+              className="h-8 px-3 text-xs"
+              onClick={extraAction.onClick}
+              disabled={busy}
+            >
+              {extraAction.label}
+            </BrandButton>
+          ) : null}
           <BrandButton
             variant="ghost"
             className="h-8 px-3 text-xs"

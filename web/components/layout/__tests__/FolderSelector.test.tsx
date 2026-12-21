@@ -11,6 +11,11 @@ const mocks = vi.hoisted(() => ({
   error: vi.fn(),
   adopt: vi.fn(),
   removeRoot: vi.fn(),
+  refreshPendingChanges: vi.fn(),
+  getPendingChanges: vi.fn(),
+  showPreviewPanel: vi.fn(),
+  countRootPendingChanges: vi.fn(),
+  activeProjectId: 'project-photos' as string | null,
 }))
 
 vi.mock('@/agent/workspace-assistant-context', () => ({ isSidePanelMode: () => mocks.sidePanel }))
@@ -20,16 +25,29 @@ vi.mock('@/i18n', () => ({ useT: () => (key: string) => key }))
 vi.mock('@/native-fs', () => ({ bindRuntimeDirectoryHandle: mocks.bind }))
 vi.mock('@/store/agent.store', () => ({ useAgentStore: { setState: mocks.agentState } }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: mocks.error } }))
+vi.mock('@/store/workspace.store', () => ({
+  useWorkspaceStore: {
+    getState: () => ({
+      refreshPendingChanges: mocks.refreshPendingChanges,
+      getPendingChanges: mocks.getPendingChanges,
+      showPreviewPanel: mocks.showPreviewPanel,
+    }),
+  },
+}))
 vi.mock('@/store/folder-access.store', () => ({
   useFolderAccessStore: () => ({
     roots: [{
       id: 'root-photos', name: 'photos', status: 'needs_user_activation', backend: 'fsaccess',
       persistedHandle: { requestPermission: mocks.requestPermission },
     }],
-    activeProjectId: 'project-photos', loadRoots: mocks.loadRoots,
+    activeProjectId: mocks.activeProjectId, loadRoots: mocks.loadRoots,
     addRoot: vi.fn(), adoptPickedRoot: mocks.adopt, addNativeHostRoot: vi.fn(),
     removeRoot: mocks.removeRoot, toggleReadOnly: vi.fn(),
   }),
+}))
+
+vi.mock('@/opfs/workspace/root-mirror-cleanup', () => ({
+  countRootPendingChanges: mocks.countRootPendingChanges,
 }))
 
 import { FolderSelector } from '../FolderSelector'
@@ -142,6 +160,78 @@ describe('FolderSelector removal confirmation', () => {
 
     await user.click(screen.getByRole('button', { name: 'projectRoots.removeRoot' }))
     await waitFor(() => expect(mocks.removeRoot).toHaveBeenCalledWith('root-photos'))
+  })
+
+  it('spells out how many unsynced changes removal would discard, and offers to review them first', async () => {
+    mocks.refreshPendingChanges.mockResolvedValue(undefined)
+    // The count is project-wide (every workspace holds a mirror of this root),
+    // so it comes from the ledger walk, not from the on-screen store slice.
+    mocks.countRootPendingChanges.mockResolvedValue(2)
+
+    await openRemoveConfirm()
+
+    await waitFor(() =>
+      expect(confirmBubble().textContent).toContain('projectRoots.confirmRemovePending')
+    )
+    expect(mocks.countRootPendingChanges).toHaveBeenCalledWith('project-photos', 'photos')
+    const review = screen.getByRole('button', { name: 'projectRoots.reviewPendingBeforeRemove' })
+    await userEvent.setup().click(review)
+
+    expect(mocks.showPreviewPanel).toHaveBeenCalled()
+    expect(mocks.removeRoot).not.toHaveBeenCalled()
+  })
+
+  it('falls back to the on-screen pending slice when there is no active project', async () => {
+    mocks.refreshPendingChanges.mockResolvedValue(undefined)
+    mocks.getPendingChanges.mockReturnValue({
+      changes: [
+        { type: 'modify', path: 'photos/a.txt' },
+        { type: 'add', path: 'other/b.txt' },
+      ],
+    })
+
+    // Project lookup unavailable: the ledger walk cannot run, so only the rows
+    // the store already holds for this root can be counted.
+    mocks.activeProjectId = null
+
+    await openRemoveConfirm()
+
+    await waitFor(() =>
+      expect(confirmBubble().textContent).toContain('projectRoots.confirmRemovePending')
+    )
+    expect(mocks.countRootPendingChanges).not.toHaveBeenCalled()
+    mocks.activeProjectId = 'project-photos'
+  })
+
+  it('warns without a number when the count itself fails', async () => {
+    mocks.refreshPendingChanges.mockResolvedValue(undefined)
+    mocks.countRootPendingChanges.mockRejectedValue(new Error('ledger unavailable'))
+
+    await openRemoveConfirm()
+
+    await waitFor(() =>
+      expect(confirmBubble().textContent).toContain('projectRoots.confirmRemovePendingUnknown')
+    )
+    // Unknown is not zero: the plain confirmation (no warning at all) must not
+    // be what the user sees here.
+    expect(confirmBubble().textContent).not.toMatch(/confirmRemovePending\b/)
+    expect(
+      screen.getByRole('button', { name: 'projectRoots.reviewPendingBeforeRemove' })
+    ).toBeInTheDocument()
+  })
+
+  it('closes the dialog and reports the failure when removal rejects', async () => {
+    mocks.refreshPendingChanges.mockResolvedValue(undefined)
+    mocks.removeRoot.mockRejectedValue(new Error('sqlite busy'))
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const user = await openRemoveConfirm()
+
+    await user.click(screen.getByRole('button', { name: 'projectRoots.removeRoot' }))
+
+    await waitFor(() => expect(mocks.removeRoot).toHaveBeenCalledWith('root-photos'))
+    await waitFor(() => expect(mocks.error).toHaveBeenCalledWith('projectRoots.removeRootFailed'))
+    // A failed removal must not leave the bubble open and silent.
+    await waitFor(() => expect(confirmBubble()).toHaveAttribute('data-state', 'closed'))
   })
 
   it('keeps the folder when the dialog is cancelled', async () => {

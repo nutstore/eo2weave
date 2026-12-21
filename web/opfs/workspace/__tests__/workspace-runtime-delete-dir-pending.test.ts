@@ -18,6 +18,15 @@ describe('WorkspaceRuntime deleteDirPending', () => {
     const runtime = new WorkspaceRuntime('w1', {} as FileSystemDirectoryHandle, '/tmp') as any
     runtime.initialized = true
     runtime.hasAnyNativeDirectoryHandle = vi.fn(async () => true)
+    // The directory belongs to a mounted root (it has a disk landing).
+    runtime.getNativeDirectoryHandleForPath = vi.fn(async () => null)
+    runtime.resolvePath = vi.fn(async () => ({
+      rootName: 'rootName',
+      rootId: 'root-1',
+      backend: 'fsaccess' as const,
+      relativePath: 'web/src',
+      readOnly: false,
+    }))
     runtime.pendingManager = {
       markForDeletion: vi.fn(async () => {}),
     }
@@ -101,6 +110,15 @@ describe('WorkspaceRuntime deleteDirPending', () => {
     const runtime = new WorkspaceRuntime('w1', {} as FileSystemDirectoryHandle, '/tmp') as any
     runtime.initialized = true
     runtime.hasAnyNativeDirectoryHandle = vi.fn(async () => true)
+    // The directory belongs to a mounted root (it has a disk landing).
+    runtime.getNativeDirectoryHandleForPath = vi.fn(async () => null)
+    runtime.resolvePath = vi.fn(async () => ({
+      rootName: 'rootName',
+      rootId: 'root-1',
+      backend: 'fsaccess' as const,
+      relativePath: 'web/src',
+      readOnly: false,
+    }))
     const discardPendingPath = vi.fn(async () => {})
     runtime.pendingManager = {
       markForDeletion: vi.fn(async () => {}),

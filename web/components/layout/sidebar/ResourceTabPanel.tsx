@@ -1,14 +1,23 @@
 import { useState, useCallback, useMemo, memo } from 'react'
 import { Icon } from '@/components/icons/hgi'
-import { BrandButton } from '@creatorweave/ui'
+import {
+  BrandButton,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@creatorweave/ui'
 import { useOPFSStore } from '@/store/opfs.store'
+import { useWorkspaceStore } from '@/store/workspace.store'
 import { useFolderAccessStore } from '@/store/folder-access.store'
 import { useSkillsStore } from '@/store/skills.store'
 import { isSidePanelMode } from '@/agent/workspace-assistant-context'
+import { useNativeHostPing } from '@/hooks/useNativeHostPing'
 import { getRuntimeCapability } from '@/storage/runtime-capability'
 import { FileTreePanel } from '@/components/file-viewer/FileTreePanel'
 import { GitBranchBadge } from '@/components/file-viewer/GitBranchBadge'
 import { useGitBranch } from '@/hooks/useGitBranch'
+import { useOpfsGitBranches } from '@/hooks/useOpfsGitBranches'
 import { SnapshotList } from '@/components/sync/SnapshotList'
 import { useT } from '@/i18n'
 import { NativeHostExecutor } from '@/opfs/native-disk/executor-native-host'
@@ -98,7 +107,10 @@ const RootFileTreePanel = memo(function RootFileTreePanel({
 
   const rootRevealTarget = useMemo(() => {
     if (!revealTargetPath) return null
-    if (root.id === '__opfs__') return revealTargetPath
+    // The OPFS root only owns the reveal target when no real root is mounted:
+    // GoToFile resolves its relative path against the mounted roots, so a
+    // stray OPFS file with the same relative name must not steal the reveal.
+    if (root.id === '__opfs__') return rootsLength === 0 ? revealTargetPath : null
     if (selectedFilePath?.startsWith(`${root.name}/`)) return revealTargetPath
     if (rootsLength === 1) return revealTargetPath
     return null
@@ -131,17 +143,32 @@ const RootFileTreePanel = memo(function RootFileTreePanel({
               button keeps its own hit area. */}
           <button
             type="button"
-            className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-1.5 py-1.5 text-left"
+            className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-1.5 py-1.5 text-left"
             aria-expanded={!collapsed || shouldReveal}
             onClick={() => onToggleCollapse(root.name)}
           >
-            {collapsed && !shouldReveal ? (
-              <Icon name="chevronRight" className="h-3 w-3 shrink-0 text-tertiary" />
-            ) : (
-              <Icon name="chevronDown" className="h-3 w-3 shrink-0 text-tertiary" />
-            )}
-            <Icon name="folder" className="h-3 w-3 shrink-0 text-warning" />
+            {/* Chevron slot + icon sizes mirror TreeNodeRow exactly: the OPFS
+                entries render through the same tree component at the panel's
+                top level, so a root row and an OPFS folder row must sit at
+                the same x and use the same icon size. */}
+            <span className="flex h-4 w-4 shrink-0 items-center justify-center">
+              {collapsed && !shouldReveal ? (
+                <Icon name="chevronRight" className="text-tertiary h-3.5 w-3.5" />
+              ) : (
+                <Icon name="chevronDown" className="text-tertiary h-3.5 w-3.5" />
+              )}
+            </span>
+            <Icon name="folder" className="h-3.5 w-3.5 shrink-0 text-warning" />
             <span className="truncate">{root.name}</span>
+            {/* "Local" marker: this row is a folder on the user's own machine
+                (browser FS Access or Native Host). OPFS entries sit at the
+                same level without a badge, so this is what tells them apart. */}
+            <span
+              className="shrink-0 rounded border border-subtle px-1 text-[10px] font-normal leading-4 text-tertiary"
+              title={t('fileTree.localRoot')}
+            >
+              {t('fileTree.localRoot')}
+            </span>
             {/* The name takes the remaining width and is what truncates; the
                 branch badge keeps its natural size because this row is the only
                 place the branch is shown, so cutting it off loses information
@@ -189,6 +216,65 @@ const RootFileTreePanel = memo(function RootFileTreePanel({
 })
 
 /**
+ * Top-level OPFS entries: files the AI wrote straight into browser storage.
+ *
+ * They are siblings of the mounted roots, not children of a synthetic root,
+ * so this renders the tree with no root row and at the root-row indent
+ * (indentBase 0).
+ */
+const OpfsFileTree = memo(function OpfsFileTree({
+  selectedFilePath,
+  revealTargetPath,
+  rootsLength,
+  excludeTopLevelNames,
+  onFileSelect,
+  onInspect,
+  onFileDelete,
+  onRevealComplete,
+}: {
+  selectedFilePath?: string | null
+  revealTargetPath?: string | null
+  rootsLength: number
+  /** Mounted root names: their OPFS mirrors are shown as root rows, not here. */
+  excludeTopLevelNames?: string[]
+  onFileSelect: (fullPath: string, handle: FileSystemFileHandle | null) => void
+  onInspect?: ((fullPath: string, handle: FileSystemFileHandle | null) => void) | undefined
+  onFileDelete?: (rootName: string, path: string, node: { kind: 'file' | 'directory'; handle: FileSystemFileHandle | FileSystemDirectoryHandle | null }, pos: { x: number; y: number }) => void
+  onRevealComplete?: (() => void) | undefined
+}) {
+  const handleDelete = useCallback(
+    (path: string, node: { kind: 'file' | 'directory'; handle: FileSystemFileHandle | FileSystemDirectoryHandle | null }, pos: { x: number; y: number }) => {
+      // '__opfs__' sentinel: the delete handler must not prepend a root name.
+      onFileDelete?.('__opfs__', path, node, pos)
+    },
+    [onFileDelete]
+  )
+
+  // These entries have no root row, so the branch badge has to come from the
+  // node itself: read `.git/HEAD` for the workspace's top-level OPFS folders.
+  const workspaceId = useWorkspaceStore((s) => s.activeWorkspaceId)
+  const gitBranches = useOpfsGitBranches(workspaceId)
+
+  return (
+    <FileTreePanel
+      directoryHandle={null}
+      rootName={undefined}
+      pathPrefix={null}
+      excludeTopLevelNames={excludeTopLevelNames}
+      indentBase={0}
+      gitBranches={gitBranches}
+      onFileSelect={onFileSelect}
+      selectedPath={selectedFilePath ?? null}
+      onInspect={onInspect}
+      onDelete={handleDelete}
+      revealTarget={rootsLength === 0 ? revealTargetPath ?? null : null}
+      onRevealComplete={onRevealComplete}
+      showHeader={false}
+    />
+  )
+})
+
+/**
  * ResourceTabPanel — isolated from conversation state to avoid re-rendering
  * during agent streaming. Only re-renders when its own props change.
  */
@@ -222,16 +308,26 @@ export const ResourceTabPanel = memo(function ResourceTabPanel({
   // Root collapse state for multi-root file tree
   const [collapsedRoots, setCollapsedRoots] = useState<Set<string>>(new Set())
 
-  // OPFS-only draft content: when no folder is mounted, files written by the
-  // LLM land in the virtual __opfs__ root. The empty state must only show
-  // while that root is actually empty — otherwise generated files become
-  // invisible (regression from #46's unconditional empty-state branch).
+  // The virtual OPFS root is not a real root: its entries are top-level
+  // workspace files, siblings of the mounted folders. Render them flat (no
+  // root row) so the panel does not invent a level that does not exist.
+  const mountedRoots = useMemo(() => roots.filter((r) => r.id !== '__opfs__'), [roots])
+  const hasOpfsRoot = useMemo(() => roots.some((r) => r.id === '__opfs__'), [roots])
+  // A mounted root is mirrored under files/<rootName>/ and already has its own
+  // root row, so those paths are not flat OPFS content.
+  const mountedRootNames = useMemo(() => new Set(mountedRoots.map((r) => r.name)), [mountedRoots])
+  const isMountedMirrorPath = useCallback(
+    (path: string) => mountedRootNames.has(path.split('/')[0]),
+    [mountedRootNames]
+  )
+
   const opfsPendingChanges = useOPFSStore((s) => s.pendingChanges)
-  const opfsCachedCount = useOPFSStore((s) => s.cachedPaths.length)
+  const opfsCachedPaths = useOPFSStore((s) => s.cachedPaths)
   // The tree only renders pending creates/modifies + cached paths — pure
   // deletion records produce no nodes, so they must not count as content.
   const opfsDisplayableCount =
-    opfsPendingChanges.filter((c) => c.type !== 'delete').length + opfsCachedCount
+    opfsPendingChanges.filter((c) => c.type !== 'delete' && !isMountedMirrorPath(c.path)).length +
+    opfsCachedPaths.filter((p) => !isMountedMirrorPath(p)).length
 
   // "Choose local folder" empty-state button (#82): same entry as the topbar
   // FolderSelector's addFolder. In a side panel the in-panel
@@ -239,13 +335,25 @@ export const ResourceTabPanel = memo(function ResourceTabPanel({
   // handler mirrors FolderSelector and hands off to the full-tab
   // /folder-pick page instead of calling addRoot() directly.
   const canPickDirectory = getRuntimeCapability().canPickDirectory
+  // Same full-chain probe the topbar FolderSelector uses. With the native host
+  // answering there are two ways to authorize a folder — the browser picker
+  // and a host-authorized real disk path — so the empty-state CTA becomes a
+  // dropdown (same two entries as the folder popover). With only the browser
+  // picker available it stays a plain button.
+  const nativeHostAvailable = useNativeHostPing() === 'available'
+  const canAddFolder = canPickDirectory || nativeHostAvailable
   const isSidePanel = isSidePanelMode()
   const addRoot = useFolderAccessStore((s) => s.addRoot)
+  const addNativeHostRoot = useFolderAccessStore((s) => s.addNativeHostRoot)
   const [isAddingFolder, setIsAddingFolder] = useState(false)
-  const handleChooseLocalFolder = useCallback(async () => {
-    if (!canPickDirectory || isAddingFolder) return
+  const handleChooseLocalFolder = useCallback(async (route: 'browser' | 'native-host') => {
+    if (!canAddFolder || isAddingFolder) return
     setIsAddingFolder(true)
     try {
+      if (route === 'native-host') {
+        await addNativeHostRoot()
+        return
+      }
       if (isSidePanel) {
         const url = new URL(window.location.href)
         url.hash = ''
@@ -260,7 +368,7 @@ export const ResourceTabPanel = memo(function ResourceTabPanel({
     } finally {
       setIsAddingFolder(false)
     }
-  }, [addRoot, canPickDirectory, isAddingFolder, isSidePanel, activeProjectId])
+  }, [addNativeHostRoot, addRoot, activeProjectId, canAddFolder, isAddingFolder, isSidePanel])
 
   const handleToggleCollapse = useCallback((rootName: string) => {
     setCollapsedRoots((prev) => {
@@ -323,44 +431,80 @@ export const ResourceTabPanel = memo(function ResourceTabPanel({
       {/* Tab content */}
       <div className="border-subtle flex-1 overflow-hidden border-t bg-white dark:border-border dark:bg-card" data-tour="file-tree">
         {resourceTab === 'files' && (
-          roots.length === 1 && roots[0]?.id === '__opfs__' && opfsDisplayableCount === 0 ? (
-            <div className="flex h-full flex-col justify-center px-1 py-5">
+          mountedRoots.length === 0 && opfsDisplayableCount === 0 ? (
+            <div className="flex h-full flex-col justify-center px-4 py-5">
               <div className="w-full max-w-sm">
-                {/* text-balance: the title is long enough to wrap in a narrow
-                    sidebar; without balancing, the last character can end up
-                    alone on the second line (an orphan). Balance keeps the
-                    two lines even. */}
+                {/* text-balance: keeps the two bullets from leaving an orphan
+                    character on the last line of a narrow sidebar. */}
                 <h3 className="mb-2.5 w-full text-center text-[13px] font-semibold leading-5 text-balance text-secondary">
-                  {t('sidebar.localFilesEmpty.title', { brand: t('projectHome.brand') })}
+                  {t('sidebar.localFilesEmpty.title')}
                 </h3>
                 <ul className="w-full list-disc pl-[18px] text-[13px] leading-[1.65] text-muted-foreground">
-                  <li>{t('sidebar.localFilesEmpty.authorizedHint')}</li>
-                  <li className="mt-1">{t('sidebar.localFilesEmpty.unlinkedHint')}</li>
+                  <li>{t('sidebar.localFilesEmpty.aiHint')}</li>
+                  <li className="mt-1">{t('sidebar.localFilesEmpty.localHint')}</li>
                 </ul>
-                {/* Real mount entry (#82): same directory picker as the topbar
-                    FolderSelector's addFolder. Hidden when the runtime has no
-                    directory picker (side-panel handoff/mobile) — the text
-                    hints above stay as the guidance there. */}
-                {canPickDirectory && (
+                {/* Real mount entry (#82): the folder popover's add-folder
+                    actions, surfaced where an empty workspace needs them.
+                    Two routes (browser picker + native host) collapse into a
+                    dropdown; a single route stays a plain button. Hides when
+                    neither is available (sandbox / mobile). */}
+                {canAddFolder && (
                   <div className="mt-4 flex justify-center">
-                    <BrandButton
-                      variant="outline"
-                      className="h-9 gap-2 px-4 text-sm"
-                      onClick={() => void handleChooseLocalFolder()}
-                      disabled={isAddingFolder}
-                    >
-                      {isAddingFolder
-                        ? <Icon name="loading" className="h-4 w-4 animate-spin" />
-                        : <Icon name="folderOpen" className="h-4 w-4" />}
-                      {t('projectRoots.chooseLocalFolder')}
-                    </BrandButton>
+                    {nativeHostAvailable && canPickDirectory ? (
+                      <DropdownMenu modal={false}>
+                        <DropdownMenuTrigger asChild>
+                          <BrandButton
+                            variant="outline"
+                            className="h-9 gap-2 px-4 text-sm"
+                            disabled={isAddingFolder}
+                            aria-haspopup="menu"
+                          >
+                            {isAddingFolder
+                              ? <Icon name="loading" className="h-4 w-4 animate-spin" />
+                              : <Icon name="folderOpen" className="h-4 w-4" />}
+                            {t('projectRoots.chooseLocalFolder')}
+                            <Icon name="chevronDown" className="h-3.5 w-3.5 opacity-60" />
+                          </BrandButton>
+                        </DropdownMenuTrigger>
+                        {/* Opens upward: the CTA sits low in the empty state, and
+                            Radix still flips it down if there is no room above. */}
+                        <DropdownMenuContent
+                          align="center"
+                          side="top"
+                          sideOffset={4}
+                          collisionPadding={8}
+                          className="min-w-[200px]"
+                        >
+                          <DropdownMenuItem onSelect={() => void handleChooseLocalFolder('browser')}>
+                            <Icon name="folderOpen" className="h-4 w-4" />
+                            <span>{t('projectRoots.openLocalFolder')}</span>
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => void handleChooseLocalFolder('native-host')}>
+                            <Icon name="folderOpen" className="h-4 w-4" />
+                            <span>{t('projectRoots.openViaNativeHost')}</span>
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    ) : (
+                      <BrandButton
+                        variant="outline"
+                        className="h-9 gap-2 px-4 text-sm"
+                        onClick={() => void handleChooseLocalFolder(nativeHostAvailable ? 'native-host' : 'browser')}
+                        disabled={isAddingFolder}
+                      >
+                        {isAddingFolder
+                          ? <Icon name="loading" className="h-4 w-4 animate-spin" />
+                          : <Icon name="folderOpen" className="h-4 w-4" />}
+                        {t('projectRoots.chooseLocalFolder')}
+                      </BrandButton>
+                    )}
                   </div>
                 )}
               </div>
             </div>
           ) : (
             <div className="custom-scrollbar flex h-full flex-col overflow-y-auto">
-              {roots.map((root) => (
+              {mountedRoots.map((root) => (
                 <RootFileTreePanel
                   key={root.id}
                   root={root}
@@ -375,6 +519,22 @@ export const ResourceTabPanel = memo(function ResourceTabPanel({
                   onToggleCollapse={handleToggleCollapse}
                 />
               ))}
+              {/* OPFS entries ride at the panel's top level, not under a root
+                  row: they are siblings of the mounted folders. Skip the tree
+                  when it has nothing to show so an empty OPFS area does not
+                  print its empty-state hint under the mounted roots. */}
+              {hasOpfsRoot && opfsDisplayableCount > 0 && (
+                <OpfsFileTree
+                  selectedFilePath={selectedFilePath}
+                  revealTargetPath={revealTargetPath}
+                  rootsLength={rootsLength}
+                  excludeTopLevelNames={mountedRoots.map((root) => root.name)}
+                  onFileSelect={onFileSelect}
+                  onInspect={onInspect}
+                  onFileDelete={onFileDelete}
+                  onRevealComplete={onRevealComplete}
+                />
+              )}
             </div>
           )
         )}

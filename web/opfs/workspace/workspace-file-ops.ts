@@ -66,6 +66,8 @@ export interface WorkspaceFileOpsInternals {
     backend: 'fsaccess' | 'native-host'
     relativePath: string
     readOnly: boolean
+    /** The mounted-root table could not be read — the lookup is inconclusive. */
+    rootsUnknown?: boolean
   }>
   getNativeDirectoryHandleForPath(path: string, projectId?: string | null): Promise<FileSystemDirectoryHandle | null>
   getAllNativeDirectoryHandles(projectId?: string | null): Promise<Map<string, FileSystemDirectoryHandle>>
@@ -432,6 +434,58 @@ export async function fileExistsOnDiskImpl(
     }
   }
 
+/**
+ * Drop any pending row and baseline copy this path still carries.
+ *
+ * A path can arrive at the browser-only write with ledger bookkeeping left
+ * over: it had a disk landing when the record was made (a root has since been
+ * unmounted, or the record predates this rule). That row can never be synced,
+ * so it must not outlive the write it now describes.
+ */
+async function clearBrowserOnlyBookkeeping(
+  rt: WorkspaceFileOpsInternals,
+  normalizedPath: string
+): Promise<void> {
+  if (!rt.pendingManager.hasPendingPath(normalizedPath)) return
+  await rt.pendingManager.removeByPath(normalizedPath)
+  await rt.deleteFromBaselineDirIfExists(normalizedPath)
+}
+
+/**
+ * Write to files/ only — no pending record, no baseline capture, no conflict
+ * detection. That is what a browser-only folder is: the OPFS copy IS the file,
+ * so there is nothing to approve later.
+ */
+async function writeToBrowserOnly(
+  rt: WorkspaceFileOpsInternals,
+  normalizedPath: string,
+  content: FileContent
+): Promise<void> {
+  await clearBrowserOnlyBookkeeping(rt, normalizedPath)
+  await rt.writeToFilesDir(normalizedPath, content)
+  rt.filesIndex.add(normalizedPath)
+  try {
+    const channel = new BroadcastChannel('opfs-file-changes')
+    channel.postMessage({ type: 'opfs-file-changed', path: normalizedPath })
+    channel.close()
+  } catch (e) {
+    console.warn('[WorkspaceRuntime] Failed to broadcast file change:', e)
+  }
+  rt.metadata.lastAccessedAt = Date.now()
+  await rt.saveMetadata()
+}
+
+async function deleteFromBrowserOnly(
+  rt: WorkspaceFileOpsInternals,
+  normalizedPath: string
+): Promise<void> {
+  await clearBrowserOnlyBookkeeping(rt, normalizedPath)
+  await rt.deleteFromFilesDir(normalizedPath)
+  rt.filesIndex.delete(normalizedPath)
+  rt.metadata.lastAccessedAt = Date.now()
+  await rt.saveMetadata()
+}
+
   /**
    * Write file to workspace (files/ + pending)
    * @param path File path
@@ -451,42 +505,40 @@ export async function writeFileImpl(
     // Pure OPFS mode: no native directory mounted and caller didn't pass one.
     // Skip pending queue, baseline capture, conflict detection — just write to OPFS.
     if (directoryHandle == null && !(await rt.hasAnyNativeDirectoryHandle())) {
-      await rt.writeToFilesDir(normalizedPath, content)
-      rt.filesIndex.add(normalizedPath)
-      try {
-        const channel = new BroadcastChannel('opfs-file-changes')
-        channel.postMessage({ type: 'opfs-file-changed', path: normalizedPath })
-        channel.close()
-      } catch (e) {
-        console.warn('[WorkspaceRuntime] Failed to broadcast file change:', e)
-      }
-      rt.metadata.lastAccessedAt = Date.now()
-      await rt.saveMetadata()
+      await writeToBrowserOnly(rt, normalizedPath, content)
       return
     }
 
-    // Multi-root: resolve the correct native handle for this path
-    let nativeHandle: FileSystemDirectoryHandle | null
-    let diskRootId: string | null = null
+    // Multi-root: resolve the correct native handle for this path.
+    //
+    // `directoryHandle` is the caller's SESSION handle (the default root's
+    // handle, or the workspace files dir when nothing is mounted). It says
+    // nothing about this path, so it is only a fallback: whether the path lands
+    // on disk is decided by the per-path lookup below.
     let nativePath = normalizedPath
-    if (directoryHandle) {
-      nativeHandle = directoryHandle
-      // Strip rootName prefix so nativePath matches disk layout. Without this,
-      // readFromNativeFS throws NotFoundError → baselineFsMtime falls back to
-      // the OPFS mtime → false conflict in detect_conflicts (disk mtime ≠ OPFS
-      // mtime). Agent write/edit pass null so were unaffected; only callers
-      // passing a directoryHandle (FilePreview saves, git restore) hit rt.
-      try {
-        const resolved = await rt.resolvePath(normalizedPath, projectId)
-        nativePath = resolved.relativePath || normalizedPath
-      } catch {
-        nativePath = normalizedPath
-      }
-    } else {
-      nativeHandle = await rt.getNativeDirectoryHandleForPath(normalizedPath, projectId)
+    let diskRootId: string | null = null
+    let rootsUnknown = false
+    try {
       const resolved = await rt.resolvePath(normalizedPath, projectId)
       nativePath = resolved.relativePath || normalizedPath
-      diskRootId = resolved.rootId
+      diskRootId = resolved.rootId ?? null
+      rootsUnknown = resolved.rootsUnknown === true
+    } catch {
+      // An inconclusive lookup is not proof of "no disk landing".
+      nativePath = normalizedPath
+      rootsUnknown = true
+    }
+    const perPathHandle = await rt.getNativeDirectoryHandleForPath(normalizedPath, projectId)
+    const nativeHandle: FileSystemDirectoryHandle | null = perPathHandle ?? directoryHandle ?? null
+
+    // Mixed workspace (mounted roots AND browser-only folders): the mounted
+    // root put us in native mode, but this path may still live in a
+    // browser-only folder such as files/<dir>/ (a git repository, for example).
+    // With no disk landing there is nothing to sync it to, so the pending
+    // record would sit in the panel forever and every sync would skip it.
+    if (!rootsUnknown && !perPathHandle && !diskRootId) {
+      await writeToBrowserOnly(rt, normalizedPath, content)
+      return
     }
 
     // Get baseline mtime for conflict detection
@@ -666,31 +718,33 @@ export async function deleteFileImpl(
     // Pure OPFS mode: no native directory mounted and caller didn't pass one.
     // Skip pending queue and baseline capture — just remove from OPFS.
     if (directoryHandle == null && !(await rt.hasAnyNativeDirectoryHandle())) {
-      await rt.deleteFromFilesDir(normalizedPath)
-      rt.filesIndex.delete(normalizedPath)
-      rt.metadata.lastAccessedAt = Date.now()
-      await rt.saveMetadata()
+      await deleteFromBrowserOnly(rt, normalizedPath)
       return
     }
 
-    // Multi-root: resolve the correct native handle for this path
-    let nativeHandle: FileSystemDirectoryHandle | null
+    // Multi-root: resolve the correct native handle for this path.
+    // `directoryHandle` is a session handle, not per-path proof — see
+    // writeFileImpl.
     let nativePath = normalizedPath
     let rootId: string | null = null
-    if (directoryHandle) {
-      nativeHandle = directoryHandle
-      try {
-        const resolved = await rt.resolvePath(normalizedPath, projectId)
-        nativePath = resolved.relativePath || normalizedPath
-        rootId = resolved.rootId
-      } catch {
-        nativePath = normalizedPath
-      }
-    } else {
-      nativeHandle = await rt.getNativeDirectoryHandleForPath(normalizedPath, projectId)
+    let rootsUnknown = false
+    try {
       const resolved = await rt.resolvePath(normalizedPath, projectId)
       nativePath = resolved.relativePath || normalizedPath
-      rootId = resolved.rootId
+      rootId = resolved.rootId ?? null
+      rootsUnknown = resolved.rootsUnknown === true
+    } catch {
+      nativePath = normalizedPath
+      rootsUnknown = true
+    }
+    const perPathHandle = await rt.getNativeDirectoryHandleForPath(normalizedPath, projectId)
+    const nativeHandle: FileSystemDirectoryHandle | null = perPathHandle ?? directoryHandle ?? null
+
+    // Browser-only folder inside a mixed workspace: no disk landing, so no
+    // pending delete record (it could never be synced — see writeFileImpl).
+    if (!rootsUnknown && !perPathHandle && !rootId) {
+      await deleteFromBrowserOnly(rt, normalizedPath)
+      return
     }
 
     const pendingEntry = rt.pendingManager
@@ -790,6 +844,18 @@ export async function deleteDirPendingImpl(
     const resolved = await rt.resolvePath(normalizedPath, _projectId)
     const nativeHandle = directoryHandle ?? await rt.getNativeDirectoryHandleForPath(normalizedPath, _projectId)
     const nativePath = resolved.relativePath || normalizedPath
+
+    // Browser-only directory inside a mixed workspace: nothing on disk to
+    // delete, and a pending record for it could never be synced. Just prune
+    // the OPFS side (no-op when there is no files/ representation).
+    if (!nativeHandle && !resolved.rootId) {
+      try {
+        await rt.deleteFromFilesDirIfExists(normalizedPath)
+      } catch {
+        // Directory has no files/ representation — expected, ignore.
+      }
+      return
+    }
 
     if (await rt.isGitIgnoredPath(nativePath, nativeHandle, resolved.rootId)) {
       await rt.deleteIgnoredPathImmediately(normalizedPath, nativePath, nativeHandle, true, resolved.rootId)

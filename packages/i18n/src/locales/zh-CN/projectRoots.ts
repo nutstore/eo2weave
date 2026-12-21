@@ -31,6 +31,11 @@ export const projectRoots = {
     setAsDefault: "设为默认",
     removeRoot: "移除文件夹",
     confirmRemove: '确定要从此项目中移除 "{name}" 吗？',
+    confirmRemovePending: '它还有 {count} 项 AI 改动没同步到你的磁盘 — 移除后这些改动会丢失。',
+    confirmRemovePendingUnknown:
+      '未能确认它是否还有未同步到磁盘的 AI 改动 — 移除后这些改动可能会丢失。',
+    reviewPendingBeforeRemove: '先查看改动',
+    removeRootFailed: '移除文件夹 "{name}" 失败',
     nativeHostBadge: "本机连接授权",
     browserAccessBadge: "浏览器授权",
     nativeHostUnavailable: "本机连接不可用",

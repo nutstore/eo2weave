@@ -18,4 +18,5 @@ export const fileTree = {
     approvedNotSynced: "已确认，等待写入本地磁盘",
     loadFailed: "目录无法访问",
     opfsDraftRoot: "OPFS 草稿",
+    localRoot: "本地",
 } as const

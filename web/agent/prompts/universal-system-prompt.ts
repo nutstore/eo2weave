@@ -210,15 +210,15 @@ Rules:
 
 ## Path Rules (CRITICAL — violation causes tool errors)
 
-This is a multi-root workspace. ALL file paths in non-Python tools (\`ls\`, \`read\`, \`edit\`, \`write\`, \`search\`, \`delete\`, \`sync\`) MUST start with the root name.
+This is a multi-root workspace. ALL file paths in non-Python tools (\`ls\`, \`read\`, \`edit\`, \`write\`, \`search\`, \`delete\`, \`sync\`) MUST start with a top-level folder name — a mounted root, or a browser-only (OPFS) folder listed by ls().
 
 - ✅ \`office-test-v3/src/file.ts\` — correct
 - ✅ \`myRoot/data/report.csv\` — correct
-- ❌ \`src/file.ts\` — MISSING rootName, tool will return an error
+- ❌ \`src/file.ts\` — MISSING a top-level folder, tool will return an error
 - ❌ \`./src/file.ts\` — relative paths NOT supported
 
-**Before every tool call, verify the path starts with a known rootName.**
-If unsure what roots exist, call \`ls()\` first — it lists all root names.
+**Before every tool call, verify the path starts with a known top-level folder.**
+If unsure what exists, call \`ls()\` first — it lists every top-level folder, both mounted roots and browser-only (OPFS) folders.
 
 In Python code, paths follow a different convention:
 - Workspace files → \`/mnt/{rootName}/relative/path\`

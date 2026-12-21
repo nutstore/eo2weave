@@ -14,9 +14,11 @@
 import type { ToolDefinition, ToolExecutor, ToolPromptDoc, ToolContext } from './tool-types'
 import { resolveVfsTarget } from './vfs-resolver'
 import { isSubagentPermissionDenied, SUBAGENT_PERMISSION_DENIED } from './agent-file-protection'
+import { GITIGNORED_PATH_ERROR_CODE, isGitignoredPathError } from './gitignore-gate'
 import { performOcr, isOcrCompatibleImage } from '@/services/ocr.service'
 import { toolOkJson, toolErrorJson } from './tool-envelope'
 import { inferMimeType } from '@/types/asset'
+import { validateRootPrefix } from './path-guards'
 
 //=============================================================================
 // OCR Tool Definition
@@ -69,6 +71,9 @@ export const ocrExecutor: ToolExecutor = async (
   if (!path) {
     return toolErrorJson('ocr', 'invalid_arguments', 'path is required')
   }
+
+  const rootPrefixError = await validateRootPrefix('ocr', path, context)
+  if (rootPrefixError) return rootPrefixError
 
   try {
     // Resolve the VFS target (workspace, assets, or agent)
@@ -134,6 +139,10 @@ export const ocrExecutor: ToolExecutor = async (
 
     if (isSubagentPermissionDenied(error)) {
       return toolErrorJson('ocr', SUBAGENT_PERMISSION_DENIED, message)
+    }
+
+    if (isGitignoredPathError(error)) {
+      return toolErrorJson('ocr', GITIGNORED_PATH_ERROR_CODE, message)
     }
 
     if (

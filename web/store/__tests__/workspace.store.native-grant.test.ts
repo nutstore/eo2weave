@@ -6,7 +6,6 @@ const getWorkspaceManagerMock = vi.hoisted(() => vi.fn())
 const bindRuntimeDirectoryHandleMock = vi.hoisted(() => vi.fn())
 const getRuntimeDirectoryHandleMock = vi.hoisted(() => vi.fn())
 const getRuntimeHandlesForProjectMock = vi.hoisted(() => vi.fn((_id: string) => new Map()))
-const requestDirectoryAccessMock = vi.hoisted(() => vi.fn())
 const conversationSetActiveMock = vi.hoisted(() => vi.fn(async () => {}))
 const toastInfoMock = vi.hoisted(() => vi.fn())
 const workspaceRepoMock = vi.hoisted(() => ({
@@ -29,7 +28,6 @@ vi.mock('@/opfs', () => ({
 }))
 
 vi.mock('@/native-fs', () => ({
-  requestDirectoryAccess: requestDirectoryAccessMock,
   releaseDirectoryHandle: vi.fn(),
   bindRuntimeDirectoryHandle: bindRuntimeDirectoryHandleMock,
   getRuntimeDirectoryHandle: getRuntimeDirectoryHandleMock,
@@ -100,7 +98,6 @@ describe('workspace.store native directory grant feedback', () => {
     })
 
     getRuntimeDirectoryHandleMock.mockReturnValue(null)
-    requestDirectoryAccessMock.mockResolvedValue(null)
 
     useWorkspaceStore.setState({
       activeWorkspaceId: 'ws-1',
@@ -212,28 +209,6 @@ describe('workspace.store native directory grant feedback', () => {
     // App.tsx), NOT done by switchWorkspace. Assert it does NOT call
     // conversation.setActive — that would re-introduce cross-tab coupling.
     expect(conversationSetActiveMock).not.toHaveBeenCalled()
-  })
-
-  it('requestDirectoryAccess binds runtime handle only by project id', async () => {
-    const handle = { name: 'my-project' } as FileSystemDirectoryHandle
-    requestDirectoryAccessMock.mockResolvedValue(handle)
-    rebindMock.mockResolvedValue({
-      checked: 0,
-      rebased: 0,
-      skipped: 0,
-      conflicts: 0,
-    })
-
-    await useWorkspaceStore.getState().requestDirectoryAccess()
-
-    expect(requestDirectoryAccessMock).toHaveBeenCalledWith(
-      'project-1',
-      'project-1',
-      expect.objectContaining({ mode: 'readwrite' })
-    )
-    // Multi-root: bindRuntimeDirectoryHandle is called with (projectId, rootName, handle)
-    expect(bindRuntimeDirectoryHandleMock).toHaveBeenCalledWith('project-1', 'my-project', handle)
-    expect(bindRuntimeDirectoryHandleMock).not.toHaveBeenCalledWith('ws-1', expect.anything(), handle)
   })
 
   it('initialize re-derives hasDirectoryHandle from the live runtime handle table', async () => {

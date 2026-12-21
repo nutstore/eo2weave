@@ -4,16 +4,17 @@
 
 const GLOB_META_RE = /[*?[\]{}()!+@]/
 
+/**
+ * Heavy non-hidden directories that are skipped outright (not even listed)
+ * unless `include_ignored` is set. Hidden (dot) directories are handled
+ * separately: they are listed, but not descended into by default — see
+ * `shouldDescendDirectory`.
+ */
 export const DEFAULT_EXCLUDED_DIRS = new Set([
-  '.git',
   'node_modules',
   'dist',
   'build',
-  '.next',
   'coverage',
-  '.cache',
-  '.turbo',
-  '.pnpm-store',
 ])
 
 export function normalizeSubPath(rawPath: unknown): string {
@@ -58,8 +59,21 @@ export function shouldSkipDirectory(
   includeIgnored: boolean,
   extraExcludes: string[]
 ): boolean {
+  // Explicit caller excludes always win — `include_ignored` only lifts the
+  // default list, never a directory the caller asked to leave out.
+  if (extraExcludes.includes(dirName)) return true
   if (includeIgnored) return false
-  return DEFAULT_EXCLUDED_DIRS.has(dirName) || extraExcludes.includes(dirName)
+  return DEFAULT_EXCLUDED_DIRS.has(dirName)
+}
+
+/**
+ * Hidden directories (dot-named) are listed as entries but not traversed by
+ * default: walking `.git/objects`, `.next/cache` or `.venv` is almost never
+ * what a caller wants, and it makes output explode. `include_ignored` opts back
+ * into descending into them.
+ */
+export function shouldDescendDirectory(dirName: string, includeIgnored: boolean): boolean {
+  return includeIgnored || !dirName.startsWith('.')
 }
 
 export function getStaticGlobPrefix(pattern: string): string {

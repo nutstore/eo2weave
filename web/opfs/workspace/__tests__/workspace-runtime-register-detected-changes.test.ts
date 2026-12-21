@@ -11,6 +11,10 @@ describe('WorkspaceRuntime.registerDetectedChanges', () => {
       markForDeletion: vi.fn(async () => {}),
     }
 
+    // A mounted root owns this path. registerDetectedChanges now asks per path
+    // whether a disk landing exists instead of trusting the session handle the
+    // caller passed, so the path has to resolve to a root here.
+    runtime.getNativeDirectoryHandleForPath = vi.fn(async () => ({} as FileSystemDirectoryHandle))
     runtime.getFileHandle = vi.fn(async () => ({
       getFile: async () => ({
         lastModified: 111,
