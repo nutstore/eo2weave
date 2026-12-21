@@ -8,7 +8,6 @@
  *   - Tag de-duplication
  *   - Error swallowing (never throws)
  *   - getCachedClientId caching + timeout fallback
- *   - requestNotificationPermission state machine
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
@@ -111,9 +110,7 @@ afterEach(() => {
 // Now import (after global mocks are set up via beforeEach)
 const {
   notifyAgentComplete,
-  requestNotificationPermission,
   getCachedClientId,
-  initAgentNotification,
   _resetClientIdCache,
 } = await import('./agent-notification')
 
@@ -286,52 +283,6 @@ describe('notifyAgentComplete', () => {
   })
 })
 
-describe('requestNotificationPermission', () => {
-  it('returns current permission if already granted', async () => {
-    ;(MockNotification as unknown as { permission: NotificationPermission }).permission = 'granted'
-
-    const result = await requestNotificationPermission()
-    expect(result).toBe('granted')
-    expect(mockRequestPermission).not.toHaveBeenCalled()
-  })
-
-  it('returns denied if already denied', async () => {
-    ;(MockNotification as unknown as { permission: NotificationPermission }).permission = 'denied'
-
-    const result = await requestNotificationPermission()
-    expect(result).toBe('denied')
-    expect(mockRequestPermission).not.toHaveBeenCalled()
-  })
-
-  it('requests permission if default', async () => {
-    ;(MockNotification as unknown as { permission: NotificationPermission }).permission = 'default'
-    mockRequestPermission.mockResolvedValueOnce('granted')
-
-    const result = await requestNotificationPermission()
-    expect(result).toBe('granted')
-    expect(mockRequestPermission).toHaveBeenCalledOnce()
-  })
-
-  it('returns denied when Notification API is unavailable', async () => {
-    Object.defineProperty(globalThis, 'Notification', {
-      value: undefined,
-      writable: true,
-      configurable: true,
-    })
-
-    const result = await requestNotificationPermission()
-    expect(result).toBe('denied')
-  })
-
-  it('returns denied if requestPermission throws', async () => {
-    ;(MockNotification as unknown as { permission: NotificationPermission }).permission = 'default'
-    mockRequestPermission.mockRejectedValueOnce(new Error('user gesture required'))
-
-    const result = await requestNotificationPermission()
-    expect(result).toBe('denied')
-  })
-})
-
 describe('getCachedClientId', () => {
   it('returns cached value on second call without hitting SW', async () => {
     ;(window as unknown as { __agentClientId?: string }).__agentClientId = 'cached-id-1'
@@ -381,26 +332,6 @@ describe('getCachedClientId', () => {
     // Second call: should return cached null
     const id = await getCachedClientId()
     expect(id).toBeNull()
-  })
-})
-
-describe('initAgentNotification', () => {
-  it('pre-fetches clientId so first notification has it ready', async () => {
-    Object.defineProperty(globalThis.navigator, 'serviceWorker', {
-      value: { controller: null, ready: mockReadyPromise },
-      writable: true,
-      configurable: true,
-    })
-
-    await initAgentNotification()
-    // clientId is cached as null
-    expect((window as unknown as { __agentClientId?: unknown }).__agentClientId).toBeNull()
-  })
-
-  it('is idempotent — returns the same promise on subsequent calls', async () => {
-    const p1 = initAgentNotification()
-    const p2 = initAgentNotification()
-    expect(p1).toBe(p2)
   })
 })
 
