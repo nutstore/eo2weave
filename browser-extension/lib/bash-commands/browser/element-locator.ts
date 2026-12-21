@@ -24,19 +24,6 @@ export function parseShadowHosts(value: unknown): string[] | undefined {
     return value.map((selector: string) => selector.trim())
 }
 
-export function elementLocatorExpression(
-    locator: ElementLocator,
-): string | undefined {
-    if (!locator.shadowHosts?.length || locator.kind !== "css") return undefined
-    return (
-        locator.shadowHosts.reduce(
-            (root, selector) =>
-                `${root}?.querySelector(${JSON.stringify(selector)})?.shadowRoot`,
-            "document",
-        ) + `?.querySelector(${JSON.stringify(locator.query)})`
-    )
-}
-
 export const parseElementLocators = (value: unknown): ElementLocator[] => {
     if (!Array.isArray(value)) {
         throw new Error("ELEMENT_PICKER_LOCATORS_INVALID")
