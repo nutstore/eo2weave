@@ -225,25 +225,6 @@ export function isSnapshotRoleMeaningful(role: string): boolean {
     return !["generic", "none", "text"].includes(normalizeSnapshotRole(role))
 }
 
-export function buildSnapshotLabel(node: SnapshotNode): string {
-    return buildSnapshotLabelWithName(node, node.name)
-}
-
-function buildSnapshotLabelWithName(node: SnapshotNode, name: string): string {
-    const baseRole =
-        node.role && node.role !== "none" ? node.role : node.tagName || "node"
-    const roleTagPart =
-        node.tagName && node.tagName !== "unknown"
-            ? `${baseRole}<${node.tagName}>`
-            : baseRole
-    const namePart = name ? `: ${name}` : ""
-    const groupPart =
-        node.domPathGroupIndex !== undefined
-            ? ` [${node.domPathGroupIndex}/${node.domPathGroupSize}]`
-            : ""
-    return `[${node.elementId}] ${roleTagPart}${namePart}${groupPart}`
-}
-
 function yamlStringNeedsQuotes(value: string): boolean {
     const hasControlCharacter = Array.from(value).some((character) => {
         const code = character.charCodeAt(0)
