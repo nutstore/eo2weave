@@ -77,8 +77,6 @@ interface WorkspaceLayoutProps {
   onBackToProjects?: () => void
   projectName?: string
   conversationName?: string
-  /** @deprecated use conversationName */
-  workspaceName?: string
   /** Switch to a different project */
   onSwitchProject?: (projectId: string) => Promise<void>
   /** Open create-project dialog */
@@ -111,7 +109,6 @@ export function WorkspaceLayout({
   onBackToProjects,
   projectName,
   conversationName,
-  workspaceName,
   onSwitchProject,
   onCreateProject,
   onManageProjects,
@@ -282,7 +279,7 @@ export function WorkspaceLayout({
   // Mobile sidebar state
   const isMobile = useMobile()
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
-  const activeConversationName = conversationName ?? workspaceName
+  const activeConversationName = conversationName
   // Single kind check (isDirectConversation) — the sidebar and agent loop read
   // the same selector, so a kind upgrade applies everywhere on next render.
   const activeConversationIsDirect = useConversationStore(
