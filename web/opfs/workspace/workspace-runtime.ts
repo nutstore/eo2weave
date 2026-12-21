@@ -153,6 +153,8 @@ export class WorkspaceRuntime {
   // Public (underscore-prefixed) so workspace-multiroot.ts impls can access
   // them via the WorkspaceRuntimeInternals bridge interface.
   _cachedProjectId: string | null | undefined = undefined
+  /** The last projectId lookup failed (transient — never cached). */
+  _projectIdLookupFailed = false
 
   /**
    * Multi-root mapping for this workspace's project.
@@ -167,6 +169,8 @@ export class WorkspaceRuntime {
     rootId: string | null
   }> | null = null
   _rootMapProjectId: string | null = null
+  /** The last root-map load failed (transient — never cached). */
+  _rootMapLoadFailed = false
 
   /**
    * Disk executor — prepared for Native Host injection. OPFS-internal

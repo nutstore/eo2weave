@@ -37,7 +37,6 @@ vi.mock('@/opfs/native-disk/executor-fsaccess', () => ({ FSAccessExecutor: class
 vi.mock('@/opfs/native-disk/executor-native-host', () => ({ NativeHostExecutor: class {} }))
 vi.mock('@/opfs/native-disk/executor-composite', () => ({ CompositeExecutor: class {} }))
 vi.mock('@/native-fs', () => ({
-  requestDirectoryAccess: vi.fn(),
   releaseDirectoryHandle: vi.fn(),
   bindRuntimeDirectoryHandle: vi.fn(),
   getRuntimeHandlesForProject: () => new Map(),

@@ -17,6 +17,7 @@ import { isGitIgnored, parseGitIgnore, type GitIgnoreRule } from '@/opfs/native-
 import { inferMimeType } from '@/types/asset'
 import { fromFileSystemHandle } from '@creatorweave/fs-provider/file-system-handle'
 import { FsError } from '@creatorweave/fs-provider'
+import { assertAgentMayRead, type GitignoreGateWorkspace } from '../gitignore-gate'
 
 /** Workspace-runtime surfaces the deletion gitignore loader may use. */
 type DeleteIgnoreReads = {
@@ -143,6 +144,17 @@ export class WorkspaceBackend implements VfsBackend {
   }
 
   async readFile(path: string, options?: VfsReadOptions): Promise<VfsReadResult> {
+    // Hard product rule: the agent may not read files covered by .gitignore.
+    // Checked here so every content-read tool (read, read_image, ocr, edit,
+    // format handlers, bash/just-bash, python-vfs bridges) is covered.
+    let gateWorkspace: GitignoreGateWorkspace | null = null
+    try {
+      gateWorkspace = ((await this.getWorkspaceForBackend()).workspace ?? null) as GitignoreGateWorkspace | null
+    } catch {
+      gateWorkspace = null
+    }
+    await assertAgentMayRead(gateWorkspace, path, this.projectId)
+
     const { readFile } = useOPFSStore.getState()
     // Pass null as directoryHandle to let WorkspaceRuntime resolve the correct root via resolvePath()
     const readPolicy = options?.readPolicy as ReadPolicy | undefined

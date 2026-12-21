@@ -333,5 +333,6 @@ export const deletePromptDoc: ToolPromptDoc = {
     '- `delete(paths)` - Batch soft delete multiple files',
     '- `delete(..., recursive=true)` - Delete directory and all contents recursively',
     '- `delete(..., dry_run=true)` - Preview deletion targets without making changes',
+    '  Never delete anything inside a `.git` directory — repository state belongs to the `git` tool.',
   ],
 }

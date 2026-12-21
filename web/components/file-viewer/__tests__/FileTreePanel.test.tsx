@@ -45,6 +45,25 @@ describe('FileTreePanel', () => {
     expect(await screen.findByText('App.tsx')).toBeInTheDocument()
   })
 
+  it('hides mounted-root mirrors from the flat OPFS listing', async () => {
+    // photos/ is a mounted root mirrored into files/photos/: it already has its
+    // own root row, so the same name must not show up as an OPFS folder too.
+    mockOpfsState.cachedPaths = ['photos/a.txt', 'drafts/b.md']
+    mockOpfsState.pendingChanges = [{ type: 'modify', path: 'photos/c.txt' }]
+
+    render(
+      <FileTreePanel
+        directoryHandle={null}
+        pathPrefix={null}
+        excludeTopLevelNames={['photos']}
+        onFileSelect={vi.fn()}
+      />
+    )
+
+    expect(await screen.findByText('drafts')).toBeInTheDocument()
+    expect(screen.queryByText('photos')).not.toBeInTheDocument()
+  })
+
   it('shows the no-directory hint when no directory, pending, or cached files exist', async () => {
     render(<FileTreePanel directoryHandle={null} onFileSelect={vi.fn()} />)
 

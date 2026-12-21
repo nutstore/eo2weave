@@ -16,6 +16,7 @@ import { getRuntimeDirectoryHandle, getRuntimeHandlesForProject, buildHandleKey 
 import type { DiskExecutor } from '../native-disk/executor'
 import { toWorkspaceRelativePath } from '@/lib/python-mount-path'
 import { isGitIgnored, parseGitIgnore, type GitIgnoreRule } from '@/opfs/native-disk/gitignore-policy'
+import { isOpfsTopLevelEntry } from './opfs-top-level'
 
 /**
  * Result of resolving a workspace-relative path to a specific root.
@@ -34,6 +35,11 @@ export interface ResolvedRoot {
   relativePath: string
   /** Whether this root is read-only */
   readOnly: boolean
+  /**
+   * The mounted-root table could not be read, so this result is inconclusive:
+   * `rootId: null` here does NOT mean "the path is browser-only".
+   */
+  rootsUnknown?: boolean
 }
 
 /** Entry stored in the runtime's cached root map. */
@@ -53,13 +59,18 @@ export interface WorkspaceRuntimeInternals {
   readonly workspaceId: string
   /** Cached projectId for this workspace (undefined = not yet resolved) */
   _cachedProjectId: string | null | undefined
+  /** The last projectId lookup failed (transient — not cached) */
+  _projectIdLookupFailed?: boolean
   /** Cached root map; null = no project_roots entries exist yet */
   _rootMap: Map<string, RootMapEntry> | null
   /** projectId the cached root map belongs to */
   _rootMapProjectId: string | null
+  /** The last root-map load failed (transient — not cached) */
+  _rootMapLoadFailed?: boolean
   readonly diskExec: DiskExecutor
   initialized: boolean
   initialize(): Promise<void>
+  getFilesDir(): Promise<FileSystemDirectoryHandle>
   resolveProjectId(): Promise<string | null>
   ensureRootMap(projectId: string): Promise<Map<string, RootMapEntry> | null>
   resolvePath(path: string, projectId?: string | null): Promise<ResolvedRoot>
@@ -90,8 +101,12 @@ export async function resolveProjectIdImpl(rt: WorkspaceRuntimeInternals): Promi
     )
     const workspace = await getWorkspaceRepository().findWorkspaceById(rt.workspaceId)
     rt._cachedProjectId = workspace?.projectId ?? null
+    rt._projectIdLookupFailed = false
   } catch {
-    rt._cachedProjectId = null
+    // Do NOT cache the failure: a transient SQLite error would otherwise pin
+    // this workspace to "no project" for the rest of the session.
+    rt._projectIdLookupFailed = true
+    return null
   }
   return rt._cachedProjectId
 }
@@ -105,6 +120,7 @@ export async function ensureRootMapImpl(
   projectId: string
 ): Promise<Map<string, RootMapEntry> | null> {
   if (rt._rootMap && rt._rootMapProjectId === projectId) {
+    rt._rootMapLoadFailed = false
     return rt._rootMap
   }
 
@@ -114,6 +130,7 @@ export async function ensureRootMapImpl(
     )
     const repo = getProjectRootRepository()
     const roots = await repo.findByProject(projectId)
+    rt._rootMapLoadFailed = false
 
     if (roots.length === 0) {
       rt._rootMap = null
@@ -150,7 +167,30 @@ export async function ensureRootMapImpl(
 
     return rt._rootMap
   } catch {
+    // Do not cache: the next call retries, and callers can tell this apart
+    // from "the project really has no mounted roots".
+    rt._rootMapLoadFailed = true
     return null
+  }
+}
+
+/**
+ * Is `name` an entry directly under the workspace `files/` directory?
+ *
+ * The file panel shows those entries next to the mounted roots, so a path
+ * starting with one of them is a workspace path that lives in OPFS — not a
+ * missing root prefix. Failures (workspace gone, OPFS unavailable) answer
+ * `false` and leave the old behaviour in charge.
+ */
+async function isOpfsTopLevelForRuntime(
+  rt: WorkspaceRuntimeInternals,
+  name: string
+): Promise<boolean> {
+  try {
+    const filesDir = await rt.getFilesDir()
+    return await isOpfsTopLevelEntry(filesDir, name)
+  } catch {
+    return false
   }
 }
 
@@ -160,8 +200,11 @@ export async function ensureRootMapImpl(
  * Path patterns:
  * - `"my-app/src/App.tsx"` → `{ rootName: "my-app", relativePath: "src/App.tsx" }`
  * - `"src/App.tsx"`        → `{ rootName: <defaultRoot>, relativePath: "src/App.tsx" }`
+ * - `"git-probe/hello.txt"` (a browser-only OPFS top-level folder) →
+ *   `{ rootName: <projectId>, rootId: null, relativePath: "git-probe/hello.txt" }`
  *
  * If the first path segment matches a known root name, it's treated as a root prefix.
+ * If it matches a browser-only (OPFS) top-level entry, the path stays in `files/`.
  * Otherwise, the path is assigned to the default root.
  */
 export async function resolvePathImpl(
@@ -179,10 +222,32 @@ export async function resolvePathImpl(
 
   // No project → fallback
   if (!projectId) {
-    return { rootName: '_default', rootId: null, backend: 'fsaccess', relativePath: normalized, readOnly: false }
+    return {
+      rootName: '_default',
+      rootId: null,
+      backend: 'fsaccess',
+      relativePath: normalized,
+      readOnly: false,
+      // The projectId lookup itself failed: not the same as a project with no
+      // mounted roots, so say the answer is inconclusive.
+      ...(rt._projectIdLookupFailed ? { rootsUnknown: true } : {}),
+    }
   }
 
   const rootMap = await rt.ensureRootMap(projectId)
+
+  // The root table could not be read. Callers must not read this as "the path
+  // is browser-only" — that would drop real disk changes on the floor.
+  if (rt._rootMapLoadFailed === true) {
+    return {
+      rootName: projectId,
+      rootId: null,
+      backend: 'fsaccess',
+      relativePath: normalized,
+      readOnly: false,
+      rootsUnknown: true,
+    }
+  }
 
   // No root map → fallback
   if (!rootMap || rootMap.size === 0) {
@@ -201,6 +266,20 @@ export async function resolvePathImpl(
       backend: rootInfo.backend,
       relativePath: segments.slice(1).join('/'),
       readOnly: rootInfo.readOnly,
+    }
+  }
+
+  // Not a mounted root. A browser-only (OPFS) top-level entry is a legitimate
+  // sibling of the mounted roots (the file panel lists both at the same
+  // level), so route it into the workspace files/ directory instead of
+  // rejecting it — or worse, silently pointing it at the only mounted root.
+  if (firstSegment && (await isOpfsTopLevelForRuntime(rt, firstSegment))) {
+    return {
+      rootName: projectId,
+      rootId: null,
+      backend: 'fsaccess',
+      relativePath: normalized,
+      readOnly: false,
     }
   }
 

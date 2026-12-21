@@ -19,4 +19,5 @@ export const fileTree = {
     approvedNotSynced: "Confirmed, waiting to be written to disk",
     loadFailed: "Directory inaccessible",
     opfsDraftRoot: "OPFS Drafts",
+    localRoot: "Local",
 } as const

@@ -74,7 +74,18 @@ describe('WorkspaceRuntime pure-OPFS mode (no native directory mounted)', () => 
         metadata: { mtime: 0 },
       }))
       runtime.getNativeDirectoryHandleForPath = vi.fn(async () => null)
-      runtime.resolvePath = vi.fn(async () => ({ rootName: '', relativePath: 'foo.txt' }))
+      // rootId set: this path HAS a disk landing (it belongs to a mounted root).
+      runtime.resolvePath = vi.fn(async () => ({
+        rootName: 'my-root',
+        rootId: 'root-1',
+        relativePath: 'foo.txt',
+      }))
+      runtime.readFromDiskRoot = vi.fn(async () => {
+        const err = new Error('not found')
+        ;(err as Error & { name: string }).name = 'NotFoundError'
+        throw err
+      })
+      runtime.tryLoadFromSnapshotHistory = vi.fn(async () => null)
       runtime.areFileContentsEqual = vi.fn(async () => true)
       runtime.captureModifyBaseline = vi.fn(async () => {})
       runtime.deleteFromBaselineDirIfExists = vi.fn(async () => {})
@@ -85,30 +96,46 @@ describe('WorkspaceRuntime pure-OPFS mode (no native directory mounted)', () => 
       expect(runtime.pendingManager.markAsCreated).toHaveBeenCalled()
     })
 
-    it('does NOT short-circuit when caller explicitly passes a directoryHandle', async () => {
+    it('treats an explicit handle as session-scoped: a path with no disk landing still short-circuits', async () => {
       const runtime = createPureOpfsRuntime(false)
-      // Even with no native handle mounted, an explicit handle param means
-      // the caller (e.g. grant flow) is intentionally bypassing pure-OPFS mode.
-      // Stub native-mode methods so writeFile can complete without throwing.
-      runtime.hasFileInIndex = vi.fn(() => false)
-      runtime.readFromFilesDir = vi.fn(async () => null)
-      // Throw NotFoundError so writeFile treats this as a brand-new file
-      // and calls pendingManager.markAsCreated.
-      runtime.readFromNativeFS = vi.fn(async () => {
-        const err = new Error('not found')
-        ;(err as Error & { name: string }).name = 'NotFoundError'
-        throw err
-      })
-      runtime.areFileContentsEqual = vi.fn(async () => false)
-      runtime.captureModifyBaseline = vi.fn(async () => {})
-      runtime.deleteFromBaselineDirIfExists = vi.fn(async () => {})
+      // The handle belongs to the session (its fallback handle or files dir);
+      // it says nothing about THIS path. The per-path lookup is what decides.
+      runtime.getNativeDirectoryHandleForPath = vi.fn(async () => null)
+      runtime.resolvePath = vi.fn(async () => ({
+        rootName: 'proj_abc',
+        rootId: null,
+        backend: 'fsaccess' as const,
+        relativePath: 'foo.txt',
+        readOnly: false,
+      }))
 
       const explicitHandle = {} as FileSystemDirectoryHandle
       await runtime.writeFile('foo.txt', 'hello', explicitHandle, null)
 
-      // Should fall through to native-mode logic, NOT the short-circuit return.
-      // pendingManager.markAsCreated is called for new files in native mode.
-      expect(runtime.pendingManager.markAsCreated).toHaveBeenCalledWith('foo.txt', 0)
+      expect(runtime.writeToFilesDir).toHaveBeenCalledWith('foo.txt', 'hello')
+      expect(runtime.pendingManager.markAsCreated).not.toHaveBeenCalled()
+      expect(runtime.pendingManager.add).not.toHaveBeenCalled()
+    })
+
+    it('drops a stale pending row and baseline when writing a browser-only path', async () => {
+      const runtime = createPureOpfsRuntime(true)
+      runtime.getNativeDirectoryHandleForPath = vi.fn(async () => null)
+      runtime.resolvePath = vi.fn(async () => ({
+        rootName: 'proj_abc',
+        rootId: null,
+        backend: 'fsaccess' as const,
+        relativePath: 'git-probe/hello.txt',
+        readOnly: false,
+      }))
+      // Left over from before the root was unmounted: it can never be synced.
+      runtime.pendingManager.hasPendingPath = vi.fn(() => true)
+      runtime.deleteFromBaselineDirIfExists = vi.fn(async () => {})
+
+      await runtime.writeFile('git-probe/hello.txt', 'hi', null, null)
+
+      expect(runtime.writeToFilesDir).toHaveBeenCalledWith('git-probe/hello.txt', 'hi')
+      expect(runtime.pendingManager.removeByPath).toHaveBeenCalledWith('git-probe/hello.txt')
+      expect(runtime.deleteFromBaselineDirIfExists).toHaveBeenCalledWith('git-probe/hello.txt')
     })
   })
 
@@ -132,7 +159,12 @@ describe('WorkspaceRuntime pure-OPFS mode (no native directory mounted)', () => 
       // pendingManager.getAll needs to return [] so .find() returns undefined
       runtime.pendingManager.getAll = vi.fn(() => [])
       runtime.getNativeDirectoryHandleForPath = vi.fn(async () => null)
-      runtime.resolvePath = vi.fn(async () => ({ rootName: '', relativePath: 'foo.txt' }))
+      // rootId set: this path HAS a disk landing (it belongs to a mounted root).
+      runtime.resolvePath = vi.fn(async () => ({
+        rootName: 'my-root',
+        rootId: 'root-1',
+        relativePath: 'foo.txt',
+      }))
       runtime.readFromNativeFS = vi.fn(async () => ({
         content: '',
         metadata: { mtime: 0 },
@@ -143,6 +175,141 @@ describe('WorkspaceRuntime pure-OPFS mode (no native directory mounted)', () => 
       await runtime.deleteFile('foo.txt', null, null)
 
       expect(runtime.pendingManager.markForDeletion).toHaveBeenCalled()
+    })
+  })
+
+  describe('browser-only folders inside a mixed workspace', () => {
+    // A workspace with a mounted root runs the pending path for every path. A
+    // browser-only folder (files/<dir>/ — a git repository, say) has no disk
+    // landing, so it must not get a pending record: it could never be synced.
+
+    it('writeFile keeps a browser-only path out of the pending queue', async () => {
+      const runtime = createPureOpfsRuntime(true)
+      runtime.hasFileInIndex = vi.fn(() => false)
+      runtime.readFromFilesDir = vi.fn(async () => null)
+      runtime.getNativeDirectoryHandleForPath = vi.fn(async () => null)
+      runtime.resolvePath = vi.fn(async () => ({
+        rootName: 'proj_abc',
+        rootId: null,
+        relativePath: 'git-probe/hello.txt',
+      }))
+
+      await runtime.writeFile('git-probe/hello.txt', 'hi', null, null)
+
+      expect(runtime.writeToFilesDir).toHaveBeenCalledWith('git-probe/hello.txt', 'hi')
+      expect(runtime.filesIndex.has('git-probe/hello.txt')).toBe(true)
+      expect(runtime.pendingManager.markAsCreated).not.toHaveBeenCalled()
+      expect(runtime.pendingManager.add).not.toHaveBeenCalled()
+    })
+
+    it('deleteFile keeps a browser-only path out of the pending queue', async () => {
+      const runtime = createPureOpfsRuntime(true)
+      runtime.normalizeWorkspacePath = vi.fn((p: string) => p)
+      runtime.getNativeDirectoryHandleForPath = vi.fn(async () => null)
+      runtime.resolvePath = vi.fn(async () => ({
+        rootName: 'proj_abc',
+        rootId: null,
+        relativePath: 'git-probe/hello.txt',
+      }))
+
+      await runtime.deleteFile('git-probe/hello.txt', null, null)
+
+      expect(runtime.deleteFromFilesDir).toHaveBeenCalledWith('git-probe/hello.txt')
+      expect(runtime.pendingManager.markForDeletion).not.toHaveBeenCalled()
+    })
+
+    it('registerDetectedChanges records only the paths that have a disk landing', async () => {
+      const runtime = createPureOpfsRuntime(true)
+      runtime.normalizeWorkspacePath = vi.fn((p: string) => p)
+      runtime.pendingManager.getAll = vi.fn(() => [])
+      runtime.getNativeDirectoryHandleForPath = vi.fn(async () => null)
+      runtime.resolvePath = vi.fn(async (p: string) =>
+        p.startsWith('git-probe/')
+          ? { rootName: 'proj_abc', rootId: null, backend: 'fsaccess', relativePath: p, readOnly: false }
+          : {
+              rootName: 'my-root',
+              rootId: 'root-1',
+              backend: 'fsaccess',
+              relativePath: p.replace(/^my-root\//, ''),
+              readOnly: false,
+            }
+      )
+      runtime.diskExec = { stat: vi.fn(async () => null) }
+      runtime.captureModifyBaseline = vi.fn(async () => {})
+      runtime.readFromFilesDir = vi.fn(async () => null)
+
+      await runtime.registerDetectedChanges(
+        [
+          { type: 'modify', path: 'git-probe/hello.txt' },
+          { type: 'modify', path: 'my-root/notes.md' },
+        ],
+        null
+      )
+
+      expect(runtime.pendingManager.add).toHaveBeenCalledTimes(1)
+      expect(runtime.pendingManager.add).toHaveBeenCalledWith('my-root/notes.md', 0)
+    })
+
+    it('still drops a browser-only path when the caller passes a session handle', async () => {
+      // The real caller (execute.tool) always passes a handle — the session's
+      // fallback handle or its files dir. That says nothing about whether THIS
+      // path has a disk landing, so the probe must stay per-path.
+      const runtime = createPureOpfsRuntime(true)
+      runtime.normalizeWorkspacePath = vi.fn((p: string) => p)
+      runtime.pendingManager.getAll = vi.fn(() => [])
+      runtime.getNativeDirectoryHandleForPath = vi.fn(async () => null)
+      runtime.resolvePath = vi.fn(async (p: string) =>
+        p.startsWith('git-probe/')
+          ? { rootName: 'proj_abc', rootId: null, backend: 'fsaccess', relativePath: p, readOnly: false }
+          : {
+              rootName: 'my-root',
+              rootId: 'root-1',
+              backend: 'fsaccess',
+              relativePath: p.replace(/^my-root\//, ''),
+              readOnly: false,
+            }
+      )
+      runtime.getFileHandle = vi.fn(async () => {
+        const err = new Error('not found')
+        ;(err as Error & { name: string }).name = 'NotFoundError'
+        throw err
+      })
+      runtime.readFromFilesDir = vi.fn(async () => null)
+
+      await runtime.registerDetectedChanges(
+        [
+          { type: 'modify', path: 'git-probe/hello.txt' },
+          { type: 'modify', path: 'my-root/notes.md' },
+        ],
+        {} as FileSystemDirectoryHandle
+      )
+
+      expect(runtime.pendingManager.add).toHaveBeenCalledTimes(1)
+      expect(runtime.pendingManager.add).toHaveBeenCalledWith('my-root/notes.md', 0)
+    })
+
+    it('records the change when the root lookup itself was inconclusive', async () => {
+      // rootsUnknown means the mounted-root table could not be read. That is
+      // NOT "no disk landing": skipping here would silently drop a real edit.
+      const runtime = createPureOpfsRuntime(true)
+      runtime.normalizeWorkspacePath = vi.fn((p: string) => p)
+      runtime.pendingManager.getAll = vi.fn(() => [])
+      runtime.getNativeDirectoryHandleForPath = vi.fn(async () => null)
+      runtime.resolvePath = vi.fn(async (p: string) => ({
+        rootName: 'proj_abc',
+        rootId: null,
+        backend: 'fsaccess' as const,
+        relativePath: p,
+        readOnly: false,
+        rootsUnknown: true,
+      }))
+      runtime.diskExec = { stat: vi.fn(async () => null) }
+      runtime.readFromFilesDir = vi.fn(async () => null)
+
+      await runtime.registerDetectedChanges([{ type: 'modify', path: 'notes/new.md' }], null)
+
+      expect(runtime.pendingManager.add).toHaveBeenCalledTimes(1)
+      expect(runtime.pendingManager.add).toHaveBeenCalledWith('notes/new.md', 0)
     })
   })
 

@@ -76,8 +76,21 @@ interface FileTreePanelBaseProps {
   diskRootId?: string | null
   diskExecutor?: (Pick<DiskExecutor, 'listDir'> & Partial<Pick<DiskExecutor, 'read'>>) | null
   rootName?: string | null
+  /**
+   * Extra indent levels added to every row. Defaults to 1 because the tree
+   * always sits under a root row; pass 0 when the tree is rendered at the
+   * panel's top level (the OPFS entries, siblings of the mounted roots).
+   */
+  indentBase?: number
   /** Prefix for OPFS path matching in multi-root mode (e.g., "my-app"). Pending/cached paths in OPFS store use "{prefix}/path" format. */
   pathPrefix?: string | null
+  /**
+   * Top-level names to hide from the flat OPFS listing (`pathPrefix` null).
+   * A folder mounted from local disk is mirrored under `files/<rootName>/`, so
+   * the store sees those paths too — without this they would appear twice: as
+   * a mounted root row and as a same-named OPFS folder.
+   */
+  excludeTopLevelNames?: string[]
   selectedPath?: string | null
   showHeader?: boolean
   /**
@@ -85,6 +98,12 @@ interface FileTreePanelBaseProps {
    * Rendered in the header; null when the folder is not a work tree.
    */
   gitBranch?: GitBranchInfo | null
+  /**
+   * Branch info keyed by node path, for trees with no root row (the OPFS
+   * top-level entries): a work tree's badge is otherwise only rendered on its
+   * root row, and those entries have none.
+   */
+  gitBranches?: Record<string, GitBranchInfo> | null
   /**
    * Increment to trigger a tree refresh from outside (used in multi-root mode
    * where showHeader=false hides the built-in refresh button).
@@ -181,6 +200,8 @@ function closeAllContextMenus() {
 const TreeNodeRow = memo(function TreeNodeRow({
   node,
   depth,
+  indentBase,
+  gitBranch = null,
   expanded,
   selected,
   pendingType,
@@ -193,6 +214,8 @@ const TreeNodeRow = memo(function TreeNodeRow({
 }: {
   node: TreeNode
   depth: number
+  indentBase: number
+  gitBranch?: GitBranchInfo | null
   expanded: boolean
   selected: boolean
   pendingType: PendingChange['type'] | null
@@ -208,7 +231,15 @@ const TreeNodeRow = memo(function TreeNodeRow({
   const [contextMenuPos, setContextMenuPos] = useState({ x: 0, y: 0 })
   const rowRef = useRef<HTMLDivElement>(null)
   const isDir = node.kind === 'directory'
-  const indent = depth * 16
+  // Dot-prefixed entries (.git, .env, .vscode …) are hidden files in spirit:
+  // dim them like git-ignored rows so they read as "not part of your content"
+  // without hiding them outright.
+  const dotEntry = node.name.startsWith('.')
+  const dimmed = gitIgnored || dotEntry
+  // indentBase 1 = one level deeper than the root row above the tree: depth 0
+  // is the root's own children, so it must already read as "inside" rather
+  // than flush with the root row (which sits at the same x as depth 0 used to).
+  const indent = (depth + indentBase) * 16
 
   /** Handle right-click to show context menu */
   const handleContextMenu = (e: React.MouseEvent) => {
@@ -266,14 +297,16 @@ const TreeNodeRow = memo(function TreeNodeRow({
           selected
             ? 'bg-primary-50 text-primary-700 dark:bg-primary-100/30 dark:text-primary-700'
             : 'hover:bg-hover text-secondary'
-        } ${gitIgnored ? 'opacity-50 grayscale' : ''}`}
+        } ${dimmed ? 'opacity-50 grayscale' : ''}`}
         style={{ paddingLeft: `${indent + 6}px` }}
         onClick={onClick}
         onContextMenu={handleContextMenu}
         title={gitIgnored ? `${node.path} • Git ignored` : node.path}
       >
-        {/* Expand/collapse arrow (directories only) */}
-        {isDir && (
+        {/* Expand/collapse arrow (directories only). Files keep an equal-width
+            empty slot so their icon lines up with sibling folders instead of
+            sliding left into the chevron column. */}
+        {isDir ? (
           <span className="flex h-4 w-4 shrink-0 items-center justify-center">
             {expanded ? (
               <Icon name="chevronDown" className="text-tertiary h-3.5 w-3.5 transition-transform" />
@@ -281,6 +314,8 @@ const TreeNodeRow = memo(function TreeNodeRow({
               <Icon name="chevronRight" className="text-tertiary h-3.5 w-3.5 transition-transform" />
             )}
           </span>
+        ) : (
+          <span className="h-4 w-4 shrink-0" aria-hidden="true" />
         )}
 
         {/* Icon */}
@@ -297,7 +332,12 @@ const TreeNodeRow = memo(function TreeNodeRow({
         )}
 
         {/* Name */}
-        <span className="min-w-0 flex-1 truncate font-medium">{node.name}</span>
+        <span className="flex min-w-0 flex-1 items-center gap-1.5">
+          <span className="min-w-0 truncate font-medium">{node.name}</span>
+          {/* Branch badge: only OPFS work trees pass one in (mounted roots
+              render it on their root row instead). Renders nothing when null. */}
+          <GitBranchBadge info={gitBranch} className="min-w-0 shrink-0 justify-end overflow-hidden" />
+        </span>
 
         {/* Size for files */}
         {!isDir && node.size !== undefined && node.size > 0 && (
@@ -364,6 +404,8 @@ const TreeNodeRow = memo(function TreeNodeRow({
 const TreeBranch = memo(function TreeBranch({
   nodes,
   depth,
+  indentBase,
+  gitBranches = null,
   expandedPaths,
   selectedPath,
   pendingMap,
@@ -377,6 +419,8 @@ const TreeBranch = memo(function TreeBranch({
 }: {
   nodes: TreeNode[]
   depth: number
+  indentBase: number
+  gitBranches?: Record<string, GitBranchInfo> | null
   expandedPaths: Set<string>
   selectedPath: string | null
   pendingMap: Map<string, PendingChange['type']>
@@ -408,6 +452,8 @@ const TreeBranch = memo(function TreeBranch({
             <TreeNodeRow
               node={node}
               depth={depth}
+              indentBase={indentBase}
+              gitBranch={gitBranches?.[node.path] ?? null}
               expanded={expanded}
               selected={selected}
               pendingType={pendingType}
@@ -422,6 +468,8 @@ const TreeBranch = memo(function TreeBranch({
               <TreeBranch
                 nodes={node.children}
                 depth={depth + 1}
+                indentBase={indentBase}
+                gitBranches={gitBranches}
                 expandedPaths={expandedPaths}
                 selectedPath={selectedPath}
                 pendingMap={pendingMap}
@@ -447,6 +495,9 @@ export const FileTreePanel = memo(function FileTreePanel({
   diskExecutor = null,
   rootName,
   pathPrefix,
+  excludeTopLevelNames,
+  indentBase = 1,
+  gitBranches = null,
   onFileSelect,
   onDirectorySelect,
   onInspect,
@@ -477,6 +528,14 @@ export const FileTreePanel = memo(function FileTreePanel({
   // Prefix for OPFS path matching: in multi-root mode, OPFS paths include the root name
   const prefix = pathPrefix ? `${pathPrefix}/` : ''
 
+  // In the flat (no-prefix) listing, drop paths that belong to a mounted root's
+  // mirror: that folder already has its own root row.
+  const excludedTopLevel = useMemo(() => new Set(excludeTopLevelNames ?? []), [excludeTopLevelNames])
+  const isExcludedTopLevel = useCallback(
+    (path: string) => !prefix && excludedTopLevel.size > 0 && excludedTopLevel.has(path.split('/')[0]),
+    [prefix, excludedTopLevel]
+  )
+
   // Filter approved-not-synced paths to only those belonging to this root
   const rootApprovedNotSyncedPaths = useMemo(() => {
     if (!prefix) return approvedNotSyncedPaths
@@ -491,19 +550,19 @@ export const FileTreePanel = memo(function FileTreePanel({
 
   // Filter pending changes to only those belonging to this root, stripping the prefix
   const rootPendingChanges = useMemo(() => {
-    if (!prefix) return pendingChanges
+    if (!prefix) return pendingChanges.filter((c) => !isExcludedTopLevel(c.path))
     return pendingChanges
       .filter((c) => c.path.startsWith(prefix))
       .map((c) => ({ ...c, path: c.path.slice(prefix.length) }))
-  }, [pendingChanges, prefix])
+  }, [pendingChanges, prefix, isExcludedTopLevel])
 
   // Filter cached paths to only those belonging to this root, stripping the prefix
   const rootCachedPaths = useMemo(() => {
-    if (!prefix) return cachedPaths
+    if (!prefix) return cachedPaths.filter((p) => !isExcludedTopLevel(p))
     return cachedPaths
       .filter((p) => p.startsWith(prefix))
       .map((p) => p.slice(prefix.length))
-  }, [cachedPaths, prefix])
+  }, [cachedPaths, prefix, isExcludedTopLevel])
 
   // Build a map of local file paths to pending change types for O(1) lookup
   const pendingMap = useMemo(() => {
@@ -1174,6 +1233,8 @@ export const FileTreePanel = memo(function FileTreePanel({
             <TreeBranch
               nodes={rootNodes}
               depth={0}
+              indentBase={indentBase}
+              gitBranches={gitBranches}
               expandedPaths={expandedPaths}
               selectedPath={selectedPath || null}
               pendingMap={pendingMap}

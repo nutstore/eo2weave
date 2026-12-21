@@ -38,7 +38,7 @@ export const writeDefinition: ToolDefinition = {
       properties: {
         path: {
           type: 'string',
-          description: 'File path to write. MUST include rootName prefix (e.g., "myRoot/src/file.ts").',
+          description: 'File path to write. MUST start with a top-level folder name (a mounted root or a browser-only folder, e.g. "myRoot/src/file.ts").',
         },
         content: {
           type: 'string',
@@ -266,6 +266,7 @@ export const writePromptDoc: ToolPromptDoc = {
   section: '### File Operations',
   lines: [
     '- `write(path, content)` - Create new files or completely replace a file (supports `vfs://workspace/...`, `vfs://agents/{id}/...`, `vfs://external/{name}/...`)',
+    '  Never write inside a `.git` directory: repository state belongs to the `git` tool (`add`, `commit`, `branch`, `checkout`, `merge`, `undo`), and hand-editing files like `.git/HEAD` corrupts the repository.',
   ],
 }
 

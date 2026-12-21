@@ -24,6 +24,11 @@ import {
 import { getFormatHandler } from './format-registry'
 import { getResolvedPathForLoopGuard, formatToolErrorMessage, isKnownBinaryExtension, tryDecodeAsText } from './io-shared'
 import { isSubagentPermissionDenied, SUBAGENT_PERMISSION_DENIED } from './agent-file-protection'
+import {
+  GITIGNORED_PATH_ERROR_CODE,
+  assertAgentMayReadWorkspacePath,
+  isGitignoredPathError,
+} from './gitignore-gate'
 
 // Register built-in format handlers
 import './formats'
@@ -43,7 +48,7 @@ export const readDefinition: ToolDefinition = {
       properties: {
         path: {
           type: 'string',
-          description: 'File path to read. MUST include rootName prefix (e.g., "myRoot/src/file.ts"). Do NOT use bare relative paths like "src/file.ts".',
+          description: 'File path to read. MUST start with a top-level folder name (a mounted root or a browser-only folder, e.g. "myRoot/src/file.ts"). Do NOT use bare relative paths like "src/file.ts".',
         },
         start_line: {
           type: 'number',
@@ -408,12 +413,18 @@ async function executeSingleRead(
     if (isSubagentPermissionDenied(error)) {
       return toolErrorJson('read', SUBAGENT_PERMISSION_DENIED, error.message)
     }
+    if (isGitignoredPathError(error)) {
+      return toolErrorJson('read', GITIGNORED_PATH_ERROR_CODE, error.message, {
+        hint: 'Files excluded by .gitignore cannot be read by the agent. Ask the user if you need this content.',
+      })
+    }
     if (isOPFSWorkspaceMiss(error)) {
       try {
         const target = await resolveVfsTarget(path, context, 'read')
         if (target.kind !== 'workspace') {
           throw error
         }
+        await assertAgentMayReadWorkspacePath(context.workspaceId, context.projectId, target.path)
         const readStateKey = getReadStateKey(target)
         const { handle: nativeHandle, nativePath } = await resolveNativeDirectoryHandleForPath(
           target.path, context.directoryHandle, context.workspaceId
@@ -555,6 +566,11 @@ async function executeSingleRead(
     if (isOPFSWorkspaceMiss(error)) {
       return toolErrorJson('read', 'file_not_found', `File not found: ${path}`)
     }
+    if (isGitignoredPathError(error)) {
+      return toolErrorJson('read', GITIGNORED_PATH_ERROR_CODE, error.message, {
+        hint: 'Files excluded by .gitignore cannot be read by the agent. Ask the user if you need this content.',
+      })
+    }
     return toolErrorJson(
       'read',
       'internal_error',
@@ -636,5 +652,6 @@ export const readPromptDoc: ToolPromptDoc = {
   lines: [
     '- `read(path)` - Read file contents (supports relative workspace paths and `vfs://workspace/...`, `vfs://agents/{id}/...`, `vfs://external/{name}/...`)',
     '- `read(paths)` - Read multiple files',
+    '- Files matched by an applicable `.gitignore` are closed: `read`/`edit`/`ocr`/`read_image` answer `gitignored_path`, and `search` never returns them. Do not work around it — ask the user when you need such content.',
   ],
 }

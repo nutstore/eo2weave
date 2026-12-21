@@ -31,6 +31,11 @@ export const projectRoots = {
     setAsDefault: "デフォルトに設定",
     removeRoot: "フォルダーを削除",
     confirmRemove: '本当にこのプロジェクトから "{name}" を削除しますか？',
+    confirmRemovePending: 'このフォルダーにはディスクに同期されていない AI の変更が {count} 件あります — 削除すると失われます。',
+    confirmRemovePendingUnknown:
+      'ディスクに同期されていない AI の変更があるか確認できませんでした — 削除すると失われる可能性があります。',
+    reviewPendingBeforeRemove: 'まず変更を確認',
+    removeRootFailed: 'フォルダー "{name}" の削除に失敗しました',
     nativeHostBadge: "ローカル接続認証",
     browserAccessBadge: "ブラウザー認証",
     nativeHostUnavailable: "ローカル接続は利用できません",

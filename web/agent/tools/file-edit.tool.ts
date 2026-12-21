@@ -18,6 +18,7 @@ import { rewritePythonMountPathForNonPythonTool, validateRootPrefix } from './pa
 import { getFormatHandler, buildFormatWriteContext } from './format-registry'
 import { withToolTimeout, isToolTimeoutError } from './tool-utils'
 import { tryDecodeAsText } from './io-shared'
+import { GITIGNORED_PATH_ERROR_CODE, isGitignoredPathError } from './gitignore-gate'
 import {
   countLinesBefore,
   findEditMatch,
@@ -84,7 +85,7 @@ export const editDefinition: ToolDefinition = {
       properties: {
         path: {
           type: 'string',
-          description: 'File path to edit. MUST include rootName prefix (e.g., "myRoot/src/config.ts"). Also supports vfs://agents/{id}/... paths.',
+          description: 'File path to edit. MUST start with a top-level folder name (a mounted root or a browser-only folder, e.g. "myRoot/src/config.ts"). Also supports vfs://agents/{id}/... paths.',
         },
         edits: {
           type: 'array',
@@ -681,6 +682,9 @@ async function executeEdits(
     if (isToolTimeoutError(error)) {
       return toolErrorJson('edit', 'timeout', error.message, { retryable: true })
     }
+    if (isGitignoredPathError(error)) {
+      return toolErrorJson('edit', GITIGNORED_PATH_ERROR_CODE, error.message)
+    }
     if (error instanceof DOMException && error.name === 'NotFoundError') {
       return toolErrorJson('edit', 'file_not_found', `File not found: ${path}`)
     }
@@ -698,5 +702,6 @@ export const editPromptDoc: ToolPromptDoc = {
   section: '### File Operations',
   lines: [
     '- `edit(path, edits=[{old_text, new_text}])` - Apply one or more text replacements to an existing file with per-edit isolation: a failing edit (not found / ambiguous / overlapping) is skipped and reported in failedEdits while the rest still apply; all-failed returns the match error. old_text matching is tolerant (whitespace/indent-normalized, fuzzy fallback). (supports `vfs://workspace/...`, `vfs://agents/{id}/...`)',
+    '  Never edit a file inside a `.git` directory — repository state belongs to the `git` tool.',
   ],
 }

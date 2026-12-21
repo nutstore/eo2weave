@@ -19,9 +19,7 @@ import { getWorkspaceManager, WorkspaceFiles } from '@/opfs'
 import { getWorkspaceRepository, type Workspace } from '@/sqlite/repositories/workspace.repository'
 import { getFSOverlayRepository } from '@/sqlite/repositories/fs-overlay.repository'
 import {
-  requestDirectoryAccess,
   releaseDirectoryHandle,
-  bindRuntimeDirectoryHandle,
   getRuntimeHandlesForProject,
 } from '@/native-fs'
 import { toast } from 'sonner'
@@ -447,9 +445,6 @@ interface WorkspaceState {
 
   /** Get current pending changes */
   getPendingChanges: () => ChangeDetectionResult | null
-
-  /** Request directory access for native filesystem sync */
-  requestDirectoryAccess: () => Promise<void>
 
   /** Notify workspace that native directory handle is available (bind + migration rebase). */
   onNativeDirectoryGranted: (handle: FileSystemDirectoryHandle) => Promise<void>
@@ -1410,57 +1405,57 @@ export const useWorkspaceStore = create<WorkspaceState>()(
           if (refreshPendingChangesInFlight) {
             refreshPendingChangesNeedsRerun = true
             refreshPendingChangesRerunSilent = refreshPendingChangesRerunSilent && silent
+            // Resolve only when the driver finishes — including the rerun this
+            // request just asked for. Returning the promise already in flight
+            // handed the caller a snapshot taken BEFORE its own change, so a
+            // caller that counts pending rows read 0 and skipped its warning.
             return refreshPendingChangesInFlight
           }
 
-          refreshPendingChangesRerunSilent = true
+          refreshPendingChangesRerunSilent = silent
 
           refreshPendingChangesInFlight = (async () => {
-            const activeWorkspace = await getActiveWorkspace()
-            if (!activeWorkspace) return
-
-            const requestedWorkspaceId = activeWorkspace.workspaceId
-            const changes = await activeWorkspace.workspace.refreshPendingChanges()
-            if (get().activeWorkspaceId !== requestedWorkspaceId) {
-              return
-            }
-
-            const hasChanges = changes && changes.changes.length > 0
-            const pendingCount = changes?.changes.length ?? 0
-            set((state) => ({
-              pendingChanges: changes,
-              currentPendingCount:
-                state.activeWorkspaceId === requestedWorkspaceId
-                  ? pendingCount
-                  : state.currentPendingCount,
-              workspaces: state.workspaces.map((w) =>
-                w.id === requestedWorkspaceId ? { ...w, pendingCount } : w
-              ),
-              // Keep current panel state when there are changes; only auto-close when empty.
-              showPreview: hasChanges ? state.showPreview : false,
-            }))
-
-            // Also refresh OPFS store so FileTreePanel updates (it subscribes to opfs.store.pendingChanges)
             try {
-              const { useOPFSStore } = await import('./opfs.store')
-              await useOPFSStore.getState().refresh()
-            } catch (e) {
-              console.warn('[WorkspaceStore] Failed to refresh OPFS store:', e)
-            }
+              do {
+                refreshPendingChangesNeedsRerun = false
+                const activeWorkspace = await getActiveWorkspace()
+                if (!activeWorkspace) return
 
+                const requestedWorkspaceId = activeWorkspace.workspaceId
+                const changes = await activeWorkspace.workspace.refreshPendingChanges()
+                if (get().activeWorkspaceId !== requestedWorkspaceId) {
+                  return
+                }
+
+                const hasChanges = changes && changes.changes.length > 0
+                const pendingCount = changes?.changes.length ?? 0
+                set((state) => ({
+                  pendingChanges: changes,
+                  currentPendingCount:
+                    state.activeWorkspaceId === requestedWorkspaceId
+                      ? pendingCount
+                      : state.currentPendingCount,
+                  workspaces: state.workspaces.map((w) =>
+                    w.id === requestedWorkspaceId ? { ...w, pendingCount } : w
+                  ),
+                  // Keep current panel state when there are changes; only auto-close when empty.
+                  showPreview: hasChanges ? state.showPreview : false,
+                }))
+
+                // Also refresh OPFS store so FileTreePanel updates (it subscribes to opfs.store.pendingChanges)
+                try {
+                  const { useOPFSStore } = await import('./opfs.store')
+                  await useOPFSStore.getState().refresh()
+                } catch (e) {
+                  console.warn('[WorkspaceStore] Failed to refresh OPFS store:', e)
+                }
+              } while (refreshPendingChangesNeedsRerun)
+            } finally {
+              refreshPendingChangesInFlight = null
+            }
           })()
 
-          try {
-            await refreshPendingChangesInFlight
-          } finally {
-            refreshPendingChangesInFlight = null
-            if (refreshPendingChangesNeedsRerun) {
-              const rerunSilent = refreshPendingChangesRerunSilent
-              refreshPendingChangesNeedsRerun = false
-              refreshPendingChangesRerunSilent = true
-              await get().refreshPendingChanges(rerunSilent)
-            }
-          }
+          await refreshPendingChangesInFlight
         },
 
         getPendingChanges: () => {
@@ -1473,38 +1468,6 @@ export const useWorkspaceStore = create<WorkspaceState>()(
 
         getSyncPreviewEnabled: () => {
           return get().isSyncPreviewEnabled
-        },
-
-        requestDirectoryAccess: async () => {
-          const activeProjectId = await resolveActiveProjectId()
-          if (!activeProjectId) return
-
-          set({ isLoading: true, error: null })
-
-          try {
-            // Request directory access from user
-            // Multi-root: rootName = handle.name (set after picker returns)
-            const handle = await requestDirectoryAccess(activeProjectId, activeProjectId, {
-              mode: 'readwrite',
-              startIn: '/',
-            })
-
-            if (handle) {
-              // Multi-root: bind with handle.name as the root name
-              bindRuntimeDirectoryHandle(activeProjectId, handle.name, handle)
-              await get().onNativeDirectoryGranted(handle)
-              set({ isLoading: false })
-            } else {
-              // User cancelled
-              set({ isLoading: false })
-            }
-          } catch (e: unknown) {
-            const message = e instanceof Error ? e.message : 'Failed to request directory access'
-            set({
-              error: message,
-              isLoading: false,
-            })
-          }
         },
 
         onNativeDirectoryGranted: async (handle: FileSystemDirectoryHandle) => {

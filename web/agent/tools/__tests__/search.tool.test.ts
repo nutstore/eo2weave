@@ -30,8 +30,10 @@ vi.mock('@/sqlite/repositories/workspace.repository', () => ({
   }),
 }))
 
+const runtimeHandles = vi.hoisted(() => ({ map: new Map<string, FileSystemDirectoryHandle>() }))
+
 vi.mock('@/native-fs', () => ({
-  getRuntimeHandlesForProject: () => new Map(),
+  getRuntimeHandlesForProject: () => runtimeHandles.map,
 }))
 
 const directoryHandle = {
@@ -58,6 +60,7 @@ function unwrapError(result: string) {
 describe('search tool', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    runtimeHandles.map = new Map()
     findProjectRootsMock.mockResolvedValue([])
     searchInDirectoryMock.mockResolvedValue({
       results: [{ path: 'src/a.ts', line: 3, column: 8, match: 'TODO', preview: 'const x = TODO' }],
@@ -212,6 +215,42 @@ describe('search tool', () => {
     expect(data.totalMatches).toBe(2)
   })
 
+  it('does not scan native-host roots for a path-scoped search in a hybrid project', async () => {
+    // The caller named one handle-backed root. Native-host roots are outside
+    // that scope, so merging their hits in would return files the caller asked
+    // not to see.
+    const rootHandle = {
+      getFileHandle: vi.fn(),
+      getDirectoryHandle: vi.fn(),
+    } as unknown as FileSystemDirectoryHandle
+    runtimeHandles.map = new Map([['my-root', rootHandle]])
+
+    const scanDiskTree = vi.fn().mockResolvedValue([
+      { path: 'src/native.ts', type: 'file', size: 32, depth: 2 },
+    ])
+    const readFile = vi.fn().mockResolvedValue({ content: 'NATIVE_TODO\n' })
+    getWorkspaceManagerMock.mockResolvedValue({
+      getWorkspace: vi.fn().mockResolvedValue({ scanDiskTree, readFile }),
+    })
+    findProjectRootsMock.mockResolvedValue([
+      { name: 'my-root', backend: 'fsaccess' },
+      { name: 'native-root', backend: 'native-host' },
+    ])
+
+    const result = await searchExecutor(
+      { query: 'TODO', mode: 'literal', path: 'my-root/src' },
+      { workspaceId: 'ws_1', projectId: 'project_1', directoryHandle }
+    )
+    const data = unwrapOk(result)
+
+    expect(searchInDirectoryMock).toHaveBeenCalledWith(
+      rootHandle,
+      expect.objectContaining({ query: 'TODO' })
+    )
+    expect(scanDiskTree).not.toHaveBeenCalled()
+    expect(data.totalMatches).toBe(1)
+  })
+
   it('does not scan native-host roots when the project has none', async () => {
     // Pure FS Access / OPFS project — the disk scanner must stay out of the way.
     const getWorkspace = vi.fn().mockResolvedValue({})
@@ -302,6 +341,7 @@ describe('search tool', () => {
 describe('lookupFileSearchHits', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    runtimeHandles.map = new Map()
     findProjectRootsMock.mockResolvedValue([])
     findWorkspaceByIdMock.mockResolvedValue({ projectId: 'project_1' })
     searchInDirectoryMock.mockResolvedValue({

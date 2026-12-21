@@ -541,5 +541,68 @@ describe('ls tool', () => {
     const paths = (envelope.data as Array<{ path: string }>).map(e => e.path).sort()
     expect(paths).toEqual(['native-root/notes-pending.md', 'native-root/src/app.ts'])
   })
+
+  it('lists hidden (dot) entries but does not descend into dot directories by default', async () => {
+    const root = createNestedDirectoryHandle(['.env', '.github/workflows/ci.yml', 'src/app.ts'], 'root')
+
+    const result = await lsExecutor({}, { directoryHandle: root } as unknown as ToolContext)
+
+    const envelope = parseEnvelope(result)
+    expect(envelope.ok).toBe(true)
+    const paths = (envelope.data as Array<{ path: string }>).map((entry) => entry.path)
+    expect(paths).toContain('.env')
+    expect(paths).toContain('.github')
+    expect(paths).toContain('src/app.ts')
+    expect(paths).not.toContain('.github/workflows')
+    expect(paths).not.toContain('.github/workflows/ci.yml')
+  })
+
+  it('descends into dot directories when include_ignored is set', async () => {
+    const root = createNestedDirectoryHandle(['.github/workflows/ci.yml', 'src/app.ts'], 'root')
+
+    const result = await lsExecutor(
+      { include_ignored: true },
+      { directoryHandle: root } as unknown as ToolContext
+    )
+
+    const envelope = parseEnvelope(result)
+    expect(envelope.ok).toBe(true)
+    const paths = (envelope.data as Array<{ path: string }>).map((entry) => entry.path)
+    expect(paths).toContain('.github')
+    expect(paths).toContain('.github/workflows')
+  })
+
+  it('always honors explicit exclude_dirs, even with include_ignored', async () => {
+    const root = createNestedDirectoryHandle(['node_modules/pkg/index.js', 'src/app.ts'], 'root')
+
+    const result = await lsExecutor(
+      { include_ignored: true, exclude_dirs: ['node_modules'] },
+      { directoryHandle: root } as unknown as ToolContext
+    )
+
+    const envelope = parseEnvelope(result)
+    expect(envelope.ok).toBe(true)
+    const paths = (envelope.data as Array<{ path: string }>).map((entry) => entry.path)
+    expect(paths).not.toContain('node_modules')
+    expect(paths).not.toContain('node_modules/pkg')
+    expect(paths).toContain('src')
+  })
+
+  it('does not glob inside dot directories unless include_ignored is set', async () => {
+    const root = createNestedDirectoryHandle(['.github/workflows/ci.yml', 'src/app.ts'], 'root')
+
+    const defaults = await lsExecutor(
+      { pattern: '**/*.yml' },
+      { directoryHandle: root } as unknown as ToolContext
+    )
+    expect((parseEnvelope(defaults).data as unknown[]).length).toBe(0)
+
+    const withIgnored = await lsExecutor(
+      { pattern: '**/*.yml', include_ignored: true },
+      { directoryHandle: root } as unknown as ToolContext
+    )
+    const paths = (parseEnvelope(withIgnored).data as Array<{ path: string }>).map((entry) => entry.path)
+    expect(paths).toContain('.github/workflows/ci.yml')
+  })
 })
 

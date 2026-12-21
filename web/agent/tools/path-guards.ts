@@ -1,6 +1,7 @@
 import { toolErrorJson } from './tool-envelope'
 import type { ToolContext } from './tool-types'
 import { isVfsPath } from './vfs-resolver'
+import { isWorkspaceOpfsTopLevelEntry, listWorkspaceOpfsTopLevelNames } from '@/opfs/workspace/opfs-top-level'
 
 function isPythonMountPath(input: string): boolean {
   const normalized = input.trim().replace(/\\/g, '/')
@@ -50,9 +51,12 @@ export function rewritePythonMountPathForNonPythonTool(path: unknown): NonPython
 }
 
 /**
- * Validate that a workspace-relative path includes a valid rootName prefix.
- * Returns an error JSON string if the path is missing the prefix, or null if OK.
- * Skips vfs:// paths (they have their own namespace routing) and non-workspace paths.
+ * Validate that a workspace-relative path starts with a known top-level entry:
+ * a mounted (local disk) root name, or a browser-only (OPFS) top-level folder —
+ * the file panel lists both at the same level.
+ *
+ * Returns an error JSON string when the first segment is neither, or null when
+ * the path is fine. Skips vfs:// paths (they have their own namespace routing).
  */
 export async function validateRootPrefix(
   toolName: string,
@@ -81,16 +85,26 @@ export async function validateRootPrefix(
     // First segment matches a known root — valid
     if (rootNames.includes(firstSegment)) return null
 
-    // No match — reject with helpful message
+    // A browser-only (OPFS) top-level folder is a legitimate sibling of the
+    // mounted roots: `git-probe/hello.txt` lives in the workspace files/ dir.
+    // Probe just this one segment — enumerating files/ on every tool call was
+    // wasteful. The full listing is only needed for the error message below.
+    if (await isWorkspaceOpfsTopLevelEntry(context.workspaceId, firstSegment)) return null
+    const opfsNames = await listWorkspaceOpfsTopLevelNames(context.workspaceId)
+    if (opfsNames.includes(firstSegment)) return null
+
+    // Neither — reject with a helpful message
+    const topLevel = [...rootNames, ...opfsNames]
     return toolErrorJson(
       toolName,
       'missing_root_prefix',
-      `Path "${path}" is missing a rootName prefix. All workspace paths must start with one of the mounted roots: ${rootNames.map((n: string) => `"${n}"`).join(', ')}.`,
+      `Path "${path}" does not start with a top-level folder of this workspace. Top-level entries: ${topLevel.map((n: string) => `"${n}"`).join(', ')}.`,
       {
-        hint: `Use the format "{rootName}/relative/path" — e.g. "${rootNames[0]}/${path}". Current mounted roots: ${rootNames.map((n: string) => `"${n}"`).join(', ')}.`,
+        hint: `Prefix the path with one of the top-level folders listed by ls() — e.g. "${rootNames[0]}/${path}".`,
         details: {
           invalid_path: path,
           mounted_roots: rootNames,
+          opfs_top_level: opfsNames,
         },
       }
     )

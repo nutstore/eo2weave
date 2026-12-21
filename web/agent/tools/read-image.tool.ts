@@ -5,7 +5,9 @@ import { fileToBase64, isOcrCompatibleImage } from '@/services/ocr.service'
 import { t as translateStatic } from '@creatorweave/i18n'
 import { useI18nStore } from '@/i18n/store'
 import { toolErrorJson, toolOkJson } from './tool-envelope'
+import { GITIGNORED_PATH_ERROR_CODE, isGitignoredPathError } from './gitignore-gate'
 import { inferMimeType } from '@/types/asset'
+import { validateRootPrefix } from './path-guards'
 
 const SUPPORTED_IMAGE_EXTENSIONS = new Set(['png', 'jpg', 'jpeg', 'webp', 'bmp', 'gif'])
 const MAX_SOURCE_BYTES = 10 * 1024 * 1024
@@ -139,6 +141,9 @@ export const readImageExecutor: ToolExecutor = async (
   const path = typeof args.path === 'string' ? args.path : undefined
   if (!path) return toolErrorJson('read_image', 'invalid_arguments', 'path is required')
 
+  const rootPrefixError = await validateRootPrefix('read_image', path, context)
+  if (rootPrefixError) return rootPrefixError
+
   try {
     const target = await resolveVfsTarget(path, context, 'read')
     const result = await target.backend.readFile(target.path, { encoding: 'binary' })
@@ -182,6 +187,9 @@ export const readImageExecutor: ToolExecutor = async (
     const message = error instanceof Error ? error.message : String(error)
     if (isSubagentPermissionDenied(error)) {
       return toolErrorJson('read_image', SUBAGENT_PERMISSION_DENIED, message)
+    }
+    if (isGitignoredPathError(error)) {
+      return toolErrorJson('read_image', GITIGNORED_PATH_ERROR_CODE, error.message)
     }
     if (error instanceof ReadImagePreparationError) {
       return toolErrorJson('read_image', error.code, error.message)

@@ -12,6 +12,8 @@ import { checkSearchLoop } from '@/agent/tools/loop-guard'
 import { resolveVfsTarget } from '@/agent/tools/vfs-resolver'
 import { rewritePythonMountPathForNonPythonTool, validateRootPrefix } from '@/agent/tools/path-guards'
 import { isSubagentPermissionDenied, SUBAGENT_PERMISSION_DENIED } from '@/agent/tools/agent-file-protection'
+import { getWorkspaceFilesDir, isOpfsTopLevelEntry } from '@/opfs/workspace/opfs-top-level'
+import { resolveDirectoryHandle } from '@/agent/tools/file-discovery.helpers'
 
 function looksRegexLikeQuery(query: string): boolean {
   // Detect high-confidence regex signals that strongly suggest the caller intended
@@ -706,10 +708,6 @@ export const searchDefinition: ToolDefinition = {
           type: 'number',
           description: 'Skip files larger than this byte size. Default 1MB.',
         },
-        include_ignored: {
-          type: 'boolean',
-          description: 'Include paths ignored by .gitignore and directories like node_modules/.git. Default false.',
-        },
         exclude_dirs: {
           type: 'array',
           description: 'Extra directory names to exclude.',
@@ -721,7 +719,11 @@ export const searchDefinition: ToolDefinition = {
   },
 }
 
-export const searchExecutor: ToolExecutor = async (args, context) => {
+export const searchExecutor: ToolExecutor = async (rawArgs, context) => {
+  // Hard product rule: files covered by .gitignore are closed to the agent, and
+  // search returns file contents — so search always respects .gitignore and
+  // never honors `include_ignored` (even if a caller passes it anyway).
+  const args: Record<string, unknown> = { ...rawArgs, include_ignored: false, includeIgnored: false }
   const query = typeof args.query === 'string' ? args.query.trim() : ''
   const timeoutMs = typeof args.timeout === 'number' && args.timeout > 0 ? args.timeout : 30_000
   if (!query) {
@@ -842,6 +844,24 @@ export const searchExecutor: ToolExecutor = async (args, context) => {
           if (nativeRootNames.includes(searchPath.split('/')[0])) {
             nativeHostRoutePath = searchPath
             rootRouted = true
+          }
+        }
+
+        // Browser-only (OPFS) top-level entry — a sibling of the mounted roots.
+        // Search inside that folder in the workspace files/ dir; without this
+        // the fall-through below resolves against the first mounted root's
+        // handle. Treated like a root so hit paths and overlay keys line up.
+        if (!rootRouted) {
+          const filesDir = await getWorkspaceFilesDir(context.workspaceId)
+          const firstSegment = searchPath.split('/')[0]
+          if (filesDir && firstSegment && (await isOpfsTopLevelEntry(filesDir, firstSegment))) {
+            const topLevel = await resolveDirectoryHandle(filesDir, firstSegment, { allowMissing: true })
+            if (topLevel.exists) {
+              directoryHandle = topLevel.handle
+              vfsSubPath = searchPath.split('/').slice(1).join('/')
+              resolvedRootName = firstSegment
+              rootRouted = true
+            }
           }
         }
       }
@@ -989,7 +1009,11 @@ export const searchExecutor: ToolExecutor = async (args, context) => {
       // searchNativeHostRoots is only reached when directoryHandle is null.
       // After the handle-based search completes, scan the native-host roots too
       // and merge, so an unscoped search covers the whole project.
-      const nativeRootNames = await listNativeHostRootNames(context)
+      //
+      // Only for an unscoped search: when `searchPath` is set the caller asked
+      // for one root (or one sub-path inside it) and native-host roots are out
+      // of that scope — merging them would return hits from outside the path.
+      const nativeRootNames = searchPath ? null : await listNativeHostRootNames(context)
       if (nativeRootNames && nativeRootNames.length > 0) {
         const nativeResult = await withToolTimeout(
           searchNativeHostRoots(context, '', {
@@ -1121,6 +1145,6 @@ export const searchPromptDoc: ToolPromptDoc = {
   category: 'file-ops',
   section: '### Content Search',
   lines: [
-    '- `search(query, ...)` - Search text in files and return matched file/line locations. **IMPORTANT**: Always use `max_results` parameter (default 50) to limit results. Use `glob` parameter (e.g., "**/*.ts") to filter file types when searching large codebases.',
+    '- `search(query, ...)` - Search text in files and return matched file/line locations. **IMPORTANT**: Always use `max_results` parameter (default 50) to limit results. Use `glob` parameter (e.g., "**/*.ts") to filter file types when searching large codebases. Files excluded by `.gitignore` are never searched.',
   ],
 }

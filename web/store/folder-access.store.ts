@@ -1472,6 +1472,36 @@ export const useFolderAccessStore = create<FolderAccessStore>()(
       // Delete from SQLite
       await getProjectRootRepository().deleteRoot(rootId)
 
+      // Drop the pending rows and `.baseline` copies of the removed root FIRST:
+      // they describe unsynced edits whose only copy is the OPFS mirror, and
+      // deleting the mirror under them turns every `modify` into a "delete" on
+      // the next scan (which would hit the real disk files if the same folder
+      // is mounted again).
+      try {
+        const { clearRootPendingState, removeRootMirrorDirs } = await import('@/opfs/workspace/root-mirror-cleanup')
+        const dropped = await clearRootPendingState(projectId, root.name)
+        if (dropped > 0) {
+          console.warn(`[FolderAccessStore] removeRoot: dropped ${dropped} unsynced change(s) of removed root:`, root.name)
+        }
+        await removeRootMirrorDirs(projectId, root.name)
+        // The active runtime caches the files index in memory — rebuild it so
+        // the OPFS tree drops the removed root's paths right away.
+        const { useWorkspaceStore } = await import('./workspace.store')
+        const activeWorkspaceId = useWorkspaceStore.getState().activeWorkspaceId
+        if (activeWorkspaceId) {
+          const { getWorkspaceManager } = await import('@/opfs')
+          const manager = await getWorkspaceManager()
+          const runtime = await manager.getWorkspace(activeWorkspaceId)
+          await runtime?.rebuildFilesIndex()
+        }
+        // Let the pending panel drop the rows discarded above right away.
+        await useWorkspaceStore.getState().refreshPendingChanges(true)
+        const { useOPFSStore } = await import('./opfs.store')
+        await useOPFSStore.getState().refresh()
+      } catch (error) {
+        console.warn('[FolderAccessStore] removeRoot: failed to clean the OPFS mirror:', error)
+      }
+
       // Revoke the native-host scope only when this was the LAST project
       // binding that scope. Otherwise the scope is still in use by other
       // projects and must stay alive (it is global on the host side).
