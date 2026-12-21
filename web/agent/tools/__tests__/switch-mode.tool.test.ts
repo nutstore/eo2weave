@@ -20,9 +20,6 @@ const { modeState, pageActionState, askState } = vi.hoisted(() => ({
 
 vi.mock('@/store/workspace-preferences.store', () => ({
   getCurrentWorkspaceAgentMode: () => modeState.value,
-  setCurrentWorkspaceAgentMode: (mode: 'plan' | 'act') => {
-    modeState.value = mode
-  },
   getAgentModeForWorkspace: (workspaceId: string) => modeState.byWorkspace[workspaceId] ?? 'act',
   setAgentModeForWorkspace: (mode: 'plan' | 'act', workspaceId?: string | null) => {
     if (workspaceId) modeState.byWorkspace[workspaceId] = mode
