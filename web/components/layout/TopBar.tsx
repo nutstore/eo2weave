@@ -183,8 +183,6 @@ interface TopBarProps {
   onBackToProjects?: () => void
   activeProjectName?: string
   activeConversationName?: string
-  /** @deprecated use activeConversationName */
-  activeWorkspaceName?: string
   /** Active conversation is kind='direct' (standalone chat) — shows the badge */
   activeConversationIsDirect?: boolean
   /** Called when menu button is pressed on mobile */
@@ -223,7 +221,6 @@ export function TopBar({
   activeProjectName,
   activeConversationName,
   activeConversationIsDirect,
-  activeWorkspaceName,
   onMenuOpen,
   isMobile,
   onSwitchProject,
@@ -243,7 +240,7 @@ export function TopBar({
   const flowPanelOpen = useFlowStore((s) => s.panelOpen)
   const activeConversationId = useConversationStore((s) => s.activeConversationId)
   const t = useT()
-  const conversationName = activeConversationName ?? activeWorkspaceName
+  const conversationName = activeConversationName
 
   useEffect(() => {
     if (!mobileMoreOpen) return
