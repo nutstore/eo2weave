@@ -30,6 +30,8 @@ import { MCPConnectionError, MCPToolExecutionError } from './mcp-types'
 import { getMCPRepository, type StoredMCPServer } from '../sqlite/repositories/mcp.repository'
 import { getMCPClient } from '../services/mcp-client.service'
 
+const DEV = process.env.NODE_ENV !== 'production'
+
 //=============================================================================
 // Extended Connection Status (with cached tools)
 //=============================================================================
@@ -112,11 +114,11 @@ export class MCPManager {
       return
     }
 
-    console.log('[MCPManager] Initializing...')
+    DEV && console.log('[MCPManager] Initializing...')
 
     // Load all servers from storage
     const servers = await this.repository.findAll()
-    console.log(`[MCPManager] Loaded ${servers.length} servers from storage`)
+    DEV && console.log(`[MCPManager] Loaded ${servers.length} servers from storage`)
 
     // Register all servers with the client
     for (const server of servers) {
@@ -141,7 +143,7 @@ export class MCPManager {
     }
 
     this.initialized = true
-    console.log('[MCPManager] Initialization complete')
+    DEV && console.log('[MCPManager] Initialization complete')
     if (typeof window !== 'undefined') void import('./task-manager').then(module => module.getMCPTaskManager().initialize()).catch(error => console.error('[MCP Tasks] Restore failed', error))
   }
 
@@ -191,7 +193,7 @@ export class MCPManager {
       config: this.toClientConfig(storedConfig),
     })
 
-    console.log(`[MCPManager] Added server: ${config.id}`)
+    DEV && console.log(`[MCPManager] Added server: ${config.id}`)
 
     this.emit({
       type: 'server:added',
@@ -242,7 +244,7 @@ export class MCPManager {
       cached.config = clientConfig
     }
 
-    console.log(`[MCPManager] Updated server: ${serverId}`)
+    DEV && console.log(`[MCPManager] Updated server: ${serverId}`)
 
     this.emit({
       type: 'server:updated',
@@ -268,7 +270,7 @@ export class MCPManager {
     // Clear cache
     this.connectionCache.delete(serverId)
 
-    console.log(`[MCPManager] Removed server: ${serverId}`)
+    DEV && console.log(`[MCPManager] Removed server: ${serverId}`)
 
     this.emit({
       type: 'server:removed',
@@ -335,7 +337,7 @@ export class MCPManager {
     server.config.enabled = enabled
     this.client.addServer(server.config)
 
-    console.log(`[MCPManager] ${enabled ? 'Enabled' : 'Disabled'} server: ${serverId}`)
+    DEV && console.log(`[MCPManager] ${enabled ? 'Enabled' : 'Disabled'} server: ${serverId}`)
   }
 
   //===========================================================================
@@ -355,7 +357,7 @@ export class MCPManager {
       throw new Error(`Server is disabled: ${serverId}`)
     }
 
-    console.log(`[MCPManager] Connecting to ${serverId}...`)
+    DEV && console.log(`[MCPManager] Connecting to ${serverId}...`)
 
     // Update cache state
     server.state = 'connecting'
@@ -375,7 +377,7 @@ export class MCPManager {
         })
       }
 
-      console.log(`[MCPManager] Connected to ${serverId}`)
+      DEV && console.log(`[MCPManager] Connected to ${serverId}`)
 
       return result
     } catch (error) {
@@ -398,7 +400,7 @@ export class MCPManager {
     server.state = 'disconnected'
     server.lastConnected = undefined
 
-    console.log(`[MCPManager] Disconnected from ${serverId}`)
+    DEV && console.log(`[MCPManager] Disconnected from ${serverId}`)
   }
 
   /**
@@ -408,7 +410,7 @@ export class MCPManager {
     const results = new Map<string, MCPInitializeResult>()
     const enabled = this.getEnabledServers()
 
-    console.log(`[MCPManager] Connecting to ${enabled.length} enabled servers...`)
+    DEV && console.log(`[MCPManager] Connecting to ${enabled.length} enabled servers...`)
 
     for (const server of enabled) {
       try {
@@ -451,7 +453,7 @@ export class MCPManager {
     }
 
     if (connected > 0) {
-      console.log(`[MCPManager] Auto-connected ${connected} server(s)`)
+      DEV && console.log(`[MCPManager] Auto-connected ${connected} server(s)`)
     }
 
     return connected
@@ -504,14 +506,14 @@ export class MCPManager {
       throw new Error(`Server not found: ${serverId}`)
     }
 
-    console.log(`[MCPManager] Discovering tools from ${serverId}...`)
+    DEV && console.log(`[MCPManager] Discovering tools from ${serverId}...`)
 
     const tools = await this.client.discoverTools(serverId)
 
     // Cache tools
     server.tools = tools
 
-    console.log(`[MCPManager] Discovered ${tools.length} tools from ${serverId}`)
+    DEV && console.log(`[MCPManager] Discovered ${tools.length} tools from ${serverId}`)
 
     return tools
   }
@@ -559,7 +561,7 @@ export class MCPManager {
       throw new MCPConnectionError(serverId, `Server not connected: ${serverId}`)
     }
 
-    console.log(`[MCPManager] Executing ${serverId}:${toolName}`)
+    DEV && console.log(`[MCPManager] Executing ${serverId}:${toolName}`)
 
     try {
       const result = await this.client.executeTool(
@@ -669,7 +671,7 @@ export class MCPManager {
       })
     }, this.config.healthCheckInterval)
 
-    console.log(`[MCPManager] Started health check timer (${this.config.healthCheckInterval}ms)`)
+    DEV && console.log(`[MCPManager] Started health check timer (${this.config.healthCheckInterval}ms)`)
   }
 
   /**
@@ -679,7 +681,7 @@ export class MCPManager {
     if (this.healthCheckTimer) {
       clearInterval(this.healthCheckTimer)
       this.healthCheckTimer = null
-      console.log('[MCPManager] Stopped health check timer')
+      DEV && console.log('[MCPManager] Stopped health check timer')
     }
   }
 
@@ -756,7 +758,7 @@ export class MCPManager {
     this.listeners.clear()
     this.initialized = false
     this.initialization = undefined
-    console.log('[MCPManager] Disposed')
+    DEV && console.log('[MCPManager] Disposed')
   }
 
   //===========================================================================
