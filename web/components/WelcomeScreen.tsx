@@ -151,6 +151,60 @@ function SetupGuideLink() {
   )
 }
 
+/**
+ * Domestic-build login hero (prototype: login-view in
+ * 侧边栏与签到积分引导). One primary Nutstore AI login path, two benefit
+ * bullets, and a "自定义配置" link that opens the custom API-key path.
+ * Styled 1:1 from the prototype CSS: 68px mark tile, 25px heading,
+ * 7px teal bullets, 52px #15988d CTA, 12px secondary link.
+ */
+function GatewayLoginHero({
+  loginRunning,
+  onLogin,
+  onOpenSettings,
+}: {
+  loginRunning: boolean
+  onLogin: () => void
+  onOpenSettings?: () => void
+}) {
+  const t = useT()
+  return (
+    <div className="mx-auto w-full max-w-[390px] text-center">
+      <div className="mx-auto mb-[22px] grid h-[68px] w-[68px] place-items-center rounded-[19px] border border-[#dce9e7] bg-white shadow-[0_14px_30px_rgba(26,57,53,0.09)] dark:border-neutral-700 dark:bg-neutral-800 dark:shadow-none">
+        <img src="/favicon.svg" alt="" aria-hidden="true" className="block h-[42px] w-[42px]" />
+      </div>
+      <h1 className="m-0 text-[25px] font-semibold leading-[1.35] tracking-[-0.02em] text-[#1c2c29] dark:text-neutral-100">
+        {t('welcome.loginTitle')}
+      </h1>
+      <ul className="mx-auto mt-7 grid w-max max-w-full list-none gap-[14px] p-0 text-left">
+        <li className="flex items-center gap-3 text-[14px] leading-[1.5] text-[#52625e] dark:text-neutral-300">
+          <span aria-hidden="true" className="h-[7px] w-[7px] shrink-0 rounded-full bg-[#15988d]" />
+          {t('welcome.loginBenefitNoKey')}
+        </li>
+        <li className="flex items-center gap-3 text-[14px] leading-[1.5] text-[#52625e] dark:text-neutral-300">
+          <span aria-hidden="true" className="h-[7px] w-[7px] shrink-0 rounded-full bg-[#15988d]" />
+          {t('welcome.loginBenefitModels')}
+        </li>
+      </ul>
+      <button
+        type="button"
+        onClick={onLogin}
+        disabled={loginRunning}
+        className="mt-[30px] h-[52px] w-full rounded-[10px] bg-[#15988d] text-[15px] font-bold text-white transition-[transform,background-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:bg-[#117f75] hover:shadow-[0_10px_22px_rgba(21,152,141,0.17)] disabled:cursor-wait disabled:opacity-70 disabled:hover:translate-y-0 disabled:hover:bg-[#15988d] disabled:hover:shadow-none"
+      >
+        {t('welcome.loginCta')}
+      </button>
+      <button
+        type="button"
+        onClick={onOpenSettings}
+        className="mx-auto mt-[15px] block rounded px-[10px] py-1.5 text-[12px] text-[#8e9996] transition-colors hover:text-[#536862] hover:underline hover:underline-offset-[3px] dark:text-neutral-400 dark:hover:text-neutral-200"
+      >
+        {t('welcome.loginCustomConfig')}
+      </button>
+    </div>
+  )
+}
+
 export function WelcomeScreen({ onStartConversation, onOpenSettings, onNewConversation }: WelcomeScreenProps) {
   const [inputValue, setInputValue] = useState('')
   // Reactive count so the send button enables as soon as a file is staged
@@ -530,17 +584,35 @@ export function WelcomeScreen({ onStartConversation, onOpenSettings, onNewConver
   // the same reason — see settings.store.hasApiKeyLoaded.)
   const isLoading = !hasApiKeyLoaded || !rootsHydrated
 
+  // Domestic build lands on the prototype login screen: centered hero, no
+  // generic greeting header, composer pinned to the bottom of the panel.
+  const isGatewayLoginStep = !isLoading && step === 'api-key' && gatewayAvailable
+
   return (
-    <main className="flex h-full flex-col items-center justify-center bg-background px-4 dark:bg-neutral-950">
-      <div className="w-full max-w-2xl">
-        <div className="mb-6 text-center">
-          <img
-            src="/favicon.svg"
-            alt=""
-            className="mb-4 inline-block h-12 w-12"
-          />
-          <p className="text-base text-foreground">{t('welcome.greeting')}</p>
-        </div>
+    <main
+      className={
+        isGatewayLoginStep
+          ? 'flex h-full flex-col items-center bg-white bg-[radial-gradient(circle_at_50%_25%,rgba(178,232,236,0.28),transparent_52%),radial-gradient(circle_at_88%_84%,rgba(181,233,212,0.18),transparent_45%)] px-4 dark:bg-neutral-950 dark:bg-none'
+          : 'flex h-full flex-col items-center justify-center bg-background px-4 dark:bg-neutral-950'
+      }
+    >
+      <div
+        className={
+          isGatewayLoginStep
+            ? 'flex min-h-0 w-full max-w-2xl flex-1 flex-col'
+            : 'w-full max-w-2xl'
+        }
+      >
+        {!isGatewayLoginStep && (
+          <div className="mb-6 text-center">
+            <img
+              src="/favicon.svg"
+              alt=""
+              className="mb-4 inline-block h-12 w-12"
+            />
+            <p className="text-base text-foreground">{t('welcome.greeting')}</p>
+          </div>
+        )}
 
         {isLoading ? (
           /* ── Loading state ── */
@@ -584,8 +656,27 @@ export function WelcomeScreen({ onStartConversation, onOpenSettings, onNewConver
               </button>
             </div>
           </div>
+        ) : isGatewayLoginStep ? (
+          /* ── Gateway login (domestic build) ──
+              Prototype login-view: centered mark + heading + benefit bullets
+              + full-width CTA. The custom-config link opens Settings → LLM
+              providers directly. Sits in the flex-1 area so the composer
+              stays pinned to the bottom of the panel, like the prototype. */
+          <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto py-6">
+            <GatewayLoginHero
+              loginRunning={isGatewayLoginRunning}
+              onLogin={() => {
+                track('eo2weave_connect_ai_btn', { button_type: 'login' })
+                void gatewayLogin()
+              }}
+              onOpenSettings={() => {
+                track('eo2weave_connect_ai_btn', { button_type: 'custom_config' })
+                onOpenSettings?.('llm')
+              }}
+            />
+          </div>
         ) : step === 'api-key' ? (
-          /* ── AI connection setup ──
+          /* ── AI connection setup (global build) ──
               Minimal list: one "Connect AI" header, then one row per way to
               connect. Each row's description carries its billing story
               (subscription vs per-provider API) so the paths are directly
@@ -758,7 +849,7 @@ export function WelcomeScreen({ onStartConversation, onOpenSettings, onNewConver
             configuration entry, and its placeholder points there (#82). */}
         {/* 豆瓣 onboarding starters. Sits above the composer, matching the
             ConversationView empty state. */}
-        {isDouban && !isLoading && step !== 'welcome' && (
+        {isDouban && !isLoading && step !== 'welcome' && !isGatewayLoginStep && (
           <div className="mb-4">
             <DoubanPromptStarters gated={doubanGated} onPick={handlePickQuestion} />
           </div>

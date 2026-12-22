@@ -15,9 +15,12 @@ export const welcome = {
     setupExtensionTitle: "브라우저 확장으로 GPT 사용",
     setupExtensionDesc: "확장을 설치하고 ChatGPT 계정으로 Codex에 로그인하세요. 사용량은 ChatGPT 구독 할당량에서 차감되며 API 과금이 아닙니다. API Key 불필요. 추천 모델: GPT-6 Luna (또는 GPT-5.6 Luna)",
     setupExtensionRecommend: "추천",
-    setupGatewayTitle: "견과클라우드 계정으로 로그인",
-    setupGatewayDesc: "견과클라우드 계정이 있나요? 원클릭 로그인, API Key 불필요",
-    setupGatewayRecommend: "추천",
+    // Domestic login hero (prototype: login-view in 侧边栏与签到积分引导)
+    loginTitle: "견과클라우드 AI에 로그인하고 대화 시작하기",
+    loginBenefitNoKey: "원클릭 로그인, API Key 입력 불필요",
+    loginBenefitModels: "여러 AI 모델 내장, 바로 사용 가능",
+    loginCta: "견과클라우드 AI 로그인",
+    loginCustomConfig: "사용자 지정 설정",
     setupApiKeyTitle: "자체 API Key 구성",
     setupApiKeyDesc: "공급자별 API 과금. OpenAI, OpenRouter, Anthropic 등 지원",
     // select-model step (key saved but no default provider/model chosen)

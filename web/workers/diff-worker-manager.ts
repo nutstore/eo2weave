@@ -314,14 +314,3 @@ export async function scanFilesInWorker(
   const manager = getDiffWorkerManager()
   return manager.scanFiles(filesDirHandle, onProgress)
 }
-
-/**
- * Detect changes using worker
- */
-export async function detectChangesInWorker(
-  before: Map<string, FileScanItem>,
-  after: Map<string, FileScanItem>
-): Promise<ChangeDetectionResult> {
-  const manager = getDiffWorkerManager()
-  return manager.detectChanges(before, after)
-}

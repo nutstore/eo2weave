@@ -1247,6 +1247,23 @@ export const useWorkspaceStore = create<WorkspaceState>()(
                 newActiveId && remaining.length > 0 ? remaining[0]?.pendingCount || 0 : 0,
             })
 
+            // Archiving implies unpinning: the sidebar sort still honors pin
+            // order inside the archived tab, so a pinned row would otherwise
+            // jump back to the top with its pin icon after being archived —
+            // breaking the "archived = tucked away" semantics. Mirrors the
+            // deleteWorkspace pinned-cleanup below. Unarchiving intentionally
+            // does NOT restore the pin (the user can re-pin if they want).
+            const currentPinned = get().pinnedWorkspaceIds
+            if (currentPinned.includes(id)) {
+              const newPinned = currentPinned.filter((pid) => pid !== id)
+              set({ pinnedWorkspaceIds: newPinned })
+              import('./workspace-preferences.store').then(({ useWorkspacePreferencesStore }) => {
+                useWorkspacePreferencesStore.getState().setPinnedWorkspaceIds(newPinned)
+              }).catch((err) => {
+                console.error('[WorkspaceStore] Failed to persist pinned workspaces after archive:', err)
+              })
+            }
+
             // Switch active conversation if we archived the current one
             if (wasActive && newActiveId) {
               const { useConversationStore } = await import('./conversation.store')

@@ -5,12 +5,19 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 // test exercises the actual "+" menu wiring instead of a synthesized button.
 import { ComposerAddMenu } from '@/components/agent/ComposerAddMenu'
 
-const { captureTabMock, addFilesMock, addNativeHostRootMock, toastWarningMock, toastErrorMock, conversationState, pageActionAvailable, folderAccessState, settingsState, inputDraftState, projectState, workspacePreferencesState, agentsState } = vi.hoisted(() => ({
+const { captureTabMock, addFilesMock, addNativeHostRootMock, toastWarningMock, toastErrorMock, conversationState, pageActionAvailable, folderAccessState, settingsState, inputDraftState, projectState, workspacePreferencesState, agentsState, gatewayLoginState } = vi.hoisted(() => ({
   captureTabMock: vi.fn(async () => ({ ok: true, dataUrl: 'data:image/png;base64,c2NyZWVuc2hvdA==' })),
   addFilesMock: vi.fn(),
   addNativeHostRootMock: vi.fn(async () => true),
   toastWarningMock: vi.fn(),
   toastErrorMock: vi.fn(),
+  // Domestic-build gateway state: when configured the api-key step renders
+  // the prototype login hero instead of the global-build setup list.
+  gatewayLoginState: {
+    configured: false,
+    running: false,
+    loginMock: vi.fn(async () => false),
+  },
   conversationState: { conversations: [] as unknown[] },
   pageActionAvailable: { value: true },
   // Mutable settings state so readiness-flip tests can flip hasApiKey.
@@ -164,8 +171,13 @@ vi.mock('@/agent/providers/types', async (importOriginal) => {
 })
 
 vi.mock('@/hooks/useGatewayLogin', () => ({
-  isLLMGatewayConfigured: () => false,
-  useGatewayLogin: () => ({ authState: null, isRunning: false, login: async () => false, reset: vi.fn() }),
+  isLLMGatewayConfigured: () => gatewayLoginState.configured,
+  useGatewayLogin: () => ({
+    authState: null,
+    isRunning: gatewayLoginState.running,
+    login: gatewayLoginState.loginMock,
+    reset: vi.fn(),
+  }),
 }))
 
 vi.mock('@/store/extension.store', () => ({
@@ -410,6 +422,9 @@ describe('WelcomeScreen', () => {
     agentsState.activeAgentId = null
     agentsState.setActiveAgent.mockClear()
     agentsState.deleteAgent.mockClear()
+    gatewayLoginState.configured = false
+    gatewayLoginState.running = false
+    gatewayLoginState.loginMock.mockClear()
   })
 
   // Baseline readiness (key + provider/model configured) + welcome-seen →
@@ -499,6 +514,59 @@ describe('WelcomeScreen', () => {
   // Bug: the rich input only rendered on the 'ready' step, so any transient
   // readiness flip (e.g. clearing an API key while replacing it in Settings)
   // unmounted the editor and silently discarded the user's unsent text.
+
+  // ── Domestic gateway login hero (prototype: login-view) ──
+  it('renders the prototype login hero when the gateway is available', () => {
+    settingsState.hasApiKey = false
+    settingsState.providerType = ''
+    settingsState.modelName = ''
+    gatewayLoginState.configured = true
+    render(<WelcomeScreen onStartConversation={vi.fn()} onOpenSettings={vi.fn()} />)
+
+    expect(screen.getByRole('heading', { name: 'welcome.loginTitle' })).toBeInTheDocument()
+    expect(screen.getByText('welcome.loginBenefitNoKey')).toBeInTheDocument()
+    expect(screen.getByText('welcome.loginBenefitModels')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'welcome.loginCta' })).toBeInTheDocument()
+    // The old minimal-list card and its escape hatch are gone on this screen.
+    expect(screen.queryByText('welcome.apiKeyLabel')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Skip for now' })).not.toBeInTheDocument()
+    // The generic greeting header is replaced by the hero.
+    expect(screen.queryByText('welcome.greeting')).not.toBeInTheDocument()
+  })
+
+  it('starts the gateway login flow from the hero CTA', () => {
+    settingsState.hasApiKey = false
+    settingsState.providerType = ''
+    settingsState.modelName = ''
+    gatewayLoginState.configured = true
+    render(<WelcomeScreen onStartConversation={vi.fn()} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'welcome.loginCta' }))
+    expect(gatewayLoginState.loginMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('disables the hero CTA while the login flow is running', () => {
+    settingsState.hasApiKey = false
+    settingsState.providerType = ''
+    settingsState.modelName = ''
+    gatewayLoginState.configured = true
+    gatewayLoginState.running = true
+    render(<WelcomeScreen onStartConversation={vi.fn()} />)
+
+    expect(screen.getByRole('button', { name: 'welcome.loginCta' })).toBeDisabled()
+  })
+
+  it('opens LLM settings directly from the custom-config link', () => {
+    settingsState.hasApiKey = false
+    settingsState.providerType = ''
+    settingsState.modelName = ''
+    gatewayLoginState.configured = true
+    const onOpenSettings = vi.fn()
+    render(<WelcomeScreen onStartConversation={vi.fn()} onOpenSettings={onOpenSettings} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'welcome.loginCustomConfig' }))
+    expect(onOpenSettings).toHaveBeenCalledWith('llm')
+  })
 
   // ── AI-setup skip persistence ──
   // Bug: "Skip for now" on the api-key card only mutated local state, so a

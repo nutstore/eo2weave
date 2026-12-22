@@ -176,26 +176,6 @@ export async function notifyAgentComplete(params: NotifyAgentCompleteParams): Pr
 }
 
 /**
- * Request notification permission from the user.
- *
- * No-op (returns current permission) if:
- *   - Notification API is unavailable
- *   - Permission is already granted or denied
- *
- * Should be called from a user gesture handler (button click) to maximize
- * acceptance rate.
- */
-export async function requestNotificationPermission(): Promise<NotificationPermission> {
-  if (typeof Notification === 'undefined') return 'denied'
-  if (Notification.permission !== 'default') return Notification.permission
-  try {
-    return await Notification.requestPermission()
-  } catch {
-    return 'denied'
-  }
-}
-
-/**
  * Get the current tab's Service Worker clientId, cached.
  *
  * The page JS has no direct access to its own clientId — only the SW
@@ -252,30 +232,10 @@ export async function getCachedClientId(): Promise<string | null> {
 }
 
 /**
- * Initialize the agent notification subsystem.
- *
- * Call once on app startup to pre-fetch the clientId (avoids the 1s
- * timeout on the first notification call). Safe to call multiple times.
- */
-let initPromise: Promise<void> | null = null
-export function initAgentNotification(): Promise<void> {
-  if (initPromise) return initPromise
-  initPromise = (async () => {
-    try {
-      await getCachedClientId()
-    } catch (err) {
-      console.warn('[AgentNotification] init failed:', err)
-    }
-  })()
-  return initPromise
-}
-
-/**
  * Reset the cached clientId. Useful in tests.
  */
 export function _resetClientIdCache(): void {
   if (typeof window !== 'undefined') {
     window.__agentClientId = undefined
   }
-  initPromise = null
 }
