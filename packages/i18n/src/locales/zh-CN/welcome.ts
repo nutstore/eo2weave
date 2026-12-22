@@ -15,9 +15,12 @@ export const welcome = {
     setupExtensionTitle: "通过浏览器插件使用 GPT",
     setupExtensionDesc: "安装插件后用 ChatGPT 账号登录 Codex 授权——用量走你的 ChatGPT 订阅额度，不走 API 计费，无需 API Key。推荐模型：GPT-6 Luna（或 GPT-5.6 Luna）",
     setupExtensionRecommend: "推荐",
-    setupGatewayTitle: "用坚果云账号登录",
-    setupGatewayDesc: "已有坚果云账号？一键登录即可使用，无需配置 API Key",
-    setupGatewayRecommend: "推荐",
+    // Domestic login hero (prototype: login-view in 侧边栏与签到积分引导)
+    loginTitle: "登录坚果云 AI，开始对话",
+    loginBenefitNoKey: "一键登录，免填 API Key",
+    loginBenefitModels: "内置多个 AI 模型，开箱即用",
+    loginCta: "登录坚果云 AI",
+    loginCustomConfig: "自定义配置",
     setupApiKeyTitle: "配置自己的 API Key",
     setupApiKeyDesc: "按各家 API 计费，支持 OpenAI、OpenRouter、Anthropic 等",
     // select-model step (key saved but no default provider/model chosen)
