@@ -484,12 +484,7 @@ export async function readBinaryFileFromNativeFSMultiRoot(
               const result = await diskExec.read(resolved.rootId, resolved.relativePath)
               const content = result?.content
               if (content instanceof ArrayBuffer) {
-                const bytes = new Uint8Array(content)
-                let binary = ''
-                for (let i = 0; i < bytes.byteLength; i++) {
-                  binary += String.fromCharCode(bytes[i])
-                }
-                return btoa(binary)
+                return bytesToBase64(new Uint8Array(content))
               }
             }
           } catch {
