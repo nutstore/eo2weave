@@ -45,10 +45,6 @@ export function deleteAgentLoop(convId: string): AgentLoop | undefined {
   return loop
 }
 
-export function hasAgentLoop(convId: string): boolean {
-  return agentLoops.has(convId)
-}
-
 /** Test-only: drop every entry. Production code should never need this. */
 export function clearAgentLoops(): void {
   agentLoops.clear()

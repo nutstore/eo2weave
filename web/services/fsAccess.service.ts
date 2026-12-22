@@ -24,7 +24,7 @@ export function isSupported(): boolean {
  * never reports, matching the plan.
  */
 export async function pickDirectory(
-  options: DirectoryPickerOptions = {},
+  options: DirectoryPickerOptions = {}
 ): Promise<FileSystemDirectoryHandle> {
   const handle = await window.showDirectoryPicker(options)
   track('eo2weave_folder_auth_success')
@@ -86,25 +86,4 @@ export async function resolveDirectoryHandle(
     current = await current.getDirectoryHandle(part)
   }
   return current
-}
-
-/**
- * Create a file and all necessary parent directories.
- * @param dirHandle Root directory handle
- * @param filePath Relative file path
- * @returns FileSystemFileHandle for the created file
- */
-export async function createFileWithDirs(
-  dirHandle: FileSystemDirectoryHandle,
-  filePath: string
-): Promise<FileSystemFileHandle> {
-  const parts = filePath.split('/').filter(Boolean)
-  const fileName = parts.pop()
-  if (!fileName) throw new Error(`Invalid file path: ${filePath}`)
-
-  let current = dirHandle
-  for (const part of parts) {
-    current = await current.getDirectoryHandle(part, { create: true })
-  }
-  return current.getFileHandle(fileName, { create: true })
 }
