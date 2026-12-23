@@ -58,6 +58,7 @@ export async function discoverToolsInTab(tabId: number): Promise<{
     name: string
     description?: string
     inputSchema?: unknown
+    outputSchema?: unknown
     annotations?: {
       readOnlyHint?: boolean
       untrustedContentHint?: boolean
@@ -129,6 +130,7 @@ async function fallbackScanRegistrySilentTabs(windowId?: number, force = false):
           name: String(tool.name),
           description: tool.description,
           inputSchema: tool.inputSchema,
+          outputSchema: tool.outputSchema,
           annotations: tool.annotations,
         })),
       })

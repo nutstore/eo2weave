@@ -9,6 +9,8 @@ export interface AdapterDescriptor {
   description: string
   urlRegex: string
   inputSchema: Record<string, unknown>
+  /** Workflow-declared output contract; absent when the workflow declares none. */
+  outputSchema?: Record<string, unknown>
 }
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
@@ -23,6 +25,18 @@ export function parseDescriptors(value: unknown): AdapterDescriptor[] {
       throw new Error('Invalid adapter descriptor')
     if (names.has(item.name as string)) throw new Error('Duplicate adapter tool name')
     names.add(item.name as string)
-    return { routeId: item.routeId, name: item.name, description: item.description, urlRegex: item.urlRegex, inputSchema: item.inputSchema } as AdapterDescriptor
+    return {
+      routeId: item.routeId,
+      name: item.name,
+      description: item.description,
+      urlRegex: item.urlRegex,
+      inputSchema: item.inputSchema,
+      // Declared-only: absent stays absent; adapter descriptors are built by
+      // the SW from a validated workflow contract, so a present value is
+      // already an object schema — pass it through untouched.
+      ...(item.outputSchema !== undefined && item.outputSchema !== null
+        ? { outputSchema: item.outputSchema as Record<string, unknown> }
+        : {}),
+    } as AdapterDescriptor
   })
 }

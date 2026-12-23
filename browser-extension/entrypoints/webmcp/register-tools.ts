@@ -4,6 +4,9 @@ export interface PageTool {
   name: string
   description: string
   inputSchema: Record<string, unknown>
+  /** Expected output structure; must be a JSON object when present (the
+   * polyfill rejects anything else at registration time). */
+  outputSchema?: Record<string, unknown>
   annotations: Record<string, unknown>
   execute(args: Record<string, unknown>): Promise<unknown>
 }

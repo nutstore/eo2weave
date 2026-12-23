@@ -70,11 +70,11 @@ export default defineContentScript({
     // Annotations participate: the polyfill's getTools() projection omits
     // them, and the only source is the page-global annotation map merged
     // below — a hints-only change must still trigger a snapshot.
-    function toolsFingerprint(tools: Array<{ name: string; inputSchema?: unknown; annotations?: unknown }>): string {
+    function toolsFingerprint(tools: Array<{ name: string; inputSchema?: unknown; outputSchema?: unknown; annotations?: unknown }>): string {
       const parts = tools
         .map(
           (tool) =>
-            `${tool.name}:${JSON.stringify(tool.inputSchema || null)}:${JSON.stringify(tool.annotations || null)}`,
+            `${tool.name}:${JSON.stringify(tool.inputSchema || null)}:${JSON.stringify((tool as { outputSchema?: unknown }).outputSchema || null)}:${JSON.stringify(tool.annotations || null)}`,
         )
         .sort()
         .join('|')

@@ -84,6 +84,7 @@ function buildRegisteredTools(
         name: representative.name,
         description: representative.description,
         inputSchema: representative.inputSchema,
+        ...(representative.outputSchema ? { outputSchema: representative.outputSchema } : {}),
         annotations: representative.annotations,
         hostname: representative.hostname,
         fullName: representative.fullName,

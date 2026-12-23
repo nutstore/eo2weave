@@ -76,6 +76,16 @@ function safeGetAnnotations(tool: any):
   }
 }
 
+// Declared-only: a missing outputSchema must stay absent (never fabricated);
+// a Chrome-160 throwing getter degrades to "not declared".
+function safeGetOutputSchema(tool: any): Record<string, unknown> | undefined {
+  const value = safeGet(tool, 'outputSchema')
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    return value as Record<string, unknown>
+  }
+  return undefined
+}
+
 export function normalizeAgentTools(tools: unknown): WebMCPAgentToolMeta[] {
   if (!Array.isArray(tools)) return []
   return tools
@@ -84,6 +94,7 @@ export function normalizeAgentTools(tools: unknown): WebMCPAgentToolMeta[] {
       name: safeGetString(tool, 'name') as string,
       description: safeGetString(tool, 'description') ?? '',
       inputSchema: normalizeSchema(safeGet(tool, 'inputSchema')),
+      ...(safeGetOutputSchema(tool) ? { outputSchema: safeGetOutputSchema(tool) } : {}),
       annotations: safeGetAnnotations(tool),
     }))
 }

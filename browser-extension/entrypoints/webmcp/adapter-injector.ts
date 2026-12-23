@@ -36,6 +36,9 @@ export function createAdapterInjector(
         try {
           await registerPageTools([{
             name: tool.name, description: tool.description, inputSchema: tool.inputSchema, annotations: {},
+            // Forward the workflow's declared output contract so the page
+            // registration exposes it to discovery (absent stays absent).
+            ...(tool.outputSchema ? { outputSchema: tool.outputSchema } : {}),
             execute: args => {
               controller.signal.throwIfAborted()
               if (!matchesToolUrl(tool.urlRegex, getUrl())) throw new Error('The current URL no longer matches this tool')

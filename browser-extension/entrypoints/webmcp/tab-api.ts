@@ -69,11 +69,16 @@ export function createTabWebMCPApi(adapters: { listForTab(tabId: number): Promis
       name: tool.name, description: tool.description ?? '', annotations: tool.annotations,
       inputSchema: typeof tool.inputSchema === 'object' && tool.inputSchema !== null && !Array.isArray(tool.inputSchema)
         ? tool.inputSchema as Record<string, unknown> : { type: 'object', properties: {} },
+      ...(tool.outputSchema && typeof tool.outputSchema === 'object' && !Array.isArray(tool.outputSchema)
+        ? { outputSchema: tool.outputSchema as Record<string, unknown> }
+        : {}),
       source: 'page',
     })
     // The SW catalog wins over a page proxy, including its schema and execution route.
     for (const tool of descriptors) tools.set(tool.name, {
-      name: tool.name, description: tool.description, inputSchema: tool.inputSchema, source: 'adapter',
+      name: tool.name, description: tool.description, inputSchema: tool.inputSchema,
+      ...(tool.outputSchema ? { outputSchema: tool.outputSchema } : {}),
+      source: 'adapter',
     })
     const current = await checkHost(tabId)
     if (current.url !== url) fail('PAGE_CHANGED', 'The tab navigated during WebMCP discovery; list tools again')
