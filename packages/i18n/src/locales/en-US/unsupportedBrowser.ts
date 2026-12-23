@@ -17,6 +17,8 @@ export const unsupportedBrowser = {
     ios: "Update iOS or iPadOS and open this page in a regular browser tab. If you opened it inside another app, try Safari.",
     unknown:
       "Update your browser and open this page in a regular browser window rather than inside another app. You can also try the latest Chrome or Edge. If the problem persists, contact the site owner.",
+    siteIsolationGuidance:
+      "This browser does not enable site isolation, so the local storage engine cannot start — this affects some built-in shell browsers (e.g. certain phone makers' default browsers) even when they are up to date. Install Google Chrome or Microsoft Edge and open this site there. Your existing data stays in the previous browser.",
   },
   download: "Download {browser}",
   technicalDetails: "Technical details",

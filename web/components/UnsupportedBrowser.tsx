@@ -44,8 +44,21 @@ export function UnsupportedBrowser() {
     /iPad|iPhone|iPod/.test(navigator.userAgent) ||
     (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
   const insecure = window.isSecureContext === false
+  // Site isolation (crossOriginIsolated) is the app gate via canRunApp. When
+  // it is the reason we got here, the fix is a different browser, not the
+  // generic per-browser update advice. iOS is excluded: Safari there honors
+  // COOP/COEP, so isolation=false on iOS means a deployment problem, which
+  // the technical-details hint below covers.
+  const isolationBlocked =
+    !insecure && !isIOS && window.crossOriginIsolated === false
   const capability = getRuntimeCapability()
-  const guidance = insecure ? 'secureConnection' : isIOS ? 'ios' : (browser?.guidance ?? 'unknown')
+  const guidance = insecure
+    ? 'secureConnection'
+    : isolationBlocked
+      ? 'siteIsolationGuidance'
+      : isIOS
+        ? 'ios'
+        : (browser?.guidance ?? 'unknown')
   const available = (value: boolean) =>
     t(`unsupportedBrowser.${value ? 'available' : 'unavailable'}`)
 
@@ -111,7 +124,7 @@ export function UnsupportedBrowser() {
                 <dt>{t('unsupportedBrowser.siteIsolation')}</dt>
                 <dd>{available(window.crossOriginIsolated === true)}</dd>
               </dl>
-              {window.crossOriginIsolated === false && (
+              {!isolationBlocked && window.crossOriginIsolated === false && (
                 <p className="mb-4 text-muted-foreground">
                   {t('unsupportedBrowser.isolationHelp')}
                 </p>
