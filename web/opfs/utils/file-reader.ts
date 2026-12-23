@@ -10,6 +10,7 @@
 
 import { getWorkspaceManager } from '../workspace'
 import { stripPythonMountPrefix } from '@/lib/python-mount-path'
+import { bytesToBase64 } from '@/lib/base64'
 
 /**
  * Read file content from OPFS cache
@@ -419,7 +420,7 @@ export async function readBinaryFileFromOPFS(
 
     const file = await fileHandle.getFile()
     const arrayBuffer = await file.arrayBuffer()
-    const base64 = arrayBufferToBase64(arrayBuffer)
+    const base64 = bytesToBase64(new Uint8Array(arrayBuffer))
 
     return base64
   } catch (error) {
@@ -445,7 +446,7 @@ export async function readBinaryFileFromNativeFS(
 
     const file = await fileHandle.getFile()
     const arrayBuffer = await file.arrayBuffer()
-    const base64 = arrayBufferToBase64(arrayBuffer)
+    const base64 = bytesToBase64(new Uint8Array(arrayBuffer))
 
     return base64
   } catch (error) {
@@ -483,12 +484,7 @@ export async function readBinaryFileFromNativeFSMultiRoot(
               const result = await diskExec.read(resolved.rootId, resolved.relativePath)
               const content = result?.content
               if (content instanceof ArrayBuffer) {
-                const bytes = new Uint8Array(content)
-                let binary = ''
-                for (let i = 0; i < bytes.byteLength; i++) {
-                  binary += String.fromCharCode(bytes[i])
-                }
-                return btoa(binary)
+                return bytesToBase64(new Uint8Array(content))
               }
             }
           } catch {
@@ -517,16 +513,4 @@ export async function readBinaryFileFromNativeFSMultiRoot(
     return await readBinaryFileFromNativeFS(directoryHandle, path)
   }
   return null
-}
-
-/**
- * Convert ArrayBuffer to base64 string
- */
-function arrayBufferToBase64(buffer: ArrayBuffer): string {
-  const bytes = new Uint8Array(buffer)
-  let binary = ''
-  for (let i = 0; i < bytes.byteLength; i++) {
-    binary += String.fromCharCode(bytes[i])
-  }
-  return btoa(binary)
 }
