@@ -113,12 +113,10 @@ describe('SubagentDetailPanel', () => {
     render(<SubagentDetailPanel agentId="live-child" conversationId="original" />)
     expect(await screen.findByText('Reading files')).toBeInTheDocument()
     act(() =>
-      useSubagentTaskStore
-        .getState()
-        .publish({
-          ...task,
-          messages: [{ ...task.messages[0], content: 'Finished reading files' }],
-        })
+      useSubagentTaskStore.getState().publish({
+        ...task,
+        messages: [{ ...task.messages[0], content: 'Finished reading files' }],
+      })
     )
     expect(screen.getByText('Finished reading files')).toBeInTheDocument()
   })

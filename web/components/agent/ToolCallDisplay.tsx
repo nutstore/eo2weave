@@ -112,9 +112,7 @@ interface ToolCallDisplayProps {
 
 const SUBAGENT_TOOLS = new Set(['spawn_subagent', 'batch_spawn'])
 
-function parseSpawnResult(
-  result: string | undefined
-): {
+function parseSpawnResult(result: string | undefined): {
   content?: string
   agentId?: string
   status?: string

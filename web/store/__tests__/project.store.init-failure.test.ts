@@ -301,17 +301,15 @@ describe('project.store initialize() failure semantics (issue #131)', () => {
     })
     // First findAllProjects call: pre-lock check (empty). The in-lock
     // re-check call sees the winner's project.
-    findAllProjects
-      .mockResolvedValueOnce([])
-      .mockResolvedValueOnce([
-        {
-          id: 'winner-tab-default',
-          name: 'My Project',
-          status: 'active' as const,
-          createdAt: 0,
-          updatedAt: 0,
-        },
-      ])
+    findAllProjects.mockResolvedValueOnce([]).mockResolvedValueOnce([
+      {
+        id: 'winner-tab-default',
+        name: 'My Project',
+        status: 'active' as const,
+        createdAt: 0,
+        updatedAt: 0,
+      },
+    ])
     findProjectStats.mockResolvedValue([])
 
     await useProjectStore.getState().initialize()

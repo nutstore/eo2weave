@@ -314,9 +314,7 @@ export class WorkspaceRuntime {
    * Read file content from files/ directory
    * @returns Content, mtime, size, contentType or null if not found
    */
-  private readFromFilesDir(
-    path: string
-  ): Promise<{
+  private readFromFilesDir(path: string): Promise<{
     content: FileContent
     mtime: number
     size: number
@@ -351,9 +349,7 @@ export class WorkspaceRuntime {
   /**
    * Read file content from .baseline/ directory.
    */
-  private readFromBaselineDir(
-    path: string
-  ): Promise<{
+  private readFromBaselineDir(path: string): Promise<{
     content: FileContent
     mtime: number
     size: number

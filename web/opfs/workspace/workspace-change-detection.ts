@@ -59,9 +59,7 @@ export interface WorkspaceChangeDetectionInternals {
     readOnly: boolean
   }>
   getFileHandle(nativeDir: FileSystemDirectoryHandle, path: string): Promise<FileSystemFileHandle>
-  readFromFilesDir(
-    path: string
-  ): Promise<{
+  readFromFilesDir(path: string): Promise<{
     content: FileContent
     mtime: number
     size: number

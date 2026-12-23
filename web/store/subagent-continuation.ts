@@ -86,12 +86,10 @@ export function getSubagentContinuation(): CompletionDeliveryCoordinator {
       store.setDeliveryPhase(row.agentId, row.executionId, phase)
       const task = store.tasks[row.agentId]
       if (task?.executionId === row.executionId)
-        useSubagentTaskStore
-          .getState()
-          .publish({
-            ...useSubagentTaskStore.getState().tasks[row.agentId],
-            deliveryError: row.deliveryError,
-          })
+        useSubagentTaskStore.getState().publish({
+          ...useSubagentTaskStore.getState().tasks[row.agentId],
+          deliveryError: row.deliveryError,
+        })
     },
     onError: (error) => console.error('[subagent] Completion delivery failed:', error),
   }))

@@ -76,9 +76,7 @@ export interface WorkspaceFilesDirInternals {
     prefix: string,
     index: Set<string>
   ): Promise<void>
-  readFromFilesDir(
-    path: string
-  ): Promise<{
+  readFromFilesDir(path: string): Promise<{
     content: FileContent
     mtime: number
     size: number
@@ -87,9 +85,7 @@ export interface WorkspaceFilesDirInternals {
   writeToFilesDir(path: string, content: FileContent): Promise<void>
   deleteFromFilesDir(path: string): Promise<void>
   deleteFromFilesDirIfExists(path: string): Promise<void>
-  readFromBaselineDir(
-    path: string
-  ): Promise<{
+  readFromBaselineDir(path: string): Promise<{
     content: FileContent
     mtime: number
     size: number

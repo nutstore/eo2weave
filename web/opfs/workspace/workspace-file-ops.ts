@@ -71,9 +71,7 @@ export interface WorkspaceFileOpsInternals {
   getFilesDir(): Promise<FileSystemDirectoryHandle>
   resolveRootIdForHandle(directoryHandle: FileSystemDirectoryHandle): Promise<string>
   hasFileInIndex(path: string): boolean
-  readFromFilesDir(
-    path: string
-  ): Promise<{
+  readFromFilesDir(path: string): Promise<{
     content: FileContent
     mtime: number
     size: number
@@ -82,9 +80,7 @@ export interface WorkspaceFileOpsInternals {
   writeToFilesDir(path: string, content: FileContent): Promise<void>
   deleteFromFilesDir(path: string): Promise<void>
   deleteFromFilesDirIfExists(path: string): Promise<void>
-  readFromBaselineDir(
-    path: string
-  ): Promise<{
+  readFromBaselineDir(path: string): Promise<{
     content: FileContent
     mtime: number
     size: number

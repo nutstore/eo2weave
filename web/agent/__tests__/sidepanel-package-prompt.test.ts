@@ -120,14 +120,12 @@ describe('getPendingPackagePrompt', () => {
   it('marks a STATUS_FAILED bridge answer as retryable (transient tab/storage/catalog error)', async () => {
     getSidePanelBindingIdMock.mockReturnValue(BINDING)
     setAgentWeb({
-      webMCPPackageOptInStatus: vi
-        .fn()
-        .mockResolvedValue({
-          ok: false,
-          applicable: false,
-          errorCode: 'STATUS_FAILED',
-          error: 'storage hiccup',
-        }),
+      webMCPPackageOptInStatus: vi.fn().mockResolvedValue({
+        ok: false,
+        applicable: false,
+        errorCode: 'STATUS_FAILED',
+        error: 'storage hiccup',
+      }),
     })
     const result = await getPendingPackagePrompt()
     expect(result).toEqual({ applicable: false, retryable: true })

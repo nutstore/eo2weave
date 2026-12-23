@@ -122,16 +122,14 @@ describe('BackgroundSubagentTasks', () => {
       useSubagentTaskStore
         .getState()
         .publish(task({ status: 'completed', deliveryPhase: 'pending' }))
-      useSubagentTaskStore
-        .getState()
-        .publish(
-          task({
-            agentId: 'other-child',
-            description: 'Other work',
-            status: 'completed',
-            deliveryPhase: 'pending',
-          })
-        )
+      useSubagentTaskStore.getState().publish(
+        task({
+          agentId: 'other-child',
+          description: 'Other work',
+          status: 'completed',
+          deliveryPhase: 'pending',
+        })
+      )
       render(<BackgroundSubagentTasks conversationId="original" />)
       fireEvent.click(screen.getByRole('button', { name: /conversation.backgroundTasks.summary/ }))
       fireEvent.click(
@@ -160,16 +158,14 @@ describe('BackgroundSubagentTasks', () => {
     useSubagentTaskStore
       .getState()
       .publish(task({ agentId: 'history', status: 'failed', deliveryPhase: 'handled' }))
-    useSubagentTaskStore
-      .getState()
-      .publish(
-        task({
-          agentId: 'acknowledged',
-          status: 'failed',
-          deliveryPhase: 'pending',
-          acknowledged: true,
-        })
-      )
+    useSubagentTaskStore.getState().publish(
+      task({
+        agentId: 'acknowledged',
+        status: 'failed',
+        deliveryPhase: 'pending',
+        acknowledged: true,
+      })
+    )
     render(<BackgroundSubagentTasks conversationId="original" />)
     fireEvent.click(screen.getByRole('button', { name: /conversation.backgroundTasks.summary/ }))
     expect(screen.queryByRole('button', { name: /^conversation.backgroundTasks.stop:/ })).toBeNull()
@@ -215,15 +211,13 @@ describe('BackgroundSubagentTasks', () => {
   })
 
   it('keeps failed executions visible until acknowledged without hiding a new attempt', async () => {
-    useSubagentTaskStore
-      .getState()
-      .publish(
-        task({
-          status: 'failed',
-          deliveryPhase: 'handled',
-          error: { code: 'FAILED', message: 'Read permission denied' },
-        })
-      )
+    useSubagentTaskStore.getState().publish(
+      task({
+        status: 'failed',
+        deliveryPhase: 'handled',
+        error: { code: 'FAILED', message: 'Read permission denied' },
+      })
+    )
     render(<BackgroundSubagentTasks conversationId="original" />)
     fireEvent.click(screen.getByRole('button', { name: /conversation.backgroundTasks.summary/ }))
     expect(screen.getByText('Read permission denied')).toBeInTheDocument()

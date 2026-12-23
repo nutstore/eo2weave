@@ -3,16 +3,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const { provider, keyStore, settings } = vi.hoisted(() => ({
   provider: {
     update: vi.fn<() => Promise<Array<{ id: string; name: string }>>>(),
-    prepare:
-      vi.fn<
-        (
-          accessToken: string,
-          signal?: AbortSignal
-        ) => Promise<{
-          models: Array<{ id: string; name: string }>
-          status: 'ready' | 'empty' | 'failed'
-        }>
-      >(),
+    prepare: vi.fn<
+      (
+        accessToken: string,
+        signal?: AbortSignal
+      ) => Promise<{
+        models: Array<{ id: string; name: string }>
+        status: 'ready' | 'empty' | 'failed'
+      }>
+    >(),
     register: vi.fn(),
     unregister: vi.fn(),
   },
