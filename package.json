@@ -8,6 +8,7 @@
     "web"
   ],
   "devDependencies": {
+    "husky": "^9.1.7",
     "zx": "^8.8.5"
   },
   "resolutions": {
@@ -23,6 +24,7 @@
     "host:win": "cargo build --release --target x86_64-pc-windows-gnu --manifest-path browser-extension/native-host/Cargo.toml",
     "host:test": "cargo test --manifest-path browser-extension/native-host/Cargo.toml",
     "host:check:win": "cargo check --target x86_64-pc-windows-gnu --manifest-path browser-extension/native-host/Cargo.toml",
-    "host:install": "bash browser-extension/native-host/install.sh"
+    "host:install": "bash browser-extension/native-host/install.sh",
+    "prepare": "husky"
   }
 }

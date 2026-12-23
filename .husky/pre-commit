@@ -1,0 +1,2 @@
+# Lint-staged lives in web/ (its config + binaries are there); run from web/.
+cd web && pnpm exec lint-staged
