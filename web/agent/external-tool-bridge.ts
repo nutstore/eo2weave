@@ -51,6 +51,8 @@ interface UnifiedToolEntry {
   sourceId: string
   description: string
   inputSchema: Record<string, unknown>
+  /** Expected output structure declared by the tool; absent when undeclared. */
+  outputSchema?: Record<string, unknown>
   /** WebMCP specific */
   hostname?: string
   origin?: string
@@ -64,6 +66,8 @@ type SearchResultRow = {
   sourceId: string
   description: string
   inputSchema: Record<string, unknown>
+  /** Expected output structure declared by the tool; absent when undeclared. */
+  outputSchema?: Record<string, unknown>
   origin?: string
   tabIds?: number[]
   score?: number
@@ -123,6 +127,7 @@ export function collectAllExternalTools(): UnifiedToolEntry[] {
         sourceId: tool.hostname,
         description: tool.description || '',
         inputSchema: tool.inputSchema || { type: 'object', properties: {} },
+        ...(tool.outputSchema ? { outputSchema: tool.outputSchema } : {}),
         hostname: tool.hostname,
         origin: tool.origin,
         tabIds: tool.tabs.map((tab) => tab.tabId),
@@ -418,6 +423,7 @@ function formatBm25Results(
     sourceId: s.tool.sourceId,
     description: s.tool.description.slice(0, 300),
     inputSchema: s.tool.inputSchema,
+    ...(s.tool.outputSchema ? { outputSchema: s.tool.outputSchema } : {}),
     ...(s.tool.origin ? { origin: s.tool.origin } : {}),
     ...(s.tool.tabIds ? { tabIds: s.tool.tabIds } : {}),
     score: Math.round(s.score * 1000) / 1000,
@@ -456,6 +462,8 @@ interface EnrichedToolRow {
   sourceId: string
   description: string
   inputSchema: Record<string, unknown>
+  /** Expected output structure declared by the tool; absent when undeclared. */
+  outputSchema?: Record<string, unknown>
   origin?: string
   tabIds?: number[]
   relevanceReason: string
@@ -492,6 +500,7 @@ function enrichWithCatalog(
         sourceId: catalogEntry?.sourceId || '',
         description: (catalogEntry?.description || t.description || '').slice(0, 300),
         inputSchema: catalogEntry?.inputSchema || {},
+        ...(catalogEntry?.outputSchema ? { outputSchema: catalogEntry.outputSchema } : {}),
         ...(catalogEntry?.origin ? { origin: catalogEntry.origin } : {}),
         ...(catalogEntry?.tabIds ? { tabIds: catalogEntry.tabIds } : {}),
         relevanceReason: t.relevance_reason,
@@ -758,6 +767,7 @@ export const searchToolsExecutor: ToolExecutor = async (args, context) => {
       sourceId: c.tool.sourceId,
       description: c.tool.description.slice(0, 300),
       inputSchema: c.tool.inputSchema,
+      ...(c.tool.outputSchema ? { outputSchema: c.tool.outputSchema } : {}),
       ...(c.tool.origin ? { origin: c.tool.origin } : {}),
       ...(c.tool.tabIds ? { tabIds: c.tool.tabIds } : {}),
       score: Math.round(c.score * 1000) / 1000,
@@ -1085,6 +1095,7 @@ async function navigationCatalog(tabId: number, rawToolName?: string) {
       page_tools: tools.map(tool => ({
         full_tool_name: tool.fullName, name: tool.name, origin: tool.origin,
         tab_id: tabId, description: tool.description, inputSchema: tool.inputSchema,
+        ...(tool.outputSchema ? { outputSchema: tool.outputSchema } : {}),
       })),
       continuation_tool: tools.find(tool => tool.name === rawToolName)?.fullName ?? null,
       next_step: tools.length ? 'Use the refreshed page tool names for subsequent calls.' : 'The destination is loading. Run get_page_tools or search_tools before continuing.',
@@ -1494,6 +1505,7 @@ interface WebMCPRegisteredToolLike {
   name: string
   description: string
   inputSchema: Record<string, unknown>
+  outputSchema?: Record<string, unknown>
   annotations?: { readOnlyHint?: boolean; untrustedContentHint?: boolean }
   origin: string
   hostname: string
@@ -1602,6 +1614,7 @@ export const getPageToolsExecutor: ToolExecutor = async (args) => {
       name: t.name,
       description: t.description,
       inputSchema: t.inputSchema || { type: 'object', properties: {} },
+      ...(t.outputSchema ? { outputSchema: t.outputSchema } : {}),
       annotations: t.annotations,
     })),
     hint: 'Call via call_tool with each call_name and its tab_id.',

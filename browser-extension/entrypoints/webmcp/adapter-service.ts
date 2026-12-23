@@ -84,7 +84,9 @@ export function createAdapterService(deps: Dependencies) {
     return packages.flatMap(pkg => pkg.manifest.tools.map(tool => {
       const name = `${pkg.manifest.id}.${tool.name}`
       const source = pkg.sources[tool.path]
-      const inputSchema = parseWorkflow(source).contract.inputSchema as Record<string, unknown>
+      const { inputSchema, outputSchema } = parseWorkflow(source).contract
+      const contractInputSchema = inputSchema as Record<string, unknown>
+      const contractOutputSchema = outputSchema as Record<string, unknown> | undefined
       const fingerprint = JSON.stringify([
         pkg.manifest.id,
         pkg.manifest.version,
@@ -92,7 +94,7 @@ export function createAdapterService(deps: Dependencies) {
         tool.description,
         tool.urlRegex,
         source,
-        inputSchema,
+        contractInputSchema,
       ])
       const old = previous.get(name)
       if (old?.fingerprint === fingerprint) return old
@@ -105,7 +107,11 @@ export function createAdapterService(deps: Dependencies) {
           name,
           description: tool.description,
           urlRegex: tool.urlRegex,
-          inputSchema,
+          inputSchema: contractInputSchema,
+          // The workflow contract is schema-validated by parseWorkflow; carry
+          // the declared output contract so agents can see the tool's result
+          // shape (absent stays absent).
+          ...(contractOutputSchema ? { outputSchema: contractOutputSchema } : {}),
         },
       }
     }))

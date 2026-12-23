@@ -21,12 +21,14 @@
  */
 
 /** Fields we copy from a tool-like object, in priority order. */
-const META_FIELDS = ['name', 'description', 'inputSchema', 'annotations'] as const
+const META_FIELDS = ['name', 'description', 'inputSchema', 'outputSchema', 'annotations'] as const
 
 export interface SerializableToolMeta {
   name: string
   description?: string
   inputSchema?: Record<string, unknown> | string | null
+  /** Expected output structure declared by the tool; absent when the page did not declare one. */
+  outputSchema?: Record<string, unknown>
   annotations?: Record<string, unknown>
   [key: string]: unknown
 }

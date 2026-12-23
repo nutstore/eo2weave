@@ -8,6 +8,8 @@ const mocks = vi.hoisted(() => ({
   getWebMCPBridge: vi.fn(),
   getWebMCPState: vi.fn(),
   consumeAndSavePluginDownload: vi.fn(),
+  sidePanelMode: true,
+  sidePanelHostname: 'app.example.com' as string | null,
 }))
 
 vi.mock('@/webmcp/manager', () => ({
@@ -32,13 +34,19 @@ vi.mock('@/webmcp/plugin-download', () => ({
   consumeAndSavePluginDownload: mocks.consumeAndSavePluginDownload,
 }))
 
+vi.mock('@/agent/workspace-assistant-context', () => ({
+  getSidePanelBindingId: () => (mocks.sidePanelMode ? 'binding_test' : null),
+  getSidePanelHostname: () => mocks.sidePanelHostname,
+  isSidePanelMode: () => mocks.sidePanelMode,
+}))
+
 // call_tool now routes through the policy engine (PR-2). These tests target
 // error-wrapping behavior only, so authorization is stubbed to allow.
 vi.mock('../policy-engine', () => ({
   authorize: vi.fn().mockResolvedValue({ decision: 'allow', via: 'auto' }),
 }))
 
-import { callToolExecutor, collectAllExternalTools } from '../external-tool-bridge'
+import { callToolExecutor, collectAllExternalTools, getPageToolsExecutor, searchToolsExecutor, setSidePanelBoundTabId } from '../external-tool-bridge'
 import { useSettingsStore } from '@/store/settings.store'
 import { authorize } from '../policy-engine'
 
@@ -55,6 +63,58 @@ describe('external tool bridge error isolation', () => {
       getEnabledTools: () => [],
       getToolByCallName: () => undefined,
     })
+  })
+
+  it('exposes a WebMCP tool outputSchema through search_tools and omits undeclared ones', async () => {
+    const outputSchema = { type: 'object' as const, properties: { title: { type: 'string' } }, required: ['title'] }
+    mocks.getWebMCPState.mockReturnValue({
+      getEnabledTools: () => [
+        {
+          fullName: 'search_products', name: 'search_products', hostname: 'shop.example.com', origin: 'https://shop.example.com',
+          description: 'Search shop products', inputSchema, outputSchema, annotations: { readOnlyHint: true },
+          tabs: [{ tabId: 1 }],
+        },
+        {
+          fullName: 'legacy_tool', name: 'legacy_tool', hostname: 'shop.example.com', origin: 'https://shop.example.com',
+          description: 'Legacy page tool without an output contract', inputSchema, annotations: {},
+          tabs: [{ tabId: 1 }],
+        },
+      ],
+      getToolByCallName: () => undefined,
+    })
+    useSettingsStore.setState({ enableWebMCP: true } as never)
+
+    const declared = JSON.parse(await searchToolsExecutor({ query: 'search_products' }, toolContext))
+    const hit = declared.data.results.find((row: { fullName: string }) => row.fullName === 'search_products')
+    expect(hit.outputSchema).toEqual(outputSchema)
+
+    const undeclared = JSON.parse(await searchToolsExecutor({ query: 'legacy_tool' }, toolContext))
+    const legacyHit = undeclared.data.results.find((row: { fullName: string }) => row.fullName === 'legacy_tool')
+    expect(legacyHit).toBeDefined()
+    expect('outputSchema' in legacyHit).toBe(false)
+  })
+
+  it('passes declared outputSchema through get_page_tools on side-panel pages', async () => {
+    const outputSchema = { type: 'string' as const }
+    mocks.sidePanelHostname = 'app.example.com'
+    mocks.getWebMCPState.mockReturnValue({
+      getEnabledTools: () => [
+        {
+          fullName: 'get_app_info', name: 'get_app_info', hostname: 'app.example.com', origin: 'https://app.example.com',
+          description: 'Read app info', inputSchema, outputSchema, annotations: { readOnlyHint: true },
+          tabs: [{ tabId: 7 }],
+        },
+      ],
+      getToolByCallName: () => undefined,
+    })
+    setSidePanelBoundTabId(7)
+    try {
+      const response = JSON.parse(await getPageToolsExecutor({}, toolContext))
+      expect(response.data.tools[0].outputSchema).toEqual(outputSchema)
+    } finally {
+      setSidePanelBoundTabId(null)
+      mocks.sidePanelHostname = null
+    }
   })
 
   it('preserves mixed media, resource blocks and structuredContent for code callers', async () => {

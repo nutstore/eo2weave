@@ -119,10 +119,27 @@ function sanitizeTool(raw: unknown): WebMCPToolMeta | null {
         }
       : undefined
 
+  // Declared-only: absent/malformed outputSchema stays absent — fabricating a
+  // default would misreport undeclared tools as having a contract.
+  let outputSchema: Record<string, unknown> | undefined
+  if (typeof tool.outputSchema === 'string') {
+    try {
+      const parsed = JSON.parse(tool.outputSchema)
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        outputSchema = parsed as Record<string, unknown>
+      }
+    } catch {
+      // treat as not declared
+    }
+  } else if (tool.outputSchema && typeof tool.outputSchema === 'object' && !Array.isArray(tool.outputSchema)) {
+    outputSchema = tool.outputSchema as Record<string, unknown>
+  }
+
   return {
     name: tool.name,
     description: typeof tool.description === 'string' ? tool.description : '',
     inputSchema,
+    ...(outputSchema ? { outputSchema } : {}),
     annotations,
   }
 }

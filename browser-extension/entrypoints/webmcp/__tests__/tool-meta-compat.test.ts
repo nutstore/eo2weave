@@ -117,6 +117,50 @@ describe('serializeToolMeta — Chrome 160 Tool interface compatibility', () => 
     expect(meta.annotations).toEqual({ readOnlyHint: true })
   })
 
+  it('carries a declared outputSchema through serialization', () => {
+    const outputSchema = {
+      type: 'object',
+      properties: { orderId: { type: 'string' } },
+      required: ['orderId'],
+    }
+    const meta = serializeToolMeta(makeChrome160Tool({ outputSchema }))
+    expect(meta.outputSchema).toEqual(outputSchema)
+    // and it remains plain-serializable for the relay
+    expect(JSON.parse(JSON.stringify(meta))).toEqual(meta)
+  })
+
+  it('omits outputSchema when the page did not declare one', () => {
+    const meta = serializeToolMeta(makeChrome160Tool())
+    expect('outputSchema' in meta).toBe(false)
+  })
+
+  it('drops a cyclic outputSchema without aborting the mapping', () => {
+    const cyclic: Record<string, unknown> = { type: 'object' }
+    cyclic.self = cyclic
+    const meta = serializeToolMeta(makeChrome160Tool({ outputSchema: cyclic }))
+    expect(meta.name).toBe('checkout')
+    expect('outputSchema' in meta).toBe(false)
+    expect(() => JSON.stringify(meta)).not.toThrow()
+  })
+
+  it('fingerprint changes when only the outputSchema changes', () => {
+    const a = toolMetaFingerprint(
+      serializeToolMeta(
+        makeChrome160Tool({
+          outputSchema: { type: 'object', properties: { ok: { type: 'boolean' } } },
+        }),
+      ),
+    )
+    const b = toolMetaFingerprint(
+      serializeToolMeta(
+        makeChrome160Tool({
+          outputSchema: { type: 'object', properties: { ok: { type: 'string' } } },
+        }),
+      ),
+    )
+    expect(a).not.toBe(b)
+  })
+
   it('drops fields outside the metadata whitelist', () => {
     const meta = serializeToolMeta(
       makeChrome160Tool({ urlRegex: '^https://evil\\.example', internal: 'x' }),

@@ -55,6 +55,24 @@ export function runWebMCPPageProbe(request: PageProbeRequest): Promise<DiscoverP
     return { type: 'object', properties: {} }
   }
 
+  // Unlike inputSchema, a missing outputSchema must stay ABSENT: fabricating a
+  // default would misreport undeclared tools as having a contract.
+  const normalizeOutputSchema = (outputSchema: unknown): Record<string, unknown> | undefined => {
+    if (typeof outputSchema === 'string') {
+      try {
+        const parsed = JSON.parse(outputSchema)
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed as Record<string, unknown>
+      } catch {
+        return undefined
+      }
+      return undefined
+    }
+    if (outputSchema && typeof outputSchema === 'object' && !Array.isArray(outputSchema)) {
+      return outputSchema as Record<string, unknown>
+    }
+    return undefined
+  }
+
   const normalizeTools = (tools: unknown): WebMCPToolMeta[] => {
     if (!Array.isArray(tools)) return []
     return tools
@@ -63,6 +81,11 @@ export function runWebMCPPageProbe(request: PageProbeRequest): Promise<DiscoverP
         name: String(tool.name),
         description: typeof tool.description === 'string' ? tool.description : '',
         inputSchema: normalizeSchema(tool.inputSchema),
+        // Declared-only pass-through: keep the field absent when the page did
+        // not declare one so legacy tools stay schema-less.
+        ...(normalizeOutputSchema(tool.outputSchema)
+          ? { outputSchema: normalizeOutputSchema(tool.outputSchema) }
+          : {}),
         annotations:
           tool.annotations && typeof tool.annotations === 'object'
             ? {

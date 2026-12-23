@@ -28,6 +28,8 @@ export interface WebMCPAgentToolMeta {
   name: string
   description?: string
   inputSchema?: unknown
+  /** Expected output structure declared by the tool; absent when undeclared. */
+  outputSchema?: unknown
   annotations?: {
     readOnlyHint?: boolean
     untrustedContentHint?: boolean

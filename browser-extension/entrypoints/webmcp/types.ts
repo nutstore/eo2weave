@@ -11,6 +11,8 @@ export interface WebMCPToolMeta {
   name: string
   description: string
   inputSchema: Record<string, unknown>
+  /** Expected output structure declared by the tool; absent when undeclared. */
+  outputSchema?: Record<string, unknown>
   annotations?: {
     readOnlyHint?: boolean
     untrustedContentHint?: boolean
