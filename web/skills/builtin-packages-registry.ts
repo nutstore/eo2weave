@@ -224,16 +224,6 @@ export async function buildBundledManifest(): Promise<BuiltinSkillsManifest> {
  */
 let cachedManifest: BuiltinSkillsManifest | null = null
 
-/**
- * Get the bundled manifest (cached).
- */
-export function getBundledManifestSync(): BuiltinSkillsManifest {
-  if (!cachedManifest) {
-    // Synchronous fallback — should call buildBundledManifest() during init
-    throw new Error('Bundled manifest not yet built. Call buildBundledManifest() first.')
-  }
-  return cachedManifest
-}
 
 /**
  * Initialize the registry — call once at app startup.

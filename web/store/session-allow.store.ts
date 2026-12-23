@@ -68,7 +68,3 @@ export const useSessionAllowStore = create<SessionAllowState>((set, get) => ({
   },
 }))
 
-/** Test/diagnostic helper — read-only snapshot of remembered keys. */
-export function getSessionAllowedKeys(conversationId: string): string[] {
-  return Array.from(useSessionAllowStore.getState().allowed.get(conversationId) ?? [])
-}

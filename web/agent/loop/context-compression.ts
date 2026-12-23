@@ -1,5 +1,4 @@
 import { projectCompressionHistory } from './compression-history'
-import type { ChatMessage } from '../llm/llm-provider'
 import type { Message } from '../message-types'
 
 /**
@@ -130,20 +129,6 @@ export interface CompressionBaselineState {
   preservedMessageIds?: string[]
 }
 
-export function injectSummaryMessage(
-  messages: ChatMessage[],
-  summary: string,
-  compressedMemoryPrefix: string
-): ChatMessage[] {
-  // Inject as a user message so internalToPiMessages() can correctly map it
-  // (system-role ChatMessages are silently dropped by internalToPiMessages).
-  const summaryMessage: ChatMessage = {
-    role: 'user',
-    content: `${compressedMemoryPrefix}\n${summary}`,
-  }
-
-  return [summaryMessage, ...messages]
-}
 
 /**
  * Find cutoff timestamp for rebuilding context after compression.

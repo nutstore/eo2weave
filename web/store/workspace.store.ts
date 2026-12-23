@@ -184,31 +184,7 @@ let refreshPendingChangesRerunSilent = true
 /**
  * Workspace metadata shape from OPFS workspace manager.
  */
-interface WorkspaceManagerMetadata {
-  workspaceId: string
-  rootDirectory: string
-  name: string
-  createdAt: number
-  lastAccessedAt: number
-}
 
-/**
- * Get display name for a workspace with fallback strategy
- * Priority: stored name > workspace title > directory name > workspace ID
- */
-export function getWorkspaceDisplayName(
-  meta: WorkspaceManagerMetadata,
-  convTitles: Map<string, string>
-): string {
-  if (meta.name) {
-    return meta.name
-  }
-  const convTitle = convTitles.get(meta.workspaceId)
-  if (convTitle) {
-    return convTitle
-  }
-  return meta.rootDirectory.split('/').pop() || meta.workspaceId
-}
 
 /**
  * Extended workspace metadata with runtime statistics
