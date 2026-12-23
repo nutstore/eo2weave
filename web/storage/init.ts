@@ -69,12 +69,6 @@ export const RESET_REQUIRES_TAB_CLOSURE = 'RESET_REQUIRES_TAB_CLOSURE'
 // OPFS Detection
 //=============================================================================
 
-/**
- * Check if SQLite WASM can run with OPFS VFS
- */
-export function canUseOPFSVFS(): boolean {
-  return true
-}
 
 //=============================================================================
 // Storage Mode State

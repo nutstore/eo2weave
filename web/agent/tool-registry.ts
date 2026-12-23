@@ -837,10 +837,6 @@ export function onToolsChanged(listener: () => void): () => void {
   return () => toolChangeListeners.delete(listener)
 }
 
-/** Get current tool change version (incremented on each change). Useful as React key/dep. */
-export function getToolChangeVersion(): number {
-  return toolChangeVersion
-}
 
 function notifyToolsChanged(): void {
   toolChangeVersion++

@@ -248,12 +248,6 @@ export async function scanInstalledDirNamesSnapshot(): Promise<{
   return { names: new Set(names), opfsBacked: true }
 }
 
-/**
- * Synchronous store-based lookup (legacy). Use scanInstalledDirNames() instead. */
-export function getInstalledDirNames(): Set<string> {
-  const state = useSkillsStore.getState()
-  return new Set(state.skills.filter((s) => s.source === 'user').map((s) => s.id))
-}
 
 // ---------- URL install ----------
 

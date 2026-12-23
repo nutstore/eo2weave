@@ -208,28 +208,7 @@ export async function getTranscriptFile(
   return transcriptDir.getFileHandle('transcript.jsonl', { create: true })
 }
 
-/** Delete the entire transcript directory for a subagent. */
-export async function deleteTranscriptDir(
-  workspaceDir: FileSystemDirectoryHandle,
-  agentId: string
-): Promise<void> {
-  try {
-    const subagentsDir = await workspaceDir.getDirectoryHandle(TRANSCRIPT_DIR)
-    await subagentsDir.removeEntry(agentId, { recursive: true })
-  } catch {
-    // Directory may not exist — that's fine
-  }
-}
 
-/** Check if a transcript file exists. */
-export async function transcriptExists(transcriptDir: FileSystemDirectoryHandle): Promise<boolean> {
-  try {
-    await transcriptDir.getFileHandle('transcript.jsonl')
-    return true
-  } catch {
-    return false
-  }
-}
 
 // ---------------------------------------------------------------------------
 // Internal helpers

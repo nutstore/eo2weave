@@ -247,24 +247,6 @@ export function track<E extends AnalyticsEventName>(event: E, props?: AnalyticsE
   }
 }
 
-/**
- * Set properties attached to every subsequent event.
- *
- * `config` merges, so this is additive; a later call with the same key wins.
- * Keep the payload to the same enum/boolean discipline as event properties —
- * this path does NOT go through the per-event allow-list.
- */
-export function setCommonProps(props: Record<string, string | number | boolean>): void {
-  if (typeof window === 'undefined') return
-  ensureInitialised()
-  const collectEvent = getCollectEvent()
-  if (!collectEvent) return
-  try {
-    collectEvent('config', props)
-  } catch (error) {
-    console.warn('[analytics] failed to set common properties:', error)
-  }
-}
 
 /**
  * Report an event that must survive an immediate navigation.

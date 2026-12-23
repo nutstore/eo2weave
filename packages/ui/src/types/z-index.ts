@@ -77,13 +77,3 @@ export function getZIndex(layer: ZIndexLayer): string {
   return `var(--z-${layer}, ${Z_INDEX_FALLBACKS[layer]})`;
 }
 
-/**
- * Get numeric z-index value for a layer
- * Useful for comparisons in tests
- *
- * @param layer - The z-index layer
- * @returns Numeric z-index value
- */
-export function getZIndexNumber(layer: ZIndexLayer): number {
-  return Z_INDEX_FALLBACKS[layer];
-}
