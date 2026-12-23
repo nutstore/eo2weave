@@ -78,17 +78,49 @@ describe('UnsupportedBrowser recovery guidance', () => {
     expect(screen.queryByRole('link', { name: /Download/ })).not.toBeInTheDocument()
   })
 
-  it('keeps site isolation advice in technical details without blaming the browser', () => {
+  it('keeps the deployment hint in technical details when isolation is off on iOS', () => {
+    // On iOS Safari honors COOP/COEP, so isolation=false means a deployment
+    // problem — the per-browser guidance stays and the technical details
+    // keep pointing at the site's headers.
     vi.stubGlobal('crossOriginIsolated', false)
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1'
+    )
+    vi.spyOn(navigator, 'maxTouchPoints', 'get').mockReturnValue(1)
     render(<UnsupportedBrowser />)
 
     expect(
       screen.getByRole('heading', { name: 'Browser storage is unavailable' })
     ).toBeInTheDocument()
+    expect(screen.getByText(/Update iOS or iPadOS/)).toBeInTheDocument()
     const details = screen.getByText('Technical details').closest('details')!
     expect(details).toHaveTextContent('COOP/COEP')
     expect(details).toHaveTextContent('contact the site owner')
     expect(details).not.toHaveAttribute('open')
+  })
+
+  it('gives site-isolation guidance for a shell browser with isolation disabled', () => {
+    // VivoBrowser on a vivo X300 (Wang Ying's case): a current Chromium
+    // engine (146) whose shell strips COOP/COEP, so crossOriginIsolated is
+    // false while every OPFS API exists. The fix is another browser, and
+    // the site-deployment hint must NOT show.
+    vi.stubGlobal('crossOriginIsolated', false)
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(
+      'Mozilla/5.0 (Linux; Android 16; V2509A Build/BP2A.250605.031) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.7680.178 Mobile Safari/537.36 VivoBrowser/32.1.0.0'
+    )
+    render(<UnsupportedBrowser />)
+
+    expect(
+      screen.getByText(/does not enable site isolation/)
+    ).toBeInTheDocument()
+    expect(screen.getByText(/Install Google Chrome or Microsoft Edge/)).toBeInTheDocument()
+    expect(
+      screen.getByText('Current browser: Google Chrome 146.0.7680.178')
+    ).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Download Google Chrome' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Download Microsoft Edge' })).toBeInTheDocument()
+    const details = screen.getByText('Technical details').closest('details')!
+    expect(details).not.toHaveTextContent('contact the site owner')
   })
 
   it.each([

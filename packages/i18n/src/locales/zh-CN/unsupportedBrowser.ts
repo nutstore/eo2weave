@@ -16,6 +16,8 @@ export const unsupportedBrowser = {
     ios: "请更新 iOS 或 iPadOS，并在浏览器的普通标签页中打开本站。如果当前在其他应用内打开，请尝试使用 Safari。",
     unknown:
       "请更新浏览器，并在普通浏览器窗口中打开本站，避免使用其他应用的内置浏览器。也可以尝试最新版 Chrome 或 Edge。如果问题持续，请联系网站维护者。",
+    siteIsolationGuidance:
+      "当前浏览器未启用站点隔离，本地存储引擎无法启动——部分手机自带浏览器（如某些厂商默认浏览器）即使已更新到最新版也存在此问题。请安装 Google Chrome 或 Microsoft Edge，并用它打开本站；您原有的数据仍保留在之前的浏览器中，不会丢失。",
   },
   download: "下载 {browser}",
   technicalDetails: "技术详情",

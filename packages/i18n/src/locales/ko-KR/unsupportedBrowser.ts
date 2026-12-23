@@ -17,6 +17,8 @@ export const unsupportedBrowser = {
     ios: "iOS 또는 iPadOS를 업데이트하고 브라우저의 일반 탭에서 이 페이지를 여세요. 다른 앱 안에서 열었다면 Safari를 사용해 보세요.",
     unknown:
       "브라우저를 업데이트하고 다른 앱의 내장 브라우저 대신 일반 브라우저 창에서 이 페이지를 여세요. 최신 Chrome이나 Edge를 사용해 볼 수도 있습니다. 문제가 계속되면 사이트 관리자에게 문의하세요.",
+    siteIsolationGuidance:
+      "이 브라우저는 사이트 격리를 활성화하지 않아 로컬 저장소 엔진을 시작할 수 없습니다 — 일부 제조사 기본 브라우저는 최신 버전에서도 이 문제가 있습니다. Google Chrome 또는 Microsoft Edge를 설치하여 이 사이트를 여세요. 기존 데이터는 이전 브라우저에 그대로 유지됩니다.",
   },
   download: "{browser} 다운로드",
   technicalDetails: "기술 정보",
