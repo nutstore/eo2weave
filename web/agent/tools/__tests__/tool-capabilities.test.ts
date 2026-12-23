@@ -63,7 +63,7 @@ describe('parseCapabilityClasses', () => {
     expect(isToolAllowedByClasses('read', classes)).toBe(false)
   })
 
-  it.each(['read', { read: true }, 1, false])('rejects a non-array declaration: %j', raw => {
+  it.each(['read', { read: true }, 1, false])('rejects a non-array declaration: %j', (raw) => {
     expect(() => parseCapabilityClasses(raw)).toThrow(/must be an array/)
   })
 
@@ -88,7 +88,10 @@ describe('intersectCapabilityClasses', () => {
   })
 
   it('narrows to what both sides allow', () => {
-    expect(intersectCapabilityClasses(['read', 'write', 'shell'], ['read', 'shell'])).toEqual(['read', 'shell'])
+    expect(intersectCapabilityClasses(['read', 'write', 'shell'], ['read', 'shell'])).toEqual([
+      'read',
+      'shell',
+    ])
   })
 
   it('yields an empty set when the two sides share nothing (fail closed)', () => {

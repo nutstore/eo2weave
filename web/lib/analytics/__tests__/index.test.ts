@@ -161,7 +161,7 @@ describe('lib/analytics facade', () => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
       const { track } = await load()
       expect(() =>
-        track('app_open', { surface: 'web', has_extension: false, is_first_visit: true }),
+        track('app_open', { surface: 'web', has_extension: false, is_first_visit: true })
       ).not.toThrow()
       expect(warn).toHaveBeenCalled()
     })

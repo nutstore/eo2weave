@@ -59,11 +59,7 @@ function buildFollowUpMessages(messages: Message[]): Array<{
   if (lastUserMessage) {
     for (let i = messages.length - 1; i > lastUserIndex; i--) {
       const msg = messages[i]
-      if (
-        msg.role === 'assistant' &&
-        msg.content &&
-        msg.content.trim().length > 0
-      ) {
+      if (msg.role === 'assistant' && msg.content && msg.content.trim().length > 0) {
         lastAssistantMessage = msg
         break
       }

@@ -7,12 +7,7 @@
 
 export type ModelCatalogStatus = 'loading' | 'ready' | 'empty' | 'failed'
 export type ModelSelectionStatus = 'empty' | 'valid' | 'invalid'
-export type ModelCredentialStatus =
-  | 'unknown'
-  | 'valid'
-  | 'expired'
-  | 'unauthorized'
-  | 'missing'
+export type ModelCredentialStatus = 'unknown' | 'valid' | 'expired' | 'unauthorized' | 'missing'
 
 export interface AvailableModelLike {
   id: string
@@ -59,7 +54,9 @@ function usableModels(provider: AvailableProviderLike): AvailableModelLike[] {
   return provider.models.filter((model) => !model.stale && ids.has(model.id))
 }
 
-function firstPendingProvider(providers: ReadonlyArray<AvailableProviderLike>): AvailableProviderLike | undefined {
+function firstPendingProvider(
+  providers: ReadonlyArray<AvailableProviderLike>
+): AvailableProviderLike | undefined {
   return providers.find((provider) => provider.catalogStatus === 'loading')
 }
 
@@ -67,7 +64,7 @@ function firstPendingProvider(providers: ReadonlyArray<AvailableProviderLike>): 
 export function isValidModelSelection(
   providers: ReadonlyArray<AvailableProviderLike>,
   providerType: string,
-  modelName: string,
+  modelName: string
 ): boolean {
   if (!providerType.trim() || !modelName.trim()) return false
   const provider = providers.find((candidate) => candidate.providerType === providerType)
@@ -88,14 +85,18 @@ export function isValidModelSelection(
  */
 export function resolveDefaultModelSelection(
   providers: ReadonlyArray<AvailableProviderLike>,
-  current: { providerType: string; modelName: string },
+  current: { providerType: string; modelName: string }
 ): ModelSelectionResolution {
-  const currentProvider = providers.find((provider) => provider.providerType === current.providerType)
+  const currentProvider = providers.find(
+    (provider) => provider.providerType === current.providerType
+  )
   // Defer only while the CURRENT selection's own catalog is still loading —
   // an unrelated provider's in-flight catalog must not freeze reconciliation
   // of an invalid selection (Sourcery: "Unrelated selection stays invalid").
-  if (currentProvider?.catalogStatus === 'loading' ||
-      (!currentProvider && providers.some((provider) => provider.catalogStatus === 'loading'))) {
+  if (
+    currentProvider?.catalogStatus === 'loading' ||
+    (!currentProvider && providers.some((provider) => provider.catalogStatus === 'loading'))
+  ) {
     return {
       action: 'defer',
       providerType: current.providerType,
@@ -115,9 +116,13 @@ export function resolveDefaultModelSelection(
 
   // A failed or empty gateway catalog cannot prove that the persisted
   // selection is invalid. Preserve it until a later usable refresh.
-  if ((currentProvider?.catalogStatus === 'failed' ||
-       (currentProvider?.providerType === 'llm-gateway' && currentProvider.catalogStatus === 'empty')) &&
-      current.providerType && current.modelName) {
+  if (
+    (currentProvider?.catalogStatus === 'failed' ||
+      (currentProvider?.providerType === 'llm-gateway' &&
+        currentProvider.catalogStatus === 'empty')) &&
+    current.providerType &&
+    current.modelName
+  ) {
     return {
       action: 'defer',
       providerType: current.providerType,
@@ -155,8 +160,13 @@ export function resolveDefaultModelSelection(
     }
   }
 
-  if (providers.some((provider) => provider.catalogStatus === 'failed' ||
-      (provider.providerType === 'llm-gateway' && provider.catalogStatus === 'empty'))) {
+  if (
+    providers.some(
+      (provider) =>
+        provider.catalogStatus === 'failed' ||
+        (provider.providerType === 'llm-gateway' && provider.catalogStatus === 'empty')
+    )
+  ) {
     return {
       action: 'defer',
       providerType: current.providerType,
@@ -176,25 +186,31 @@ export function resolveDefaultModelSelection(
 export function getModelRuntimeStatus(
   providers: ReadonlyArray<AvailableProviderLike>,
   current: { providerType: string; modelName: string },
-  credential: ModelCredentialStatus = 'unknown',
+  credential: ModelCredentialStatus = 'unknown'
 ): {
   catalog: ModelCatalogStatus
   selection: ModelSelectionStatus
   credential: ModelCredentialStatus
   canSend: boolean
 } {
-  const catalog: ModelCatalogStatus = providers.some((provider) => provider.catalogStatus === 'loading')
+  const catalog: ModelCatalogStatus = providers.some(
+    (provider) => provider.catalogStatus === 'loading'
+  )
     ? 'loading'
-    : providers.some((provider) => (provider.catalogStatus ?? 'ready') === 'ready' && usableModels(provider).length > 0)
+    : providers.some(
+          (provider) =>
+            (provider.catalogStatus ?? 'ready') === 'ready' && usableModels(provider).length > 0
+        )
       ? 'ready'
       : providers.some((provider) => provider.catalogStatus === 'failed')
         ? 'failed'
         : 'empty'
-  const selection = !current.providerType || !current.modelName
-    ? 'empty'
-    : isValidModelSelection(providers, current.providerType, current.modelName)
-      ? 'valid'
-      : 'invalid'
+  const selection =
+    !current.providerType || !current.modelName
+      ? 'empty'
+      : isValidModelSelection(providers, current.providerType, current.modelName)
+        ? 'valid'
+        : 'invalid'
 
   return {
     catalog,

@@ -58,11 +58,12 @@ function useFilteredImageModels() {
   }, [])
 
   return useMemo(() => {
-    if ((providerType as string) === 'codex-oauth') return hasCodexImageBridge() ? [{ id: CODEX_IMAGE_MODEL_ID, name: CODEX_IMAGE_MODEL_ID, provider: 'openai' }] : []
+    if ((providerType as string) === 'codex-oauth')
+      return hasCodexImageBridge()
+        ? [{ id: CODEX_IMAGE_MODEL_ID, name: CODEX_IMAGE_MODEL_ID, provider: 'openai' }]
+        : []
     const registryModels = getImageModels('openrouter' as any)
-    const cached =
-      getCachedModels(providerType, providerType) ||
-      getCachedModels(providerType)
+    const cached = getCachedModels(providerType, providerType) || getCachedModels(providerType)
 
     // If no cached models exist for this provider, we cannot determine which
     // image models are available. Return empty to avoid showing models from
@@ -132,14 +133,15 @@ export function ImageGenDropdown({ compact = false }: { compact?: boolean }) {
     const result = new Map<string, ModelEntry[]>()
     for (const [provider, models] of grouped) {
       const matched = models.filter(
-        (m) => m.id.toLowerCase().includes(q) || m.name.toLowerCase().includes(q),
+        (m) => m.id.toLowerCase().includes(q) || m.name.toLowerCase().includes(q)
       )
       if (matched.length > 0) result.set(provider, matched)
     }
     return result
   }, [grouped, search])
 
-  const selectedModel = (providerType as string) === 'codex-oauth' ? CODEX_IMAGE_MODEL_ID : imageGenModel
+  const selectedModel =
+    (providerType as string) === 'codex-oauth' ? CODEX_IMAGE_MODEL_ID : imageGenModel
   const currentDisplay = useMemo(() => displayModelId(selectedModel), [selectedModel])
 
   /** Accessible name for the icon-only trigger — the model id alone is meaningless. */
@@ -157,21 +159,27 @@ export function ImageGenDropdown({ compact = false }: { compact?: boolean }) {
       if ((providerType as string) !== 'codex-oauth') setImageGenModel(id)
       setSearch('')
     },
-    [setImageGenModel, providerType],
+    [setImageGenModel, providerType]
   )
 
   const handleSelectRatio = useCallback(
     (value: string) => {
       setImageGenAspectRatio(value)
     },
-    [setImageGenAspectRatio],
+    [setImageGenAspectRatio]
   )
 
   // Hide when no image models — after all hooks (Rules of Hooks)
   if (allModels.length === 0) return null
 
   return (
-    <Popover open={open} onOpenChange={(v) => { setOpen(v); if (!v) setSearch('') }}>
+    <Popover
+      open={open}
+      onOpenChange={(v) => {
+        setOpen(v)
+        if (!v) setSearch('')
+      }}
+    >
       <PopoverTrigger asChild>
         {compact ? (
           <BrandButton
@@ -219,7 +227,7 @@ export function ImageGenDropdown({ compact = false }: { compact?: boolean }) {
         <div className="max-h-52 overflow-y-auto p-1.5">
           {Array.from(filtered.entries()).map(([provider, models]) => (
             <div key={provider}>
-              <div className="px-2 py-1 text-[10px] font-medium uppercase tracking-wide text-tertiary">
+              <div className="text-tertiary px-2 py-1 text-[10px] font-medium uppercase tracking-wide">
                 {provider}
               </div>
               {models.map((m) => (
@@ -239,7 +247,7 @@ export function ImageGenDropdown({ compact = false }: { compact?: boolean }) {
             </div>
           ))}
           {filtered.size === 0 && (
-            <div className="px-2 py-3 text-center text-xs text-tertiary">
+            <div className="text-tertiary px-2 py-3 text-center text-xs">
               {t('conversation.imageGen.noModelFound')}
             </div>
           )}
@@ -247,7 +255,7 @@ export function ImageGenDropdown({ compact = false }: { compact?: boolean }) {
 
         {/* Aspect ratio */}
         <div className="border-t border-border/60 p-2">
-          <div className="mb-1 px-1 text-[10px] font-medium uppercase tracking-wide text-tertiary">
+          <div className="text-tertiary mb-1 px-1 text-[10px] font-medium uppercase tracking-wide">
             {t('conversation.imageGen.aspectRatioLabel')}
           </div>
           <div className="grid grid-cols-4 gap-1">

@@ -12,9 +12,7 @@ import { scanProviderSkills, listProviderSkillResources } from './provider-skill
 import { providerRegistry } from '@/vfs/provider-registry'
 import type { Skill, SkillMetadata, SkillResource, SkillSource } from '@/skills/skill-types'
 import * as storage from './skill-storage'
-import {
-  buildAvailableSkillsBlock,
-} from './skill-injection'
+import { buildAvailableSkillsBlock } from './skill-injection'
 import { scanProjectSkills } from './skill-scanner'
 import { scanUserSkills, migrateUserSkillsFromSQLite } from './user-skills-scanner'
 import {
@@ -24,11 +22,7 @@ import {
   userSkillId,
 } from './user-skill-cache'
 import { generateResourceId } from './skill-resources'
-import {
-  clearSkillCommands,
-  registerSkillCommands,
-} from './slash-command-registry'
-
+import { clearSkillCommands, registerSkillCommands } from './slash-command-registry'
 
 const DEV = process.env.NODE_ENV !== 'production'
 
@@ -88,14 +82,14 @@ export class SkillManager {
         const { initializeSkillsSystem } = await import('./skills-system-init')
         const result = await initializeSkillsSystem()
         if (DEV) {
-        console.log(
-          '[SkillManager] Skills system init:',
-          result.registryOk ? 'registry OK' : 'registry FAILED',
-          result.materialize
-            ? `${result.materialize.written} written, ${result.materialize.skipped} skipped`
-            : 'no materialize',
-          result.healthy ? 'healthy' : 'UNHEALTHY'
-        )
+          console.log(
+            '[SkillManager] Skills system init:',
+            result.registryOk ? 'registry OK' : 'registry FAILED',
+            result.materialize
+              ? `${result.materialize.written} written, ${result.materialize.skipped} skipped`
+              : 'no materialize',
+            result.healthy ? 'healthy' : 'UNHEALTHY'
+          )
         }
       } catch (error) {
         console.warn('[SkillManager] Skills system init failed (non-fatal):', error)
@@ -128,13 +122,15 @@ export class SkillManager {
           const existing = await storage.getSkillById(skill.id)
           if (!existing) {
             if (DEV) {
-            console.log('[SkillManager] Saving bundled skill:', skill.id)
+              console.log('[SkillManager] Saving bundled skill:', skill.id)
             }
             await storage.saveSkill(skill, skillMd)
           } else if (existing.version !== skill.version) {
             // Builtin skill version changed — update instruction in SQLite
             if (DEV) {
-            console.log(`[SkillManager] Updating bundled skill: ${skill.id} (${existing.version} → ${skill.version})`)
+              console.log(
+                `[SkillManager] Updating bundled skill: ${skill.id} (${existing.version} → ${skill.version})`
+              )
             }
             await storage.saveSkill(skill, skillMd)
           }
@@ -151,7 +147,7 @@ export class SkillManager {
       for (const skill of allSkills) {
         if (skill.source === 'builtin' && !validBuiltinIds.has(skill.id)) {
           if (DEV) {
-          console.log('[SkillManager] Pruning stale builtin skill:', skill.id)
+            console.log('[SkillManager] Pruning stale builtin skill:', skill.id)
           }
           await storage.deleteSkill(skill.id)
         }
@@ -191,11 +187,11 @@ export class SkillManager {
       this.syncSlashCommands()
 
       if (DEV) {
-      console.log(
-        '[SkillManager] _doInitialize: complete, cached',
-        this.getSkills().length,
-        'skills'
-      )
+        console.log(
+          '[SkillManager] _doInitialize: complete, cached',
+          this.getSkills().length,
+          'skills'
+        )
       }
       this._initialized = true
     } catch (error) {
@@ -252,9 +248,19 @@ export class SkillManager {
    */
   getSkills(): Skill[] {
     const registrations = providerRegistry.registrations()
-    const providers = this.cachedProviderSkills.filter(skill => registrations.some(r =>
-      r.id === skill.providerLocation?.providerId && r.mountName === skill.providerLocation?.mountName))
-    return [...this.cachedPersistentSkills, ...this.cachedUserSkills, ...this.cachedProjectSkills, ...providers]
+    const providers = this.cachedProviderSkills.filter((skill) =>
+      registrations.some(
+        (r) =>
+          r.id === skill.providerLocation?.providerId &&
+          r.mountName === skill.providerLocation?.mountName
+      )
+    )
+    return [
+      ...this.cachedPersistentSkills,
+      ...this.cachedUserSkills,
+      ...this.cachedProjectSkills,
+      ...providers,
+    ]
   }
 
   /**
@@ -292,10 +298,10 @@ export class SkillManager {
   getSkillByName(name: string): Skill | null {
     const normalized = name.toLowerCase().trim()
     const skills = this.getSkills()
-    const byId = skills.find(skill => skill.id === name.trim())
+    const byId = skills.find((skill) => skill.id === name.trim())
     if (byId) return byId
-    const matches = skills.filter(skill => skill.name.toLowerCase() === normalized)
-    const local = matches.filter(skill => skill.source !== 'provider')
+    const matches = skills.filter((skill) => skill.name.toLowerCase() === normalized)
+    const local = matches.filter((skill) => skill.source !== 'provider')
     if (local.length === 1) return local[0]
     return matches.length === 1 ? matches[0] : null
   }
@@ -309,7 +315,7 @@ export class SkillManager {
     const excluded = options?.excludeSources
     return this.getSkills()
       .filter((skill) => skill.enabled && !(excluded && excluded.includes(skill.source)))
-      .map((skill) => skill.source === 'provider' ? skill.id : skill.name)
+      .map((skill) => (skill.source === 'provider' ? skill.id : skill.name))
       .sort((a, b) => a.localeCompare(b))
   }
 
@@ -380,8 +386,9 @@ export class SkillManager {
     state[skillId] = enabled
     this.saveUserSkillState(state)
 
-    this.cachedProviderSkills = this.cachedProviderSkills.map(skill =>
-      skill.id === skillId ? { ...skill, enabled } : skill)
+    this.cachedProviderSkills = this.cachedProviderSkills.map((skill) =>
+      skill.id === skillId ? { ...skill, enabled } : skill
+    )
     // Update in-memory cache
     this.cachedUserSkills = this.cachedUserSkills.map((skill) =>
       skill.id === skillId ? { ...skill, enabled } : skill
@@ -416,11 +423,18 @@ export class SkillManager {
     this.providerRefresh = (async () => {
       const skills = await scanProviderSkills()
       const state = this.loadUserSkillState()
-      const next = skills.map(skill => ({ ...skill, enabled: state[skill.id] ?? skill.enabled, createdAt: 0, updatedAt: 0 }))
+      const next = skills.map((skill) => ({
+        ...skill,
+        enabled: state[skill.id] ?? skill.enabled,
+        createdAt: 0,
+        updatedAt: 0,
+      }))
       if (JSON.stringify(next) === JSON.stringify(this.cachedProviderSkills)) return
       this.cachedProviderSkills = next
       this.syncSlashCommands()
-    })().finally(() => { this.providerRefresh = null })
+    })().finally(() => {
+      this.providerRefresh = null
+    })
     return this.providerRefresh
   }
 
@@ -439,7 +453,9 @@ export class SkillManager {
       // predates the delete, so applying it would resurrect the skill. The
       // next refresh re-scans (#183 review).
       if (epoch !== this.userCacheEpoch) {
-        console.warn('[SkillManager] Discarding a user-skills scan that predates a completed delete')
+        console.warn(
+          '[SkillManager] Discarding a user-skills scan that predates a completed delete'
+        )
         return
       }
       // Apply persisted enabled state from localStorage so that user-skill
@@ -492,12 +508,12 @@ export class SkillManager {
       }
       if (result.skills.length > 0) {
         if (DEV) {
-        console.log(
-          '[SkillManager] Loaded',
-          result.skills.length,
-          'user skill(s):',
-          result.skills.map((s) => s.name)
-        )
+          console.log(
+            '[SkillManager] Loaded',
+            result.skills.length,
+            'user skill(s):',
+            result.skills.map((s) => s.name)
+          )
         }
       }
       // Keep slash commands in sync
@@ -560,10 +576,10 @@ export class SkillManager {
       const skills = this.getSkills()
       const skillNames = skills.map((s) => s.name)
       if (DEV) {
-      console.log(
-        `[SkillManager] syncSlashCommands: ${skills.length} skills → slash commands`,
-        skillNames
-      )
+        console.log(
+          `[SkillManager] syncSlashCommands: ${skills.length} skills → slash commands`,
+          skillNames
+        )
       }
       if (skills.length > 0) {
         registerSkillCommands(

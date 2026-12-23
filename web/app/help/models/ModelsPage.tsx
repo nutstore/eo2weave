@@ -120,7 +120,9 @@ export function ModelsPage({ locale }: { locale: Locale }) {
       <header className={styles.header}>
         <div className={styles.headerInner}>
           <Link className={styles.brand} href="/" aria-label="怡氧®AI 首页">
-            <span className={styles.brandMark} aria-hidden="true">✦</span>
+            <span className={styles.brandMark} aria-hidden="true">
+              ✦
+            </span>
             <span>怡氧®AI</span>
           </Link>
           <div className={styles.headerActions}>
@@ -154,8 +156,12 @@ export function ModelsPage({ locale }: { locale: Locale }) {
                 {String(index + 1).padStart(2, '0')} · {provider.vendor}
               </a>
             ))}
-            <a href="#processing">{String(total + 1).padStart(2, '0')} · {text.processingTitle}</a>
-            <a href="#registry">{String(total + 2).padStart(2, '0')} · {text.registryTitle}</a>
+            <a href="#processing">
+              {String(total + 1).padStart(2, '0')} · {text.processingTitle}
+            </a>
+            <a href="#registry">
+              {String(total + 2).padStart(2, '0')} · {text.registryTitle}
+            </a>
           </nav>
 
           <article className={styles.article}>

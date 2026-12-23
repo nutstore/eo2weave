@@ -26,12 +26,9 @@ describe('docs-server', () => {
     await mkdir(path.join(root, 'zh', 'user', 'advanced'), { recursive: true })
     await writeFile(
       path.join(root, 'zh', 'user', 'getting-started.md'),
-      '---\ntitle: 快速入门\norder: 1\n---\n\n# 快速入门正文',
+      '---\ntitle: 快速入门\norder: 1\n---\n\n# 快速入门正文'
     )
-    await writeFile(
-      path.join(root, 'zh', 'user', 'advanced', 'tips.md'),
-      '# 无 frontmatter 的页面',
-    )
+    await writeFile(path.join(root, 'zh', 'user', 'advanced', 'tips.md'), '# 无 frontmatter 的页面')
     // zh/design: internal material that must stay unreachable
     await mkdir(path.join(root, 'zh', 'design'), { recursive: true })
     await writeFile(path.join(root, 'zh', 'design', 'internal.md'), '# internal')
@@ -40,7 +37,7 @@ describe('docs-server', () => {
     await mkdir(path.join(root, 'en', 'user'), { recursive: true })
     await writeFile(
       path.join(root, 'en', 'user', 'getting-started.md'),
-      '---\ntitle: Getting Started\norder: 1\n---\n\n# Getting started',
+      '---\ntitle: Getting Started\norder: 1\n---\n\n# Getting started'
     )
   })
 

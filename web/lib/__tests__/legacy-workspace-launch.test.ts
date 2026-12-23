@@ -3,10 +3,14 @@ import { legacyWorkspaceLaunch } from '../legacy-workspace-launch'
 
 describe('legacy workspace launch', () => {
   it('preserves extension query parameters', () => {
-    expect(legacyWorkspaceLaunch('?source=side_panel&binding=abc&origin=https%3A%2F%2Fexample.com', '')).toBe('/projects?source=side_panel&binding=abc&origin=https%3A%2F%2Fexample.com')
+    expect(
+      legacyWorkspaceLaunch('?source=side_panel&binding=abc&origin=https%3A%2F%2Fexample.com', '')
+    ).toBe('/projects?source=side_panel&binding=abc&origin=https%3A%2F%2Fexample.com')
   })
   it('preserves legacy hash query parameters', () => {
-    expect(legacyWorkspaceLaunch('', '#/?source=side_panel&binding=abc')).toBe('/projects#/?source=side_panel&binding=abc')
+    expect(legacyWorkspaceLaunch('', '#/?source=side_panel&binding=abc')).toBe(
+      '/projects#/?source=side_panel&binding=abc'
+    )
   })
   it('leaves ordinary website visits on the homepage', () => {
     expect(legacyWorkspaceLaunch('', '')).toBeNull()

@@ -34,18 +34,26 @@ import { clearAgentLoops } from '../agent-loop-registry'
 import { clearStreamingQueues } from '../streaming-queue-registry'
 
 const conversationRepoSaveMetaMock = vi.fn(() => Promise.resolve())
-const conversationRepoUpdateKindMock = vi.fn((_id: string, _kind: 'project' | 'direct') => Promise.resolve())
+const conversationRepoUpdateKindMock = vi.fn((_id: string, _kind: 'project' | 'direct') =>
+  Promise.resolve()
+)
 const conversationRepoTouchMock = vi.fn(() => Promise.resolve())
 const messageRepoReplaceAllMock = vi.fn(() => Promise.resolve())
 const messageRepoApplyDiffMock = vi.fn(() => Promise.resolve())
 const messageRepoInsertMock = vi.fn(() => Promise.resolve())
 
 vi.mock('@/sqlite/repositories/subagent.repository', () => ({
-  getSubagentRepository: () => ({ findByWorkspaceId: async () => [], findMetadataByWorkspaceId: async () => [], deleteTask: async () => {} }),
+  getSubagentRepository: () => ({
+    findByWorkspaceId: async () => [],
+    findMetadataByWorkspaceId: async () => [],
+    deleteTask: async () => {},
+  }),
 }))
 vi.mock('@/sqlite/repositories/subagent-completion.repository', () => ({
   getSubagentCompletionRepository: () => ({
-    listRecoverable: async () => [], listProcessing: async () => [], cleanupConversation: async () => {},
+    listRecoverable: async () => [],
+    listProcessing: async () => [],
+    cleanupConversation: async () => {},
   }),
 }))
 
@@ -247,9 +255,7 @@ const getConv = (id: string) =>
 function seedLoadedConv(messageCount: number, updatedAt: number): string {
   const conv = useConversationStore.getState().createNew('seed', { activate: false })
   const messages = Array.from({ length: messageCount }, (_, j) =>
-    j % 2 === 0
-      ? mkUser(`${conv.id}-u${j}`, `q${j}`)
-      : mkAssistant(`${conv.id}-a${j}`, `a${j}`)
+    j % 2 === 0 ? mkUser(`${conv.id}-u${j}`, `q${j}`) : mkAssistant(`${conv.id}-a${j}`, `a${j}`)
   )
   patchConversation(conv.id, { messages, messagesLoaded: true, updatedAt })
   return conv.id
@@ -271,9 +277,7 @@ function patchConversation(id: string, patch: Record<string, unknown>) {
  */
 function seedEvictFixture(): string[] {
   const old = seedLoadedConv(EVICTION_MIN_MESSAGES + 20, 1_000)
-  const newer = Array.from({ length: EVICTION_LRU_KEEP }, (_, i) =>
-    seedLoadedConv(2, 2_000 + i)
-  )
+  const newer = Array.from({ length: EVICTION_LRU_KEEP }, (_, i) => seedLoadedConv(2, 2_000 + i))
   return [old, ...newer]
 }
 
@@ -325,10 +329,9 @@ describe('conversation persistence: debounce coalescing', () => {
   it('persists through updateMessages after the debounce window elapses', async () => {
     const conv = seedConversation([mkUser('u1', 'hello')])
 
-    useConversationStore.getState().updateMessages(conv.id, [
-      mkUser('u1', 'hello'),
-      mkAssistant('a1', 'answer'),
-    ])
+    useConversationStore
+      .getState()
+      .updateMessages(conv.id, [mkUser('u1', 'hello'), mkAssistant('a1', 'answer')])
     await vi.advanceTimersByTimeAsync(400)
 
     expect(messageRepoReplaceAllMock).toHaveBeenCalledTimes(1)
@@ -394,7 +397,7 @@ describe('conversation persistence: metadata routing', () => {
     // carrying the stale kind='direct') MUST actually have fired — otherwise
     // the 'never reverts' assertion below would pass on an empty call list.
     const staleMetaCall = conversationRepoSaveMetaMock.mock.calls.find(
-      (call) => call[0]?.id === conv.id && call[0]?.kind === 'direct',
+      (call) => call[0]?.id === conv.id && call[0]?.kind === 'direct'
     )
     expect(staleMetaCall).toBeDefined()
     // ...and NO kind='project' value ever travelled through the generic
@@ -410,7 +413,9 @@ describe('conversation persistence: metadata routing', () => {
     // ('saveMeta writes kind on INSERT but never updates it on conflict');
     // this file mocks the repository, so only the caller-side argument
     // contract is observable here.
-    expect(useConversationStore.getState().conversations.find((c) => c.id === conv.id)?.kind).toBe('project')
+    expect(useConversationStore.getState().conversations.find((c) => c.id === conv.id)?.kind).toBe(
+      'project'
+    )
   })
 })
 
@@ -714,8 +719,18 @@ describe('conversation message memory eviction', () => {
     let finishFirst!: () => void
     let finishSecond!: () => void
     conversationRepoTouchMock
-      .mockImplementationOnce(() => new Promise<void>(resolve => { finishFirst = resolve }))
-      .mockImplementationOnce(() => new Promise<void>(resolve => { finishSecond = resolve }))
+      .mockImplementationOnce(
+        () =>
+          new Promise<void>((resolve) => {
+            finishFirst = resolve
+          })
+      )
+      .mockImplementationOnce(
+        () =>
+          new Promise<void>((resolve) => {
+            finishSecond = resolve
+          })
+      )
     const first = persistMessageReplace(old, messages, true)
     const second = persistMessageReplace(old, messages, true)
     await vi.advanceTimersByTimeAsync(0)
@@ -791,9 +806,8 @@ describe('conversation message memory eviction', () => {
 
     // Force bg-conv into a "long session" loaded state (messages beyond the
     // eviction threshold), older than the keep-set seeds.
-    const big = Array.from(
-      { length: EVICTION_MIN_MESSAGES + 20 },
-      (_, j) => (j % 2 === 0 ? mkUser(`mem-u${j}`, 'q') : mkAssistant(`mem-a${j}`, 'a'))
+    const big = Array.from({ length: EVICTION_MIN_MESSAGES + 20 }, (_, j) =>
+      j % 2 === 0 ? mkUser(`mem-u${j}`, 'q') : mkAssistant(`mem-a${j}`, 'a')
     )
     patchConversation('bg-conv', { messages: big, messagesLoaded: true, updatedAt: 1_000 })
     // Occupy the LRU keep-set with newer conversations

@@ -69,7 +69,9 @@ describe('AgentProfileDrawer', () => {
     render(<AgentProfileDrawer />)
 
     await waitFor(() => {
-      expect((screen.getByTestId('agent-profile-editor') as HTMLTextAreaElement).value).toContain('I am helpful.')
+      expect((screen.getByTestId('agent-profile-editor') as HTMLTextAreaElement).value).toContain(
+        'I am helpful.'
+      )
     })
   })
 
@@ -84,7 +86,7 @@ describe('AgentProfileDrawer', () => {
       expect(updateAgentFile).toHaveBeenCalledWith(
         'default',
         'soul',
-        expect.stringContaining('I am helpful.'),
+        expect.stringContaining('I am helpful.')
       )
     })
   })
@@ -118,7 +120,7 @@ describe('AgentProfileDrawer', () => {
 
     await waitFor(() => {
       expect((screen.getByTestId('agent-profile-editor') as HTMLTextAreaElement).value).toContain(
-        'Today I wrote code.',
+        'Today I wrote code.'
       )
     })
 
@@ -128,7 +130,7 @@ describe('AgentProfileDrawer', () => {
       expect(updateAgentDiary).toHaveBeenCalledWith(
         'default',
         '2026-10-21',
-        expect.stringContaining('Today I wrote code.'),
+        expect.stringContaining('Today I wrote code.')
       )
     })
     expect(updateAgentFile).not.toHaveBeenCalled()

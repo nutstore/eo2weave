@@ -1,6 +1,9 @@
 import type { AgentMessage as PiAgentMessage } from '@earendil-works/pi-agent-core'
 import type { Api, Message as PiMessage, Model } from '@earendil-works/pi-ai'
-import { resolveCompressionTriggerTokens, type CompressionBaselineState } from './context-compression'
+import {
+  resolveCompressionTriggerTokens,
+  type CompressionBaselineState,
+} from './context-compression'
 import { projectCompressionHistory, estimateCompressionTokens } from './compression-history'
 import { compressHistory } from './compression-runner'
 import { internalToPiMessages, piToInternalMessage } from './message-mappers'
@@ -36,7 +39,12 @@ export interface ConvertAgentMessagesToLlmInput {
     maxSummaryTokens: number,
     messages?: Message[]
   ) => Promise<{ summary: string | null; mode: CompressionSummaryMode }>
-  onSummaryInjected?: (summary: string, cutoffTimestamp: number, throughMessageId?: string, preservedMessageIds?: string[]) => void
+  onSummaryInjected?: (
+    summary: string,
+    cutoffTimestamp: number,
+    throughMessageId?: string,
+    preservedMessageIds?: string[]
+  ) => void
 }
 
 export interface ConvertAgentMessagesToLlmResult {
@@ -53,13 +61,24 @@ export function resolveCompressionInputBudget(
   systemPrompt = '',
   tools: ToolDefinition[] = []
 ): number {
-  const fixedOverheadTokens = Math.ceil(new TextEncoder().encode(JSON.stringify({ system: systemPrompt, tools })).length / 2)
-  return Math.max(1, maxContextTokens - reserveTokens) - fixedOverheadTokens - Math.ceil(maxContextTokens * 0.05)
+  const fixedOverheadTokens = Math.ceil(
+    new TextEncoder().encode(JSON.stringify({ system: systemPrompt, tools })).length / 2
+  )
+  return (
+    Math.max(1, maxContextTokens - reserveTokens) -
+    fixedOverheadTokens -
+    Math.ceil(maxContextTokens * 0.05)
+  )
 }
 
-export function assertCompressionInputFits(messages: Message[], availableInputTokens: number): void {
+export function assertCompressionInputFits(
+  messages: Message[],
+  availableInputTokens: number
+): void {
   if (estimateCompressionTokens(messages) > availableInputTokens) {
-    throw new Error('The complete conversation and current instructions cannot fit the available model context capacity.')
+    throw new Error(
+      'The complete conversation and current instructions cannot fit the available model context capacity.'
+    )
   }
 }
 
@@ -73,9 +92,11 @@ function extractLastTurnUsedTokens(agentMessages: PiAgentMessage[]): number | nu
   for (let i = agentMessages.length - 1; i >= 0; i--) {
     const msg = agentMessages[i]
     if (msg.role === 'assistant') {
-      const usage = (msg as unknown as {
-        usage?: { input?: number; output?: number; cacheRead?: number; totalTokens?: number }
-      }).usage
+      const usage = (
+        msg as unknown as {
+          usage?: { input?: number; output?: number; cacheRead?: number; totalTokens?: number }
+        }
+      ).usage
       if (usage) {
         if (typeof usage.totalTokens === 'number' && usage.totalTokens > 0) {
           return usage.totalTokens
@@ -115,7 +136,10 @@ export async function convertAgentMessagesToLlm(
     })
   }
 
-  const maxContextTokens = Math.min(input.maxContextTokens || Infinity, input.model.contextWindow || input.provider.maxContextTokens || 128000)
+  const maxContextTokens = Math.min(
+    input.maxContextTokens || Infinity,
+    input.model.contextWindow || input.provider.maxContextTokens || 128000
+  )
   const reserveTokens = input.reserveTokens ?? 0
   const inputBudget = Math.max(1, maxContextTokens - reserveTokens)
   const chatMessages = messagesToChatMessages(internalMessages)
@@ -159,8 +183,12 @@ export async function convertAgentMessagesToLlm(
   const shouldAllowCompression =
     input.compressionEnabled !== false &&
     !summarizedLastCall &&
-    typeof usedRealTokens === 'number' && usedRealTokens >= compressionTriggerThreshold &&
-    (!compressionBaseline || internalMessages.some(message => message.kind !== 'context_summary' && message.role === 'assistant'))
+    typeof usedRealTokens === 'number' &&
+    usedRealTokens >= compressionTriggerThreshold &&
+    (!compressionBaseline ||
+      internalMessages.some(
+        (message) => message.kind !== 'context_summary' && message.role === 'assistant'
+      ))
   console.info('[AgentLoop] Compression gate evaluation', {
     sessionId: input.sessionId,
     provider: input.model.provider,
@@ -173,10 +201,16 @@ export async function convertAgentMessagesToLlm(
     allowCompression: shouldAllowCompression,
   })
 
-  const availableInputTokens = resolveCompressionInputBudget(maxContextTokens, reserveTokens, input.systemPrompt, input.tools)
+  const availableInputTokens = resolveCompressionInputBudget(
+    maxContextTokens,
+    reserveTokens,
+    input.systemPrompt,
+    input.tools
+  )
   let contextUpdate = input.getContextUpdate?.(internalMessages, false) ?? null
   const initialCandidate = contextUpdate ? [...internalMessages, contextUpdate] : internalMessages
-  const requiresOverflowRecovery = estimateCompressionTokens(initialCandidate) > availableInputTokens
+  const requiresOverflowRecovery =
+    estimateCompressionTokens(initialCandidate) > availableInputTokens
   let outputMessages = internalMessages
   // The real-usage gate controls proactive compression. Newly added content
   // still needs a fit check before dispatch, including during cooldown.
@@ -186,7 +220,10 @@ export async function convertAgentMessagesToLlm(
       const contextTokens = rebuiltContext ? estimateCompressionTokens([rebuiltContext]) : 0
       const compressed = await compressHistory({
         messages: internalMessages,
-        effectiveCapacityTokens: Math.min(availableInputTokens - contextTokens, compressionTriggerThreshold),
+        effectiveCapacityTokens: Math.min(
+          availableInputTokens - contextTokens,
+          compressionTriggerThreshold
+        ),
         modelMaxOutputTokens: input.model.maxTokens,
         signal: input.signal,
         callbacks: input.callbacks,
@@ -194,27 +231,43 @@ export async function convertAgentMessagesToLlm(
       })
       input.signal?.throwIfAborted()
       if (compressed) {
-        assertCompressionInputFits(rebuiltContext ? [...compressed.messages, rebuiltContext] : compressed.messages, availableInputTokens)
+        assertCompressionInputFits(
+          rebuiltContext ? [...compressed.messages, rebuiltContext] : compressed.messages,
+          availableInputTokens
+        )
         compressionBaseline = compressed.baseline
         outputMessages = compressed.messages
         contextUpdate = rebuiltContext
         lastSummaryConvertCall = convertCallCount
-        input.onSummaryInjected?.(compressed.summary, compressionBaseline.cutoffTimestamp, compressionBaseline.throughMessageId, compressionBaseline.preservedMessageIds)
+        input.onSummaryInjected?.(
+          compressed.summary,
+          compressionBaseline.cutoffTimestamp,
+          compressionBaseline.throughMessageId,
+          compressionBaseline.preservedMessageIds
+        )
       }
     } catch (error) {
       input.signal?.throwIfAborted()
       // Preserve every source message on failure; an oversized request must fail visibly.
       if (requiresOverflowRecovery) throw error
-      console.error('[AgentLoop] Context compression failed; retaining the complete transcript', error)
+      console.error(
+        '[AgentLoop] Context compression failed; retaining the complete transcript',
+        error
+      )
     }
   }
 
-  assertCompressionInputFits(contextUpdate ? [...outputMessages, contextUpdate] : outputMessages, availableInputTokens)
+  assertCompressionInputFits(
+    contextUpdate ? [...outputMessages, contextUpdate] : outputMessages,
+    availableInputTokens
+  )
   input.signal?.throwIfAborted()
   return {
     piMessages: [
       ...internalToPiMessages(outputMessages, input.model, input.compressedMemoryPrefix),
-      ...(contextUpdate ? internalToPiMessages([contextUpdate], input.model, input.compressedMemoryPrefix) : []),
+      ...(contextUpdate
+        ? internalToPiMessages([contextUpdate], input.model, input.compressedMemoryPrefix)
+        : []),
     ],
     contextUpdate,
     convertCallCount,

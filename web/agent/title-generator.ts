@@ -107,9 +107,7 @@ function buildTitleMessages(
 
   // Hard budget guard: keep first user message + recent messages.
   const firstUser = messages.find((m) => isHumanUserMessage(m) && (m.content || '').trim())
-  const headText = firstUser
-    ? `用户: ${(firstUser.content || '').trim()}`
-    : ''
+  const headText = firstUser ? `用户: ${(firstUser.content || '').trim()}` : ''
   const tail = messages.slice(-RECENT_MESSAGE_COUNT)
   const tailText = tail
     .map((m) => {
@@ -148,10 +146,7 @@ function cleanTitle(raw: string): string {
   }
 
   // Remove common prefixes
-  const prefixes = [
-    '标题：', '标题:', '话题：', '话题:',
-    'Title:', 'title:', 'Topic:', 'topic:',
-  ]
+  const prefixes = ['标题：', '标题:', '话题：', '话题:', 'Title:', 'title:', 'Topic:', 'topic:']
   for (const prefix of prefixes) {
     if (t.toLowerCase().startsWith(prefix.toLowerCase())) {
       t = t.slice(prefix.length).trim()
@@ -229,7 +224,8 @@ export async function generateConversationTitle(
     const cleaned = cleanTitle(content)
     return cleaned || null
   } catch (error) {
-    if (process.env.NODE_ENV !== 'production') console.error('[title-generator] Failed to generate title:', error)
+    if (process.env.NODE_ENV !== 'production')
+      console.error('[title-generator] Failed to generate title:', error)
     return null
   }
 }

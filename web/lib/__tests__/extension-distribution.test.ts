@@ -18,13 +18,13 @@ import {
 describe('lib/extension-distribution', () => {
   it('exposes a well-formed Chrome Web Store listing URL', () => {
     expect(CHROME_WEB_STORE_URL).toMatch(
-      /^https:\/\/chromewebstore\.google\.com\/detail\/eo2weave\/[a-p]{32}$/,
+      /^https:\/\/chromewebstore\.google\.com\/detail\/eo2weave\/[a-p]{32}$/
     )
   })
 
   it('exposes a well-formed Edge Add-ons listing URL', () => {
     expect(EDGE_ADDONS_URL).toMatch(
-      /^https:\/\/microsoftedge\.microsoft\.com\/addons\/detail\/eo2weave\/[a-p]{32}$/,
+      /^https:\/\/microsoftedge\.microsoft\.com\/addons\/detail\/eo2weave\/[a-p]{32}$/
     )
   })
 
@@ -38,10 +38,14 @@ describe('lib/extension-distribution', () => {
         writable: true,
       })
     try {
-      withUa('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36 Edg/126.0.0.0')
+      withUa(
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36 Edg/126.0.0.0'
+      )
       expect(isEdgeBrowser()).toBe(true)
       expect(getPreferredStoreUrl()).toBe(EDGE_ADDONS_URL)
-      withUa('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36')
+      withUa(
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36'
+      )
       expect(isEdgeBrowser()).toBe(false)
       expect(getPreferredStoreUrl()).toBe(CHROME_WEB_STORE_URL)
     } finally {

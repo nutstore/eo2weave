@@ -1,10 +1,7 @@
 import { Extension } from '@tiptap/core'
 import { PluginKey } from '@tiptap/pm/state'
 import Suggestion from '@tiptap/suggestion'
-import {
-  searchSlashCommands,
-  type SlashCommandItem,
-} from '@/skills/slash-command-registry'
+import { searchSlashCommands, type SlashCommandItem } from '@/skills/slash-command-registry'
 
 // ---------------------------------------------------------------------------
 // Types (re-export for convenience)

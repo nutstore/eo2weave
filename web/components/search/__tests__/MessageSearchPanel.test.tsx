@@ -68,7 +68,9 @@ describe('MessageSearchPanel', () => {
   it('shows the idle hint before anything is typed', () => {
     renderPanel()
     expect(
-      screen.getByText('Type a keyword to search messages across every conversation in this project')
+      screen.getByText(
+        'Type a keyword to search messages across every conversation in this project'
+      )
     ).toBeTruthy()
     expect(searchMessagesMock).not.toHaveBeenCalled()
   })

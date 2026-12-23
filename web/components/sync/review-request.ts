@@ -16,7 +16,11 @@ export const ReviewErrorKey = {
   CONVERSATION_RUNNING: 'conversationRunningPleaseWait',
 } as const
 
-function buildReviewPrompt(changeCount: number, changesText: string, diffSections: string[]): string {
+function buildReviewPrompt(
+  changeCount: number,
+  changesText: string,
+  diffSections: string[]
+): string {
   return [
     'Please review the following code/file changes.',
     'Output requirements:',
@@ -70,7 +74,9 @@ async function buildReviewMessage(changes: FileChange[]): Promise<string> {
     let afterText = ''
     if (change.type !== 'add') {
       try {
-        const result = await conversation.readFile(change.path, undefined, { policy: 'prefer_native' })
+        const result = await conversation.readFile(change.path, undefined, {
+          policy: 'prefer_native',
+        })
         if (result.source === 'native' && typeof result.content === 'string') {
           beforeText = result.content
         }
@@ -115,8 +121,11 @@ export async function sendChangeReviewToConversation(changes: FileChange[]): Pro
   // store reports `hasApiKey: false` merely because nothing has resolved yet,
   // and "send changes for review" fired from a fresh tab would tell the user to
   // configure a key they already have (#277).
-  if (settings.hasApiKeyLoaded && !settings.hasApiKey &&
-      !isCredentialPending(settings.providerType)) {
+  if (
+    settings.hasApiKeyLoaded &&
+    !settings.hasApiKey &&
+    !isCredentialPending(settings.providerType)
+  ) {
     throw new Error(ReviewErrorKey.PLEASE_CONFIGURE_API_KEY)
   }
 
@@ -171,7 +180,7 @@ export async function sendInlineCommentsToConversation(
   sideLabels: { original: string; modified: string } = {
     original: 'original',
     modified: 'changed version',
-  },
+  }
 ): Promise<void> {
   if (comments.length === 0) {
     throw new Error(ReviewErrorKey.NO_CHANGES_TO_REVIEW)
@@ -204,13 +213,15 @@ export async function sendInlineCommentsToConversation(
     .map((item) => {
       const sideLabel = item.side === 'modified' ? sideLabels.modified : sideLabels.original
       const lineLabel =
-        item.startLine === item.endLine ? `L${item.startLine}` : `L${item.startLine}-L${item.endLine}`
+        item.startLine === item.endLine
+          ? `L${item.startLine}`
+          : `L${item.startLine}-L${item.endLine}`
       return `- ${item.path} [${sideLabel} ${lineLabel}] ${item.text}`
     })
     .join('\n')
 
   const userMessage = createUserMessage(
-    `Please review the following inline comments I left on the diff:\n\n${payload}`,
+    `Please review the following inline comments I left on the diff:\n\n${payload}`
   )
   const currentConv = useConversationStore
     .getState()
@@ -223,6 +234,6 @@ export async function sendInlineCommentsToConversation(
     settings.providerType,
     settings.modelName,
     settings.maxTokens,
-    directoryHandle,
+    directoryHandle
   )
 }

@@ -4,7 +4,7 @@ import { latin1StringToBytes } from './bridge-shared'
 
 export function createProxyCommand(
   name: string,
-  invoke: (name: string, input: BashCommandInput) => Promise<BashCommandResult>,
+  invoke: (name: string, input: BashCommandInput) => Promise<BashCommandResult>
 ): Command {
   return {
     name,
@@ -17,7 +17,11 @@ export function createProxyCommand(
         const stdin = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
         return await invoke(name, { args, stdin })
       } catch (error) {
-        return { stdout: '', stderr: `${name}: ${error instanceof Error ? error.message : String(error)}\n`, exitCode: 1 }
+        return {
+          stdout: '',
+          stderr: `${name}: ${error instanceof Error ? error.message : String(error)}\n`,
+          exitCode: 1,
+        }
       }
     },
   }

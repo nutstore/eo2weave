@@ -26,12 +26,12 @@ type AgentWebShape = {
   webMCPPackageOptInEnable?: (
     binding: string,
     packageId: string,
-    consentToken: string,
+    consentToken: string
   ) => Promise<{ ok?: boolean; error?: string; errorCode?: string; reloaded?: boolean }>
   recipeCheckStatus?: (binding: string) => Promise<LegacyRecipeStatus>
   recipeEnable?: (
     binding: string,
-    recipeId: string,
+    recipeId: string
   ) => Promise<{ ok?: boolean; error?: string; errorCode?: string; reloaded?: boolean }>
 }
 
@@ -109,7 +109,9 @@ describe('getPendingPackagePrompt', () => {
   it('returns a terminal (non-retryable) outcome when the bridge reports a failure', async () => {
     getSidePanelBindingIdMock.mockReturnValue(BINDING)
     setAgentWeb({
-      webMCPPackageOptInStatus: vi.fn().mockResolvedValue({ ok: false, applicable: false, errorCode: 'UNAUTHORIZED_TARGET' }),
+      webMCPPackageOptInStatus: vi
+        .fn()
+        .mockResolvedValue({ ok: false, applicable: false, errorCode: 'UNAUTHORIZED_TARGET' }),
     })
     const result = await getPendingPackagePrompt()
     expect(result).toEqual({ applicable: false, retryable: false })
@@ -118,7 +120,12 @@ describe('getPendingPackagePrompt', () => {
   it('marks a STATUS_FAILED bridge answer as retryable (transient tab/storage/catalog error)', async () => {
     getSidePanelBindingIdMock.mockReturnValue(BINDING)
     setAgentWeb({
-      webMCPPackageOptInStatus: vi.fn().mockResolvedValue({ ok: false, applicable: false, errorCode: 'STATUS_FAILED', error: 'storage hiccup' }),
+      webMCPPackageOptInStatus: vi.fn().mockResolvedValue({
+        ok: false,
+        applicable: false,
+        errorCode: 'STATUS_FAILED',
+        error: 'storage hiccup',
+      }),
     })
     const result = await getPendingPackagePrompt()
     expect(result).toEqual({ applicable: false, retryable: true })
@@ -158,13 +165,15 @@ describe('getPendingPackagePrompt', () => {
     setAgentWeb({
       webMCPPackageOptInStatus: vi.fn().mockResolvedValue({
         ...okStatus(),
-        alternatives: [{
-          id: 'com.douban.movie',
-          description: 'Movie tools.',
-          hostname: 'jmail.world',
-          activation: 'disabled',
-          tools: [{ name: 'list_movies', description: '', readOnly: true }],
-        }],
+        alternatives: [
+          {
+            id: 'com.douban.movie',
+            description: 'Movie tools.',
+            hostname: 'jmail.world',
+            activation: 'disabled',
+            tools: [{ name: 'list_movies', description: '', readOnly: true }],
+          },
+        ],
       }),
     })
     dismissPackagePrompt('world.jmail.archive')
@@ -180,13 +189,15 @@ describe('getPendingPackagePrompt', () => {
     setAgentWeb({
       webMCPPackageOptInStatus: vi.fn().mockResolvedValue({
         ...okStatus(),
-        alternatives: [{
-          id: 'com.douban.movie',
-          description: '',
-          hostname: 'jmail.world',
-          activation: 'disabled',
-          tools: [],
-        }],
+        alternatives: [
+          {
+            id: 'com.douban.movie',
+            description: '',
+            hostname: 'jmail.world',
+            activation: 'disabled',
+            tools: [],
+          },
+        ],
       }),
     })
     dismissPackagePrompt('world.jmail.archive')
@@ -267,7 +278,7 @@ describe('getPendingPackagePrompt', () => {
         webMCPPackageOptInStatus: () => new Promise<PackageOptInStatus>(() => {}),
       })
       const pending = getPendingPackagePrompt()
-      const assertion = pending.then(result => {
+      const assertion = pending.then((result) => {
         expect(result).toEqual({ applicable: false, retryable: true })
       })
       await vi.advanceTimersByTimeAsync(4100)
@@ -481,7 +492,7 @@ describe('dismissPackagePrompt (concurrency-safe storage)', () => {
     expect(isPackagePromptDismissed('com.douban.movie')).toBe(true)
 
     const ts = JSON.parse(
-      localStorage.getItem('cw_webmcp_package_prompt_dismissed_v1.world.jmail.archive')!,
+      localStorage.getItem('cw_webmcp_package_prompt_dismissed_v1.world.jmail.archive')!
     ) as number
     expect(typeof ts).toBe('number')
     expect(ts).toBeLessThanOrEqual(Date.now())
@@ -544,7 +555,9 @@ describe('enablePackageAndReload', () => {
   })
 
   it('passes binding + packageId + consentToken to the bridge and returns ok on success', async () => {
-    const enable = vi.fn().mockResolvedValue({ ok: true, packageId: 'world.jmail.archive', reloaded: true })
+    const enable = vi
+      .fn()
+      .mockResolvedValue({ ok: true, packageId: 'world.jmail.archive', reloaded: true })
     setAgentWeb({ webMCPPackageOptInEnable: enable })
     const result = await enablePackageAndReload('world.jmail.archive', 'token-1')
     expect(enable).toHaveBeenCalledWith(BINDING, 'world.jmail.archive', 'token-1')
@@ -584,15 +597,13 @@ describe('enablePackageAndReload', () => {
     try {
       const lateResult = { ok: true, reloaded: true }
       const enable = vi
-        .fn<
-          (b: string, p: string, t: string) => Promise<{ ok?: boolean; reloaded?: boolean }>
-        >()
+        .fn<(b: string, p: string, t: string) => Promise<{ ok?: boolean; reloaded?: boolean }>>()
         .mockImplementation(
           () =>
-            new Promise(resolve => {
+            new Promise((resolve) => {
               // The bridge answers long after the 8s client timeout.
               setTimeout(() => resolve(lateResult), 20_000)
-            }),
+            })
         )
       setAgentWeb({ webMCPPackageOptInEnable: enable })
       const onSettledLate = vi.fn()
@@ -640,7 +651,9 @@ describe('enableLegacyRecipeAndReload (pre-#102 protocol, issue #113)', () => {
   })
 
   it('calls recipeEnable with binding + recipeId and NO consent token; maps ok/reloaded', async () => {
-    const recipeEnable = vi.fn().mockResolvedValue({ ok: true, recipeId: 'world.jmail.messages', reloaded: true })
+    const recipeEnable = vi
+      .fn()
+      .mockResolvedValue({ ok: true, recipeId: 'world.jmail.messages', reloaded: true })
     setAgentWeb({ recipeEnable })
     const result = await enableLegacyRecipeAndReload('world.jmail.messages')
     // Exactly two args — the legacy protocol has no consent token slot.
@@ -676,7 +689,7 @@ describe('enableLegacyRecipeAndReload (pre-#102 protocol, issue #113)', () => {
         recipeEnable: () => new Promise(() => {}),
       })
       const pending = enableLegacyRecipeAndReload('world.jmail.messages')
-      const assertion = pending.then(result => {
+      const assertion = pending.then((result) => {
         expect(result).toMatchObject({ ok: false, errorCode: 'TIMEOUT' })
       })
       await vi.advanceTimersByTimeAsync(8_100)
@@ -698,11 +711,11 @@ describe('enableLegacyRecipeAndReload (pre-#102 protocol, issue #113)', () => {
     try {
       const recipeEnable = vi.fn(
         () =>
-          new Promise<{ ok?: boolean; reloaded?: boolean }>(resolve => {
+          new Promise<{ ok?: boolean; reloaded?: boolean }>((resolve) => {
             // The bridge answers after the 8s client timeout but within the
             // retry's own wait window.
             setTimeout(() => resolve({ ok: true, reloaded: true }), 12_000)
-          }),
+          })
       )
       setAgentWeb({ recipeEnable })
       const pending = enableLegacyRecipeAndReload('world.jmail.messages')
@@ -730,9 +743,9 @@ describe('enableLegacyRecipeAndReload (pre-#102 protocol, issue #113)', () => {
     try {
       const recipeEnable = vi.fn(
         () =>
-          new Promise<{ ok?: boolean; reloaded?: boolean }>(resolve => {
+          new Promise<{ ok?: boolean; reloaded?: boolean }>((resolve) => {
             setTimeout(() => resolve({ ok: true, reloaded: true }), 12_000)
-          }),
+          })
       )
       setAgentWeb({ recipeEnable })
       const onSettledLate = vi.fn()
@@ -790,18 +803,18 @@ describe('enableLegacyRecipeAndReload (pre-#102 protocol, issue #113)', () => {
     }
   })
 
-  it('does not inherit another binding\'s in-flight enable (different bound tab)', async () => {
+  it("does not inherit another binding's in-flight enable (different bound tab)", async () => {
     vi.useFakeTimers()
     try {
       let call = 0
       const recipeEnable = vi.fn(
         () =>
-          new Promise<{ ok?: boolean; reloaded?: boolean }>(resolve => {
+          new Promise<{ ok?: boolean; reloaded?: boolean }>((resolve) => {
             call += 1
             // Tab A's call lands after its client timeout; tab B's call is
             // quick.
             setTimeout(() => resolve({ ok: true, reloaded: true }), call === 1 ? 12_000 : 500)
-          }),
+          })
       )
       setAgentWeb({ recipeEnable })
 
@@ -833,7 +846,7 @@ describe('enableLegacyRecipeAndReload (pre-#102 protocol, issue #113)', () => {
         () =>
           new Promise<{ ok?: boolean; reloaded?: boolean }>(() => {
             // Never settles — a hung bridge.
-          }),
+          })
       )
       setAgentWeb({ recipeEnable })
       const pending = enableLegacyRecipeAndReload('world.jmail.messages')

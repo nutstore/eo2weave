@@ -105,7 +105,7 @@ async function flushPendingToDisk(
   runtime: WorkspaceRuntime,
   requestedPaths: string[] | undefined,
   includeDeletions: boolean,
-  summary?: string,
+  summary?: string
 ): Promise<SyncToDiskOutcome> {
   const outcome: SyncToDiskOutcome = {
     synced: [],
@@ -128,11 +128,9 @@ async function flushPendingToDisk(
   const candidatePaths = requestedSet
     ? allPending.filter((c) => requestedSet.has(c.path)).map((c) => c.path)
     : allPending.map((c) => c.path)
-  const { eligible, excluded } = partitionPathsByDiskEligibility(
-    candidatePaths,
-    allPending,
-    { includeDeletions },
-  )
+  const { eligible, excluded } = partitionPathsByDiskEligibility(candidatePaths, allPending, {
+    includeDeletions,
+  })
   for (const e of excluded) {
     // Report deletions always; report not-pending paths only when the caller
     // explicitly asked for them (unrequested extras are just noise).
@@ -163,7 +161,7 @@ async function flushPendingToDisk(
     eligible,
     trimmedSummary ? `${titlePrefix}: ${trimmedSummary}` : titlePrefix,
     null,
-    null,
+    null
   )
 
   // Tool layer FORCES forceOverwrite: false — the parameter is not exposed.
@@ -181,17 +179,16 @@ async function flushPendingToDisk(
   }
   // Successful writes remove their pending entries. Counts alone cannot tell us
   // which path failed, and absence from the conflict list does not mean saved.
-  const remaining = new Set(runtime.getPendingChanges().map(change => change.path))
-  const completed = eligible.filter(path => !remaining.has(path))
+  const remaining = new Set(runtime.getPendingChanges().map((change) => change.path))
+  const completed = eligible.filter((path) => !remaining.has(path))
   outcome.synced = completed.length === result.success ? completed : []
-  outcome.unsynced = eligible.filter(path => !outcome.synced.includes(path))
-  outcome.complete = outcome.unsynced.length === 0 && result.failed === 0 && result.conflicts.length === 0
+  outcome.unsynced = eligible.filter((path) => !outcome.synced.includes(path))
+  outcome.complete =
+    outcome.unsynced.length === 0 && result.failed === 0 && result.conflicts.length === 0
 
   // Deletions that actually reached the disk on this authorized flush.
   const pendingByPath = new Map(allPending.map((c) => [c.path, c]))
-  outcome.appliedDeletions = outcome.synced.filter(
-    (p) => pendingByPath.get(p)?.type === 'delete',
-  )
+  outcome.appliedDeletions = outcome.synced.filter((p) => pendingByPath.get(p)?.type === 'delete')
 
   if (snapshot && outcome.complete) {
     await runtime.markSnapshotAsSynced(snapshot.snapshotId)
@@ -228,7 +225,7 @@ export const syncToDiskExecutor: ToolExecutor = async (args, context) => {
           'No directory is authorized for this conversation yet. Ask the user to authorize a ' +
           'local folder for this conversation first (folder authorization happens through the ' +
           'directory access prompt), then retry sync-to-disk.',
-      },
+      }
     )
   }
 
@@ -237,8 +234,7 @@ export const syncToDiskExecutor: ToolExecutor = async (args, context) => {
   const requestedSet = requestedPaths?.length ? new Set(requestedPaths) : null
   const eligibleCount = pending.filter(
     (c) =>
-      (c.type === 'create' || c.type === 'modify') &&
-      (!requestedSet || requestedSet.has(c.path)),
+      (c.type === 'create' || c.type === 'modify') && (!requestedSet || requestedSet.has(c.path))
   ).length
   const deletionPaths = pending
     .filter((c) => c.type === 'delete' && (!requestedSet || requestedSet.has(c.path)))
@@ -305,14 +301,19 @@ export const syncToDiskExecutor: ToolExecutor = async (args, context) => {
     if (!context.askUserQuestion) {
       // No UI to ask through (script agent, nested invocation): never assume
       // consent the user never gave.
-      return toolErrorJson(TOOL_NAME, 'AUTH_DENIED_BY_USER',
-        'This flush needs the user\'s approval, but no question handler is available in this context.',
-        { retryable: false })
+      return toolErrorJson(
+        TOOL_NAME,
+        'AUTH_DENIED_BY_USER',
+        "This flush needs the user's approval, but no question handler is available in this context.",
+        { retryable: false }
+      )
     }
     const question = t(
       useI18nStore.getState().locale,
-      includeDeletions ? 'agent.diskWritePolicy.syncQuestionDeletions' : 'agent.diskWritePolicy.syncQuestion',
-      { count: eligibleCount },
+      includeDeletions
+        ? 'agent.diskWritePolicy.syncQuestionDeletions'
+        : 'agent.diskWritePolicy.syncQuestion',
+      { count: eligibleCount }
     )
     // The card waits for the user: tool-invocation.ts exempts prompt-level tools
     // from the execution timeout, and the executor adds none of its own. A
@@ -337,7 +338,9 @@ export const syncToDiskExecutor: ToolExecutor = async (args, context) => {
     // `confirmed` separates "the user said no" from "nobody answered".
     approved = answer.confirmed && answer.answer.trim().toLowerCase() === 'yes'
     if (!approved) {
-      return toolErrorJson(TOOL_NAME, 'AUTH_DENIED_BY_USER',
+      return toolErrorJson(
+        TOOL_NAME,
+        'AUTH_DENIED_BY_USER',
         answer.confirmed
           ? 'The user declined to write these changes to disk.'
           : 'Nobody answered the write request; nothing was written to disk.',
@@ -349,7 +352,8 @@ export const syncToDiskExecutor: ToolExecutor = async (args, context) => {
           hint: confirmPolicy
             ? 'This conversation applies changes manually: the pending changes stay in the review panel for the user to apply. Do not retry the flush; continue with work that does not depend on disk state, or tell the user which files are waiting to be applied.'
             : undefined,
-        })
+        }
+      )
     }
   }
   // Stale-approval guard (executor layer).
@@ -358,7 +362,7 @@ export const syncToDiskExecutor: ToolExecutor = async (args, context) => {
       TOOL_NAME,
       'AUTH_STALE_APPROVAL',
       'Approval arrived after the run was aborted; not syncing.',
-      { retryable: false },
+      { retryable: false }
     )
   }
 
@@ -367,7 +371,7 @@ export const syncToDiskExecutor: ToolExecutor = async (args, context) => {
       runtime,
       requestedPaths?.length ? requestedPaths : undefined,
       includeDeletions,
-      typeof args.summary === 'string' ? args.summary : undefined,
+      typeof args.summary === 'string' ? args.summary : undefined
     )
 
     // Refresh the change-review panel (left-side pending list) so synced
@@ -384,19 +388,19 @@ export const syncToDiskExecutor: ToolExecutor = async (args, context) => {
     if (outcome.appliedDeletions.length > 0) {
       hints.push(
         `${outcome.appliedDeletions.length} deletion(s) were applied to the real disk as part of ` +
-          `this authorized sync: ${outcome.appliedDeletions.join(', ')}`,
+          `this authorized sync: ${outcome.appliedDeletions.join(', ')}`
       )
     }
     if (deletedPending.length > 0) {
       hints.push(
         `${deletedPending.length} delete-type change(s) were NOT synced — deletions require the ` +
-          `user's explicit approval of a deletion-bearing flush: ${deletedPending.map((d) => d.path).join(', ')}`,
+          `user's explicit approval of a deletion-bearing flush: ${deletedPending.map((d) => d.path).join(', ')}`
       )
     }
     if (outcome.skippedConflicts.length > 0) {
       hints.push(
         `${outcome.skippedConflicts.length} path(s) skipped — the disk version changed since the ` +
-          `baseline (no force overwrite): ${outcome.skippedConflicts.join(', ')}`,
+          `baseline (no force overwrite): ${outcome.skippedConflicts.join(', ')}`
       )
     }
     if (outcome.failed > 0) {
@@ -404,7 +408,9 @@ export const syncToDiskExecutor: ToolExecutor = async (args, context) => {
     }
 
     if (!outcome.complete) {
-      hints.push(`Not all requested changes reached disk. Still unsynced: ${outcome.unsynced.join(', ')}. Do not assume shell commands see these pending changes.`)
+      hints.push(
+        `Not all requested changes reached disk. Still unsynced: ${outcome.unsynced.join(', ')}. Do not assume shell commands see these pending changes.`
+      )
     }
 
     return toolOkJson(
@@ -424,14 +430,14 @@ export const syncToDiskExecutor: ToolExecutor = async (args, context) => {
       },
       // Success envelopes have no hint field — advisory notes ride in meta
       // so the LLM still sees the deletions/conflicts explanation.
-      { meta: hints.length > 0 ? { hint: hints.join(' ') } : undefined },
+      { meta: hints.length > 0 ? { hint: hints.join(' ') } : undefined }
     )
   } catch (err) {
     return toolErrorJson(
       TOOL_NAME,
       'sync_failed',
       `Failed to sync pending changes to disk: ${err instanceof Error ? err.message : String(err)}`,
-      { retryable: true },
+      { retryable: true }
     )
   }
 }

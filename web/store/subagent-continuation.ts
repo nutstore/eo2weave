@@ -3,7 +3,11 @@ import type { SubagentCompletion } from '@/agent/subagent/async-types'
 import { getSubagentCompletionRepository } from '@/sqlite/repositories/subagent-completion.repository'
 import { getSubagentRepository } from '@/sqlite/repositories/subagent.repository'
 import { useConversationRuntimeStore } from './conversation-runtime.store'
-import { hasPendingSubagentReturn, isSubagentActive, useSubagentTaskStore } from './subagent-task.store'
+import {
+  hasPendingSubagentReturn,
+  isSubagentActive,
+  useSubagentTaskStore,
+} from './subagent-task.store'
 import { isConversationDispatchBusy } from './conversation-agent-run'
 
 const localLocks = new Map<string, Promise<unknown>>()
@@ -82,7 +86,10 @@ export function getSubagentContinuation(): CompletionDeliveryCoordinator {
       store.setDeliveryPhase(row.agentId, row.executionId, phase)
       const task = store.tasks[row.agentId]
       if (task?.executionId === row.executionId)
-        useSubagentTaskStore.getState().publish({ ...useSubagentTaskStore.getState().tasks[row.agentId], deliveryError: row.deliveryError })
+        useSubagentTaskStore.getState().publish({
+          ...useSubagentTaskStore.getState().tasks[row.agentId],
+          deliveryError: row.deliveryError,
+        })
     },
     onError: (error) => console.error('[subagent] Completion delivery failed:', error),
   }))
@@ -142,14 +149,21 @@ export async function stopPendingSubagentReturns(
 ): Promise<void> {
   const repository = getSubagentCompletionRepository()
   const tasks = Object.values(useSubagentTaskStore.getState().tasks).filter(
-    task => task.conversationId === conversationId && !isSubagentActive(task) && hasPendingSubagentReturn(task) &&
-      (!selection || (task.agentId === selection.agentId && task.executionId === selection.executionId))
+    (task) =>
+      task.conversationId === conversationId &&
+      !isSubagentActive(task) &&
+      hasPendingSubagentReturn(task) &&
+      (!selection ||
+        (task.agentId === selection.agentId && task.executionId === selection.executionId))
   )
   for (const task of tasks) {
     if (!task.executionId) continue
     await repository.suppressAgent(conversationId, task.agentId, task.executionId)
     const completion = await repository.find(`${task.agentId}:${task.executionId}`)
-    if (completion) useSubagentTaskStore.getState().setDeliveryPhase(task.agentId, task.executionId, completion.status)
+    if (completion)
+      useSubagentTaskStore
+        .getState()
+        .setDeliveryPhase(task.agentId, task.executionId, completion.status)
   }
 }
 
@@ -185,9 +199,12 @@ export async function refreshAsyncSubagentWorkspace(conversationId: string): Pro
   }
 }
 export function hasReadySubagentReturns(conversationId: string): boolean {
-  return Object.values(useSubagentTaskStore.getState().tasks).some(task =>
-    task.conversationId === conversationId && task.isAsync &&
-    task.deliveryPhase === 'pending' && !task.acknowledged
+  return Object.values(useSubagentTaskStore.getState().tasks).some(
+    (task) =>
+      task.conversationId === conversationId &&
+      task.isAsync &&
+      task.deliveryPhase === 'pending' &&
+      !task.acknowledged
   )
 }
 

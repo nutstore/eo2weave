@@ -48,7 +48,9 @@ export function RegenerateButton({
       disabled={disabled}
       onClick={handleClick}
       title={isRunning ? t('conversation.stopAndResend') : t('conversation.resend')}
-      aria-label={isRunning ? t('conversation.stopAndResendMessage') : t('conversation.resendMessage')}
+      aria-label={
+        isRunning ? t('conversation.stopAndResendMessage') : t('conversation.resendMessage')
+      }
     >
       <RotateCcw className="h-3.5 w-3.5" />
     </button>

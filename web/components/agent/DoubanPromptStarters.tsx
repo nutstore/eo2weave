@@ -38,9 +38,9 @@ export function DoubanPromptStarters({ gated, onPick }: DoubanPromptStartersProp
   const questions = useMemo(
     () =>
       Array.from({ length: QUESTION_COUNT }, (_, i) =>
-        t(`conversation.empty.doubanStarters.q${i + 1}` as never),
+        t(`conversation.empty.doubanStarters.q${i + 1}` as never)
       ),
-    [t],
+    [t]
   )
 
   return (

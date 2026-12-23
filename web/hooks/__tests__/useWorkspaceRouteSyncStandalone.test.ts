@@ -471,7 +471,7 @@ describe('useWorkspaceRouteSyncStandalone', () => {
           activationGate.then((value) => {
             useProjectStore.setState({ activeProjectId: PROJECT_A.id })
             return value
-          }) as Promise<boolean>,
+          }) as Promise<boolean>
       )
 
       const { unmount } = renderHook(() => useWorkspaceRouteSyncStandalone('chat-1'))
@@ -540,7 +540,7 @@ describe('useWorkspaceRouteSyncStandalone', () => {
         () =>
           new Promise<boolean>((_, reject) => {
             rejectActivation = () => reject(new Error('late activation failure'))
-          }) as Promise<boolean>,
+          }) as Promise<boolean>
       )
 
       const { unmount } = renderHook(() => useWorkspaceRouteSyncStandalone('chat-1'))
@@ -601,13 +601,19 @@ describe('useWorkspaceRouteSyncStandalone', () => {
       // dead — it commits after the 30s bound, landing on whatever page the
       // user navigated to in the meantime. The hook must observe that late
       // commit and re-run the full sync so the stores return to chat-b.
-      setupStores({ activeProjectId: '', conversations: [{ id: 'chat-a', kind: 'direct' }, { id: 'chat-b', kind: 'direct' }] })
+      setupStores({
+        activeProjectId: '',
+        conversations: [
+          { id: 'chat-a', kind: 'direct' },
+          { id: 'chat-b', kind: 'direct' },
+        ],
+      })
       let releaseActivation: (() => void) | null = null
       setActiveProjectSpy.mockImplementation(
         () =>
           new Promise<boolean>((resolve) => {
             releaseActivation = () => resolve(true)
-          }),
+          })
       )
       // Mirror the real setActive: commit synchronously when called.
       setActiveConversationSpy.mockImplementation(async (id: string) => {
@@ -654,7 +660,12 @@ describe('useWorkspaceRouteSyncStandalone', () => {
       // switchWorkspace for chat-a is SLOW: the 30s bound redirects, the user
       // navigates to chat-b, and then the abandoned switch completes — its
       // late commit must trigger a re-sync back to chat-b.
-      setupStores({ conversations: [{ id: 'chat-a', kind: 'direct' }, { id: 'chat-b', kind: 'direct' }] })
+      setupStores({
+        conversations: [
+          { id: 'chat-a', kind: 'direct' },
+          { id: 'chat-b', kind: 'direct' },
+        ],
+      })
       let releaseSwitch: (() => void) | null = null
       switchWorkspaceSpy.mockImplementation(
         (id: string) =>
@@ -664,7 +675,7 @@ describe('useWorkspaceRouteSyncStandalone', () => {
             } else {
               resolve()
             }
-          }),
+          })
       )
       // Mirror the real setActive: commit synchronously when called.
       setActiveConversationSpy.mockImplementation(async (id: string) => {

@@ -66,8 +66,8 @@ test-results/
 playwright-report/
 playwright/.cache/
 
-# Husky
-.husky/
+# Husky — keep hook scripts tracked; _/ is husky's machine-local runtime dir
+.husky/_/
 
 # OpenClaw Agents
 .openclaw-agents/

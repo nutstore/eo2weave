@@ -153,7 +153,7 @@ function tokenize(text: string): string[] {
     .toLowerCase()
     .replace(/[_:./-]/g, ' ')
     .split(/\s+/)
-    .filter(t => t.length > 0)
+    .filter((t) => t.length > 0)
 }
 
 /**
@@ -180,19 +180,19 @@ const NAME_BOOST = 2.0
 
 /** Pre-computed BM25 index over a corpus of documents */
 class BM25Index {
-  private docTokenLists: string[][] = []      // tokens per document
-  private docLengths: number[] = []            // |D| per document
-  private avgDocLen: number = 0                // average document length
-  private totalDocs: number = 0                // N: total documents
-  private df = new Map<string, number>()       // df(t): how many docs contain term t
+  private docTokenLists: string[][] = [] // tokens per document
+  private docLengths: number[] = [] // |D| per document
+  private avgDocLen: number = 0 // average document length
+  private totalDocs: number = 0 // N: total documents
+  private df = new Map<string, number>() // df(t): how many docs contain term t
 
   /**
    * Build the index from an array of text documents.
    * Computes df, document lengths, and avgDocLen.
-   */  build(documents: string[]): void {
+   */ build(documents: string[]): void {
     this.totalDocs = documents.length
-    this.docTokenLists = documents.map(d => tokenize(d))
-    this.docLengths = this.docTokenLists.map(tokens => tokens.length)
+    this.docTokenLists = documents.map((d) => tokenize(d))
+    this.docLengths = this.docTokenLists.map((tokens) => tokens.length)
     this.avgDocLen = this.docLengths.reduce((a, b) => a + b, 0) / (this.totalDocs || 1)
 
     // Compute df: for each term, count how many documents contain it
@@ -222,7 +222,7 @@ class BM25Index {
    *   (freq × (k1 + 1)) / (freq + k1 × (1 - b + b × |D| / avgdl))
    */
   private tfNorm(freq: number, docLen: number): number {
-    return (freq * (K1 + 1)) / (freq + K1 * (1 - B + B * docLen / this.avgDocLen))
+    return (freq * (K1 + 1)) / (freq + K1 * (1 - B + (B * docLen) / this.avgDocLen))
   }
 
   /**
@@ -325,10 +325,10 @@ export function wrapUntrustedContent(
  * - Level 2 (BM25 + LLM rerank): requires English query AND ≥ MIN_RECALL candidates
  * - Level 3 (full LLM semantic): fallback for CJK or BM25-poor queries
  */
-const MIN_RECALL = 5             // Min BM25 candidates to attempt rerank path
-const RERANK_TOP_N = 20          // Candidates fed into LLM reranker
-const FALLBACK_TOP_K = 5         // Best-effort candidates when nothing matches
-const MAX_SEARCH_RESULTS = 10    // Cap on returned results (matches BM25 path)
+const MIN_RECALL = 5 // Min BM25 candidates to attempt rerank path
+const RERANK_TOP_N = 20 // Candidates fed into LLM reranker
+const FALLBACK_TOP_K = 5 // Best-effort candidates when nothing matches
+const MAX_SEARCH_RESULTS = 10 // Cap on returned results (matches BM25 path)
 
 // Top-1 confidence short-circuit: skip LLM rerank when BM25 top-1 is
 // clearly dominant. Both conditions must hold:
@@ -378,14 +378,14 @@ function runBm25Search(
 ): Array<{ tool: UnifiedToolEntry; score: number }> {
   if (!query.trim()) return []
 
-  const searchItems = allTools.map(tool => ({
+  const searchItems = allTools.map((tool) => ({
     tool,
     searchText: `${tool.fullName} ${tool.description} ${tool.sourceId}`,
     nameText: tool.fullName,
   }))
 
   const index = new BM25Index()
-  index.build(searchItems.map(item => item.searchText))
+  index.build(searchItems.map((item) => item.searchText))
 
   const queryTokens = tokenize(query)
   const scored = searchItems
@@ -393,7 +393,7 @@ function runBm25Search(
       tool: item.tool,
       score: index.score(i, queryTokens, item.nameText),
     }))
-    .filter(s => s.score > 0)
+    .filter((s) => s.score > 0)
     .sort((a, b) => b.score - a.score)
     .slice(0, n)
 
@@ -417,17 +417,19 @@ function formatBm25Results(
   searchDurationMs?: number,
   extraFields: Record<string, unknown> = {}
 ) {
-  const results: SearchResultRow[] = scored.slice(0, Math.min(limit, MAX_SEARCH_RESULTS)).map(s => ({
-    fullName: s.tool.fullName,
-    source: s.tool.source,
-    sourceId: s.tool.sourceId,
-    description: s.tool.description.slice(0, 300),
-    inputSchema: s.tool.inputSchema,
-    ...(s.tool.outputSchema ? { outputSchema: s.tool.outputSchema } : {}),
-    ...(s.tool.origin ? { origin: s.tool.origin } : {}),
-    ...(s.tool.tabIds ? { tabIds: s.tool.tabIds } : {}),
-    score: Math.round(s.score * 1000) / 1000,
-  }))
+  const results: SearchResultRow[] = scored
+    .slice(0, Math.min(limit, MAX_SEARCH_RESULTS))
+    .map((s) => ({
+      fullName: s.tool.fullName,
+      source: s.tool.source,
+      sourceId: s.tool.sourceId,
+      description: s.tool.description.slice(0, 300),
+      inputSchema: s.tool.inputSchema,
+      ...(s.tool.outputSchema ? { outputSchema: s.tool.outputSchema } : {}),
+      ...(s.tool.origin ? { origin: s.tool.origin } : {}),
+      ...(s.tool.tabIds ? { tabIds: s.tool.tabIds } : {}),
+      score: Math.round(s.score * 1000) / 1000,
+    }))
 
   return toolOkJson('search_tools', {
     status: 'ok',
@@ -484,11 +486,11 @@ function enrichWithCatalog(
   allTools: UnifiedToolEntry[],
   limit: number
 ): { results: EnrichedToolRow[]; notFound: string[] } {
-  const toolCatalog = new Map(allTools.map(t => [t.fullName, t]))
+  const toolCatalog = new Map(allTools.map((t) => [t.fullName, t]))
   const notFound: string[] = []
   const results: EnrichedToolRow[] = picks
     .slice(0, Math.min(limit, MAX_SEARCH_RESULTS))
-    .map(t => {
+    .map((t) => {
       const catalogEntry = toolCatalog.get(t.full_tool_name)
       if (!catalogEntry) {
         // LLM invented a name we don't know about — flag for debugging
@@ -551,7 +553,11 @@ export const searchToolsDefinition: ToolDefinition = {
 }
 
 export const searchToolsExecutor: ToolExecutor = async (args, context) => {
-  const { query = '', intent = '', limit = 5 } = args as {
+  const {
+    query = '',
+    intent = '',
+    limit = 5,
+  } = args as {
     query?: string
     intent?: string
     limit?: number
@@ -616,10 +622,7 @@ export const searchToolsExecutor: ToolExecutor = async (args, context) => {
   if (bm25Candidates.length >= 2) {
     const top1Score = bm25Candidates[0].score
     const top2Score = bm25Candidates[1].score
-    if (
-      top1Score >= TOP1_CONFIDENCE_SCORE &&
-      top1Score - top2Score >= TOP1_TOP2_GAP
-    ) {
+    if (top1Score >= TOP1_CONFIDENCE_SCORE && top1Score - top2Score >= TOP1_TOP2_GAP) {
       return formatBm25Results(bm25Candidates, limit, performance.now() - routeStart, {
         query,
         intent,
@@ -653,7 +656,7 @@ export const searchToolsExecutor: ToolExecutor = async (args, context) => {
         const { runReranker } = await import('./subagents/tool-searcher')
 
         // Adapt BM25 candidates to RerankCandidate shape (include BM25 score for context)
-        const rerankCandidates = bm25Candidates.map(c => ({
+        const rerankCandidates = bm25Candidates.map((c) => ({
           fullName: c.tool.fullName,
           description: c.tool.description,
           source: c.tool.source,
@@ -709,7 +712,10 @@ export const searchToolsExecutor: ToolExecutor = async (args, context) => {
       const { runToolSearcher } = await import('./subagents/tool-searcher')
 
       const descLines = allTools
-        .map(t => `## ${t.fullName}\n${t.description || '(no description)'}\nSource: ${t.source} (${t.sourceId})`)
+        .map(
+          (t) =>
+            `## ${t.fullName}\n${t.description || '(no description)'}\nSource: ${t.source} (${t.sourceId})`
+        )
         .join('\n\n')
 
       const result = await runToolSearcher(
@@ -749,7 +755,10 @@ export const searchToolsExecutor: ToolExecutor = async (args, context) => {
 
       // Semantic returned no results — fall through to Fallback
     } catch (error) {
-      console.error('[search_tools] Semantic search failed, falling back to BM25 best-effort:', error)
+      console.error(
+        '[search_tools] Semantic search failed, falling back to BM25 best-effort:',
+        error
+      )
     }
   }
 
@@ -761,7 +770,7 @@ export const searchToolsExecutor: ToolExecutor = async (args, context) => {
   const fallback = bm25Candidates.slice(0, Math.min(FALLBACK_TOP_K, limit))
   return toolOkJson('search_tools', {
     status: 'no_match',
-    results: fallback.map(c => ({
+    results: fallback.map((c) => ({
       fullName: c.tool.fullName,
       source: c.tool.source,
       sourceId: c.tool.sourceId,
@@ -779,7 +788,8 @@ export const searchToolsExecutor: ToolExecutor = async (args, context) => {
     // Schema consistency: every path reports bm25Top1.
     // In Fallback this equals results[0].fullName (no LLM step happened).
     bm25Top1: fallback[0]?.tool.fullName ?? null,
-    message: 'No tools matched after semantic search. Showing top lexical candidates as best-effort.',
+    message:
+      'No tools matched after semantic search. Showing top lexical candidates as best-effort.',
     suggestion: 'Try different keywords or check the tool documentation.',
   })
 }
@@ -814,11 +824,15 @@ export const callToolDefinition: ToolDefinition = {
             'Required for WebMCP tools: the exact tab_id returned by search_tools or ' +
             'get_page_tools. This selects the page instance that will execute the tool.',
         },
-        execution_mode: { type: 'string', enum: ['background', 'wait'], description: 'MCP only. Default background: return a durable task ID when the server starts a Task. Use wait only when the user explicitly asks to wait for completion; asking to run a tool or answer a question is not such a request. Synchronous tools return immediately.' },
+        execution_mode: {
+          type: 'string',
+          enum: ['background', 'wait'],
+          description:
+            'MCP only. Default background: return a durable task ID when the server starts a Task. Use wait only when the user explicitly asks to wait for completion; asking to run a tool or answer a question is not such a request. Synchronous tools return immediately.',
+        },
         args: {
           type: 'object',
-          description:
-            "Arguments matching the tool's inputSchema returned by search_tools.",
+          description: "Arguments matching the tool's inputSchema returned by search_tools.",
         },
       },
       required: ['full_tool_name'],
@@ -827,22 +841,32 @@ export const callToolDefinition: ToolDefinition = {
 }
 
 export const callToolExecutor: ToolExecutor = async (args, context) => {
-  const { full_tool_name, tab_id, execution_mode, args: toolArgs } = args as {
+  const {
+    full_tool_name,
+    tab_id,
+    execution_mode,
+    args: toolArgs,
+  } = args as {
     full_tool_name: string
     tab_id?: number
     execution_mode?: 'background' | 'wait'
     args?: Record<string, unknown>
   }
 
-  let tool = collectAllExternalTools().find(t => t.fullName === full_tool_name)
+  let tool = collectAllExternalTools().find((t) => t.fullName === full_tool_name)
 
   const validTabId = Number.isSafeInteger(tab_id) && tab_id! > 0
   const missingTab = tool?.source === 'webmcp' && validTabId && !tool.tabIds?.includes(tab_id!)
-  if ((!tool || missingTab) && validTabId && !context.abortSignal?.aborted && useSettingsStore.getState().enableWebMCP) {
+  if (
+    (!tool || missingTab) &&
+    validTabId &&
+    !context.abortSignal?.aborted &&
+    useSettingsStore.getState().enableWebMCP
+  ) {
     // Discovery can replace the catalog between search_tools and call_tool.
     // Recheck once against a fresh snapshot before declaring the tool or tab gone.
     await refreshCatalogWithinDeadline()
-    tool = collectAllExternalTools().find(t => t.fullName === full_tool_name)
+    tool = collectAllExternalTools().find((t) => t.fullName === full_tool_name)
   }
 
   if (!tool) {
@@ -854,9 +878,15 @@ export const callToolExecutor: ToolExecutor = async (args, context) => {
     )
   }
 
-  if (execution_mode !== undefined && execution_mode !== 'background' && execution_mode !== 'wait') return toolErrorJson('call_tool', 'INVALID_ARGUMENT', 'Invalid execution_mode')
+  if (execution_mode !== undefined && execution_mode !== 'background' && execution_mode !== 'wait')
+    return toolErrorJson('call_tool', 'INVALID_ARGUMENT', 'Invalid execution_mode')
   if (tool.source === 'webmcp') {
-    if (execution_mode === 'background') return toolErrorJson('call_tool', 'UNSUPPORTED_EXECUTION_MODE', 'WebMCP does not support background MCP Tasks')
+    if (execution_mode === 'background')
+      return toolErrorJson(
+        'call_tool',
+        'UNSUPPORTED_EXECUTION_MODE',
+        'WebMCP does not support background MCP Tasks'
+      )
     if (!Number.isSafeInteger(tab_id) || tab_id! <= 0) {
       return toolErrorJson(
         'call_tool',
@@ -883,9 +913,7 @@ export const callToolExecutor: ToolExecutor = async (args, context) => {
   // (no "Always allow" button — every call needs explicit approval).
   // In plan mode the memory short-circuit is suppressed: an approval granted
   // during exploration must not pre-authorize later calls.
-  const { getAgentModeForWorkspace } = await import(
-    '@/store/workspace-preferences.store'
-  )
+  const { getAgentModeForWorkspace } = await import('@/store/workspace-preferences.store')
   const auth = await authorize({
     toolName: 'call_tool',
     args: {
@@ -912,12 +940,10 @@ export const callToolExecutor: ToolExecutor = async (args, context) => {
     mode: context.agentMode ?? getAgentModeForWorkspace(context.workspaceId),
   })
   if (auth.decision === 'deny') {
-    return toolErrorJson(
-      'call_tool',
-      'AUTH_DENIED_BY_USER',
-      auth.reason,
-      { retryable: false, details: { fullToolName: full_tool_name } }
-    )
+    return toolErrorJson('call_tool', 'AUTH_DENIED_BY_USER', auth.reason, {
+      retryable: false,
+      details: { fullToolName: full_tool_name },
+    })
   }
   // Stale-approval guard (executor layer): the queue is global and outlives
   // loop lifecycles — never execute a request whose run was already aborted.
@@ -934,7 +960,9 @@ export const callToolExecutor: ToolExecutor = async (args, context) => {
     return executeMCPTool(tool, toolArgs || {}, context, execution_mode)
   } else {
     if (!useSettingsStore.getState().enableWebMCP) {
-      return toolErrorJson('call_tool', 'WEBMCP_DISABLED', 'WebMCP is disabled.', { retryable: false })
+      return toolErrorJson('call_tool', 'WEBMCP_DISABLED', 'WebMCP is disabled.', {
+        retryable: false,
+      })
     }
     return executeWebMCPTool(tool, tab_id!, toolArgs || {}, context)
   }
@@ -967,7 +995,7 @@ async function executeMCPTool(
     )
   }
 
-  const toolDef = serverTools.find(t => t.name === toolName)
+  const toolDef = serverTools.find((t) => t.name === toolName)
   if (!toolDef) {
     return toolErrorJson(
       'call_tool',
@@ -978,18 +1006,41 @@ async function executeMCPTool(
   }
 
   try {
-    const invocationContext = context.projectId && context.workspaceId ? {
-      projectId: context.projectId, conversationId: context.workspaceId, agentId: context.currentAgentId ?? undefined,
-      toolCallId: context.toolCallId,
-    } : undefined
-    const invocation = invocationContext ? await manager.invokeTool(serverId, toolName, toolArgs, {
-      context: invocationContext, signal: context.abortSignal, executionMode,
-    }) : { kind: 'result' as const, result: await manager.executeTool(serverId, toolName, toolArgs, undefined, context.abortSignal) }
-    if (invocation.kind === 'task') return toolOkJson('call_tool', {
-      submitted: true, completed: false, local_task_id: invocation.task.id,
-      remote_task_id: invocation.task.reference?.taskId, status: invocation.task.remoteStatus,
-      message: 'Submitted; not completed. The task card above the original conversation input manages observation and completion notifications. Report this task ID as pending, then continue independent work or finish your turn. Do not automatically call mcp_tasks.wait/status/result unless the user explicitly asked to wait or retrieve it. The user can choose Send to AI in the task card. Completion will not start a model call.',
-    })
+    const invocationContext =
+      context.projectId && context.workspaceId
+        ? {
+            projectId: context.projectId,
+            conversationId: context.workspaceId,
+            agentId: context.currentAgentId ?? undefined,
+            toolCallId: context.toolCallId,
+          }
+        : undefined
+    const invocation = invocationContext
+      ? await manager.invokeTool(serverId, toolName, toolArgs, {
+          context: invocationContext,
+          signal: context.abortSignal,
+          executionMode,
+        })
+      : {
+          kind: 'result' as const,
+          result: await manager.executeTool(
+            serverId,
+            toolName,
+            toolArgs,
+            undefined,
+            context.abortSignal
+          ),
+        }
+    if (invocation.kind === 'task')
+      return toolOkJson('call_tool', {
+        submitted: true,
+        completed: false,
+        local_task_id: invocation.task.id,
+        remote_task_id: invocation.task.reference?.taskId,
+        status: invocation.task.remoteStatus,
+        message:
+          'Submitted; not completed. The task card above the original conversation input manages observation and completion notifications. Report this task ID as pending, then continue independent work or finish your turn. Do not automatically call mcp_tasks.wait/status/result unless the user explicitly asked to wait or retrieve it. The user can choose Send to AI in the task card. Completion will not start a model call.',
+      })
     const result = invocation.result
 
     return formatMCPToolResult(result, { serverId, fullName: tool.fullName, untrusted })
@@ -997,80 +1048,25 @@ async function executeMCPTool(
     const message = error instanceof Error ? error.message : String(error)
     return toolErrorJson('call_tool', 'MCP_EXECUTION_FAILED', message, {
       retryable: false,
-      details: { fullToolName: tool.fullName, local_task_id: (error as { localTaskId?: string })?.localTaskId },
+      details: {
+        fullToolName: tool.fullName,
+        local_task_id: (error as { localTaskId?: string })?.localTaskId,
+      },
     })
   }
 }
 
 /** Preserve original protocol blocks while isolating the Agent presentation. */
-export function formatMCPToolResult(result: unknown, source: { serverId: string; fullName: string; untrusted: boolean }, envelopeName = 'call_tool'): string {
+export function formatMCPToolResult(
+  result: unknown,
+  source: { serverId: string; fullName: string; untrusted: boolean },
+  envelopeName = 'call_tool'
+): string {
   const { serverId, untrusted } = source
   const tool = { fullName: source.fullName }
-    if (typeof result === 'string') {
-      return toolOkJson(envelopeName, {
-        text: wrapUntrustedContent(result, {
-          untrusted,
-          sourceId: serverId,
-          toolName: tool.fullName,
-        }),
-        fullToolName: tool.fullName,
-        untrusted,
-      })
-    }
-
-    if (result && typeof result === 'object') {
-      const mcpResult = result as {
-        content?: Array<{ type: string; text?: string; data?: string; mimeType?: string }>
-        structuredContent?: unknown
-        isError?: boolean
-      }
-
-      if (mcpResult.isError) {
-        const errorContent = Array.isArray(mcpResult.content)
-          ? mcpResult.content
-              .filter(item => item.type === 'text' && item.text)
-              .map(item => item.text)
-              .join('\n')
-          : undefined
-        const errorMessage = errorContent
-          ? String(wrapUntrustedContent(errorContent, {
-              untrusted,
-              sourceId: serverId,
-              toolName: tool.fullName,
-            }))
-          : 'Unknown MCP tool error'
-        return toolErrorJson(
-          envelopeName,
-          'MCP_TOOL_ERROR',
-          errorMessage,
-          { retryable: true, details: { fullToolName: tool.fullName } }
-        )
-      }
-
-      // Preserve protocol data for code callers, including mixed text/images and structuredContent.
-      const content = Array.isArray(mcpResult.content) ? mcpResult.content.map(part => part.type === 'text'
-        ? { ...part, text: String(wrapUntrustedContent(part.text ?? '', { untrusted, sourceId: serverId, toolName: tool.fullName })) }
-        : part) : undefined
-      const text = content?.filter(part => part.type === 'text').map(part => part.text).join('\n\n')
-      const presentation = content?.filter(isOutputPart) ?? []
-      if (mcpResult.structuredContent !== undefined) presentation.push({
-        type: 'text', text: String(wrapUntrustedContent(JSON.stringify(mcpResult.structuredContent), { untrusted, sourceId: serverId, toolName: tool.fullName })),
-      })
-      if (!presentation.length) presentation.push({
-        type: 'text', text: String(wrapUntrustedContent(JSON.stringify(mcpResult), { untrusted, sourceId: serverId, toolName: tool.fullName })),
-      })
-      return toolOkJson(envelopeName, {
-        ...(text ? { text } : {}),
-        ...mcpResult,
-        ...(content ? { content } : {}),
-        ...(mcpResult.structuredContent !== undefined ? { structuredContent: mcpResult.structuredContent } : {}),
-        fullToolName: tool.fullName,
-        untrusted,
-      }, { contentParts: presentation })
-    }
-
+  if (typeof result === 'string') {
     return toolOkJson(envelopeName, {
-      result: wrapUntrustedContent(result, {
+      text: wrapUntrustedContent(result, {
         untrusted,
         sourceId: serverId,
         toolName: tool.fullName,
@@ -1078,6 +1074,106 @@ export function formatMCPToolResult(result: unknown, source: { serverId: string;
       fullToolName: tool.fullName,
       untrusted,
     })
+  }
+
+  if (result && typeof result === 'object') {
+    const mcpResult = result as {
+      content?: Array<{ type: string; text?: string; data?: string; mimeType?: string }>
+      structuredContent?: unknown
+      isError?: boolean
+    }
+
+    if (mcpResult.isError) {
+      const errorContent = Array.isArray(mcpResult.content)
+        ? mcpResult.content
+            .filter((item) => item.type === 'text' && item.text)
+            .map((item) => item.text)
+            .join('\n')
+        : undefined
+      const errorMessage = errorContent
+        ? String(
+            wrapUntrustedContent(errorContent, {
+              untrusted,
+              sourceId: serverId,
+              toolName: tool.fullName,
+            })
+          )
+        : 'Unknown MCP tool error'
+      return toolErrorJson(envelopeName, 'MCP_TOOL_ERROR', errorMessage, {
+        retryable: true,
+        details: { fullToolName: tool.fullName },
+      })
+    }
+
+    // Preserve protocol data for code callers, including mixed text/images and structuredContent.
+    const content = Array.isArray(mcpResult.content)
+      ? mcpResult.content.map((part) =>
+          part.type === 'text'
+            ? {
+                ...part,
+                text: String(
+                  wrapUntrustedContent(part.text ?? '', {
+                    untrusted,
+                    sourceId: serverId,
+                    toolName: tool.fullName,
+                  })
+                ),
+              }
+            : part
+        )
+      : undefined
+    const text = content
+      ?.filter((part) => part.type === 'text')
+      .map((part) => part.text)
+      .join('\n\n')
+    const presentation = content?.filter(isOutputPart) ?? []
+    if (mcpResult.structuredContent !== undefined)
+      presentation.push({
+        type: 'text',
+        text: String(
+          wrapUntrustedContent(JSON.stringify(mcpResult.structuredContent), {
+            untrusted,
+            sourceId: serverId,
+            toolName: tool.fullName,
+          })
+        ),
+      })
+    if (!presentation.length)
+      presentation.push({
+        type: 'text',
+        text: String(
+          wrapUntrustedContent(JSON.stringify(mcpResult), {
+            untrusted,
+            sourceId: serverId,
+            toolName: tool.fullName,
+          })
+        ),
+      })
+    return toolOkJson(
+      envelopeName,
+      {
+        ...(text ? { text } : {}),
+        ...mcpResult,
+        ...(content ? { content } : {}),
+        ...(mcpResult.structuredContent !== undefined
+          ? { structuredContent: mcpResult.structuredContent }
+          : {}),
+        fullToolName: tool.fullName,
+        untrusted,
+      },
+      { contentParts: presentation }
+    )
+  }
+
+  return toolOkJson(envelopeName, {
+    result: wrapUntrustedContent(result, {
+      untrusted,
+      sourceId: serverId,
+      toolName: tool.fullName,
+    }),
+    fullToolName: tool.fullName,
+    untrusted,
+  })
 }
 
 //=============================================================================
@@ -1088,20 +1184,30 @@ export function formatMCPToolResult(result: unknown, source: { serverId: string;
 async function navigationCatalog(tabId: number, rawToolName?: string) {
   try {
     const { refreshWebMCPCatalog } = await import('@/webmcp/manager')
-    const tools = (await refreshWebMCPCatalog())
-      .filter(tool => tool.tabs.some(tab => tab.tabId === tabId))
+    const tools = (await refreshWebMCPCatalog()).filter((tool) =>
+      tool.tabs.some((tab) => tab.tabId === tabId)
+    )
     return {
       tool_catalog_refreshed: true,
-      page_tools: tools.map(tool => ({
-        full_tool_name: tool.fullName, name: tool.name, origin: tool.origin,
-        tab_id: tabId, description: tool.description, inputSchema: tool.inputSchema,
+      page_tools: tools.map((tool) => ({
+        full_tool_name: tool.fullName,
+        name: tool.name,
+        origin: tool.origin,
+        tab_id: tabId,
+        description: tool.description,
+        inputSchema: tool.inputSchema,
         ...(tool.outputSchema ? { outputSchema: tool.outputSchema } : {}),
       })),
-      continuation_tool: tools.find(tool => tool.name === rawToolName)?.fullName ?? null,
-      next_step: tools.length ? 'Use the refreshed page tool names for subsequent calls.' : 'The destination is loading. Run get_page_tools or search_tools before continuing.',
+      continuation_tool: tools.find((tool) => tool.name === rawToolName)?.fullName ?? null,
+      next_step: tools.length
+        ? 'Use the refreshed page tool names for subsequent calls.'
+        : 'The destination is loading. Run get_page_tools or search_tools before continuing.',
     }
   } catch {
-    return { tool_catalog_refreshed: false, next_step: 'Run get_page_tools or search_tools on this tab before continuing.' }
+    return {
+      tool_catalog_refreshed: false,
+      next_step: 'Run get_page_tools or search_tools on this tab before continuing.',
+    }
   }
 }
 
@@ -1109,7 +1215,8 @@ async function navigationCatalog(tabId: number, rawToolName?: string) {
 async function refreshCatalogWithinDeadline(freshAfterInFlight = false): Promise<boolean> {
   let timeoutId: ReturnType<typeof setTimeout> | undefined
   try {
-    const { refreshWebMCPCatalog, discoverWebMCPCatalog, expireWebMCPDiscovery } = await import('@/webmcp/manager')
+    const { refreshWebMCPCatalog, discoverWebMCPCatalog, expireWebMCPDiscovery } =
+      await import('@/webmcp/manager')
     await Promise.race([
       freshAfterInFlight ? refreshWebMCPCatalog() : discoverWebMCPCatalog(true),
       new Promise<never>((_, reject) => {
@@ -1128,10 +1235,7 @@ async function refreshCatalogWithinDeadline(freshAfterInFlight = false): Promise
 }
 
 /** Return the current legacy route key after rediscovering the selected tab. */
-async function refreshLegacyRouteKey(
-  fullName: string,
-  tabId: number,
-): Promise<string | undefined> {
+async function refreshLegacyRouteKey(fullName: string, tabId: number): Promise<string | undefined> {
   if (!(await refreshCatalogWithinDeadline(true))) return undefined
   try {
     const refreshed = useWebMCPStore.getState().getToolByCallName(fullName)
@@ -1166,7 +1270,7 @@ async function executeWebMCPTool(
       'call_tool',
       'TOOL_NOT_FOUND',
       `WebMCP tool "${tool.fullName}" is no longer available. ` +
-      `The browser tab may have been closed — ask the user to reopen the page.`,
+        `The browser tab may have been closed — ask the user to reopen the page.`,
       { retryable: true }
     )
   }
@@ -1218,7 +1322,7 @@ async function executeWebMCPTool(
         'CALL_CANCELLED',
         'WebMCP tool call was cancelled. The extension call may still be running — ' +
           'the target page can change after this result; do not assume it did not run.',
-        { retryable: false, details: { fullToolName: tool.fullName, tabId: targetTabId } },
+        { retryable: false, details: { fullToolName: tool.fullName, tabId: targetTabId } }
       )
     const invokeWithAbort = async (groupKey?: string) => {
       let onAbort: (() => void) | undefined
@@ -1231,17 +1335,15 @@ async function executeWebMCPTool(
         }
         return await Promise.race([
           bridge.webMCPInvoke(buildInvokePayload(groupKey)),
-          ...(
-            context.abortSignal
-              ? [
-                  new Promise<never>((_, reject) => {
-                    onAbort = () => reject(new Error('__WEBMCP_RUN_ABORTED__'))
-                    if (context.abortSignal!.aborted) onAbort()
-                    else context.abortSignal!.addEventListener('abort', onAbort, { once: true })
-                  }),
-                ]
-              : []
-          ),
+          ...(context.abortSignal
+            ? [
+                new Promise<never>((_, reject) => {
+                  onAbort = () => reject(new Error('__WEBMCP_RUN_ABORTED__'))
+                  if (context.abortSignal!.aborted) onAbort()
+                  else context.abortSignal!.addEventListener('abort', onAbort, { once: true })
+                }),
+              ]
+            : []),
         ])
       } catch (e) {
         if ((e as Error).message === '__WEBMCP_RUN_ABORTED__') {
@@ -1275,10 +1377,7 @@ async function executeWebMCPTool(
       // the catalog once to pick up the current key and retry. Only routing
       // fields change — the arguments are sent unchanged, and this whole
       // path runs downstream of authorize().
-      const refreshedGroupKey = await refreshLegacyRouteKey(
-        toolInfo.fullName,
-        targetTabId,
-      )
+      const refreshedGroupKey = await refreshLegacyRouteKey(toolInfo.fullName, targetTabId)
       if (refreshedGroupKey && refreshedGroupKey !== targetTab?.groupKey) {
         // No explicit aborted check here: invokeWithAbort re-checks the
         // signal before dispatching and returns the cancellation envelope
@@ -1304,14 +1403,19 @@ async function executeWebMCPTool(
     }
 
     if (!response.ok) {
-      const refreshed = ['TARGET_ORIGIN_MISMATCH', 'TOOL_NOT_FOUND'].includes(response.errorCode || '')
-        ? await navigationCatalog(targetTabId, toolInfo.name) : {}
+      const refreshed = ['TARGET_ORIGIN_MISMATCH', 'TOOL_NOT_FOUND'].includes(
+        response.errorCode || ''
+      )
+        ? await navigationCatalog(targetTabId, toolInfo.name)
+        : {}
       const errorMessage = response.error
-        ? String(wrapUntrustedContent(response.error, {
-            untrusted,
-            sourceId,
-            toolName: tool.fullName,
-          }))
+        ? String(
+            wrapUntrustedContent(response.error, {
+              untrusted,
+              sourceId,
+              toolName: tool.fullName,
+            })
+          )
         : 'WebMCP tool invocation failed'
       // A dispatched write that returns an error may have partially applied
       // before failing, regardless of which tab reports the failure (#139
@@ -1324,11 +1428,13 @@ async function executeWebMCPTool(
       // call was already dispatched to an unknown tab), so it keeps the
       // ambiguous classification.
       const errorCode = response.errorCode || ''
-      const knownRoutingError =
-        ['INVALID_TOOL_NAME', 'TOOL_TARGET_NOT_FOUND', 'TARGET_ORIGIN_MISMATCH'].includes(errorCode)
+      const knownRoutingError = [
+        'INVALID_TOOL_NAME',
+        'TOOL_TARGET_NOT_FOUND',
+        'TARGET_ORIGIN_MISMATCH',
+      ].includes(errorCode)
       const preExecutionRoutingError = knownRoutingError && response.tabId === undefined
-      const ambiguousWrite =
-        tool.annotations?.readOnlyHint !== true && !preExecutionRoutingError
+      const ambiguousWrite = tool.annotations?.readOnlyHint !== true && !preExecutionRoutingError
       return toolErrorJson(
         'call_tool',
         errorCode || 'WEBMCP_INVOKE_FAILED',
@@ -1388,24 +1494,48 @@ async function executeWebMCPTool(
 
         try {
           const { useAssetInventoryStore } = await import('@/store/asset-inventory.store')
-          useAssetInventoryStore.getState().refresh().catch(() => {})
-        } catch { /* ignore: best-effort refresh, asset save already succeeded */ }
+          useAssetInventoryStore
+            .getState()
+            .refresh()
+            .catch(() => {})
+        } catch {
+          /* ignore: best-effort refresh, asset save already succeeded */
+        }
 
-        return toolOkJson('call_tool', {
-          result: saveResult.patchedResult,
-          fullToolName: tool.fullName,
-          hostname: response.hostname,
-          tabId: response.tabId,
-          apiMode: response.apiMode,
-          untrusted,
-          pluginDownload: {
-            transferId: response.pluginDownloadPlan.transferId,
-            savedPath: `vfs://assets/${saveResult.savedPath}`,
-            fileName: saveResult.fileName,
-            size: saveResult.size,
-            mimeType: saveResult.mimeType,
+        return toolOkJson(
+          'call_tool',
+          {
+            result: saveResult.patchedResult,
+            fullToolName: tool.fullName,
+            hostname: response.hostname,
+            tabId: response.tabId,
+            apiMode: response.apiMode,
+            untrusted,
+            pluginDownload: {
+              transferId: response.pluginDownloadPlan.transferId,
+              savedPath: `vfs://assets/${saveResult.savedPath}`,
+              fileName: saveResult.fileName,
+              size: saveResult.size,
+              mimeType: saveResult.mimeType,
+            },
           },
-        }, untrusted ? { contentParts: [{ type: 'text', text: String(wrapUntrustedContent(saveResult.patchedResult, { untrusted, sourceId, toolName: tool.fullName })) }] } : undefined)
+          untrusted
+            ? {
+                contentParts: [
+                  {
+                    type: 'text',
+                    text: String(
+                      wrapUntrustedContent(saveResult.patchedResult, {
+                        untrusted,
+                        sourceId,
+                        toolName: tool.fullName,
+                      })
+                    ),
+                  },
+                ],
+              }
+            : undefined
+        )
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error)
         // Same ambiguity as the finalize branch: the page tool already
@@ -1419,24 +1549,53 @@ async function executeWebMCPTool(
             (writeShape
               ? ' The page action already ran — verify its result on the target tab before retrying; retrying would repeat the action.'
               : ''),
-          { retryable: !writeShape },
+          { retryable: !writeShape }
         )
       }
     }
 
-    const rawResult = response.result as { status?: string; result?: { status?: string; data?: { continuation?: unknown; phase?: string } }; data?: { continuation?: unknown; phase?: string } } | undefined
+    const rawResult = response.result as
+      | {
+          status?: string
+          result?: { status?: string; data?: { continuation?: unknown; phase?: string } }
+          data?: { continuation?: unknown; phase?: string }
+        }
+      | undefined
     const observation = rawResult?.status === 'success' ? rawResult.result : rawResult
-    const navigation = observation?.status === 'navigated' || !!observation?.data?.continuation || observation?.data?.phase === 'navigation'
-      ? await navigationCatalog(targetTabId, toolInfo.name) : {}
-    return toolOkJson('call_tool', {
-      ...navigation,
-      result: response.result,
-      fullToolName: tool.fullName,
-      hostname: response.hostname,
-      tabId: response.tabId,
-      apiMode: response.apiMode,
-      untrusted,
-    }, untrusted ? { contentParts: [{ type: 'text', text: String(wrapUntrustedContent(response.result, { untrusted, sourceId, toolName: tool.fullName })) }] } : undefined)
+    const navigation =
+      observation?.status === 'navigated' ||
+      !!observation?.data?.continuation ||
+      observation?.data?.phase === 'navigation'
+        ? await navigationCatalog(targetTabId, toolInfo.name)
+        : {}
+    return toolOkJson(
+      'call_tool',
+      {
+        ...navigation,
+        result: response.result,
+        fullToolName: tool.fullName,
+        hostname: response.hostname,
+        tabId: response.tabId,
+        apiMode: response.apiMode,
+        untrusted,
+      },
+      untrusted
+        ? {
+            contentParts: [
+              {
+                type: 'text',
+                text: String(
+                  wrapUntrustedContent(response.result, {
+                    untrusted,
+                    sourceId,
+                    toolName: tool.fullName,
+                  })
+                ),
+              },
+            ],
+          }
+        : undefined
+    )
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
     if (tool.annotations?.readOnlyHint !== true) {
@@ -1470,10 +1629,12 @@ function validateToolArgs(
     return null
   } catch (error) {
     if (error instanceof z.ZodError) {
-      const issues = error.issues.map(issue => {
-        const path = issue.path.join('.') || '(root)'
-        return `  - "${path}": ${issue.message}`
-      }).join('\n')
+      const issues = error.issues
+        .map((issue) => {
+          const path = issue.path.join('.') || '(root)'
+          return `  - "${path}": ${issue.message}`
+        })
+        .join('\n')
 
       return toolErrorJson(
         'call_tool',
@@ -1536,9 +1697,7 @@ export function collectSidePanelPageTools(): WebMCPRegisteredToolLike[] {
     return store
       .getEnabledTools()
       .filter(
-        (t) =>
-          t.hostname === hostname &&
-          t.tabs.some((tab) => tab.tabId === _sidePanelBoundTabId),
+        (t) => t.hostname === hostname && t.tabs.some((tab) => tab.tabId === _sidePanelBoundTabId)
       )
   } catch {
     return []
@@ -1575,7 +1734,8 @@ export const getPageToolsExecutor: ToolExecutor = async (args) => {
     return toolOkJson('get_page_tools', {
       side_panel_mode: false,
       tools: [],
-      message: 'Not in side-panel mode — there is no bound upstream page. Use search_tools instead.',
+      message:
+        'Not in side-panel mode — there is no bound upstream page. Use search_tools instead.',
     })
   }
   const hostname = getSidePanelHostname()
@@ -1592,7 +1752,9 @@ export const getPageToolsExecutor: ToolExecutor = async (args) => {
   const rawFilter = (args as { tool?: unknown }).tool
   const filter = typeof rawFilter === 'string' ? rawFilter.trim() : ''
   const selected = filter
-    ? tools.filter((t) => t.name === filter || pageToolCallName(t) === filter || t.fullName === filter)
+    ? tools.filter(
+        (t) => t.name === filter || pageToolCallName(t) === filter || t.fullName === filter
+      )
     : tools
 
   if (filter && selected.length === 0) {
@@ -1626,7 +1788,7 @@ export const getPageToolsPromptDoc: ToolPromptDoc = {
   category: 'external-tools',
   section: '### External Tools (MCP + WebMCP)',
   lines: [
-    '- `get_page_tools(tool?)` — Side-panel fast path: list the current page\'s WebMCP tools with full schemas and exact call_tool names. Cheaper and more precise than search_tools for tasks on the page the user is browsing.',
+    "- `get_page_tools(tool?)` — Side-panel fast path: list the current page's WebMCP tools with full schemas and exact call_tool names. Cheaper and more precise than search_tools for tasks on the page the user is browsing.",
   ],
 }
 
@@ -1648,7 +1810,9 @@ export function buildSidePanelWebMCPBlock(): string {
   const hostname = getSidePanelHostname() || 'the current page'
   const lines: string[] = []
   lines.push(`<current_page_webmcp>`)
-  lines.push(`The page the user is browsing (${hostname}) exposes these WebMCP tools. For tasks about this page, call them DIRECTLY via call_tool using the exact names below and tab_id=${_sidePanelBoundTabId} — no search_tools round needed. Use get_page_tools to fetch full parameter schemas on demand.`)
+  lines.push(
+    `The page the user is browsing (${hostname}) exposes these WebMCP tools. For tasks about this page, call them DIRECTLY via call_tool using the exact names below and tab_id=${_sidePanelBoundTabId} — no search_tools round needed. Use get_page_tools to fetch full parameter schemas on demand.`
+  )
   for (const t of tools) {
     const desc = (t.description || '').replace(/\s+/g, ' ').trim().slice(0, PAGE_TOOL_DESC_CAP)
     lines.push(`- \`${pageToolCallName(t)}\`${desc ? `: ${desc}` : ''}`)
@@ -1695,8 +1859,8 @@ export function buildCompactExternalToolsSummary(): string {
 
   if (tools.length === 0) return ''
 
-  const mcpTools = tools.filter(t => t.source === 'mcp')
-  const webmcpTools = tools.filter(t => t.source === 'webmcp')
+  const mcpTools = tools.filter((t) => t.source === 'mcp')
+  const webmcpTools = tools.filter((t) => t.source === 'webmcp')
 
   const lines: string[] = []
 
@@ -1724,9 +1888,9 @@ export function buildCompactExternalToolsSummary(): string {
         // without needing to search first.
         lines.push(
           `  - ${hostname}: ${count} tools — **EO2Weave itself**: create/list projects, ` +
-          'list/search conversations, read message history, send messages and drive ' +
-          'the agent on any conversation (send_message/wait/cancel/progress), read ' +
-          'and write files in a conversation workspace, manage LLM providers and models',
+            'list/search conversations, read message history, send messages and drive ' +
+            'the agent on any conversation (send_message/wait/cancel/progress), read ' +
+            'and write files in a conversation workspace, manage LLM providers and models'
         )
       } else {
         lines.push(`  - ${hostname}: ${count} tools`)
@@ -1738,7 +1902,7 @@ export function buildCompactExternalToolsSummary(): string {
   // Triggered when ANY available external tool carries `untrustedContentHint: true`.
   // This is a standing reminder; the per-result boundary marker applied by
   // wrapUntrustedContent() is the authoritative isolation layer.
-  const untrustedTools = tools.filter(t => t.annotations?.untrustedContentHint)
+  const untrustedTools = tools.filter((t) => t.annotations?.untrustedContentHint)
   if (untrustedTools.length > 0) {
     lines.push('')
     lines.push(

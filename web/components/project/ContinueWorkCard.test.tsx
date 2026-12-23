@@ -42,13 +42,11 @@ describe('ContinueWorkCard', () => {
           lastWorkspaceAccessAt: Date.now() - 1000 * 60 * 5,
         }}
         onOpen={vi.fn()}
-      />,
+      />
     )
 
     // Whole row is a button (role=button + aria-label).
-    expect(
-      screen.getByRole('button', { name: 'Open project weave' }),
-    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Open project weave' })).toBeInTheDocument()
     expect(screen.getByText('weave')).toBeInTheDocument()
     expect(screen.getByTestId('continue-work-card')).toBeInTheDocument()
   })

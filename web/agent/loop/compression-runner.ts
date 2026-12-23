@@ -1,7 +1,13 @@
 import type { Message } from '../message-types'
 import type { AgentCallbacks, CompressionSummaryMode } from './types'
 import type { CompressionBaselineState } from './context-compression'
-import { estimateCompressionTokens, projectCompressionHistory, resolveSummaryTokenBudget, selectCompressionRange, serializeCompressionHistory } from './compression-history'
+import {
+  estimateCompressionTokens,
+  projectCompressionHistory,
+  resolveSummaryTokenBudget,
+  selectCompressionRange,
+  serializeCompressionHistory,
+} from './compression-history'
 
 export interface CompressHistoryInput {
   messages: Message[]
@@ -9,7 +15,11 @@ export interface CompressHistoryInput {
   modelMaxOutputTokens?: number
   signal?: AbortSignal
   callbacks?: AgentCallbacks
-  generateContextSummaryWithLLM: (content: string, maxTokens: number, messages?: Message[]) => Promise<{ summary: string | null; mode: CompressionSummaryMode }>
+  generateContextSummaryWithLLM: (
+    content: string,
+    maxTokens: number,
+    messages?: Message[]
+  ) => Promise<{ summary: string | null; mode: CompressionSummaryMode }>
 }
 
 export async function compressHistory(input: CompressHistoryInput): Promise<{
@@ -23,7 +33,10 @@ export async function compressHistory(input: CompressHistoryInput): Promise<{
   const range = selectCompressionRange(projected, input.effectiveCapacityTokens)
   if (!range) return null
   const content = serializeCompressionHistory(range.messages)
-  const budget = resolveSummaryTokenBudget(input.effectiveCapacityTokens, input.modelMaxOutputTokens)
+  const budget = resolveSummaryTokenBudget(
+    input.effectiveCapacityTokens,
+    input.modelMaxOutputTokens
+  )
   const started = Date.now()
   const metrics = { droppedGroups: range.messages.length, droppedContentChars: content.length }
   input.callbacks?.onContextCompressionStart?.(metrics)
@@ -48,7 +61,9 @@ export async function compressHistory(input: CompressHistoryInput): Promise<{
           throw new Error('Context summary did not usefully shrink the selected history.')
         }
         if (estimateCompressionTokens(messages) > input.effectiveCapacityTokens) {
-          throw new Error('Context checkpoint and retained messages cannot fit the available input capacity.')
+          throw new Error(
+            'Context checkpoint and retained messages cannot fit the available input capacity.'
+          )
         }
         summary = text
         mode = generated.mode
@@ -60,6 +75,12 @@ export async function compressHistory(input: CompressHistoryInput): Promise<{
     }
     return null
   } finally {
-    input.callbacks?.onContextCompressionComplete?.({ ...metrics, mode, summary, summaryChars: summary?.length ?? 0, latencyMs: Date.now() - started })
+    input.callbacks?.onContextCompressionComplete?.({
+      ...metrics,
+      mode,
+      summary,
+      summaryChars: summary?.length ?? 0,
+      latencyMs: Date.now() - started,
+    })
   }
 }

@@ -310,7 +310,9 @@ describe('git operations', () => {
     const soft = await undoRepo({ filesDir, dir })
     expect(soft.branch).toBe('main')
     expect(soft.mode).toBe('soft')
-    expect((await logRepo({ filesDir, dir })).commits.map((commit) => commit.message)).toEqual(['first'])
+    expect((await logRepo({ filesDir, dir })).commits.map((commit) => commit.message)).toEqual([
+      'first',
+    ])
 
     // A soft undo moves the branch only — the working tree still holds "two".
     const afterSoft = await fs.promises.readFile('my-app/a.txt', 'utf8')
@@ -584,7 +586,9 @@ describe('git operations', () => {
     await expect(statusRepo({ filesDir, dir: 'nope' })).rejects.toThrow(
       'Could not find a git repository in "nope".'
     )
-    await expect(logRepo({ filesDir, dir: 'nope' })).rejects.toBeInstanceOf(git.Errors.NotFoundError)
+    await expect(logRepo({ filesDir, dir: 'nope' })).rejects.toBeInstanceOf(
+      git.Errors.NotFoundError
+    )
   })
 
   it('commitRepo refuses to commit while conflict markers remain, then commits once resolved', async () => {
@@ -751,7 +755,9 @@ describe('git operations', () => {
     // its own `.git` on failure (issue #1283) — the directory is what remains.
     const dirHandle = await filesDir.getDirectoryHandle('half-clone')
     const names: string[] = []
-    for await (const name of (dirHandle as unknown as { keys(): AsyncIterableIterator<string> }).keys()) {
+    for await (const name of (
+      dirHandle as unknown as { keys(): AsyncIterableIterator<string> }
+    ).keys()) {
       names.push(name)
     }
     expect(names).toEqual([])

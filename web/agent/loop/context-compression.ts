@@ -57,7 +57,7 @@ export function resolveContextBudgetTiers(maxContextTokens: number): number[] {
 export function resolveDefaultContextBudgetRatio(maxContextTokens: number): number {
   const legacy = Math.min(
     Math.floor(maxContextTokens * COMPRESSION_TRIGGER_RATIO),
-    LEGACY_COMPRESSION_CAP,
+    LEGACY_COMPRESSION_CAP
   )
   let best: number = CONTEXT_BUDGET_TIERS[0]
   let bestDistance = Number.POSITIVE_INFINITY
@@ -88,7 +88,10 @@ export function resolveContextBudgetRatio(input: ContextBudgetInput): number {
   if (configured === NO_CONTEXT_BUDGET_RATIO) return NO_CONTEXT_BUDGET_RATIO
   // Only an offered tier may drive the budget: a hand-edited snapshot must not
   // land on a budget the slider cannot show.
-  if (typeof configured === 'number' && (CONTEXT_BUDGET_TIERS as readonly number[]).includes(configured)) {
+  if (
+    typeof configured === 'number' &&
+    (CONTEXT_BUDGET_TIERS as readonly number[]).includes(configured)
+  ) {
     return configured
   }
   return resolveDefaultContextBudgetRatio(input.maxContextTokens)
@@ -112,7 +115,10 @@ export interface CompressionTriggerInput extends ContextBudgetInput {
  */
 export function resolveCompressionTriggerTokens(input: CompressionTriggerInput): number {
   const safetyTokens = Math.ceil(input.maxContextTokens * 0.05)
-  const inputLimit = Math.max(1, input.maxContextTokens - Math.max(0, input.reserveTokens ?? 0) - safetyTokens)
+  const inputLimit = Math.max(
+    1,
+    input.maxContextTokens - Math.max(0, input.reserveTokens ?? 0) - safetyTokens
+  )
   const budget = resolveContextBudgetTokens(input)
   return Math.max(1, Math.min(Math.floor(budget * COMPRESSION_TRIGGER_RATIO), inputLimit))
 }
@@ -170,7 +176,7 @@ export function applyCompressionBaseline(
 
 /** Restore the authoritative checkpoint boundary, independently of its UI timestamp. */
 export function restoreCompressionBaseline(messages: Message[]): CompressionBaselineState | null {
-  const marker = messages.findLast(message => message.kind === 'context_summary')
+  const marker = messages.findLast((message) => message.kind === 'context_summary')
   if (!marker?.content) return null
   return {
     summary: marker.content,

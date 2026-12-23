@@ -14,7 +14,25 @@
  */
 
 import { useState, useEffect, useCallback, useMemo, useRef, Suspense } from 'react'
-import { X, FileText, Copy, Check, Eye, Code, MessageSquare, Send, Trash2, Download, ExternalLink, Pencil, Save, Circle, PanelRightClose, Maximize2, RefreshCw } from 'lucide-react'
+import {
+  X,
+  FileText,
+  Copy,
+  Check,
+  Eye,
+  Code,
+  MessageSquare,
+  Send,
+  Trash2,
+  Download,
+  ExternalLink,
+  Pencil,
+  Save,
+  Circle,
+  PanelRightClose,
+  Maximize2,
+  RefreshCw,
+} from 'lucide-react'
 import { Editor, loader, type OnMount } from '@monaco-editor/react'
 import * as monaco from 'monaco-editor'
 import type { editor as MonacoEditor } from 'monaco-editor'
@@ -124,19 +142,79 @@ function getMonacoLanguage(path: string): string {
 
 /** Binary (non-image, non-office) extensions */
 const BINARY_EXTS = new Set([
-  'wasm', 'zip', 'gz', 'tar', 'br', 'zst',
-  'mp3', 'mp4', 'webm', 'ogg', 'wav', 'avi', 'woff', 'woff2', 'ttf', 'eot', 'otf',
-  'exe', 'dll', 'so', 'dylib',
+  'wasm',
+  'zip',
+  'gz',
+  'tar',
+  'br',
+  'zst',
+  'mp3',
+  'mp4',
+  'webm',
+  'ogg',
+  'wav',
+  'avi',
+  'woff',
+  'woff2',
+  'ttf',
+  'eot',
+  'otf',
+  'exe',
+  'dll',
+  'so',
+  'dylib',
 ])
 
 /** Text extensions */
 const TEXT_EXTS = new Set([
-  'txt', 'md', 'mdx', 'json', 'jsonc', 'yaml', 'yml', 'toml', 'ini', 'env',
-  'xml', 'svg', 'html', 'htm', 'css', 'scss', 'less',
-  'js', 'jsx', 'mjs', 'cjs', 'ts', 'tsx',
-  'py', 'rs', 'go', 'java', 'kt', 'swift', 'c', 'cpp', 'h', 'hpp',
-  'sh', 'bash', 'zsh', 'sql', 'graphql', 'gql', 'php', 'rb', 'vue', 'svelte',
-  'lock', 'gitignore', 'editorconfig', 'dockerfile', 'makefile',
+  'txt',
+  'md',
+  'mdx',
+  'json',
+  'jsonc',
+  'yaml',
+  'yml',
+  'toml',
+  'ini',
+  'env',
+  'xml',
+  'svg',
+  'html',
+  'htm',
+  'css',
+  'scss',
+  'less',
+  'js',
+  'jsx',
+  'mjs',
+  'cjs',
+  'ts',
+  'tsx',
+  'py',
+  'rs',
+  'go',
+  'java',
+  'kt',
+  'swift',
+  'c',
+  'cpp',
+  'h',
+  'hpp',
+  'sh',
+  'bash',
+  'zsh',
+  'sql',
+  'graphql',
+  'gql',
+  'php',
+  'rb',
+  'vue',
+  'svelte',
+  'lock',
+  'gitignore',
+  'editorconfig',
+  'dockerfile',
+  'makefile',
 ])
 
 function getFileType(path: string): 'text' | 'image' | 'binary' | 'office' | 'format' {
@@ -196,7 +274,12 @@ function applyReadResult(
   return { text: new TextDecoder().decode(buffer), fSize: buffer.byteLength, mtime }
 }
 
-export function FilePreview({ filePath, fileHandle, onClose, blob: externalBlob }: FilePreviewProps) {
+export function FilePreview({
+  filePath,
+  fileHandle,
+  onClose,
+  blob: externalBlob,
+}: FilePreviewProps) {
   const t = useT()
   const display = useWorkspacePreferencesStore((s) => s.display)
   const filePreviewMode = useWorkspacePreferencesStore((s) => s.filePreviewMode)
@@ -204,7 +287,10 @@ export function FilePreview({ filePath, fileHandle, onClose, blob: externalBlob 
   const [content, setContent] = useState<string | null>(null)
   const [editMode, setEditMode] = useState(false)
   // Pending confirmation for closing / discarding unsaved edits (anchored bubble)
-  const [pendingConfirm, setPendingConfirm] = useState<{ kind: 'close' | 'discard'; anchor: HTMLElement } | null>(null)
+  const [pendingConfirm, setPendingConfirm] = useState<{
+    kind: 'close' | 'discard'
+    anchor: HTMLElement
+  } | null>(null)
   const [editedContent, setEditedContent] = useState('')
   const [originalForDiff, setOriginalForDiff] = useState('')
   const [saving, setSaving] = useState(false)
@@ -355,7 +441,7 @@ export function FilePreview({ filePath, fileHandle, onClose, blob: externalBlob 
       if (
         target.type !== 2 && // GUTTER_GLYPH_MARGIN
         target.type !== 3 && // GUTTER_LINE_NUMBERS
-        target.type !== 4    // GUTTER_LINE_DECORATIONS
+        target.type !== 4 // GUTTER_LINE_DECORATIONS
       ) {
         return
       }
@@ -395,7 +481,7 @@ export function FilePreview({ filePath, fileHandle, onClose, blob: externalBlob 
       if (
         target.type === 2 || // GUTTER_GLYPH_MARGIN
         target.type === 3 || // GUTTER_LINE_NUMBERS
-        target.type === 4    // GUTTER_LINE_DECORATIONS
+        target.type === 4 // GUTTER_LINE_DECORATIONS
       ) {
         suppressSelectionOnce = true
       }
@@ -471,13 +557,12 @@ export function FilePreview({ filePath, fileHandle, onClose, blob: externalBlob 
 
     const payload = comments
       .map((item) => {
-        const lineLabel = item.startLine === item.endLine
-          ? `L${item.startLine}`
-          : `L${item.startLine}-L${item.endLine}`
+        const lineLabel =
+          item.startLine === item.endLine
+            ? `L${item.startLine}`
+            : `L${item.startLine}-L${item.endLine}`
         // Include the selected text snippet if available for precise context
-        const snippetPart = item.selectedText
-          ? ` "${item.selectedText}"`
-          : ''
+        const snippetPart = item.selectedText ? ` "${item.selectedText}"` : ''
         return `- ${item.path} [${lineLabel}]${snippetPart} ${item.text}`
       })
       .join('\n')
@@ -559,122 +644,134 @@ export function FilePreview({ filePath, fileHandle, onClose, blob: externalBlob 
    *               preserves scroll position. When false (initial load / file switch),
    *               fully resets state for a clean slate.
    */
-  const loadFile = useCallback(async (path: string, silent = false) => {
-    // For silent refresh, save scroll position to restore after content swap.
-    // For non-silent loads, don't bother — it's a fresh file.
-    let savedScroll: number | null = null
-    if (silent && editorRef.current) {
-      savedScroll = editorRef.current.getScrollTop()
-    }
-
-    if (!silent) {
-      setLoading(true)
-    }
-    setError(null)
-    if (!silent) {
-      // Full reset for initial load / file switch
-      setContent(null)
-      setImageUrl(null)
-      setOfficeBlob(null)
-      setFormatBlob(null)
-      setFormatTextContent(null)
-      setFormatViewMode(formatUI?.viewModes.find((m) => m.default)?.id ?? 'preview')
-      setDiskNewer(false)
-
-      // Clean up previous object URL
-      if (objectUrlRef.current) {
-        URL.revokeObjectURL(objectUrlRef.current)
-        objectUrlRef.current = null
+  const loadFile = useCallback(
+    async (path: string, silent = false) => {
+      // For silent refresh, save scroll position to restore after content swap.
+      // For non-silent loads, don't bother — it's a fresh file.
+      let savedScroll: number | null = null
+      if (silent && editorRef.current) {
+        savedScroll = editorRef.current.getScrollTop()
       }
-    }
 
-    try {
-      let text: string | undefined
-      let blob: Blob | undefined
-      let fSize = 0
-      let opfsMtime: number | null = null
-      let diskMtime: number | null = null
-      let opfsReadError: string | null = null
+      if (!silent) {
+        setLoading(true)
+      }
+      setError(null)
+      if (!silent) {
+        // Full reset for initial load / file switch
+        setContent(null)
+        setImageUrl(null)
+        setOfficeBlob(null)
+        setFormatBlob(null)
+        setFormatTextContent(null)
+        setFormatViewMode(formatUI?.viewModes.find((m) => m.default)?.id ?? 'preview')
+        setDiskNewer(false)
 
-      // Fast path: external blob provided (e.g. from OPFS assets/)
-      if (externalBlob) {
-        fSize = externalBlob.size
-        if (fileType === 'image' || fileType === 'office' || fileType === 'format') {
-          blob = externalBlob
+        // Clean up previous object URL
+        if (objectUrlRef.current) {
+          URL.revokeObjectURL(objectUrlRef.current)
+          objectUrlRef.current = null
+        }
+      }
+
+      try {
+        let text: string | undefined
+        let blob: Blob | undefined
+        let fSize = 0
+        let opfsMtime: number | null = null
+        let diskMtime: number | null = null
+        let opfsReadError: string | null = null
+
+        // Fast path: external blob provided (e.g. from OPFS assets/)
+        if (externalBlob) {
+          fSize = externalBlob.size
+          if (fileType === 'image' || fileType === 'office' || fileType === 'format') {
+            blob = externalBlob
+          } else {
+            text = await externalBlob.text()
+          }
         } else {
-          text = await externalBlob.text()
-        }
-      } else {
-        try {
-          const opfs = (await import('@/store/opfs.store')).useOPFSStore.getState()
-          const result = await opfs.readFile(path)
-          const applied = applyReadResult(result, fileType)
-          text = applied.text
-          blob = applied.blob
-          fSize = applied.fSize
-          opfsMtime = applied.mtime
-        } catch (readErr) {
-          // OPFS read failed. Keep the real cause visible: native-host roots
-          // have no FileSystemFileHandle fallback, so swallowing this error
-          // leaves the user with a generic "Cannot read file" and no clues.
-          opfsReadError = readErr instanceof Error ? readErr.message : String(readErr)
-          console.warn(`[FilePreview] readFile failed for "${path}":`, readErr)
-
-          // Fallback: read through the active project's workspace runtime
-          // directly. This covers two real failure modes the store wrapper
-          // can't: (1) no active conversation workspace (welcome screen —
-          // opfs.store throws "No active workspace" because activeWorkspaceId
-          // is URL-driven and null before a conversation is opened); (2)
-          // native-host roots where the OPFS files/ dir has no copy. The
-          // runtime itself routes multi-root paths and native-host scopes,
-          // so only the store-level workspace gate is bypassed here.
           try {
-            const { getWorkspaceManager } = await import('@/opfs')
-            const { useProjectStore } = await import('@/store/project.store')
-            const manager = await getWorkspaceManager()
-            const projectId = useProjectStore.getState().activeProjectId || null
-            const wsMeta = projectId
-              ? manager.getAllWorkspaces().find((w) => w.projectId === projectId)
-              : manager.getAllWorkspaces()[0]
-            const workspace = wsMeta ? await manager.getWorkspace(wsMeta.workspaceId) : undefined
-            if (workspace) {
-              const result = await workspace.readFile(path)
-              const applied = applyReadResult(result, fileType)
-              text = applied.text
-              blob = applied.blob
-              fSize = applied.fSize
-              opfsMtime = applied.mtime
-            }
-          } catch (fallbackErr) {
-            console.warn('[FilePreview] project-runtime fallback read failed:', fallbackErr)
-          }
-        }
+            const opfs = (await import('@/store/opfs.store')).useOPFSStore.getState()
+            const result = await opfs.readFile(path)
+            const applied = applyReadResult(result, fileType)
+            text = applied.text
+            blob = applied.blob
+            fSize = applied.fSize
+            opfsMtime = applied.mtime
+          } catch (readErr) {
+            // OPFS read failed. Keep the real cause visible: native-host roots
+            // have no FileSystemFileHandle fallback, so swallowing this error
+            // leaves the user with a generic "Cannot read file" and no clues.
+            opfsReadError = readErr instanceof Error ? readErr.message : String(readErr)
+            console.warn(`[FilePreview] readFile failed for "${path}":`, readErr)
 
-        if (fileHandle) {
-          try {
-            const diskFile = await fileHandle.getFile()
-            diskMtime = diskFile.lastModified
-
-            if (opfsMtime !== null && diskMtime > opfsMtime) {
-              fSize = diskFile.size
-              if (fileType === 'image' || fileType === 'office' || fileType === 'format') {
-                blob = diskFile
-              } else {
-                text = await diskFile.text()
+            // Fallback: read through the active project's workspace runtime
+            // directly. This covers two real failure modes the store wrapper
+            // can't: (1) no active conversation workspace (welcome screen —
+            // opfs.store throws "No active workspace" because activeWorkspaceId
+            // is URL-driven and null before a conversation is opened); (2)
+            // native-host roots where the OPFS files/ dir has no copy. The
+            // runtime itself routes multi-root paths and native-host scopes,
+            // so only the store-level workspace gate is bypassed here.
+            try {
+              const { getWorkspaceManager } = await import('@/opfs')
+              const { useProjectStore } = await import('@/store/project.store')
+              const manager = await getWorkspaceManager()
+              const projectId = useProjectStore.getState().activeProjectId || null
+              const wsMeta = projectId
+                ? manager.getAllWorkspaces().find((w) => w.projectId === projectId)
+                : manager.getAllWorkspaces()[0]
+              const workspace = wsMeta ? await manager.getWorkspace(wsMeta.workspaceId) : undefined
+              if (workspace) {
+                const result = await workspace.readFile(path)
+                const applied = applyReadResult(result, fileType)
+                text = applied.text
+                blob = applied.blob
+                fSize = applied.fSize
+                opfsMtime = applied.mtime
               }
-              setDiskNewer(true)
-            } else if (opfsMtime === null) {
-              fSize = diskFile.size
-              if (fileType === 'image' || fileType === 'office' || fileType === 'format') {
-                blob = diskFile
-              } else {
-                text = await diskFile.text()
-              }
+            } catch (fallbackErr) {
+              console.warn('[FilePreview] project-runtime fallback read failed:', fallbackErr)
             }
-          } catch {
-            // Disk read failed, rely on OPFS if available
           }
-        } else if (!text && !blob) {
+
+          if (fileHandle) {
+            try {
+              const diskFile = await fileHandle.getFile()
+              diskMtime = diskFile.lastModified
+
+              if (opfsMtime !== null && diskMtime > opfsMtime) {
+                fSize = diskFile.size
+                if (fileType === 'image' || fileType === 'office' || fileType === 'format') {
+                  blob = diskFile
+                } else {
+                  text = await diskFile.text()
+                }
+                setDiskNewer(true)
+              } else if (opfsMtime === null) {
+                fSize = diskFile.size
+                if (fileType === 'image' || fileType === 'office' || fileType === 'format') {
+                  blob = diskFile
+                } else {
+                  text = await diskFile.text()
+                }
+              }
+            } catch {
+              // Disk read failed, rely on OPFS if available
+            }
+          } else if (!text && !blob) {
+            setError(
+              opfsReadError
+                ? `${t('filePreview.cannotReadFile')} (${opfsReadError})`
+                : t('filePreview.cannotReadFile')
+            )
+            setLoading(false)
+            return
+          }
+        } // end else (no externalBlob)
+
+        if (!text && !blob) {
           setError(
             opfsReadError
               ? `${t('filePreview.cannotReadFile')} (${opfsReadError})`
@@ -683,63 +780,63 @@ export function FilePreview({ filePath, fileHandle, onClose, blob: externalBlob 
           setLoading(false)
           return
         }
-      } // end else (no externalBlob)
 
-      if (!text && !blob) {
-        setError(
-          opfsReadError
-            ? `${t('filePreview.cannotReadFile')} (${opfsReadError})`
-            : t('filePreview.cannotReadFile')
-        )
-        setLoading(false)
-        return
-      }
-
-      if (fSize > MAX_FILE_SIZE && fileType !== 'format') {
-        setError(t('filePreview.fileTooLarge', { size: formatBytes(fSize), maxSize: formatBytes(MAX_FILE_SIZE) }))
-        setLoading(false)
-        return
-      }
-
-      setFileSize(fSize)
-
-      if (fileType === 'image' && blob) {
-        objectUrlRef.current = URL.createObjectURL(blob)
-        setImageUrl(objectUrlRef.current)
-      } else if (fileType === 'office' && blob) {
-        setOfficeBlob(blob)
-      } else if (fileType === 'format' && (blob || text !== undefined)) {
-        // OPFS classifies HTML and other textual formats as strings. Normalize
-        // them to a Blob so every registered format can use its PreviewComponent.
-        const formatBlob = blob ?? new Blob([text!], { type: 'text/plain' })
-        setFormatBlob(formatBlob)
-        // Also render as text for text view mode
-        if (formatUI?.renderTextContent) {
-          try {
-            const arrayBuffer = await formatBlob.arrayBuffer()
-            const bytes = new Uint8Array(arrayBuffer)
-            const renderedText = await formatUI.renderTextContent(bytes, path)
-            setFormatTextContent(renderedText)
-          } catch {
-            /* ignore render error */
-          }
+        if (fSize > MAX_FILE_SIZE && fileType !== 'format') {
+          setError(
+            t('filePreview.fileTooLarge', {
+              size: formatBytes(fSize),
+              maxSize: formatBytes(MAX_FILE_SIZE),
+            })
+          )
+          setLoading(false)
+          return
         }
-      } else if (text !== undefined) {
-        setContent(text)
+
+        setFileSize(fSize)
+
+        if (fileType === 'image' && blob) {
+          objectUrlRef.current = URL.createObjectURL(blob)
+          setImageUrl(objectUrlRef.current)
+        } else if (fileType === 'office' && blob) {
+          setOfficeBlob(blob)
+        } else if (fileType === 'format' && (blob || text !== undefined)) {
+          // OPFS classifies HTML and other textual formats as strings. Normalize
+          // them to a Blob so every registered format can use its PreviewComponent.
+          const formatBlob = blob ?? new Blob([text!], { type: 'text/plain' })
+          setFormatBlob(formatBlob)
+          // Also render as text for text view mode
+          if (formatUI?.renderTextContent) {
+            try {
+              const arrayBuffer = await formatBlob.arrayBuffer()
+              const bytes = new Uint8Array(arrayBuffer)
+              const renderedText = await formatUI.renderTextContent(bytes, path)
+              setFormatTextContent(renderedText)
+            } catch {
+              /* ignore render error */
+            }
+          }
+        } else if (text !== undefined) {
+          setContent(text)
+        }
+      } catch (err) {
+        setError(
+          t('filePreview.readFileFailed', {
+            error: err instanceof Error ? err.message : String(err),
+          })
+        )
+      } finally {
+        setLoading(false)
+        // Restore scroll position after silent refresh (content was swapped in place)
+        if (savedScroll != null && editorRef.current) {
+          // Use rAF to ensure Monaco has laid out the new content
+          requestAnimationFrame(() => {
+            editorRef.current?.setScrollTop(savedScroll!)
+          })
+        }
       }
-    } catch (err) {
-      setError(t('filePreview.readFileFailed', { error: err instanceof Error ? err.message : String(err) }))
-    } finally {
-      setLoading(false)
-      // Restore scroll position after silent refresh (content was swapped in place)
-      if (savedScroll != null && editorRef.current) {
-        // Use rAF to ensure Monaco has laid out the new content
-        requestAnimationFrame(() => {
-          editorRef.current?.setScrollTop(savedScroll!)
-        })
-      }
-    }
-  }, [fileHandle, fileType, externalBlob, formatUI, t])
+    },
+    [fileHandle, fileType, externalBlob, formatUI, t]
+  )
 
   // Load file content when filePath or fileHandle changes
   useEffect(() => {
@@ -853,21 +950,27 @@ export function FilePreview({ filePath, fileHandle, onClose, blob: externalBlob 
   }, [editMode, content, formatTextContent])
 
   // Warn on close if dirty (anchored bubble next to the close button)
-  const handleClose = useCallback((anchor: HTMLElement) => {
-    if (isDirty) {
-      setPendingConfirm({ kind: 'close', anchor })
-      return
-    }
-    onClose()
-  }, [isDirty, onClose])
+  const handleClose = useCallback(
+    (anchor: HTMLElement) => {
+      if (isDirty) {
+        setPendingConfirm({ kind: 'close', anchor })
+        return
+      }
+      onClose()
+    },
+    [isDirty, onClose]
+  )
 
-  const handleToggleEdit = useCallback((anchor: HTMLElement) => {
-    if (editMode && isDirty) {
-      setPendingConfirm({ kind: 'discard', anchor })
-      return
-    }
-    applyToggleEdit()
-  }, [editMode, isDirty, applyToggleEdit])
+  const handleToggleEdit = useCallback(
+    (anchor: HTMLElement) => {
+      if (editMode && isDirty) {
+        setPendingConfirm({ kind: 'discard', anchor })
+        return
+      }
+      applyToggleEdit()
+    },
+    [editMode, isDirty, applyToggleEdit]
+  )
 
   const handleConfirmPending = useCallback(async () => {
     if (!pendingConfirm) return
@@ -945,10 +1048,11 @@ export function FilePreview({ filePath, fileHandle, onClose, blob: externalBlob 
   // Whether Monaco is showing the file as editable text (excludes images,
   // office docs, binary). Both the edit toggle and the comment feature
   // require this — comments additionally need preview mode.
-  const canTouchText = !loading && !error && (
-    (content && fileType === 'text')
-    || (fileType === 'format' && formatViewMode === 'text' && formatTextContent)
-  )
+  const canTouchText =
+    !loading &&
+    !error &&
+    ((content && fileType === 'text') ||
+      (fileType === 'format' && formatViewMode === 'text' && formatTextContent))
   const canEdit = canTouchText
   const isCommentable = !editMode && canTouchText
 
@@ -965,13 +1069,18 @@ export function FilePreview({ filePath, fileHandle, onClose, blob: externalBlob 
               {t('filePreview.conflict')}
             </span>
           )}
-          <span className="truncate text-xs font-medium text-neutral-700 dark:text-foreground" title={filePath}>
+          <span
+            className="truncate text-xs font-medium text-neutral-700 dark:text-foreground"
+            title={filePath}
+          >
             {fileName}
           </span>
-          <span className="shrink-0 text-[10px] text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">{formatBytes(fileSize)}</span>
+          <span className="shrink-0 text-[10px] text-neutral-400 text-neutral-500 dark:text-neutral-500">
+            {formatBytes(fileSize)}
+          </span>
           {/* Comment count badge */}
           {comments.length > 0 && (
-            <span className="shrink-0 inline-flex items-center gap-0.5 rounded bg-amber-100 px-1.5 py-px text-[10px] font-medium text-amber-700 dark:bg-amber-900/40 dark:text-amber-400">
+            <span className="inline-flex shrink-0 items-center gap-0.5 rounded bg-amber-100 px-1.5 py-px text-[10px] font-medium text-amber-700 dark:bg-amber-900/40 dark:text-amber-400">
               <MessageSquare className="h-2.5 w-2.5" />
               {comments.length}
             </span>
@@ -979,50 +1088,68 @@ export function FilePreview({ filePath, fileHandle, onClose, blob: externalBlob 
         </div>
         <div className="flex items-center gap-1">
           {/* Format view mode toggle (driven by format-registry) */}
-          {fileType === 'format' && formatBlob && formatUI && formatUI.viewModes.length > 1 && !loading && (
-            <div className="flex items-center rounded border border-neutral-200 dark:border-neutral-600">
-              {formatUI.viewModes.map((mode, i) => (
-                <button
-                  key={mode.id}
-                  type="button"
-                  onClick={() => setFormatViewMode(mode.id)}
-                  className={`${i === 0 ? 'rounded-l' : 'rounded-r'} px-1.5 py-0.5 text-[10px] ${
-                    formatViewMode === mode.id
-                      ? 'bg-neutral-800 text-white dark:bg-neutral-200 dark:text-neutral-800'
-                      : 'text-neutral-500 hover:bg-neutral-100 text-neutral-400 text-neutral-400 dark:text-neutral-400 dark:hover:bg-neutral-800'
-                  }`}
-                  title={mode.id === 'text' ? 'Text view (supports comments)' : `${mode.label} view`}
-                >
-                  {mode.id === 'text' ? <Code className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
-                </button>
-              ))}
-            </div>
-          )}
+          {fileType === 'format' &&
+            formatBlob &&
+            formatUI &&
+            formatUI.viewModes.length > 1 &&
+            !loading && (
+              <div className="flex items-center rounded border border-neutral-200 dark:border-neutral-600">
+                {formatUI.viewModes.map((mode, i) => (
+                  <button
+                    key={mode.id}
+                    type="button"
+                    onClick={() => setFormatViewMode(mode.id)}
+                    className={`${i === 0 ? 'rounded-l' : 'rounded-r'} px-1.5 py-0.5 text-[10px] ${
+                      formatViewMode === mode.id
+                        ? 'bg-neutral-800 text-white dark:bg-neutral-200 dark:text-neutral-800'
+                        : 'text-neutral-400 text-neutral-500 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-neutral-800'
+                    }`}
+                    title={
+                      mode.id === 'text' ? 'Text view (supports comments)' : `${mode.label} view`
+                    }
+                  >
+                    {mode.id === 'text' ? (
+                      <Code className="h-3 w-3" />
+                    ) : (
+                      <Eye className="h-3 w-3" />
+                    )}
+                  </button>
+                ))}
+              </div>
+            )}
           {/* Open in new tab via external service (generic for any format that supports it) */}
-          {fileType === 'format' && formatBlob && filePath?.endsWith('.xlsx') && !loading && !error && (
-            <button
-              type="button"
-              onClick={async () => {
-                try {
-                  const url = await getEo2EditorUrl(formatBlob, fileName)
-                  window.open(url, '_blank', 'noopener')
-                } catch (err) {
-                  toast.error(t('filePreview.openInNewTabFailed', { error: err instanceof Error ? err.message : String(err) }))
-                }
-              }}
-              className="rounded p-1 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600 text-neutral-500 text-neutral-500 dark:text-neutral-500 dark:hover:bg-neutral-800 dark:hover:text-neutral-300"
-              title={t('filePreview.openInNewTab')}
-            >
-              <ExternalLink className="h-3 w-3" />
-            </button>
-          )}
+          {fileType === 'format' &&
+            formatBlob &&
+            filePath?.endsWith('.xlsx') &&
+            !loading &&
+            !error && (
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    const url = await getEo2EditorUrl(formatBlob, fileName)
+                    window.open(url, '_blank', 'noopener')
+                  } catch (err) {
+                    toast.error(
+                      t('filePreview.openInNewTabFailed', {
+                        error: err instanceof Error ? err.message : String(err),
+                      })
+                    )
+                  }
+                }}
+                className="rounded p-1 text-neutral-400 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-600 dark:text-neutral-500 dark:hover:bg-neutral-800 dark:hover:text-neutral-300"
+                title={t('filePreview.openInNewTab')}
+              >
+                <ExternalLink className="h-3 w-3" />
+              </button>
+            )}
           {/* Refresh — reload file from disk/OPFS */}
           {filePath && (
             <button
               type="button"
               onClick={handleRefresh}
               disabled={loading}
-              className="rounded p-1 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600 disabled:opacity-30 text-neutral-500 text-neutral-500 dark:text-neutral-500 dark:hover:bg-neutral-800 dark:hover:text-neutral-300"
+              className="rounded p-1 text-neutral-400 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-600 disabled:opacity-30 dark:text-neutral-500 dark:hover:bg-neutral-800 dark:hover:text-neutral-300"
               title={t('filePreview.refresh')}
             >
               <RefreshCw className="h-3 w-3" />
@@ -1030,7 +1157,7 @@ export function FilePreview({ filePath, fileHandle, onClose, blob: externalBlob 
           )}
           {/* Comment hint for text files */}
           {isCommentable && !composer && !editMode && (
-            <span className="hidden shrink-0 text-[10px] text-neutral-300 text-neutral-600 text-neutral-600 dark:text-neutral-600 sm:inline">
+            <span className="hidden shrink-0 text-[10px] text-neutral-300 text-neutral-600 dark:text-neutral-600 sm:inline">
               {t('filePreview.selectToComment')}
             </span>
           )}
@@ -1038,7 +1165,7 @@ export function FilePreview({ filePath, fileHandle, onClose, blob: externalBlob 
             <button
               type="button"
               onClick={handleCopy}
-              className="rounded p-1 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600 text-neutral-500 text-neutral-500 dark:text-neutral-500 dark:hover:bg-neutral-800 dark:hover:text-neutral-300"
+              className="rounded p-1 text-neutral-400 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-600 dark:text-neutral-500 dark:hover:bg-neutral-800 dark:hover:text-neutral-300"
               title={t('filePreview.copyContent')}
             >
               {copied ? <Check className="h-3 w-3 text-green-500" /> : <Copy className="h-3 w-3" />}
@@ -1048,7 +1175,7 @@ export function FilePreview({ filePath, fileHandle, onClose, blob: externalBlob 
             <button
               type="button"
               onClick={handleDownload}
-              className="rounded p-1 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600 text-neutral-500 text-neutral-500 dark:text-neutral-500 dark:hover:bg-neutral-800 dark:hover:text-neutral-300"
+              className="rounded p-1 text-neutral-400 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-600 dark:text-neutral-500 dark:hover:bg-neutral-800 dark:hover:text-neutral-300"
               title={t('filePreview.download') ?? 'Download file'}
             >
               <Download className="h-3 w-3" />
@@ -1062,7 +1189,7 @@ export function FilePreview({ filePath, fileHandle, onClose, blob: externalBlob 
               className={`rounded px-1.5 py-0.5 text-[10px] font-medium transition-colors ${
                 editMode
                   ? 'bg-blue-600 text-white'
-                  : 'text-neutral-500 hover:bg-neutral-100 text-neutral-400 text-neutral-400 dark:text-neutral-400 dark:hover:bg-neutral-800'
+                  : 'text-neutral-400 text-neutral-500 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-neutral-800'
               }`}
               title={editMode ? t('filePreview.previewMode') : t('filePreview.editMode')}
             >
@@ -1083,22 +1210,28 @@ export function FilePreview({ filePath, fileHandle, onClose, blob: externalBlob 
             </button>
           )}
           {/* Unsaved indicator */}
-          {isDirty && (
-            <Circle className="h-1.5 w-1.5 shrink-0 fill-amber-500 text-amber-500" />
-          )}
+          {isDirty && <Circle className="h-1.5 w-1.5 shrink-0 fill-amber-500 text-amber-500" />}
           {/* Toggle between split (side-by-side) and overlay (full-width drawer) mode */}
           <button
             type="button"
             onClick={() => setFilePreviewMode(filePreviewMode === 'split' ? 'overlay' : 'split')}
-            className="rounded p-1 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600 text-neutral-500 text-neutral-500 dark:text-neutral-500 dark:hover:bg-neutral-800 dark:hover:text-neutral-300"
-            title={filePreviewMode === 'split' ? t('filePreview.switchToOverlay') : t('filePreview.switchToSplit')}
+            className="rounded p-1 text-neutral-400 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-600 dark:text-neutral-500 dark:hover:bg-neutral-800 dark:hover:text-neutral-300"
+            title={
+              filePreviewMode === 'split'
+                ? t('filePreview.switchToOverlay')
+                : t('filePreview.switchToSplit')
+            }
           >
-            {filePreviewMode === 'split' ? <Maximize2 className="h-3 w-3" /> : <PanelRightClose className="h-3 w-3" />}
+            {filePreviewMode === 'split' ? (
+              <Maximize2 className="h-3 w-3" />
+            ) : (
+              <PanelRightClose className="h-3 w-3" />
+            )}
           </button>
           <button
             type="button"
             onClick={(e) => handleClose(e.currentTarget)}
-            className="rounded p-1 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600 text-neutral-500 text-neutral-500 dark:text-neutral-500 dark:hover:bg-neutral-800 dark:hover:text-neutral-300"
+            className="rounded p-1 text-neutral-400 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-600 dark:text-neutral-500 dark:hover:bg-neutral-800 dark:hover:text-neutral-300"
             title={t('filePreview.close')}
           >
             <X className="h-3 w-3" />
@@ -1108,7 +1241,9 @@ export function FilePreview({ filePath, fileHandle, onClose, blob: externalBlob 
 
       {/* Content */}
       <div className="flex-1 overflow-auto">
-        {loading && <div className="p-4 text-center text-xs text-neutral-400">{t('common.loading')}</div>}
+        {loading && (
+          <div className="p-4 text-center text-xs text-neutral-400">{t('common.loading')}</div>
+        )}
 
         {error && <div className="p-4 text-center text-xs text-red-500">{error}</div>}
 
@@ -1133,13 +1268,28 @@ export function FilePreview({ filePath, fileHandle, onClose, blob: externalBlob 
             Always rendered when loaded (not conditionally unmounted) so that
             heavy components (e.g. OfficePreview uploading to eo2suite) are not
             re-mounted on every view-mode toggle. Hidden via CSS instead. */}
-        {fileType === 'format' && formatBlob && formatUI?.PreviewComponent && !loading && !error && (
-          <div className={formatViewMode === 'preview' ? 'h-full' : 'hidden'}>
-            <Suspense fallback={<div className="flex h-full items-center justify-center"><p className="text-xs text-neutral-400">{t('common.loading')}</p></div>}>
-              <formatUI.PreviewComponent blob={formatBlob} fileName={fileName} fileSize={fileSize} filePath={filePath ?? undefined} />
-            </Suspense>
-          </div>
-        )}
+        {fileType === 'format' &&
+          formatBlob &&
+          formatUI?.PreviewComponent &&
+          !loading &&
+          !error && (
+            <div className={formatViewMode === 'preview' ? 'h-full' : 'hidden'}>
+              <Suspense
+                fallback={
+                  <div className="flex h-full items-center justify-center">
+                    <p className="text-xs text-neutral-400">{t('common.loading')}</p>
+                  </div>
+                }
+              >
+                <formatUI.PreviewComponent
+                  blob={formatBlob}
+                  fileName={fileName}
+                  fileSize={fileSize}
+                  filePath={filePath ?? undefined}
+                />
+              </Suspense>
+            </div>
+          )}
 
         {/* Binary (non-image) file */}
         {fileType === 'binary' && !loading && !error && (
@@ -1153,58 +1303,64 @@ export function FilePreview({ filePath, fileHandle, onClose, blob: externalBlob 
         )}
 
         {/* Monaco Editor for text files and format text view */}
-        {((content && fileType === 'text')
-          || (fileType === 'format' && formatViewMode === 'text' && formatTextContent)
-        ) && !loading && !error && (
-          <Editor
-            height="100%"
-            language={fileType === 'format' ? 'plaintext' : language}
-            value={editMode ? editedContent : (fileType === 'format' ? formatTextContent! : content!)}
-            theme={isDark ? 'vs-dark' : 'vs'}
-            onMount={handleEditorMount}
-            onChange={(val) => {
-              if (editMode) setEditedContent(val ?? '')
-            }}
-            options={{
-              readOnly: !editMode,
-              minimap: { enabled: display.showMiniMap },
-              lineNumbers: display.showLineNumbers ? 'on' : 'off',
-              scrollBeyondLastLine: false,
-              wordWrap: display.wordWrap ? 'on' : 'off',
-              automaticLayout: true,
-              fontSize: display.fontSize === 'small' ? 13 : display.fontSize === 'large' ? 16 : 14,
-              padding: { top: 8, bottom: 8 },
-              scrollbar: {
-                vertical: 'auto',
-                horizontal: 'auto',
-                verticalScrollbarSize: 10,
-                horizontalScrollbarSize: 10,
-              },
-              glyphMargin: !editMode, // glyph margin only needed for comment feature
-            }}
-          />
-        )}
+        {((content && fileType === 'text') ||
+          (fileType === 'format' && formatViewMode === 'text' && formatTextContent)) &&
+          !loading &&
+          !error && (
+            <Editor
+              height="100%"
+              language={fileType === 'format' ? 'plaintext' : language}
+              value={
+                editMode ? editedContent : fileType === 'format' ? formatTextContent! : content!
+              }
+              theme={isDark ? 'vs-dark' : 'vs'}
+              onMount={handleEditorMount}
+              onChange={(val) => {
+                if (editMode) setEditedContent(val ?? '')
+              }}
+              options={{
+                readOnly: !editMode,
+                minimap: { enabled: display.showMiniMap },
+                lineNumbers: display.showLineNumbers ? 'on' : 'off',
+                scrollBeyondLastLine: false,
+                wordWrap: display.wordWrap ? 'on' : 'off',
+                automaticLayout: true,
+                fontSize:
+                  display.fontSize === 'small' ? 13 : display.fontSize === 'large' ? 16 : 14,
+                padding: { top: 8, bottom: 8 },
+                scrollbar: {
+                  vertical: 'auto',
+                  horizontal: 'auto',
+                  verticalScrollbarSize: 10,
+                  horizontalScrollbarSize: 10,
+                },
+                glyphMargin: !editMode, // glyph margin only needed for comment feature
+              }}
+            />
+          )}
       </div>
 
       {/* ── Comment Composer ─────────────────────────────────────────────── */}
       {composer && (
-        <div className="shrink-0 border-t border-neutral-200 bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-850">
+        <div className="dark:bg-neutral-850 shrink-0 border-t border-neutral-200 bg-neutral-50 dark:border-neutral-700">
           <div className="flex items-center gap-2 px-3 py-1.5">
             <MessageSquare className="h-3.5 w-3.5 shrink-0 text-amber-500" />
-            <span className="shrink-0 text-[11px] font-medium text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">
+            <span className="shrink-0 text-[11px] font-medium text-neutral-400 text-neutral-500 dark:text-neutral-500">
               {composer.startLine === composer.endLine
                 ? `L${composer.startLine}`
                 : `L${composer.startLine}-L${composer.endLine}`}
             </span>
             <div className="flex-1" />
-            <kbd className="shrink-0 rounded border border-neutral-200 px-1 text-[10px] text-neutral-400 dark:border-neutral-600 text-neutral-500 text-neutral-500 dark:text-neutral-500">⌘↵</kbd>
+            <kbd className="shrink-0 rounded border border-neutral-200 px-1 text-[10px] text-neutral-400 text-neutral-500 dark:border-neutral-600 dark:text-neutral-500">
+              ⌘↵
+            </kbd>
             <button
               type="button"
               onClick={() => {
                 setComposer(null)
                 anchorLineRef.current = null
               }}
-              className="flex h-6 w-6 items-center justify-center rounded text-neutral-400 transition-colors hover:bg-neutral-200 hover:text-neutral-600 text-neutral-500 text-neutral-500 dark:text-neutral-500 dark:hover:bg-neutral-700 dark:hover:text-neutral-300"
+              className="flex h-6 w-6 items-center justify-center rounded text-neutral-400 text-neutral-500 transition-colors hover:bg-neutral-200 hover:text-neutral-600 dark:text-neutral-500 dark:hover:bg-neutral-700 dark:hover:text-neutral-300"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -1213,13 +1369,20 @@ export function FilePreview({ filePath, fileHandle, onClose, blob: externalBlob 
           {composer.selectedText && (
             <div className="px-3 pb-1.5">
               <div className="flex items-start gap-1.5 rounded border border-blue-200 bg-blue-50/60 px-2 py-1 dark:border-blue-800/50 dark:bg-blue-950/20">
-                <span className="shrink-0 text-[10px] font-medium text-blue-500 dark:text-blue-400">{"\""}</span>
-                <code className="min-w-0 flex-1 truncate text-[11px] text-blue-700 dark:text-blue-300" title={composer.selectedText}>
+                <span className="shrink-0 text-[10px] font-medium text-blue-500 dark:text-blue-400">
+                  {'"'}
+                </span>
+                <code
+                  className="min-w-0 flex-1 truncate text-[11px] text-blue-700 dark:text-blue-300"
+                  title={composer.selectedText}
+                >
                   {composer.selectedText.length > 100
                     ? `${[...composer.selectedText].slice(0, 100).join('')}...`
                     : composer.selectedText}
                 </code>
-                <span className="shrink-0 text-[10px] font-medium text-blue-500 dark:text-blue-400">{"\""}</span>
+                <span className="shrink-0 text-[10px] font-medium text-blue-500 dark:text-blue-400">
+                  {'"'}
+                </span>
               </div>
             </div>
           )}
@@ -1230,7 +1393,9 @@ export function FilePreview({ filePath, fileHandle, onClose, blob: externalBlob 
               autoFocus
               rows={2}
               value={composer.text}
-              onChange={(e) => setComposer((prev) => (prev ? { ...prev, text: e.target.value } : prev))}
+              onChange={(e) =>
+                setComposer((prev) => (prev ? { ...prev, text: e.target.value } : prev))
+              }
               onKeyDown={(e) => {
                 if (e.key === 'Escape') {
                   setComposer(null)
@@ -1287,13 +1452,18 @@ export function FilePreview({ filePath, fileHandle, onClose, blob: externalBlob 
                 className="inline-flex max-w-full items-center gap-1 rounded border border-amber-200 bg-white px-2 py-1 text-xs dark:border-amber-800 dark:bg-amber-950/40"
               >
                 <span className="shrink-0 font-mono text-[10px] text-amber-600 dark:text-amber-400">
-                  {item.startLine === item.endLine ? `L${item.startLine}` : `L${item.startLine}-L${item.endLine}`}
+                  {item.startLine === item.endLine
+                    ? `L${item.startLine}`
+                    : `L${item.startLine}-L${item.endLine}`}
                 </span>
-                <span className="max-w-[240px] truncate text-neutral-700 text-neutral-300 text-neutral-300 dark:text-neutral-300" title={item.text}>
+                <span
+                  className="max-w-[240px] truncate text-neutral-300 text-neutral-700 dark:text-neutral-300"
+                  title={item.text}
+                >
                   {item.text}
                 </span>
                 <button
-                  className="shrink-0 text-neutral-400 hover:text-red-500 text-neutral-500 text-neutral-500 dark:text-neutral-500 dark:hover:text-red-400"
+                  className="shrink-0 text-neutral-400 text-neutral-500 hover:text-red-500 dark:text-neutral-500 dark:hover:text-red-400"
                   onClick={() => removeComment(item.id)}
                 >
                   ×
@@ -1344,14 +1514,20 @@ export function FilePreview({ filePath, fileHandle, onClose, blob: externalBlob 
       <ConfirmDialog
         open={!!pendingConfirm}
         anchor={pendingConfirm?.anchor ?? null}
-        title={pendingConfirm?.kind === 'discard' ? t('filePreview.discardChanges') : t('filePreview.close')}
+        title={
+          pendingConfirm?.kind === 'discard'
+            ? t('filePreview.discardChanges')
+            : t('filePreview.close')
+        }
         description={
           pendingConfirm?.kind === 'discard'
             ? t('filePreview.unsavedOnSwitch')
             : t('filePreview.unsavedOnClose')
         }
         confirmLabel={
-          pendingConfirm?.kind === 'discard' ? t('filePreview.discardChanges') : t('filePreview.close')
+          pendingConfirm?.kind === 'discard'
+            ? t('filePreview.discardChanges')
+            : t('filePreview.close')
         }
         tone="danger"
         onOpenChange={(open) => {

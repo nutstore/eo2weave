@@ -13,21 +13,31 @@ export async function* continueAgentLoop(
   context: AgentContext,
   config: AgentLoopConfig,
   signal?: AbortSignal,
-  streamFn?: StreamFn,
+  streamFn?: StreamFn
 ): AsyncGenerator<AgentEvent> {
   const events = new EventStream<AgentEvent, AgentMessage[]>(
-    event => event.type === 'agent_end',
-    event => event.type === 'agent_end' ? event.messages : [],
+    (event) => event.type === 'agent_end',
+    (event) => (event.type === 'agent_end' ? event.messages : [])
   )
   let failure: { error: unknown } | undefined
   // pi-agent-core's event-stream convenience API does not handle rejection
   // from convertToLlm. Own the producer promise so compression errors cannot
   // leave the consumer waiting forever on an open stream.
-  void runAgentLoopContinue(context, config, event => { events.push(event) }, signal, streamFn)
-    .then(messages => events.end(messages), error => {
+  void runAgentLoopContinue(
+    context,
+    config,
+    (event) => {
+      events.push(event)
+    },
+    signal,
+    streamFn
+  ).then(
+    (messages) => events.end(messages),
+    (error) => {
       failure = { error }
       events.end([])
-    })
+    }
+  )
   for await (const event of events) yield event
   if (failure) throw failure.error
 }

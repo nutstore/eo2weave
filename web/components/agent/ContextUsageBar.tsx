@@ -63,7 +63,7 @@ export function ContextUsageBar({
   // model's window supplies the denominator until the first turn reports one.
   const settingsModelWindow = useMemo(
     () => (providerType && modelName ? getModelContextWindow(providerType, modelName) : 0),
-    [providerType, modelName],
+    [providerType, modelName]
   )
   const [open, setOpen] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -115,12 +115,11 @@ export function ContextUsageBar({
       // Right-align with the ring, then clamp inside the viewport.
       const left = Math.min(
         Math.max(margin, triggerRect.right - popoverRect.width),
-        Math.max(margin, window.innerWidth - popoverRect.width - margin),
+        Math.max(margin, window.innerWidth - popoverRect.width - margin)
       )
       // Prefer above the composer; flip below when there is no room.
       const aboveTop = triggerRect.top - popoverRect.height - 8
-      const top =
-        aboveTop >= margin ? aboveTop : triggerRect.bottom + 8
+      const top = aboveTop >= margin ? aboveTop : triggerRect.bottom + 8
       setPosition({ top, left })
     }
     updatePosition()
@@ -133,7 +132,7 @@ export function ContextUsageBar({
   }, [open])
 
   const getUsageTone = (
-    usagePercent: number,
+    usagePercent: number
   ): { ring: string; text: string; bar: string; label: string } => {
     if (usagePercent >= 95) {
       return {
@@ -184,10 +183,7 @@ export function ContextUsageBar({
     contextBudgetRatio,
   })
   // Where the compression gate sits on the bar, so the number has a position.
-  const triggerPercent = Math.max(
-    0,
-    Math.min(100, (triggerTokens / budgetTokens) * 100),
-  )
+  const triggerPercent = Math.max(0, Math.min(100, (triggerTokens / budgetTokens) * 100))
   const tiersAvailable = hasContextBudgetTiers(modelMaxTokens)
   const triggerLine = tiersAvailable
     ? t('conversation.usage.triggersAtBudget', { tokens: formatTokensCompact(triggerTokens) })
@@ -236,81 +232,87 @@ export function ContextUsageBar({
           />
         </svg>
         {isProcessing && (
-          <span className="bg-primary-500 absolute right-1 bottom-1 h-1.5 w-1.5 animate-pulse rounded-full" />
+          <span className="absolute bottom-1 right-1 h-1.5 w-1.5 animate-pulse rounded-full bg-primary-500" />
         )}
       </button>
 
-      {open && typeof document !== 'undefined' && createPortal(
-        <div
-          ref={popoverRef}
-          id={popoverId}
-          role="dialog"
-          aria-label={t('conversation.usage.contextUsage')}
-          title={budgetMath}
-          className="pointer-events-auto fixed z-50 w-[284px] rounded-2xl border border-neutral-200/70 bg-white p-3.5 shadow-xl shadow-neutral-900/[0.08] dark:border-neutral-700/70 dark:bg-neutral-900 dark:shadow-black/40"
-          style={position ? { top: position.top, left: position.left } : { visibility: 'hidden', top: 0, left: 0 }}
-        >
-          {/* Title row with an explicit close: the card hosts a control now, so
+      {open &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            ref={popoverRef}
+            id={popoverId}
+            role="dialog"
+            aria-label={t('conversation.usage.contextUsage')}
+            title={budgetMath}
+            className="pointer-events-auto fixed z-50 w-[284px] rounded-2xl border border-neutral-200/70 bg-white p-3.5 shadow-xl shadow-neutral-900/[0.08] dark:border-neutral-700/70 dark:bg-neutral-900 dark:shadow-black/40"
+            style={
+              position
+                ? { top: position.top, left: position.left }
+                : { visibility: 'hidden', top: 0, left: 0 }
+            }
+          >
+            {/* Title row with an explicit close: the card hosts a control now, so
               "click the ring again" is no longer the only way out. */}
-          <div className="flex items-center justify-between">
-            <span className="text-[12px] font-medium text-neutral-600 dark:text-neutral-300">
-              {t('conversation.usage.contextUsage')}
-            </span>
-            <button
-              type="button"
-              onClick={close}
-              aria-label={t('common.close')}
-              className="-mr-1 rounded-md p-1 text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-600 dark:hover:bg-neutral-800 dark:hover:text-neutral-200"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          </div>
+            <div className="flex items-center justify-between">
+              <span className="text-[12px] font-medium text-neutral-600 dark:text-neutral-300">
+                {t('conversation.usage.contextUsage')}
+              </span>
+              <button
+                type="button"
+                onClick={close}
+                aria-label={t('common.close')}
+                className="-mr-1 rounded-md p-1 text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-600 dark:hover:bg-neutral-800 dark:hover:text-neutral-200"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
 
-          {/* Headline: the percentage is what the ring shows, the pair explains
+            {/* Headline: the percentage is what the ring shows, the pair explains
               it in absolute tokens. */}
-          <div className="mt-1 flex items-baseline gap-2">
-            <span className={cn('text-xl leading-none font-semibold tabular-nums', tone.text)}>
-              {displayPercent.toFixed(1)}%
-            </span>
-            <span className="text-[11px] tabular-nums text-neutral-400 dark:text-neutral-500">
-              {t('conversation.usage.usedOfBudget', {
-                used: formatTokensCompact(usedTokens),
-                budget: formatTokensCompact(budgetTokens),
-              })}
-            </span>
-          </div>
+            <div className="mt-1 flex items-baseline gap-2">
+              <span className={cn('text-xl font-semibold tabular-nums leading-none', tone.text)}>
+                {displayPercent.toFixed(1)}%
+              </span>
+              <span className="text-[11px] tabular-nums text-neutral-400 dark:text-neutral-500">
+                {t('conversation.usage.usedOfBudget', {
+                  used: formatTokensCompact(usedTokens),
+                  budget: formatTokensCompact(budgetTokens),
+                })}
+              </span>
+            </div>
 
-          {/* Usage bar with the compression gate marked on it, so the trigger
+            {/* Usage bar with the compression gate marked on it, so the trigger
               number has a position instead of floating in prose. */}
-          <div className="relative mt-2.5">
-            <div className="h-2 overflow-hidden rounded-full bg-neutral-100 dark:bg-neutral-800">
-              <div
-                className={cn('h-full rounded-full', tone.bar)}
-                style={{ width: `${displayPercent}%` }}
+            <div className="relative mt-2.5">
+              <div className="h-2 overflow-hidden rounded-full bg-neutral-100 dark:bg-neutral-800">
+                <div
+                  className={cn('h-full rounded-full', tone.bar)}
+                  style={{ width: `${displayPercent}%` }}
+                />
+              </div>
+              <span
+                aria-hidden="true"
+                className="absolute -top-0.5 bottom-0 w-px bg-neutral-300 dark:bg-neutral-600"
+                style={{ left: `${triggerPercent}%` }}
               />
             </div>
-            <span
-              aria-hidden="true"
-              className="absolute -top-0.5 bottom-0 w-px bg-neutral-300 dark:bg-neutral-600"
-              style={{ left: `${triggerPercent}%` }}
-            />
-          </div>
-          <p className="mt-1.5 text-[10px] leading-snug text-neutral-400 dark:text-neutral-500">
-            {triggerLine}
-          </p>
+            <p className="mt-1.5 text-[10px] leading-snug text-neutral-400 dark:text-neutral-500">
+              {triggerLine}
+            </p>
 
-          {tiersAvailable && (
-            <div className="mt-3 border-t border-neutral-100 pt-3 dark:border-neutral-800">
-              <ContextBudgetSlider
-                maxContextTokens={modelMaxTokens}
-                ratio={contextBudgetRatio}
-                onRatioChange={setContextBudgetRatio}
-              />
-            </div>
-          )}
-        </div>,
-        document.body,
-      )}
+            {tiersAvailable && (
+              <div className="mt-3 border-t border-neutral-100 pt-3 dark:border-neutral-800">
+                <ContextBudgetSlider
+                  maxContextTokens={modelMaxTokens}
+                  ratio={contextBudgetRatio}
+                  onRatioChange={setContextBudgetRatio}
+                />
+              </div>
+            )}
+          </div>,
+          document.body
+        )}
     </>
   )
 }

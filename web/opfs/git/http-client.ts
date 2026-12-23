@@ -35,10 +35,7 @@ export interface GitHttpOptions {
 }
 
 /** Combine a call-wide signal with the one isomorphic-git hands to a request. */
-function linkSignals(
-  outer?: AbortSignal,
-  inner?: AbortSignal
-): AbortSignal | undefined {
+function linkSignals(outer?: AbortSignal, inner?: AbortSignal): AbortSignal | undefined {
   if (!outer) return inner
   if (!inner) return outer
   if (typeof AbortSignal.any === 'function') return AbortSignal.any([outer, inner])
@@ -85,7 +82,10 @@ const MAX_ERROR_BODY_BYTES = 64 * 1024
  * `discover` issues the next request without draining the failed one), which
  * would leave the connection hanging until GC.
  */
-async function drainBounded(stream: ReadableStream<Uint8Array>, limit: number): Promise<Uint8Array> {
+async function drainBounded(
+  stream: ReadableStream<Uint8Array>,
+  limit: number
+): Promise<Uint8Array> {
   const reader = stream.getReader()
   const chunks: Uint8Array[] = []
   let total = 0
@@ -120,7 +120,9 @@ async function* bufferedBody(bytes: Uint8Array): AsyncIterableIterator<Uint8Arra
   yield bytes
 }
 
-async function* toAsyncIterable(stream: ReadableStream<Uint8Array>): AsyncIterableIterator<Uint8Array> {
+async function* toAsyncIterable(
+  stream: ReadableStream<Uint8Array>
+): AsyncIterableIterator<Uint8Array> {
   const reader = stream.getReader()
   let drained = false
   try {
@@ -152,9 +154,17 @@ export function makeGitHttp(options: GitHttpOptions = {}): HttpClient {
   const doFetch = options.fetchImpl ?? fetch
 
   return {
-    async request({ url, method = 'GET', headers, body, signal }: GitHttpRequest): Promise<GitHttpResponse> {
+    async request({
+      url,
+      method = 'GET',
+      headers,
+      body,
+      signal,
+    }: GitHttpRequest): Promise<GitHttpResponse> {
       const requestHeaders: Record<string, string> = { ...(headers ?? {}) }
-      const hasAuthorization = Object.keys(requestHeaders).some((key) => key.toLowerCase() === 'authorization')
+      const hasAuthorization = Object.keys(requestHeaders).some(
+        (key) => key.toLowerCase() === 'authorization'
+      )
       if (!hasAuthorization && options.authorization) {
         requestHeaders.Authorization = options.authorization
       }
@@ -177,7 +187,8 @@ export function makeGitHttp(options: GitHttpOptions = {}): HttpClient {
       } catch (error) {
         // fetch rejects (offline, abort) without reading the upload stream —
         // close our end of it so its source is not left open.
-        if (init.body) await (init.body as ReadableStream<Uint8Array>).cancel().catch(() => undefined)
+        if (init.body)
+          await (init.body as ReadableStream<Uint8Array>).cancel().catch(() => undefined)
         throw error
       }
 

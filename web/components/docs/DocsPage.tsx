@@ -126,33 +126,42 @@ export function DocumentationPage({
     }
   }, [page])
 
-  const navigateTo = useCallback((cat: 'user' | 'developer', slug?: string, lang?: DocsLanguage) => {
-    navigate.push(docsPath(lang ?? docsLang, cat, slug))
-  }, [docsLang, navigate])
+  const navigateTo = useCallback(
+    (cat: 'user' | 'developer', slug?: string, lang?: DocsLanguage) => {
+      navigate.push(docsPath(lang ?? docsLang, cat, slug))
+    },
+    [docsLang, navigate]
+  )
 
-  const navigateToHome = useCallback((lang?: DocsLanguage) => {
-    navigate.push(docsPath(lang ?? docsLang))
-  }, [docsLang, navigate])
+  const navigateToHome = useCallback(
+    (lang?: DocsLanguage) => {
+      navigate.push(docsPath(lang ?? docsLang))
+    },
+    [docsLang, navigate]
+  )
 
-  const switchLocale = useCallback((nextLocale: Locale) => {
-    if (locale === nextLocale) return
-    const nextLang = localeToDocsLanguage(nextLocale)
+  const switchLocale = useCallback(
+    (nextLocale: Locale) => {
+      if (locale === nextLocale) return
+      const nextLang = localeToDocsLanguage(nextLocale)
 
-    // Keep current page when target locale has same slug; otherwise fallback to category home.
-    if (category && page) {
-      const hasSameSlug = indexes[nextLang][category].pages.some((p) => p.slug === page)
+      // Keep current page when target locale has same slug; otherwise fallback to category home.
+      if (category && page) {
+        const hasSameSlug = indexes[nextLang][category].pages.some((p) => p.slug === page)
+        setLocale(nextLocale)
+        navigateTo(category, hasSameSlug ? page : undefined, nextLang)
+        return
+      }
+
       setLocale(nextLocale)
-      navigateTo(category, hasSameSlug ? page : undefined, nextLang)
-      return
-    }
-
-    setLocale(nextLocale)
-    if (category) {
-      navigateTo(category, undefined, nextLang)
-      return
-    }
-    navigateToHome(nextLang)
-  }, [category, page, indexes, locale, setLocale, navigateTo, navigateToHome])
+      if (category) {
+        navigateTo(category, undefined, nextLang)
+        return
+      }
+      navigateToHome(nextLang)
+    },
+    [category, page, indexes, locale, setLocale, navigateTo, navigateToHome]
+  )
 
   const pages = index?.pages ?? []
 
@@ -280,10 +289,7 @@ export function DocumentationPage({
     <div className="flex h-full flex-col">
       {/* Sidebar Header */}
       <div className="shrink-0 border-b border-[oklch(88%_0.01_60)] px-6 py-5 dark:border-[oklch(25%_0.01_60)]">
-        <button
-          onClick={() => navigateToHome()}
-          className="flex items-center gap-3 text-left"
-        >
+        <button onClick={() => navigateToHome()} className="flex items-center gap-3 text-left">
           {CategoryIcon && (
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[oklch(92%_0.03_175)] text-[oklch(60%_0.12_175)] dark:bg-[oklch(25%_0.02_175)]">
               <CategoryIcon className="h-5 w-5" strokeWidth={1.5} />
@@ -346,10 +352,12 @@ export function DocumentationPage({
     return (
       <div className="flex h-[100dvh] overflow-hidden">
         {/* Desktop Sidebar */}
-        <aside className={cn(
-          'h-full w-72 shrink-0 border-r border-[oklch(88%_0.01_60)] bg-white dark:border-[oklch(25%_0.01_60)] dark:bg-[oklch(15%_0.01_250)]',
-          'hidden lg:block'
-        )}>
+        <aside
+          className={cn(
+            'h-full w-72 shrink-0 border-r border-[oklch(88%_0.01_60)] bg-white dark:border-[oklch(25%_0.01_60)] dark:bg-[oklch(15%_0.01_250)]',
+            'hidden lg:block'
+          )}
+        >
           <SidebarContent />
         </aside>
 
@@ -446,17 +454,19 @@ export function DocumentationPage({
   return (
     <div className="flex h-[100dvh] overflow-hidden">
       {/* Desktop Sidebar */}
-      <aside className={cn(
-        'h-full w-72 shrink-0 border-r border-[oklch(88%_0.01_60)] bg-white dark:border-[oklch(25%_0.01_60)] dark:bg-[oklch(15%_0.01_250)]',
-        sidebarOpen ? 'hidden lg:block' : 'hidden'
-      )}>
+      <aside
+        className={cn(
+          'h-full w-72 shrink-0 border-r border-[oklch(88%_0.01_60)] bg-white dark:border-[oklch(25%_0.01_60)] dark:bg-[oklch(15%_0.01_250)]',
+          sidebarOpen ? 'hidden lg:block' : 'hidden'
+        )}
+      >
         <SidebarContent />
       </aside>
 
       {/* Main Content */}
       <main className="flex-1 overflow-auto">
         {/* Top Bar */}
-        <header className="sticky top-0 z-10 border-b border-[oklch(88%_0.01_60)] bg-[oklch(98%_0.005_60)]/95 px-6 py-4 backdrop-blur-sm dark:border-[oklch(25%_0.01_60)] dark:bg-[oklch(12%_0.01_250)]/95">
+        <header className="bg-[oklch(98%_0.005_60)]/95 dark:bg-[oklch(12%_0.01_250)]/95 sticky top-0 z-10 border-b border-[oklch(88%_0.01_60)] px-6 py-4 backdrop-blur-sm dark:border-[oklch(25%_0.01_60)]">
           <div className="flex items-center gap-4">
             {/* Mobile menu */}
             <BrandButton
@@ -483,12 +493,7 @@ export function DocumentationPage({
             </BrandButton>
 
             {/* Back button */}
-            <BrandButton
-              variant="ghost"
-              iconButton
-              onClick={onBack}
-              className="h-9 w-9"
-            >
+            <BrandButton variant="ghost" iconButton onClick={onBack} className="h-9 w-9">
               <ChevronLeft className="h-5 w-5" />
             </BrandButton>
 

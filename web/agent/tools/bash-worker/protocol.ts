@@ -149,7 +149,11 @@ export interface CommandRpcResponse {
   result: BashCommandResult
 }
 
-export type ToWorkerMessage = WorkerInitMessage | WorkerExecRequest | VfsRpcResponse | CommandRpcResponse
+export type ToWorkerMessage =
+  | WorkerInitMessage
+  | WorkerExecRequest
+  | VfsRpcResponse
+  | CommandRpcResponse
 
 /** Messages sent FROM worker TO main thread. */
 export type FromWorkerMessage = WorkerExecResponse | VfsRpcRequest | CommandRpcRequest

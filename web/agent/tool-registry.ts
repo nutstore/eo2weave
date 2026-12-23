@@ -7,7 +7,13 @@ import { bashCommandRegistry } from '@/agent/bash-commands/registry'
  * Supports mode-based tool filtering (Plan vs Act mode).
  */
 
-import type { ToolDefinition, ToolExecutor, ToolEntry, ToolContext, ToolPromptDoc } from './tools/tool-types'
+import type {
+  ToolDefinition,
+  ToolExecutor,
+  ToolEntry,
+  ToolContext,
+  ToolPromptDoc,
+} from './tools/tool-types'
 import { formatErrorForUser, withAutoRetry } from './error-handling'
 import { isToolAllowedInMode, isToolAllowedInDirectMode, type AgentMode } from '@/agent/agent-mode'
 import { getToolPolicy, type ToolPolicy } from './policy-engine'
@@ -72,18 +78,34 @@ import {
 } from '@/skills/skill-tools'
 
 // Skill search tool (Skill Store discovery)
-import { searchSkillsDefinition, searchSkillsExecutor, searchSkillsPromptDoc } from './tools/skill-search.tool'
+import {
+  searchSkillsDefinition,
+  searchSkillsExecutor,
+  searchSkillsPromptDoc,
+} from './tools/skill-search.tool'
 
 // Skill install tool (installs from Skill Store after user consent)
-import { installSkillDefinition, installSkillExecutor, installSkillPromptDoc } from './tools/install-skill.tool'
+import {
+  installSkillDefinition,
+  installSkillExecutor,
+  installSkillPromptDoc,
+} from './tools/install-skill.tool'
 
 // Sync-to-OPFS tool (renamed from 'sync' in PR-3)
 import { syncToOPFSDefinition, syncToOPFSExecutor, syncPromptDoc } from './tools/sync-opfs.tool'
 // Sync-to-Disk tool (new in PR-3 — agent-initiated authorized disk flush)
-import { syncToDiskDefinition, syncToDiskExecutor, syncToDiskPromptDoc } from './tools/sync-to-disk.tool'
+import {
+  syncToDiskDefinition,
+  syncToDiskExecutor,
+  syncToDiskPromptDoc,
+} from './tools/sync-to-disk.tool'
 
 // Switch mode tool
-import { switchAgentModeDefinition, createSwitchModeExecutor, switchModePromptDoc } from './tools/switch-mode.tool'
+import {
+  switchAgentModeDefinition,
+  createSwitchModeExecutor,
+  switchModePromptDoc,
+} from './tools/switch-mode.tool'
 
 // Ask user question tool
 import {
@@ -193,11 +215,7 @@ import {
 } from './tools/exec.tool'
 
 // Processes tool — inspect/manage background processes (conditional on exec bridge)
-import {
-  processesDefinition,
-  processesExecutor,
-  processesPromptDoc,
-} from './tools/processes.tool'
+import { processesDefinition, processesExecutor, processesPromptDoc } from './tools/processes.tool'
 
 // Image generation tool (conditional — requires image gen model in provider cache)
 import {
@@ -352,7 +370,7 @@ export class ToolRegistry {
   /** Get all tool definitions (for LLM API), respecting feature flags */
   getToolDefinitions(): ToolDefinition[] {
     return this.filterByFeatureFlags(
-      Array.from(this.tools.values()).map((entry) => this.withBashCommands(entry.definition)),
+      Array.from(this.tools.values()).map((entry) => this.withBashCommands(entry.definition))
     )
   }
 
@@ -365,9 +383,15 @@ export class ToolRegistry {
    * folder-dependent tool (read/write/edit/delete/ls/search/snapshots/
    * sync-to-opfs) in ALL modes — the agent never sees them.
    */
-  getToolDefinitionsForMode(mode: AgentMode, options?: { includeDynamicDescriptions?: boolean; directMode?: boolean }): ToolDefinition[] {
+  getToolDefinitionsForMode(
+    mode: AgentMode,
+    options?: { includeDynamicDescriptions?: boolean; directMode?: boolean }
+  ): ToolDefinition[] {
     let definitions = Array.from(this.tools.values()).map((entry) =>
-      options?.includeDynamicDescriptions === false ? entry.definition : this.withBashCommands(entry.definition, mode))
+      options?.includeDynamicDescriptions === false
+        ? entry.definition
+        : this.withBashCommands(entry.definition, mode)
+    )
 
     // Filter by feature flags first
     definitions = this.filterByFeatureFlags(definitions)
@@ -375,7 +399,7 @@ export class ToolRegistry {
     // Direct mode: folder-dependent tools are not registered at all —
     // applies before the plan/act split so no mode can re-introduce them.
     if (options?.directMode) {
-      definitions = definitions.filter(tool => isToolAllowedInDirectMode(tool.function.name))
+      definitions = definitions.filter((tool) => isToolAllowedInDirectMode(tool.function.name))
     }
 
     if (mode === 'act') {
@@ -383,7 +407,7 @@ export class ToolRegistry {
     }
 
     // Plan mode: filter to read-only tools only
-    return definitions.filter(tool => isToolAllowedInMode(tool.function.name, mode))
+    return definitions.filter((tool) => isToolAllowedInMode(tool.function.name, mode))
   }
 
   private withBashCommands(definition: ToolDefinition, mode: AgentMode = 'act'): ToolDefinition {
@@ -551,11 +575,12 @@ export class ToolRegistry {
     if (!this.has('web_search')) {
       this.register(webSearchDefinition, webSearchExecutor)
       this.register(webFetchDefinition, webFetchExecutor)
-      if (DEV) console.log(
-        available
-          ? '[ToolRegistry] ✅ Web bridge tools registered (Browser Extension detected)'
-          : '[ToolRegistry] ✅ Web bridge tools registered (extension absent — calls will surface the install prompt)'
-      )
+      if (DEV)
+        console.log(
+          available
+            ? '[ToolRegistry] ✅ Web bridge tools registered (Browser Extension detected)'
+            : '[ToolRegistry] ✅ Web bridge tools registered (extension absent — calls will surface the install prompt)'
+        )
     }
     return available
   }
@@ -572,7 +597,10 @@ export class ToolRegistry {
     if (this.has('create_checkpoint')) return // Already registered
     this.register(createCheckpointDefinition, createCheckpointExecutor)
     this.register(rollbackCheckpointDefinition, rollbackCheckpointExecutor)
-    if (DEV) console.log('[ToolRegistry] ✅ Checkpoint tools registered (native directory handle available)')
+    if (DEV)
+      console.log(
+        '[ToolRegistry] ✅ Checkpoint tools registered (native directory handle available)'
+      )
   }
 
   /**
@@ -625,7 +653,10 @@ export class ToolRegistry {
     this.register(pageScrollDefinition, pageScrollExecutor)
     this.register(pageEvaluateDefinition, pageEvaluateExecutor)
 
-    if (DEV) console.log('[ToolRegistry] ✅ Page action tools registered (Browser Extension + side panel; mode-filtered)')
+    if (DEV)
+      console.log(
+        '[ToolRegistry] ✅ Page action tools registered (Browser Extension + side panel; mode-filtered)'
+      )
     return true
   }
 
@@ -642,7 +673,8 @@ export class ToolRegistry {
       if (DEV) console.log('[ToolRegistry] ✅ page_screenshot registered (vision model detected)')
     } else if (!shouldHave && has) {
       this.unregister('page_screenshot')
-      if (DEV) console.log('[ToolRegistry] page_screenshot unregistered (model does not support vision)')
+      if (DEV)
+        console.log('[ToolRegistry] page_screenshot unregistered (model does not support vision)')
     }
   }
 
@@ -746,7 +778,8 @@ export class ToolRegistry {
       // If previously registered, unregister it
       if (this.has('generate_image')) {
         this.unregister('generate_image')
-        if (DEV) console.log('[ToolRegistry] generate_image tool unregistered (model no longer available)')
+        if (DEV)
+          console.log('[ToolRegistry] generate_image tool unregistered (model no longer available)')
       }
       return false
     }
@@ -812,7 +845,11 @@ export function getToolChangeVersion(): number {
 function notifyToolsChanged(): void {
   toolChangeVersion++
   for (const listener of toolChangeListeners) {
-    try { listener() } catch (err) { console.error('[ToolRegistry] Listener error:', err) }
+    try {
+      listener()
+    } catch (err) {
+      console.error('[ToolRegistry] Listener error:', err)
+    }
   }
 }
 
@@ -920,7 +957,8 @@ export function getToolCategoryMap(): Map<string, { section: string; category: s
   const registry = getToolRegistry()
   const names = registry.getToolDefinitions().map((d) => d.function.name)
   for (const doc of ALL_PROMPT_DOCS) {
-    const section = doc.section ?? `### ${doc.category.charAt(0).toUpperCase() + doc.category.slice(1)}`
+    const section =
+      doc.section ?? `### ${doc.category.charAt(0).toUpperCase() + doc.category.slice(1)}`
     // Extract tool names from doc lines (e.g. "- `read(path)`" → "read")
     for (const line of doc.lines) {
       const m = line.match(/^- `(\w+)/)

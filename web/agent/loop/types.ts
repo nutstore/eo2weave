@@ -105,7 +105,10 @@ export interface AgentCallbacks {
   /** Called when agent stops due to maxIterations limit */
   onIterationLimitReached?: (limit: number) => void
   /** Called when context compression starts */
-  onContextCompressionStart?: (payload: { droppedGroups: number; droppedContentChars: number }) => void
+  onContextCompressionStart?: (payload: {
+    droppedGroups: number
+    droppedContentChars: number
+  }) => void
   /** Called when context compression completes */
   onContextCompressionComplete?: (payload: {
     mode: CompressionSummaryMode

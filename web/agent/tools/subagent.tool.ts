@@ -64,7 +64,8 @@ function parseHandoffArg(value: unknown): TeamTaskHandoff | undefined {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined
   const source = value as Record<string, unknown>
   const handoff: TeamTaskHandoff = {}
-  if (typeof source.expects === 'string' && source.expects.trim()) handoff.expects = source.expects.trim()
+  if (typeof source.expects === 'string' && source.expects.trim())
+    handoff.expects = source.expects.trim()
   const reads = parseStringListArg(source.reads)
   const writes = parseStringListArg(source.writes)
   if (reads) handoff.reads = reads
@@ -74,7 +75,10 @@ function parseHandoffArg(value: unknown): TeamTaskHandoff | undefined {
 
 function parseStringListArg(value: unknown): string[] | undefined {
   if (!Array.isArray(value)) return undefined
-  const items = value.filter((entry): entry is string => typeof entry === 'string').map(entry => entry.trim()).filter(Boolean)
+  const items = value
+    .filter((entry): entry is string => typeof entry === 'string')
+    .map((entry) => entry.trim())
+    .filter(Boolean)
   return items.length ? items : undefined
 }
 
@@ -121,16 +125,18 @@ export const spawnSubagentDefinition: ToolDefinition = {
         subagent_type: {
           type: 'string',
           enum: ['general-purpose', 'explorer', 'worker', 'awaiter'],
-          description: 'Optional subagent role. Default: general-purpose. See tool description for guidance on when to use each type.',
+          description:
+            'Optional subagent role. Default: general-purpose. See tool description for guidance on when to use each type.',
         },
         timeout_ms: {
           type: 'number',
-          description: 'Optional execution deadline in milliseconds. Must be a positive number (0 is rejected); default 600000 (10 min), max 3600000 (1 hour). Raise it for long investigation or verification tasks; the task fails with SUBAGENT_TIMEOUT when the budget runs out.',
+          description:
+            'Optional execution deadline in milliseconds. Must be a positive number (0 is rejected); default 600000 (10 min), max 3600000 (1 hour). Raise it for long investigation or verification tasks; the task fails with SUBAGENT_TIMEOUT when the budget runs out.',
         },
         as: {
           type: 'string',
           description:
-            'Optional agent id to run as, so that agent\'s persona files apply. Omit entirely for an anonymous execution with no persona.',
+            "Optional agent id to run as, so that agent's persona files apply. Omit entirely for an anonymous execution with no persona.",
         },
         role: {
           type: 'string',
@@ -147,7 +153,10 @@ export const spawnSubagentDefinition: ToolDefinition = {
           description:
             'Optional handoff contract for that task: what you expect back, what it should read first, what it should produce.',
           properties: {
-            expects: { type: 'string', description: 'One sentence describing the expected answer shape.' },
+            expects: {
+              type: 'string',
+              description: 'One sentence describing the expected answer shape.',
+            },
             reads: {
               type: 'array',
               items: { type: 'string' },
@@ -170,8 +179,7 @@ export const sendMessageToSubagentDefinition: ToolDefinition = {
   type: 'function',
   function: {
     name: TOOL_NAME_SEND,
-    description:
-      'Send a follow-up message to a running/pending subagent by agentId or alias name.',
+    description: 'Send a follow-up message to a running/pending subagent by agentId or alias name.',
     parameters: {
       type: 'object',
       properties: {
@@ -279,7 +287,8 @@ export const getSubagentTraceDefinition: ToolDefinition = {
         },
         execution_id: {
           type: 'string',
-          description: 'Optional execution id (from a completion notification Trace line). Defaults to the latest execution.',
+          description:
+            'Optional execution id (from a completion notification Trace line). Defaults to the latest execution.',
         },
         limit: {
           type: 'number',
@@ -288,7 +297,8 @@ export const getSubagentTraceDefinition: ToolDefinition = {
         },
         offset: {
           type: 'number',
-          description: 'Skip this many messages counted from the end (older history). Default 0 = most recent window.',
+          description:
+            'Skip this many messages counted from the end (older history). Default 0 = most recent window.',
         },
       },
       required: ['agentId'],
@@ -341,7 +351,8 @@ export const spawnSubagentExecutor: ToolExecutor = async (args, context) => {
       timeout_ms: timeoutMs,
       as: typeof args.as === 'string' && args.as.trim() ? args.as.trim() : undefined,
       role: typeof args.role === 'string' && args.role.trim() ? args.role.trim() : undefined,
-      task_id: typeof args.task_id === 'string' && args.task_id.trim() ? args.task_id.trim() : undefined,
+      task_id:
+        typeof args.task_id === 'string' && args.task_id.trim() ? args.task_id.trim() : undefined,
       handoff: parseHandoffArg(args.handoff),
       parentToolCallId: context.currentToolCallId,
     })
@@ -470,7 +481,7 @@ export const subagentPromptDoc: ToolPromptDoc = {
     '- `stop_subagent(agentId)` - Stop a child task when scope changes',
     '- `resume_subagent(agentId, prompt)` - Resume a stopped/failed/completed child with new instructions',
     '- `get_subagent_status(agentId)` - Query child status, queue depth, and errors',
-    '- `get_subagent_trace(agentId, execution_id?, limit?, offset?)` - Read a child\'s execution history (tool calls + results, size-capped, newest-first window). Use this to investigate a failed child or verify what it did',
+    "- `get_subagent_trace(agentId, execution_id?, limit?, offset?)` - Read a child's execution history (tool calls + results, size-capped, newest-first window). Use this to investigate a failed child or verify what it did",
     '- `list_subagents(status?, limit?, offset?)` - Enumerate all child tasks in this workspace',
   ],
 }

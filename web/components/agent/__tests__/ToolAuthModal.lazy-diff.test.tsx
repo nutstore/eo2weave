@@ -24,12 +24,16 @@ import type { FileChange } from '@/opfs/types/opfs-types'
 // basicStateReducer calls this function with `null` and the destructure below
 // throws — reproducing the original crash inside the test.
 vi.mock('@/components/sync/FileDiffViewer', () => ({
-  FileDiffViewer: ({ fileChange, conversationId }: { fileChange: FileChange | null; conversationId?: string | null }) => {
+  FileDiffViewer: ({
+    fileChange,
+    conversationId,
+  }: {
+    fileChange: FileChange | null
+    conversationId?: string | null
+  }) => {
     const { path } = fileChange ?? { fileChange: null }
     if (fileChange === null) {
-      throw new Error(
-        "Cannot destructure property 'fileChange' of 'param' as it is null."
-      )
+      throw new Error("Cannot destructure property 'fileChange' of 'param' as it is null.")
     }
     return (
       <div data-testid="diff-viewer-stub" data-conversation-id={conversationId ?? ''}>
@@ -40,28 +44,22 @@ vi.mock('@/components/sync/FileDiffViewer', () => ({
 }))
 
 function requestWithFileChange(partial?: Partial<FileChange>) {
-  return useToolAuthStore
-    .getState()
-    .request({
-      toolName: 'write_file',
-      description: { key: 'title' },
-      fileChanges: [
-        { type: 'modify', path: 'src/a.ts', ...partial },
-      ],
-      memoryKey: null,
-    })
+  return useToolAuthStore.getState().request({
+    toolName: 'write_file',
+    description: { key: 'title' },
+    fileChanges: [{ type: 'modify', path: 'src/a.ts', ...partial }],
+    memoryKey: null,
+  })
 }
 
 function requestWithConversation(conversationId: string | null) {
-  return useToolAuthStore
-    .getState()
-    .request({
-      toolName: 'sync-to-disk',
-      description: { key: 'title' },
-      fileChanges: [{ type: 'modify', path: 'src/a.ts' }],
-      memoryKey: 'sync-to-disk',
-      conversationId,
-    })
+  return useToolAuthStore.getState().request({
+    toolName: 'sync-to-disk',
+    description: { key: 'title' },
+    fileChanges: [{ type: 'modify', path: 'src/a.ts' }],
+    memoryKey: 'sync-to-disk',
+    conversationId,
+  })
 }
 
 describe('ToolAuthModal lazy FileDiffViewer', () => {
@@ -128,7 +126,7 @@ describe('ToolAuthModal lazy FileDiffViewer', () => {
     })
     expect(screen.getByTestId('diff-viewer-stub')).toHaveAttribute(
       'data-conversation-id',
-      'conv_requesting',
+      'conv_requesting'
     )
   })
 })
@@ -159,9 +157,7 @@ describe('ToolAuthModal tool description block', () => {
 
     expect(screen.getByText('What this tool does')).toBeInTheDocument()
     expect(
-      screen.getByText(
-        'Fetches the current weather for a given city using the OpenWeather API.'
-      )
+      screen.getByText('Fetches the current weather for a given city using the OpenWeather API.')
     ).toBeInTheDocument()
 
     // jsdom cannot measure layout: scrollHeight === clientHeight → the

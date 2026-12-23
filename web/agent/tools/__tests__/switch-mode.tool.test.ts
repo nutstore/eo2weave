@@ -99,7 +99,9 @@ describe('switch_agent_mode', () => {
     modeState.byWorkspace = { 'conv-open': 'plan' }
 
     const result = JSON.parse(
-      await createSwitchModeExecutor()({ mode: 'act', reason: 'let me write' }, { askUserQuestion: undefined } as never)
+      await createSwitchModeExecutor()({ mode: 'act', reason: 'let me write' }, {
+        askUserQuestion: undefined,
+      } as never)
     )
 
     expect(result.success).toBe(false)
@@ -131,10 +133,7 @@ describe('switch_agent_mode', () => {
     modeState.byWorkspace = { 'conv-a': 'act' }
 
     const result = JSON.parse(
-      await createSwitchModeExecutor()(
-        { mode: 'act', reason: 'already there' },
-        makeContext()
-      )
+      await createSwitchModeExecutor()({ mode: 'act', reason: 'already there' }, makeContext())
     )
 
     expect(result.success).toBe(false)
@@ -149,10 +148,7 @@ describe('switch_agent_mode', () => {
     askState.handler = 'no'
 
     const result = JSON.parse(
-      await createSwitchModeExecutor()(
-        { mode: 'act', reason: 'need to edit files' },
-        makeContext()
-      )
+      await createSwitchModeExecutor()({ mode: 'act', reason: 'need to edit files' }, makeContext())
     )
 
     expect(result.success).toBe(false)
@@ -167,10 +163,7 @@ describe('switch_agent_mode', () => {
     askState.handler = 'skip'
 
     const result = JSON.parse(
-      await createSwitchModeExecutor()(
-        { mode: 'act', reason: 'need to edit files' },
-        makeContext()
-      )
+      await createSwitchModeExecutor()({ mode: 'act', reason: 'need to edit files' }, makeContext())
     )
 
     expect(result.success).toBe(false)
@@ -186,17 +179,19 @@ describe('switch_agent_mode', () => {
     try {
       modeState.byWorkspace = { 'conv-a': 'plan' }
       let answerIt: ((r: { answer: string; confirmed: boolean }) => void) | undefined
-      const pending = createSwitchModeExecutor()(
-        { mode: 'act', reason: 'need to edit files' },
-        {
-          workspaceId: 'conv-a',
-          currentToolCallId: 'call-1',
-          askUserQuestion: () => new Promise((resolve) => { answerIt = resolve }),
-        } as never
-      )
+      const pending = createSwitchModeExecutor()({ mode: 'act', reason: 'need to edit files' }, {
+        workspaceId: 'conv-a',
+        currentToolCallId: 'call-1',
+        askUserQuestion: () =>
+          new Promise((resolve) => {
+            answerIt = resolve
+          }),
+      } as never)
 
       let settled = false
-      void pending.then(() => { settled = true })
+      void pending.then(() => {
+        settled = true
+      })
       await vi.advanceTimersByTimeAsync(3_600_000)
       expect(settled).toBe(false)
 
@@ -215,10 +210,7 @@ describe('switch_agent_mode', () => {
     askState.handler = null
 
     const result = JSON.parse(
-      await createSwitchModeExecutor()(
-        { mode: 'act', reason: 'need to edit files' },
-        makeContext()
-      )
+      await createSwitchModeExecutor()({ mode: 'act', reason: 'need to edit files' }, makeContext())
     )
 
     // Never assume consent the user never gave.

@@ -49,8 +49,12 @@ describe('normalizeOption', () => {
     })
 
     it('coerces recommended truthy/falsy values to boolean', () => {
-      expect(normalizeOption({ label: 'A', recommended: 1 as unknown as boolean }).recommended).toBe(true)
-      expect(normalizeOption({ label: 'B', recommended: 0 as unknown as boolean }).recommended).toBe(false)
+      expect(
+        normalizeOption({ label: 'A', recommended: 1 as unknown as boolean }).recommended
+      ).toBe(true)
+      expect(
+        normalizeOption({ label: 'B', recommended: 0 as unknown as boolean }).recommended
+      ).toBe(false)
     })
 
     it('preserves CJK characters and whitespace inside labels', () => {

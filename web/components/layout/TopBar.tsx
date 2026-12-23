@@ -45,13 +45,7 @@ import { ConversationUsageDialog } from '@/components/agent/ConversationUsageDia
 import { useConversationUsage } from '@/components/agent/useConversationUsage'
 
 /** Stable tooltip wrapper — defined at module level to avoid recreating on every render. */
-const ActionTooltip = ({
-  label,
-  children,
-}: {
-  label: string
-  children: ReactNode
-}) => (
+const ActionTooltip = ({ label, children }: { label: string; children: ReactNode }) => (
   <Tooltip>
     <TooltipTrigger asChild>{children}</TooltipTrigger>
     <TooltipContent side="bottom">{label}</TooltipContent>
@@ -303,111 +297,170 @@ export function TopBar({
           >
             {t('common.skipToContent')}
           </a>
-        {/* Left: Menu button (mobile) + Logo + Name */}
-        <div className={`flex min-w-0 items-center ${isMobile ? 'gap-1 flex-1' : 'flex-1 gap-2'}`}>
-          {onBackToProjects && (
-            <ActionTooltip label={routeSpace === 'chats' ? t('chats.home.title') : t('topbar.tooltips.backToProjects')}>
-              <BrandButton iconButton onClick={onBackToProjects} aria-label={routeSpace === 'chats' ? t('chats.home.title') : t('topbar.tooltips.backToProjects')} className={isMobile ? 'h-7 w-7 shrink-0' : ''}>
-                <ArrowLeft className="h-[14px] w-[14px]" />
-              </BrandButton>
-            </ActionTooltip>
-          )}
-          {isMobile && routeSpace !== 'chats' && (
-            <ActionTooltip label={t('topbar.tooltips.menu')}>
-              <BrandButton iconButton onClick={onMenuOpen} data-tour="menu" className="h-7 w-7 shrink-0">
-                <Menu className="h-[14px] w-[14px]" />
-              </BrandButton>
-            </ActionTooltip>
-          )}
-          {routeSpace === 'chats' ? (
-            // Standalone chats space: no project semantics — show the space
-            // name instead of a project switcher. The convert badge is still
-            // rendered here: a standalone chat opened in /chats/:id must keep
-            // its conversion entry (identical to the project-space branch),
-            // otherwise users in the chats route space have no convert UI.
-            <div className="flex min-w-0 items-center gap-1">
-              <span className="max-w-[min(40vw,320px)] truncate text-sm font-semibold text-foreground">
-                {conversationName || t('topbar.standaloneChats.spaceName')}
-              </span>
-              {activeConversationIsDirect && (
-                <ConvertDirectChatBadge />
-              )}
-            </div>
-          ) : (
-            <>
-          {activeProjectName && (
-            <div className={`flex min-w-0 items-center gap-1 ${isMobile ? 'max-w-[30vw]' : ''}`}>
-              <ProjectSwitcher
-                activeProjectName={activeProjectName}
-                onSwitchProject={onSwitchProject ?? (async () => {})}
-                onCreateProject={onCreateProject ?? (() => {})}
-                onManageProjects={onManageProjects ?? (() => {})}
-                open={projectSwitcherOpen}
-                onOpenChange={onProjectSwitcherOpenChange}
-              />
-              {conversationName && (
-                <>
-                  {!isMobile && (
-                    <>
-                      <span className="text-xs text-tertiary dark:text-muted">/</span>
-                      <ActionTooltip label={t('topbar.workspaceLabel', { name: conversationName })}>
-                        <span className="max-w-[200px] truncate px-2 py-1 text-xs text-secondary dark:text-muted-foreground">
-                          {conversationName}
-                        </span>
-                      </ActionTooltip>
-                      {activeConversationIsDirect && (
-                        <ConvertDirectChatBadge />
-                      )}
-                    </>
-                  )}
-                </>
-              )}
-            </div>
-          )}
-            </>
-          )}
-        </div>
-
-        {/* Right: Actions */}
-        {routeSpace === 'chats' ? (
-          <div className="flex shrink-0 items-center gap-1">
-            {onNewConversation && (
-              <ActionTooltip label={t('chats.home.newChat')}>
-                <BrandButton iconButton onClick={onNewConversation} aria-label={t('chats.home.newChat')}>
-                  <MessageSquarePlus className="h-4 w-4" />
+          {/* Left: Menu button (mobile) + Logo + Name */}
+          <div
+            className={`flex min-w-0 items-center ${isMobile ? 'flex-1 gap-1' : 'flex-1 gap-2'}`}
+          >
+            {onBackToProjects && (
+              <ActionTooltip
+                label={
+                  routeSpace === 'chats'
+                    ? t('chats.home.title')
+                    : t('topbar.tooltips.backToProjects')
+                }
+              >
+                <BrandButton
+                  iconButton
+                  onClick={onBackToProjects}
+                  aria-label={
+                    routeSpace === 'chats'
+                      ? t('chats.home.title')
+                      : t('topbar.tooltips.backToProjects')
+                  }
+                  className={isMobile ? 'h-7 w-7 shrink-0' : ''}
+                >
+                  <ArrowLeft className="h-[14px] w-[14px]" />
                 </BrandButton>
               </ActionTooltip>
             )}
-            {/* Conversation usage — only below 1024px. On wide viewports the
+            {isMobile && routeSpace !== 'chats' && (
+              <ActionTooltip label={t('topbar.tooltips.menu')}>
+                <BrandButton
+                  iconButton
+                  onClick={onMenuOpen}
+                  data-tour="menu"
+                  className="h-7 w-7 shrink-0"
+                >
+                  <Menu className="h-[14px] w-[14px]" />
+                </BrandButton>
+              </ActionTooltip>
+            )}
+            {routeSpace === 'chats' ? (
+              // Standalone chats space: no project semantics — show the space
+              // name instead of a project switcher. The convert badge is still
+              // rendered here: a standalone chat opened in /chats/:id must keep
+              // its conversion entry (identical to the project-space branch),
+              // otherwise users in the chats route space have no convert UI.
+              <div className="flex min-w-0 items-center gap-1">
+                <span className="max-w-[min(40vw,320px)] truncate text-sm font-semibold text-foreground">
+                  {conversationName || t('topbar.standaloneChats.spaceName')}
+                </span>
+                {activeConversationIsDirect && <ConvertDirectChatBadge />}
+              </div>
+            ) : (
+              <>
+                {activeProjectName && (
+                  <div
+                    className={`flex min-w-0 items-center gap-1 ${isMobile ? 'max-w-[30vw]' : ''}`}
+                  >
+                    <ProjectSwitcher
+                      activeProjectName={activeProjectName}
+                      onSwitchProject={onSwitchProject ?? (async () => {})}
+                      onCreateProject={onCreateProject ?? (() => {})}
+                      onManageProjects={onManageProjects ?? (() => {})}
+                      open={projectSwitcherOpen}
+                      onOpenChange={onProjectSwitcherOpenChange}
+                    />
+                    {conversationName && (
+                      <>
+                        {!isMobile && (
+                          <>
+                            <span className="text-tertiary text-xs dark:text-muted">/</span>
+                            <ActionTooltip
+                              label={t('topbar.workspaceLabel', { name: conversationName })}
+                            >
+                              <span className="max-w-[200px] truncate px-2 py-1 text-xs text-secondary dark:text-muted-foreground">
+                                {conversationName}
+                              </span>
+                            </ActionTooltip>
+                            {activeConversationIsDirect && <ConvertDirectChatBadge />}
+                          </>
+                        )}
+                      </>
+                    )}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+
+          {/* Right: Actions */}
+          {routeSpace === 'chats' ? (
+            <div className="flex shrink-0 items-center gap-1">
+              {onNewConversation && (
+                <ActionTooltip label={t('chats.home.newChat')}>
+                  <BrandButton
+                    iconButton
+                    onClick={onNewConversation}
+                    aria-label={t('chats.home.newChat')}
+                  >
+                    <MessageSquarePlus className="h-4 w-4" />
+                  </BrandButton>
+                </ActionTooltip>
+              )}
+              {/* Conversation usage — only below 1024px. On wide viewports the
                 cost stays where the design puts it: the corner chip over the
                 message area (ConversationUsageChip). The side panel is the one
                 place the header is the only surface with room. */}
-            {isMobile && <ConversationUsageEntry />}
+              {isMobile && <ConversationUsageEntry />}
 
-            {activeConversationId && conversationName && (
-              <ChatActions id={activeConversationId} title={conversationName} onDeleted={onBackToProjects} extraItems={
-                <>
-                  <DropdownMenuItem onSelect={() => onToolsPanelOpen?.()}><List className="h-4 w-4" />{t('topbar.tooltips.toolsPanel')}</DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => onScheduleDrawerOpen?.()}><Clock className="h-4 w-4" />{t('topbar.tooltips.schedules')}</DropdownMenuItem>
-                  {onWorkflowOpen && <DropdownMenuItem onSelect={onWorkflowOpen}><Workflow className="h-4 w-4" />{t('topbar.tooltips.workflow')}{flowPanelOpen && <span className="ml-auto text-xs text-primary">●</span>}</DropdownMenuItem>}
-                  <DropdownMenuItem onSelect={() => onCommandPaletteOpen?.()}><Keyboard className="h-4 w-4" />{t('topbar.tooltips.commandPalette')}</DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => onSkillsManagerOpen?.()}><WandSparkles className="h-4 w-4" />{t('topbar.tooltips.skillsManager')}</DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => openSettings()}><Settings className="h-4 w-4" />{t('topbar.tooltips.appSettings')}</DropdownMenuItem>
-                  {isSidePanelMode() && <DropdownMenuItem onSelect={() => window.open(window.location.href, '_blank', 'noopener')}><ExternalLink className="h-4 w-4" />{t('topbar.mobile.openInNewTab')}</DropdownMenuItem>}
-                </>
-              } />
-            )}
-          </div>
-        ) : isMobile ? (
-          <div className="ml-1 flex shrink-0 items-center gap-0.5">
-            {/* Model switcher — directly visible. Previously it only lived
+              {activeConversationId && conversationName && (
+                <ChatActions
+                  id={activeConversationId}
+                  title={conversationName}
+                  onDeleted={onBackToProjects}
+                  extraItems={
+                    <>
+                      <DropdownMenuItem onSelect={() => onToolsPanelOpen?.()}>
+                        <List className="h-4 w-4" />
+                        {t('topbar.tooltips.toolsPanel')}
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => onScheduleDrawerOpen?.()}>
+                        <Clock className="h-4 w-4" />
+                        {t('topbar.tooltips.schedules')}
+                      </DropdownMenuItem>
+                      {onWorkflowOpen && (
+                        <DropdownMenuItem onSelect={onWorkflowOpen}>
+                          <Workflow className="h-4 w-4" />
+                          {t('topbar.tooltips.workflow')}
+                          {flowPanelOpen && <span className="ml-auto text-xs text-primary">●</span>}
+                        </DropdownMenuItem>
+                      )}
+                      <DropdownMenuItem onSelect={() => onCommandPaletteOpen?.()}>
+                        <Keyboard className="h-4 w-4" />
+                        {t('topbar.tooltips.commandPalette')}
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => onSkillsManagerOpen?.()}>
+                        <WandSparkles className="h-4 w-4" />
+                        {t('topbar.tooltips.skillsManager')}
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => openSettings()}>
+                        <Settings className="h-4 w-4" />
+                        {t('topbar.tooltips.appSettings')}
+                      </DropdownMenuItem>
+                      {isSidePanelMode() && (
+                        <DropdownMenuItem
+                          onSelect={() => window.open(window.location.href, '_blank', 'noopener')}
+                        >
+                          <ExternalLink className="h-4 w-4" />
+                          {t('topbar.mobile.openInNewTab')}
+                        </DropdownMenuItem>
+                      )}
+                    </>
+                  }
+                />
+              )}
+            </div>
+          ) : isMobile ? (
+            <div className="ml-1 flex shrink-0 items-center gap-0.5">
+              {/* Model switcher — directly visible. Previously it only lived
                 inside the ⋯ more menu, which new users (especially in the
                 narrow side panel) never discovered. The TopBar renders on the
                 Welcome screen too, so this is the always-visible entry. */}
-            {/* Fixed-width slot so the trigger can never spill over the
+              {/* Fixed-width slot so the trigger can never spill over the
                 project switcher on the left (regression from 24bd878 where
                 an unconstrained trigger overlapped it on narrow viewports). */}
-            {/* Conversation usage — the side panel takes THIS branch (its
+              {/* Conversation usage — the side panel takes THIS branch (its
                 viewport is < 1024px, see useMobile), so this is the entry that
                 actually shows up there. Sits LEFT of the new-conversation
                 button: the amount is read-only metadata, so it should not
@@ -416,101 +469,103 @@ export function TopBar({
                 clutter — but it keeps the folder pill's chrome so it reads as
                 part of the row instead of floating text. The entry stays
                 visible at every width. */}
-            <ConversationUsageEntry />
+              <ConversationUsageEntry />
 
-            {/* New conversation moved to the composer's context bar (see
+              {/* New conversation moved to the composer's context bar (see
                 ComposerContextBar) so it sits next to the input the user is
                 already looking at. The sidebar drawer keeps its own entry. */}
 
-            {/* More menu */}
-            <ActionTooltip label={t('topbar.tooltips.more')}>
-              <BrandButton
-                iconButton
-                className="h-7 w-7"
-                onClick={() => setMobileMoreOpen(true)}
-                aria-label={t('topbar.tooltips.more')}
-                aria-expanded={mobileMoreOpen}
-              >
-                <MoreHorizontal className="h-[14px] w-[14px]" />
-              </BrandButton>
-            </ActionTooltip>
-          </div>
-        ) : (
-          <div className="flex items-center gap-2">
-            {/* Folder authorization moved into the composer toolbar
+              {/* More menu */}
+              <ActionTooltip label={t('topbar.tooltips.more')}>
+                <BrandButton
+                  iconButton
+                  className="h-7 w-7"
+                  onClick={() => setMobileMoreOpen(true)}
+                  aria-label={t('topbar.tooltips.more')}
+                  aria-expanded={mobileMoreOpen}
+                >
+                  <MoreHorizontal className="h-[14px] w-[14px]" />
+                </BrandButton>
+              </ActionTooltip>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2">
+              {/* Folder authorization moved into the composer toolbar
                 (FolderSelector pill) — it belongs next to the input, not in the
                 top bar. */}
 
-            {/* Conversation usage — deliberately NOT here: on wide viewports
+              {/* Conversation usage — deliberately NOT here: on wide viewports
                 the amounts belong to the message area, not the chrome (see
                 ConversationUsageChip, mounted by ConversationView). Only the
                 narrow branch below renders an entry in the header. */}
 
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <BrandButton iconButton aria-label={t('topbar.tooltips.more')}>
-                  <MoreHorizontal className="h-[14px] w-[14px]" />
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <BrandButton iconButton aria-label={t('topbar.tooltips.more')}>
+                    <MoreHorizontal className="h-[14px] w-[14px]" />
+                  </BrandButton>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56 rounded-xl p-1.5">
+                  <DropdownMenuItem onSelect={() => onToolsPanelOpen?.()}>
+                    <List className="h-3.5 w-3.5" />
+                    {t('topbar.tooltips.toolsPanel')}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem data-tour="schedules" onSelect={() => onScheduleDrawerOpen?.()}>
+                    <Clock className="h-3.5 w-3.5" />
+                    {t('topbar.tooltips.schedules')}
+                  </DropdownMenuItem>
+                  {conversationName && onWorkflowOpen && (
+                    <DropdownMenuItem onSelect={onWorkflowOpen}>
+                      <Workflow className="h-3.5 w-3.5" />
+                      {t('topbar.tooltips.workflow')}
+                      {flowPanelOpen && <span className="ml-auto text-xs text-primary">●</span>}
+                    </DropdownMenuItem>
+                  )}
+                  <DropdownMenuItem onSelect={() => onCommandPaletteOpen?.()}>
+                    <Keyboard className="h-3.5 w-3.5" />
+                    {t('topbar.tooltips.commandPalette')}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => onSkillsManagerOpen?.()}>
+                    <WandSparkles className="h-3.5 w-3.5" />
+                    {t('topbar.tooltips.skillsManager')}
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  {isSidePanelMode() && (
+                    <DropdownMenuItem
+                      onSelect={() => window.open(window.location.href, '_blank', 'noopener')}
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" />
+                      在新标签页打开
+                    </DropdownMenuItem>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+
+              <ActionTooltip label={t('topbar.tooltips.appSettings')}>
+                <BrandButton iconButton className="shrink-0" onClick={() => openSettings()}>
+                  <Settings className="h-[14px] w-[14px]" />
                 </BrandButton>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56 rounded-xl p-1.5">
-                <DropdownMenuItem onSelect={() => onToolsPanelOpen?.()}>
-                  <List className="h-3.5 w-3.5" />
-                  {t('topbar.tooltips.toolsPanel')}
-                </DropdownMenuItem>
-                <DropdownMenuItem data-tour="schedules" onSelect={() => onScheduleDrawerOpen?.()}>
-                  <Clock className="h-3.5 w-3.5" />
-                  {t('topbar.tooltips.schedules')}
-                </DropdownMenuItem>
-                {conversationName && onWorkflowOpen && (
-                  <DropdownMenuItem onSelect={onWorkflowOpen}>
-                    <Workflow className="h-3.5 w-3.5" />
-                    {t('topbar.tooltips.workflow')}
-                    {flowPanelOpen && <span className="ml-auto text-xs text-primary">●</span>}
-                  </DropdownMenuItem>
-                )}
-                <DropdownMenuItem onSelect={() => onCommandPaletteOpen?.()}>
-                  <Keyboard className="h-3.5 w-3.5" />
-                  {t('topbar.tooltips.commandPalette')}
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => onSkillsManagerOpen?.()}>
-                  <WandSparkles className="h-3.5 w-3.5" />
-                  {t('topbar.tooltips.skillsManager')}
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                {isSidePanelMode() && (
-                  <DropdownMenuItem onSelect={() => window.open(window.location.href, '_blank', 'noopener')}>
-                    <ExternalLink className="h-3.5 w-3.5" />
-                    在新标签页打开
-                  </DropdownMenuItem>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
+              </ActionTooltip>
+            </div>
+          )}
+        </header>
 
-            <ActionTooltip label={t('topbar.tooltips.appSettings')}>
-              <BrandButton iconButton className="shrink-0" onClick={() => openSettings()}>
-                <Settings className="h-[14px] w-[14px]" />
-              </BrandButton>
-            </ActionTooltip>
-          </div>
+        {isMobile && mobileMoreOpen && (
+          <button
+            type="button"
+            className="fixed inset-0 z-40 cursor-default bg-black/20"
+            aria-label={t('common.close')}
+            onClick={closeMobileMorePanel}
+          />
         )}
-      </header>
 
-      {isMobile && mobileMoreOpen && (
-        <button
-          type="button"
-          className="fixed inset-0 z-40 cursor-default bg-black/20"
-          aria-label={t('common.close')}
-          onClick={closeMobileMorePanel}
-        />
-      )}
-
-      {isMobile && mobileMoreOpen && (
-        <div
-          ref={mobileMorePanelRef}
-          role="region"
-          aria-label={t('topbar.tooltips.more')}
-          className="fixed right-2 top-14 z-50 w-[min(92vw,340px)] rounded-xl border border-neutral-200 bg-white p-2 shadow-xl dark:border-neutral-700 dark:bg-neutral-900"
-        >
+        {isMobile && mobileMoreOpen && (
+          <div
+            ref={mobileMorePanelRef}
+            role="region"
+            aria-label={t('topbar.tooltips.more')}
+            className="fixed right-2 top-14 z-50 w-[min(92vw,340px)] rounded-xl border border-neutral-200 bg-white p-2 shadow-xl dark:border-neutral-700 dark:bg-neutral-900"
+          >
             {/* Quick actions grid — mirror the desktop tools menu */}
             <div className="grid grid-cols-2 gap-1.5">
               <BrandButton
@@ -597,11 +652,15 @@ export function TopBar({
                 </BrandButton>
               )}
             </div>
-        </div>
-      )}
+          </div>
+        )}
       </TooltipProvider>
 
-      <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} initialTab={settingsInitialTab} />
+      <SettingsDialog
+        open={settingsOpen}
+        onOpenChange={setSettingsOpen}
+        initialTab={settingsInitialTab}
+      />
     </>
   )
 }

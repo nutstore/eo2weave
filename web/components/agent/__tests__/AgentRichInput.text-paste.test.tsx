@@ -11,7 +11,9 @@ vi.mock('@creatorweave/ui', () => ({
   TooltipTrigger: ({ children }: { children?: ReactNode }) => <>{children}</>,
   TooltipContent: ({ children }: { children?: ReactNode }) => <>{children}</>,
   BrandDialog: ({ children }: { children?: ReactNode }) => <>{children}</>,
-  BrandDialogContent: ({ children }: { children?: ReactNode }) => <div role="dialog">{children}</div>,
+  BrandDialogContent: ({ children }: { children?: ReactNode }) => (
+    <div role="dialog">{children}</div>
+  ),
   BrandDialogTitle: ({ children }: { children?: ReactNode }) => <h2>{children}</h2>,
 }))
 const { extension } = vi.hoisted(() => ({ extension: { configure: () => ({}) } }))
@@ -20,13 +22,32 @@ vi.mock('@/components/agent/SlashCommandExtension', () => ({ SlashCommandExtensi
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { error: vi.fn(), dismiss: vi.fn() }) }))
 vi.mock('@monaco-editor/react', () => ({
   loader: { config: vi.fn() },
-  Editor: ({ value, options }: { value: string; options: { readOnly: boolean } }) => <div data-testid="text-preview" data-readonly={options.readOnly}>{value}</div>,
+  Editor: ({ value, options }: { value: string; options: { readOnly: boolean } }) => (
+    <div data-testid="text-preview" data-readonly={options.readOnly}>
+      {value}
+    </div>
+  ),
 }))
 vi.mock('monaco-editor', () => ({}))
 vi.mock('@/lib/monaco-setup', () => ({}))
-afterEach(() => { useAssetStore.getState().clearAll() })
+afterEach(() => {
+  useAssetStore.getState().clearAll()
+})
 function mountInput() {
-  return render(<AgentRichInput placeholder="test" initialText="existing" agents={[]} activeAgentId={null} allAgents={[]} onSetActiveAgent={async () => {}} onCreateAgent={async () => null} onDeleteAgent={async () => true} onChange={vi.fn()} onSubmit={vi.fn()} />)
+  return render(
+    <AgentRichInput
+      placeholder="test"
+      initialText="existing"
+      agents={[]}
+      activeAgentId={null}
+      allAgents={[]}
+      onSetActiveAgent={async () => {}}
+      onCreateAgent={async () => null}
+      onDeleteAgent={async () => true}
+      onChange={vi.fn()}
+      onSubmit={vi.fn()}
+    />
+  )
 }
 describe('long text paste', () => {
   it('stages long text without inserting a notice into the existing message', async () => {
@@ -35,7 +56,9 @@ describe('long text paste', () => {
     const editor = container.querySelector('.ProseMirror')!
     await waitFor(() => expect(editor.textContent).toContain('existing'))
     const content = '长文本\n'.repeat(3000)
-    await act(async () => { fireEvent.paste(editor, { clipboardData: { items: [], getData: () => content } }) })
+    await act(async () => {
+      fireEvent.paste(editor, { clipboardData: { items: [], getData: () => content } })
+    })
     expect(useAssetStore.getState().pendingAssets).toHaveLength(1)
     expect(useAssetStore.getState().pendingAssets[0].file.size).toBe(new Blob([content]).size)
     expect(editor.textContent).toBe('existing')
@@ -46,7 +69,9 @@ describe('long text paste', () => {
     const file = new File([content], 'note.txt', { type: 'text/plain' })
     Object.defineProperty(file, 'text', { value: () => Promise.resolve(content) })
     act(() => useAssetStore.getState().addFiles([file]))
-    fireEvent.click(await screen.findByRole('button', { name: 'conversation.input.previewText: note.txt' }))
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'conversation.input.previewText: note.txt' })
+    )
     const preview = await screen.findByTestId('text-preview')
     expect(preview.textContent).toBe(content)
     expect(preview.getAttribute('data-readonly')).toBe('true')
@@ -57,7 +82,9 @@ describe('long text paste', () => {
     const editor = container.querySelector('.ProseMirror')!
     await waitFor(() => expect(editor.textContent).toContain('existing'))
     const event = new Event('paste', { bubbles: true, cancelable: true })
-    Object.defineProperty(event, 'clipboardData', { value: { items: [], getData: () => 'x'.repeat(10_000), files: [] } })
+    Object.defineProperty(event, 'clipboardData', {
+      value: { items: [], getData: () => 'x'.repeat(10_000), files: [] },
+    })
     fireEvent(editor, event)
     expect(useAssetStore.getState().pendingAssets).toHaveLength(0)
     await waitFor(() => expect(editor.textContent).toContain('x'.repeat(10_000)))
@@ -66,13 +93,20 @@ describe('long text paste', () => {
   it('shows read errors and can retry without losing the attachment', async () => {
     mountInput()
     const file = new File(['hello'], 'note.txt', { type: 'text/plain' })
-    const slice = vi.fn()
-      .mockImplementationOnce(() => ({ arrayBuffer: () => Promise.reject(new Error('read failed')) }))
+    const slice = vi
+      .fn()
+      .mockImplementationOnce(() => ({
+        arrayBuffer: () => Promise.reject(new Error('read failed')),
+      }))
       .mockImplementationOnce(() => new Blob(['hello']))
     Object.defineProperty(file, 'slice', { value: slice })
     act(() => useAssetStore.getState().addFiles([file]))
-    fireEvent.click(await screen.findByRole('button', { name: 'conversation.input.previewText: note.txt' }))
-    expect((await screen.findByRole('alert')).textContent).toContain('conversation.input.textPreviewFailed')
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'conversation.input.previewText: note.txt' })
+    )
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'conversation.input.textPreviewFailed'
+    )
     fireEvent.click(screen.getByRole('button', { name: 'conversation.input.retryPreview' }))
     expect((await screen.findByTestId('text-preview')).textContent).toBe('hello')
     fireEvent.click(screen.getByRole('button', { name: 'conversation.input.closePreview' }))
@@ -81,7 +115,14 @@ describe('long text paste', () => {
 
   it('keeps multiple text attachments independent when one is removed', async () => {
     mountInput()
-    act(() => useAssetStore.getState().addFiles([new File(['first'], 'first.txt', { type: 'text/plain' }), new File(['second'], 'second.txt', { type: 'text/plain' })]))
+    act(() =>
+      useAssetStore
+        .getState()
+        .addFiles([
+          new File(['first'], 'first.txt', { type: 'text/plain' }),
+          new File(['second'], 'second.txt', { type: 'text/plain' }),
+        ])
+    )
     fireEvent.click(await screen.findByRole('button', { name: 'Remove first.txt' }))
     expect(useAssetStore.getState().pendingAssets.map((a) => a.name)).toEqual(['second.txt'])
   })
@@ -91,7 +132,9 @@ describe('long text paste', () => {
     const file = new File(['a,b'], 'data.csv', { type: 'text/csv' })
     Object.defineProperty(file, 'text', { value: () => Promise.resolve('a,b') })
     act(() => useAssetStore.getState().addFiles([file]))
-    fireEvent.click(await screen.findByRole('button', { name: 'conversation.input.previewText: data.csv' }))
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'conversation.input.previewText: data.csv' })
+    )
     expect((await screen.findByTestId('text-preview')).textContent).toBe('a,b')
   })
 
@@ -100,7 +143,9 @@ describe('long text paste', () => {
     const file = new File(['{"ok":true}'], 'data.json', { type: 'application/json' })
     Object.defineProperty(file, 'text', { value: () => Promise.resolve('{"ok":true}') })
     act(() => useAssetStore.getState().addFiles([file]))
-    fireEvent.click(await screen.findByRole('button', { name: 'conversation.input.previewText: data.json' }))
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'conversation.input.previewText: data.json' })
+    )
     expect((await screen.findByTestId('text-preview')).textContent).toBe('{"ok":true}')
   })
 
@@ -109,7 +154,9 @@ describe('long text paste', () => {
     const file = new File(['key: value'], 'config.yaml', { type: 'application/octet-stream' })
     Object.defineProperty(file, 'text', { value: () => Promise.resolve('key: value') })
     act(() => useAssetStore.getState().addFiles([file]))
-    fireEvent.click(await screen.findByRole('button', { name: 'conversation.input.previewText: config.yaml' }))
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'conversation.input.previewText: config.yaml' })
+    )
     expect((await screen.findByTestId('text-preview')).textContent).toBe('key: value')
   })
 
@@ -118,7 +165,9 @@ describe('long text paste', () => {
     await waitFor(() => expect(container.querySelector('.ProseMirror')).toBeTruthy())
     const editor = container.querySelector('.ProseMirror')!
     const content = '长文本\n'.repeat(3000)
-    await act(async () => { fireEvent.paste(editor, { clipboardData: { items: [], getData: () => content } }) })
+    await act(async () => {
+      fireEvent.paste(editor, { clipboardData: { items: [], getData: () => content } })
+    })
     expect(useAssetStore.getState().pendingAssets).toHaveLength(1)
     expect(useAssetStore.getState().pendingAssets[0].file.size).toBe(new Blob([content]).size)
     expect(useAssetStore.getState().pendingAssets[0].mimeType).toBe('text/plain')
@@ -140,8 +189,9 @@ describe('long text paste', () => {
     expect(snapshot[0].mimeType).toBe('text/plain')
     useAssetStore.getState().removeAsset(snapshot[0].id)
     useAssetStore.getState().restoreAssets(snapshot)
-    expect(useAssetStore.getState().pendingAssets.map((a) => a.name)).toEqual(['pasted-text-2026-01-01.txt'])
+    expect(useAssetStore.getState().pendingAssets.map((a) => a.name)).toEqual([
+      'pasted-text-2026-01-01.txt',
+    ])
     expect(useAssetStore.getState().pendingAssets[0].file.size).toBe(new Blob([content]).size)
   })
-
 })

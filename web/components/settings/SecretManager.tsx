@@ -1,5 +1,16 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Eye, EyeOff, Globe, KeyRound, Loader2, Lock, Plus, RefreshCw, Trash2, ArrowUpRight } from 'lucide-react'
+import {
+  Eye,
+  EyeOff,
+  Globe,
+  KeyRound,
+  Loader2,
+  Lock,
+  Plus,
+  RefreshCw,
+  Trash2,
+  ArrowUpRight,
+} from 'lucide-react'
 import { toast } from 'sonner'
 import {
   BrandButton,
@@ -137,7 +148,9 @@ export function SecretManager() {
     try {
       await saveSecret(activeProjectId || '', name, secretValue, editingScope)
       await refreshSecrets()
-      toast.success(t(editorMode === 'add' ? 'settings.secrets.addSuccess' : 'settings.secrets.updateSuccess'))
+      toast.success(
+        t(editorMode === 'add' ? 'settings.secrets.addSuccess' : 'settings.secrets.updateSuccess')
+      )
       closeEditor()
     } catch {
       toast.error(t('settings.secrets.saveFailed'))
@@ -218,12 +231,14 @@ export function SecretManager() {
       <div className="flex items-start justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <KeyRound className="h-4 w-4 text-tertiary" />
+            <KeyRound className="text-tertiary h-4 w-4" />
             <h3 className="text-sm font-medium text-secondary">{t('settings.secrets.title')}</h3>
           </div>
-          <p className="max-w-xl text-xs leading-relaxed text-tertiary">
+          <p className="text-tertiary max-w-xl text-xs leading-relaxed">
             {hasActiveProject
-              ? t('settings.secrets.projectDescription', { name: activeProjectName ?? activeProjectId })
+              ? t('settings.secrets.projectDescription', {
+                  name: activeProjectName ?? activeProjectId,
+                })
               : t('settings.secrets.noActiveProject')}
           </p>
         </div>
@@ -282,14 +297,16 @@ export function SecretManager() {
         }
       />
 
-      <p className="text-[11px] leading-relaxed text-tertiary">{t('settings.secrets.nameHint')}</p>
+      <p className="text-tertiary text-[11px] leading-relaxed">{t('settings.secrets.nameHint')}</p>
 
       {/* Editor dialog */}
       <BrandDialog open={editorMode !== null} onOpenChange={(open) => !open && closeEditor()}>
         <BrandDialogContent className="w-[min(92vw,440px)] p-0">
           <BrandDialogHeader>
             <BrandDialogTitle>
-              {t(editorMode === 'add' ? 'settings.secrets.addTitle' : 'settings.secrets.updateTitle')}
+              {t(
+                editorMode === 'add' ? 'settings.secrets.addTitle' : 'settings.secrets.updateTitle'
+              )}
             </BrandDialogTitle>
             <BrandDialogDescription className="sr-only">
               {t('settings.secrets.description')}
@@ -315,7 +332,10 @@ export function SecretManager() {
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-secondary" htmlFor="secret-name">
+              <label
+                className="mb-1.5 block text-xs font-medium text-secondary"
+                htmlFor="secret-name"
+              >
                 {t('settings.secrets.name')}
               </label>
               <BrandInput
@@ -352,7 +372,11 @@ export function SecretManager() {
                   type={showValue ? 'text' : 'password'}
                   value={secretValue}
                   onChange={(event) => setSecretValue(event.target.value)}
-                  placeholder={editorMode === 'edit' ? t('settings.secrets.replacePlaceholder') : t('settings.secrets.valuePlaceholder')}
+                  placeholder={
+                    editorMode === 'edit'
+                      ? t('settings.secrets.replacePlaceholder')
+                      : t('settings.secrets.valuePlaceholder')
+                  }
                   autoComplete="new-password"
                   data-form-type="other"
                   data-lpignore="true"
@@ -361,7 +385,7 @@ export function SecretManager() {
                 />
                 <button
                   type="button"
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-tertiary hover:text-secondary"
+                  className="text-tertiary absolute right-2 top-1/2 -translate-y-1/2 hover:text-secondary"
                   onClick={() => setShowValue((visible) => !visible)}
                   aria-label={showValue ? t('settings.secrets.hide') : t('settings.secrets.reveal')}
                 >
@@ -383,7 +407,10 @@ export function SecretManager() {
       </BrandDialog>
 
       {/* Delete confirmation */}
-      <BrandDialog open={secretToDelete !== null} onOpenChange={(open) => !open && setSecretToDelete(null)}>
+      <BrandDialog
+        open={secretToDelete !== null}
+        onOpenChange={(open) => !open && setSecretToDelete(null)}
+      >
         <BrandDialogContent className="w-[min(92vw,400px)] p-0">
           <BrandDialogHeader>
             <BrandDialogTitle>{t('settings.secrets.deleteTitle')}</BrandDialogTitle>
@@ -511,32 +538,33 @@ function SecretSection({
           >
             <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`} />
           </BrandButton>
-          <BrandButton
-            className="h-7 gap-1.5 px-2 text-[11px]"
-            onClick={onAdd}
-            disabled={!canAdd}
-          >
+          <BrandButton className="h-7 gap-1.5 px-2 text-[11px]" onClick={onAdd} disabled={!canAdd}>
             <Plus className="h-3 w-3" />
             {addLabel}
           </BrandButton>
         </div>
       </div>
 
-      <p className="px-3 py-1.5 text-[11px] leading-relaxed text-tertiary">{subtitle}</p>
+      <p className="text-tertiary px-3 py-1.5 text-[11px] leading-relaxed">{subtitle}</p>
 
       {isLoading ? (
-        <div className="flex items-center justify-center gap-2 px-3 py-6 text-xs text-tertiary">
+        <div className="text-tertiary flex items-center justify-center gap-2 px-3 py-6 text-xs">
           <Loader2 className="h-4 w-4 animate-spin" />
           {loadingText}
         </div>
       ) : secrets.length === 0 ? (
-        <div className="px-3 py-6 text-center text-xs text-tertiary">{emptyText}</div>
+        <div className="text-tertiary px-3 py-6 text-center text-xs">{emptyText}</div>
       ) : (
         <ul className="divide-y divide-border/70 border-t border-border/70">
           {secrets.map((entry) => (
-            <li key={`${entry.scope}:${entry.name}`} className="flex items-center justify-between gap-3 px-3 py-2.5">
+            <li
+              key={`${entry.scope}:${entry.name}`}
+              className="flex items-center justify-between gap-3 px-3 py-2.5"
+            >
               <div className="flex min-w-0 items-center gap-2">
-                <code className="min-w-0 truncate text-xs font-medium text-secondary">{entry.name}</code>
+                <code className="min-w-0 truncate text-xs font-medium text-secondary">
+                  {entry.name}
+                </code>
                 {renderBadge?.(entry)}
               </div>
               <div className="flex shrink-0 items-center gap-1">
@@ -544,7 +572,7 @@ function SecretSection({
                   <BrandButton
                     variant="ghost"
                     iconButton
-                    className="h-7 w-7 text-tertiary hover:text-primary-600"
+                    className="text-tertiary h-7 w-7 hover:text-primary-600"
                     onClick={() => onPromote(entry)}
                     aria-label={promoteLabel}
                     title={promoteLabel}
@@ -562,7 +590,7 @@ function SecretSection({
                 <BrandButton
                   variant="ghost"
                   iconButton
-                  className="h-7 w-7 text-tertiary hover:text-red-600"
+                  className="text-tertiary h-7 w-7 hover:text-red-600"
                   onClick={() => onDelete(entry)}
                   aria-label={deleteLabel}
                 >

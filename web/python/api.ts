@@ -266,26 +266,28 @@ export class PythonExecutor {
       // On timeout, terminate the Worker to kill the running Python code.
       // Without terminate(), the WASM thread continues executing indefinitely
       // (Promise.race only abandons the wait, it cannot stop Pyodide).
-      const timeout = setTimeout(
-        () => {
-          this.pendingRequests.delete(id)
-          logger(`Execution timeout after ${effectiveTimeout}ms — terminating worker (id: ${id})`, 'warn')
-          // Kill the worker to stop the running Python code.
-          // The worker will be lazily recreated on the next execute() call.
-          try {
-            this.worker?.terminate()
-          } catch { /* ignore */ }
-          this.worker = null
-          // Reject all other pending requests since the worker is dead
-          for (const [, pending] of this.pendingRequests) {
-            clearTimeout(pending.timeout)
-            pending.reject(new Error('Worker terminated due to execution timeout'))
-          }
-          this.pendingRequests.clear()
-          reject(new Error(`Worker response timeout after ${effectiveTimeout}ms`))
-        },
-        effectiveTimeout + 5000
-      ) as unknown as number // NodeJS.Timeout is number-like
+      const timeout = setTimeout(() => {
+        this.pendingRequests.delete(id)
+        logger(
+          `Execution timeout after ${effectiveTimeout}ms — terminating worker (id: ${id})`,
+          'warn'
+        )
+        // Kill the worker to stop the running Python code.
+        // The worker will be lazily recreated on the next execute() call.
+        try {
+          this.worker?.terminate()
+        } catch {
+          /* ignore */
+        }
+        this.worker = null
+        // Reject all other pending requests since the worker is dead
+        for (const [, pending] of this.pendingRequests) {
+          clearTimeout(pending.timeout)
+          pending.reject(new Error('Worker terminated due to execution timeout'))
+        }
+        this.pendingRequests.clear()
+        reject(new Error(`Worker response timeout after ${effectiveTimeout}ms`))
+      }, effectiveTimeout + 5000) as unknown as number // NodeJS.Timeout is number-like
 
       // Store pending request
       this.pendingRequests.set(id, { resolve, reject, timeout })
@@ -302,7 +304,10 @@ export class PythonExecutor {
     logger(`  Time: ${formatTime(response.result.executionTime)}`)
 
     if (response.result.error) {
-      logger(`  Error: ${redactRuntimeSecrets(response.result.error, options.runtimeSecrets)}`, 'error')
+      logger(
+        `  Error: ${redactRuntimeSecrets(response.result.error, options.runtimeSecrets)}`,
+        'error'
+      )
 
       // Auto-recover from OPFS mount corruption.
       // When the OPFS PROXYFS mount state is corrupted (e.g. DOMException NotFoundError

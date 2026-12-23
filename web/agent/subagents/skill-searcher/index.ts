@@ -11,10 +11,7 @@
 
 import type { PiAIProvider } from '../../llm/pi-ai-provider'
 import { buildSkillSearcherSystemPrompt, buildSkillRerankPrompt } from './prompt'
-import {
-  submitSkillSearchResultsDefinition,
-  submitSkillRerankedResultsDefinition,
-} from './tools'
+import { submitSkillSearchResultsDefinition, submitSkillRerankedResultsDefinition } from './tools'
 import type {
   SkillSearcherInput,
   SkillSearcherResult,
@@ -30,7 +27,7 @@ import type {
  */
 export async function runSkillSearcher(
   input: SkillSearcherInput,
-  deps: { provider: PiAIProvider; signal?: AbortSignal },
+  deps: { provider: PiAIProvider; signal?: AbortSignal }
 ): Promise<SkillSearcherResult | null> {
   const { query, allSkillDescriptionsText } = input
   const { provider, signal } = deps
@@ -53,12 +50,12 @@ export async function runSkillSearcher(
         temperature: 0,
         maxTokens: 2000,
       },
-      signal,
+      signal
     )
 
     const choice = response.choices[0]
     const toolCall = choice?.message?.tool_calls?.find(
-      (tc) => tc.function.name === 'submit_skill_search_results',
+      (tc) => tc.function.name === 'submit_skill_search_results'
     )
     if (!toolCall) return null
 
@@ -74,7 +71,7 @@ export async function runSkillSearcher(
       (s): s is SkillSearcherResultItem =>
         typeof s?.skill_name === 'string' &&
         s.skill_name.length > 0 &&
-        typeof s?.relevance_reason === 'string',
+        typeof s?.relevance_reason === 'string'
     )
     return { skills: validSkills }
   } catch (err) {
@@ -90,7 +87,7 @@ export async function runSkillSearcher(
  */
 export async function runSkillReranker(
   input: SkillRerankerInput,
-  deps: { provider: PiAIProvider; signal?: AbortSignal },
+  deps: { provider: PiAIProvider; signal?: AbortSignal }
 ): Promise<SkillRerankerResult | null> {
   const { intent, candidates, topK = 5 } = input
   const { provider, signal } = deps
@@ -100,7 +97,7 @@ export async function runSkillReranker(
       (c: SkillRerankCandidate, i: number) =>
         `${i + 1}. ${c.name}\n` +
         `   Category: ${c.category}\n` +
-        `   Description: ${c.description || '(no description)'}`,
+        `   Description: ${c.description || '(no description)'}`
     )
     .join('\n\n')
 
@@ -122,12 +119,12 @@ export async function runSkillReranker(
         temperature: 0,
         maxTokens: 1500,
       },
-      signal,
+      signal
     )
 
     const choice = response.choices[0]
     const toolCall = choice?.message?.tool_calls?.find(
-      (tc) => tc.function.name === 'submit_skill_reranked_results',
+      (tc) => tc.function.name === 'submit_skill_reranked_results'
     )
     if (!toolCall) return null
 
@@ -144,7 +141,7 @@ export async function runSkillReranker(
         (s): s is SkillSearcherResultItem =>
           typeof s?.skill_name === 'string' &&
           s.skill_name.length > 0 &&
-          typeof s?.relevance_reason === 'string',
+          typeof s?.relevance_reason === 'string'
       )
       .slice(0, Math.min(topK, 5))
     return { skills: validSkills }

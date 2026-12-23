@@ -157,20 +157,26 @@ export function planTeamBoardPrune(input: TeamBoardPruneInput): TeamBoardPrunePl
 }
 
 export function resolveTeamBoardPrunePolicy(
-  policy?: Partial<TeamBoardPrunePolicy>,
+  policy?: Partial<TeamBoardPrunePolicy>
 ): TeamBoardPrunePolicy {
   const merged = { ...TEAM_BOARD_RETENTION, ...policy }
   return {
     // A negative quota would mean "delete everything including the newest";
     // `keep: 0` is how a caller says that, so clamp instead of trusting signs.
-    keep: Number.isFinite(merged.keep) ? Math.max(0, Math.floor(merged.keep)) : TEAM_BOARD_RETENTION.keep,
+    keep: Number.isFinite(merged.keep)
+      ? Math.max(0, Math.floor(merged.keep))
+      : TEAM_BOARD_RETENTION.keep,
     maxAgeMs: merged.maxAgeMs >= 0 ? merged.maxAgeMs : TEAM_BOARD_RETENTION.maxAgeMs,
     minAgeMs: merged.minAgeMs >= 0 ? merged.minAgeMs : TEAM_BOARD_RETENTION.minAgeMs,
   }
 }
 
 /** One board's metadata, read from inside its own directory. */
-async function describeTeamBoard(provider: FsProvider, runKey: string, now: number): Promise<TeamBoardInfo> {
+async function describeTeamBoard(
+  provider: FsProvider,
+  runKey: string,
+  now: number
+): Promise<TeamBoardInfo> {
   const startedAt = teamRunStartedAt(runKey)
   try {
     const raw = await provider.readFile(`${runKey}/${TEAM_MANIFEST_FILE}`)
@@ -183,8 +189,9 @@ async function describeTeamBoard(provider: FsProvider, runKey: string, now: numb
       // A `running` task only protects the board while it could still be alive.
       // Stale `running` is what a crashed run leaves behind, not a reason to
       // keep its scratch files forever.
-      inFlight: manifest.tasks.some(task => task.status === 'running')
-        && now - lastActivity < TEAM_BOARD_STALE_RUN_MS,
+      inFlight:
+        manifest.tasks.some((task) => task.status === 'running') &&
+        now - lastActivity < TEAM_BOARD_STALE_RUN_MS,
     }
   } catch {
     // A board with no manifest (a run that only wrote a brief) or a manifest
@@ -201,7 +208,10 @@ async function describeTeamBoard(provider: FsProvider, runKey: string, now: numb
 }
 
 /** List every run board in a project, without pruning anything. */
-export async function readTeamBoards(provider: FsProvider, now = Date.now()): Promise<TeamBoardInfo[]> {
+export async function readTeamBoards(
+  provider: FsProvider,
+  now = Date.now()
+): Promise<TeamBoardInfo[]> {
   const entries = await provider.readdir('')
   const boards: TeamBoardInfo[] = []
   for (const entry of entries) {
@@ -244,7 +254,7 @@ export interface TeamBoardPruneReport {
  */
 export async function pruneTeamBoardsOn(
   provider: FsProvider,
-  options: PruneTeamBoardsOptions = {},
+  options: PruneTeamBoardsOptions = {}
 ): Promise<TeamBoardPruneReport> {
   const now = options.now ?? Date.now()
   const boards = await readTeamBoards(provider, now)
@@ -287,7 +297,7 @@ export async function pruneTeamBoardsOn(
  */
 export async function pruneTeamBoards(
   conversationId: string,
-  options: PruneTeamBoardsOptions = {},
+  options: PruneTeamBoardsOptions = {}
 ): Promise<TeamBoardPruneReport> {
   const trimmed = conversationId?.trim()
   const empty: TeamBoardPruneReport = { scanned: 0, removed: [], kept: [], failures: [] }

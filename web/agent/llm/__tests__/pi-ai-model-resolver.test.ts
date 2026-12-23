@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { RESOLUTION_COUNTS, resetResolutionCounts, resolvePiAIModel } from '@/agent/llm/pi-ai-model-resolver'
+import {
+  RESOLUTION_COUNTS,
+  resetResolutionCounts,
+  resolvePiAIModel,
+} from '@/agent/llm/pi-ai-model-resolver'
 import { getOpenRouterInputModalities } from '@/agent/providers/openrouter-pricing'
 import { LLM_PROVIDER_CONFIGS } from '@/agent/providers/types'
 
@@ -8,13 +12,18 @@ import { LLM_PROVIDER_CONFIGS } from '@/agent/providers/types'
 // memory layer through the public API by overwriting it with an empty result.
 async function clearModelCache(providerType: string): Promise<void> {
   const mod = await import('@/agent/providers/model-store')
-  const clear = (mod as unknown as { __clearMemoryCacheForTests?: (k: string) => void }).__clearMemoryCacheForTests
+  const clear = (mod as unknown as { __clearMemoryCacheForTests?: (k: string) => void })
+    .__clearMemoryCacheForTests
   if (clear) clear(providerType)
 }
 
 describe('resolvePiAIModel', () => {
   it('routes OpenCode Go models through its OpenAI-compatible endpoint without guessing reasoning support', () => {
-    const model = resolvePiAIModel('opencode-go', 'glm-5.3', 'https://opencode.ai/inference/go/openai/v1')
+    const model = resolvePiAIModel(
+      'opencode-go',
+      'glm-5.3',
+      'https://opencode.ai/inference/go/openai/v1'
+    )
     expect(model.provider).toBe('opencode-go')
     expect(model.baseUrl).toBe('https://opencode.ai/inference/go/openai/v1')
     expect(model.api).toBe('cw-openai-fetch')
@@ -28,7 +37,11 @@ describe('resolvePiAIModel', () => {
   })
 
   it('should use alias for known model mismatch', () => {
-    const model = resolvePiAIModel('google', 'gemini-2.0-pro', 'https://generativelanguage.googleapis.com/v1beta')
+    const model = resolvePiAIModel(
+      'google',
+      'gemini-2.0-pro',
+      'https://generativelanguage.googleapis.com/v1beta'
+    )
     expect(model.provider).toBe('google')
     expect(model.id).toBe('gemini-2.0-flash')
   })
@@ -41,13 +54,21 @@ describe('resolvePiAIModel', () => {
   })
 
   it('should fallback for unknown model on known provider', () => {
-    const model = resolvePiAIModel('anthropic', 'non-existent-model', 'https://api.anthropic.com/v1')
+    const model = resolvePiAIModel(
+      'anthropic',
+      'non-existent-model',
+      'https://api.anthropic.com/v1'
+    )
     expect(model.api).toBe('openai-completions')
     expect(model.provider).toBe('anthropic')
   })
 
   it('should resolve latest GLM models', () => {
-    const model = resolvePiAIModel('glm-coding', 'glm-5', 'https://open.bigmodel.cn/api/coding/paas/v4/')
+    const model = resolvePiAIModel(
+      'glm-coding',
+      'glm-5',
+      'https://open.bigmodel.cn/api/coding/paas/v4/'
+    )
     expect(model.provider).toBe('glm-coding')
     expect(model.id).toBe('glm-5')
   })
@@ -89,12 +110,20 @@ describe('resolvePiAIModel', () => {
     // settings; before restore completes isCustomProviderType is false. They
     // must still avoid pi-ai's built-in openai-completions handler for the
     // same developer-role reason.
-    const model = resolvePiAIModel('custom-1758123456789-abc123', 'my-model', 'https://my-proxy.example.com/v1')
+    const model = resolvePiAIModel(
+      'custom-1758123456789-abc123',
+      'my-model',
+      'https://my-proxy.example.com/v1'
+    )
     expect(model.api).toBe('cw-openai-fetch')
   })
 
   it('should declare llm-gateway fallback models as not supporting developer role', () => {
-    const model = resolvePiAIModel('llm-gateway', 'some-gateway-model', 'https://ai.jianguoyun.com/v1')
+    const model = resolvePiAIModel(
+      'llm-gateway',
+      'some-gateway-model',
+      'https://ai.jianguoyun.com/v1'
+    )
     // Model<Api>'s compat is a union across API flavors; only the
     // openai-completions flavor carries supportsDeveloperRole.
     const compat = model.compat as { supportsDeveloperRole?: boolean } | undefined
@@ -109,7 +138,11 @@ describe('resolvePiAIModel', () => {
   // compat flag.
 
   it('should declare qwen fallback models as not supporting developer role', () => {
-    const model = resolvePiAIModel('qwen', 'qwen-max', 'https://dashscope.aliyuncs.com/compatible-mode/v1')
+    const model = resolvePiAIModel(
+      'qwen',
+      'qwen-max',
+      'https://dashscope.aliyuncs.com/compatible-mode/v1'
+    )
     const compat = model.compat as { supportsDeveloperRole?: boolean } | undefined
     expect(compat?.supportsDeveloperRole).toBe(false)
   })
@@ -134,7 +167,11 @@ describe('resolvePiAIModel', () => {
   // ── Vision capability via OpenRouter modalities ─────────────────────────
 
   it('should resolve codex-oauth vision model with image input', () => {
-    const model = resolvePiAIModel('codex-oauth', 'gpt-5.6-terra', 'https://chatgpt.com/backend-api/codex')
+    const model = resolvePiAIModel(
+      'codex-oauth',
+      'gpt-5.6-terra',
+      'https://chatgpt.com/backend-api/codex'
+    )
     expect(model.provider).toBe('codex-oauth')
     expect(model.id).toBe('gpt-5.6-terra')
     expect(model.api).toBe('openai-responses')
@@ -150,7 +187,11 @@ describe('resolvePiAIModel', () => {
   })
 
   it('should keep unknown codex-oauth model as text-only', () => {
-    const model = resolvePiAIModel('codex-oauth', 'some-future-unknown-model', 'https://chatgpt.com/backend-api/codex')
+    const model = resolvePiAIModel(
+      'codex-oauth',
+      'some-future-unknown-model',
+      'https://chatgpt.com/backend-api/codex'
+    )
     expect(model.input).toEqual(['text'])
     expect(model.input).not.toContain('image')
   })
@@ -163,13 +204,21 @@ describe('resolvePiAIModel', () => {
   })
 
   it('should keep custom provider model text-only when unknown to OpenRouter', () => {
-    const model = resolvePiAIModel('custom', 'my-private-model-v1', 'https://my-proxy.example.com/v1')
+    const model = resolvePiAIModel(
+      'custom',
+      'my-private-model-v1',
+      'https://my-proxy.example.com/v1'
+    )
     expect(model.input).toEqual(['text'])
   })
 
   it('should resolve vision for GLM-5.2 text-only model as text-only', () => {
     // GLM-5.2 is text-only per OpenRouter snapshot — must NOT declare image
-    const model = resolvePiAIModel('glm-coding', 'glm-5.2', 'https://open.bigmodel.cn/api/coding/paas/v4/')
+    const model = resolvePiAIModel(
+      'glm-coding',
+      'glm-5.2',
+      'https://open.bigmodel.cn/api/coding/paas/v4/'
+    )
     expect(model.input).toEqual(['text'])
     expect(model.input).not.toContain('image')
   })
@@ -181,7 +230,11 @@ describe('resolvePiAIModel', () => {
   // capability evidence and default to FALSE for unknown model ids.
 
   it('should mark unknown custom-provider model as NOT reasoning-capable', () => {
-    const model = resolvePiAIModel('custom', 'my-private-model-v1', 'https://my-proxy.example.com/v1')
+    const model = resolvePiAIModel(
+      'custom',
+      'my-private-model-v1',
+      'https://my-proxy.example.com/v1'
+    )
     // Finding E guard: assert the FALLBACK path was actually taken — 'custom'
     // has no PROVIDER_MAP entry so tryGetNativeModel can't shadow this, but
     // the explicit api check keeps the assertion honest if providers change.
@@ -192,7 +245,11 @@ describe('resolvePiAIModel', () => {
   it('should mark unknown dynamic-provider model as NOT reasoning-capable', () => {
     // llm-gateway user-added id absent from any capability source — the
     // conservative default must be false, never a blanket true.
-    const model = resolvePiAIModel('llm-gateway', 'brand-new-unknown-id', 'https://gateway.example.com/v1')
+    const model = resolvePiAIModel(
+      'llm-gateway',
+      'brand-new-unknown-id',
+      'https://gateway.example.com/v1'
+    )
     expect(model.api).toBe('cw-openai-fetch')
     expect(model.reasoning).toBe(false)
   })
@@ -204,7 +261,11 @@ describe('resolvePiAIModel', () => {
     // resolves through createOpenAICompatibleFallback and actually exercises
     // resolveFallbackReasoning (asserting the fallback API first guards the
     // test against future catalog additions silently re-routing it).
-    const model = resolvePiAIModel('glm-coding', 'glm-5', 'https://open.bigmodel.cn/api/coding/paas/v4/')
+    const model = resolvePiAIModel(
+      'glm-coding',
+      'glm-5',
+      'https://open.bigmodel.cn/api/coding/paas/v4/'
+    )
     expect(model.api).toBe('openai-completions')
     expect(model.reasoning).toBe(true)
   })
@@ -218,7 +279,11 @@ describe('resolvePiAIModel', () => {
     // The nativeCatalogHits counter proves resolvePiAIModel answered through
     // tryGetNativeModel's pi-ai getModel() call, not the fallback.
     resetResolutionCounts()
-    const model = resolvePiAIModel('glm-coding', 'glm-4.7', 'https://open.bigmodel.cn/api/coding/paas/v4/')
+    const model = resolvePiAIModel(
+      'glm-coding',
+      'glm-4.7',
+      'https://open.bigmodel.cn/api/coding/paas/v4/'
+    )
     expect(RESOLUTION_COUNTS.nativeCatalogHits).toBe(1)
     expect(RESOLUTION_COUNTS.fallbackContextLookups).toBe(0)
     expect(model.reasoning).toBe(true)
@@ -230,7 +295,11 @@ describe('resolvePiAIModel', () => {
     // so this resolves through the fallback and asserts its conservative
     // false; the native-path counterpart is the glm-4.7 test above.
     resetResolutionCounts()
-    const model = resolvePiAIModel('glm-coding', 'glm-4.7-flash', 'https://open.bigmodel.cn/api/coding/paas/v4/')
+    const model = resolvePiAIModel(
+      'glm-coding',
+      'glm-4.7-flash',
+      'https://open.bigmodel.cn/api/coding/paas/v4/'
+    )
     expect(RESOLUTION_COUNTS.nativeCatalogHits).toBe(0)
     expect(RESOLUTION_COUNTS.fallbackContextLookups).toBe(1)
     expect(model.api).toBe('openai-completions')
@@ -277,12 +346,15 @@ describe('resolvePiAIModel', () => {
     // with an empty registry (as before) this assertion passed trivially even
     // if a regression consulted the registry, because there was nothing to
     // find. A heuristic tag must be treated as UNKNOWN regardless.
-    const { registerDynamicProvider, unregisterDynamicProvider } = await import(
-      '@/agent/providers/types'
-    )
+    const { registerDynamicProvider, unregisterDynamicProvider } =
+      await import('@/agent/providers/types')
     registerDynamicProvider(
       'llm-gateway',
-      { baseURL: 'https://gateway.example.com/v1', modelName: 'vendor-text-max-turbo', headers: {} },
+      {
+        baseURL: 'https://gateway.example.com/v1',
+        modelName: 'vendor-text-max-turbo',
+        headers: {},
+      },
       {
         category: 'custom',
         displayName: 'Nutstore AI',
@@ -293,10 +365,14 @@ describe('resolvePiAIModel', () => {
             capabilities: ['code', 'writing', 'reasoning'],
           },
         ],
-      },
+      }
     )
     try {
-      const model = resolvePiAIModel('llm-gateway', 'vendor-text-max-turbo', 'https://gateway.example.com/v1')
+      const model = resolvePiAIModel(
+        'llm-gateway',
+        'vendor-text-max-turbo',
+        'https://gateway.example.com/v1'
+      )
       expect(model.api).toBe('cw-openai-fetch')
       expect(model.reasoning).toBe(false)
     } finally {
@@ -312,19 +388,22 @@ describe('resolvePiAIModel', () => {
     // omits thinking params for it. The id below contains no reasoning-ish
     // keyword, so guessCapabilities-style heuristics would NOT produce it —
     // this only passes when the curated registry is consulted.
-    const { registerDynamicProvider, unregisterDynamicProvider } = await import(
-      '@/agent/providers/types'
-    )
+    const { registerDynamicProvider, unregisterDynamicProvider } =
+      await import('@/agent/providers/types')
     registerDynamicProvider(
       'codex-oauth',
-      { baseURL: 'https://chatgpt.com/backend-api/codex', modelName: 'vendor-pulse-9', headers: {} },
+      {
+        baseURL: 'https://chatgpt.com/backend-api/codex',
+        modelName: 'vendor-pulse-9',
+        headers: {},
+      },
       {
         category: 'custom',
         displayName: 'Codex (Browser OAuth)',
         models: [
           { id: 'vendor-pulse-9', name: 'Vendor Pulse 9', capabilities: ['code', 'reasoning'] },
         ],
-      },
+      }
     )
     try {
       // Round-3 finding: the fallback's reasoning answer is not
@@ -335,7 +414,11 @@ describe('resolvePiAIModel', () => {
       // staticCatalogReasoning consults the codex-oauth registry entry —
       // zero reads means the answer came from somewhere else.
       resetResolutionCounts()
-      const model = resolvePiAIModel('codex-oauth', 'vendor-pulse-9', 'https://chatgpt.com/backend-api/codex')
+      const model = resolvePiAIModel(
+        'codex-oauth',
+        'vendor-pulse-9',
+        'https://chatgpt.com/backend-api/codex'
+      )
       expect(model.api).toBe('openai-responses')
       expect(RESOLUTION_COUNTS.curatedRegistryReads).toBe(1)
       expect(model.reasoning).toBe(true)

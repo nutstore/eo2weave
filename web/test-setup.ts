@@ -78,7 +78,12 @@ if (
   // happy-dom's window object mirrors globalThis at populate time; patch the
   // window copy too if it inherited the broken object.
   const win = (globalThis as { window?: { localStorage?: unknown } }).window
-  if (win && typeof win.localStorage === 'object' && win.localStorage !== null && typeof (win.localStorage as Storage).getItem !== 'function') {
+  if (
+    win &&
+    typeof win.localStorage === 'object' &&
+    win.localStorage !== null &&
+    typeof (win.localStorage as Storage).getItem !== 'function'
+  ) {
     Object.defineProperty(win, 'localStorage', {
       value: storage,
       configurable: true,

@@ -71,7 +71,7 @@ export interface ConversationListFilter {
  * ⋈ projects) plus a message-count aggregate so the table can show it.
  */
 export async function listConversationsForExport(
-  filter: ConversationListFilter = {},
+  filter: ConversationListFilter = {}
 ): Promise<ConversationListItem[]> {
   const {
     projects,
@@ -116,7 +116,7 @@ export async function listConversationsForExport(
     const likePattern = `%${query.trim()}%`
     if (keywordSearch) {
       conditions.push(
-        `(c.title LIKE ? OR EXISTS (SELECT 1 FROM messages m WHERE m.conversation_id = c.id AND ${READABLE_HISTORY_MESSAGE_SQL} AND lower(m.content_json) LIKE lower(?)))`,
+        `(c.title LIKE ? OR EXISTS (SELECT 1 FROM messages m WHERE m.conversation_id = c.id AND ${READABLE_HISTORY_MESSAGE_SQL} AND lower(m.content_json) LIKE lower(?)))`
       )
       params.push(likePattern, likePattern)
     } else {
@@ -177,7 +177,7 @@ export async function listProjectsWithCounts(): Promise<ProjectWithCount[]> {
      LEFT JOIN workspaces w ON c.id = w.id
      LEFT JOIN projects p ON w.project_id = p.id
      GROUP BY p.id, p.name
-     ORDER BY name`,
+     ORDER BY name`
   )
 }
 
@@ -214,8 +214,10 @@ export interface BatchExportResult {
   error?: string
 }
 
-export interface BatchExportOptions
-  extends Omit<ConversationExportOptions, 'filename' | 'addTimestamp' | 'onProgress'> {
+export interface BatchExportOptions extends Omit<
+  ConversationExportOptions,
+  'filename' | 'addTimestamp' | 'onProgress'
+> {
   /** zip base name (without extension) */
   basename?: string
   /** progress callback (per-conversation granularity) */
@@ -233,7 +235,7 @@ async function loadConversation(conversationId: string, title: string): Promise<
   const db = getSQLiteDB()
   const row = await db.queryFirst<{ created_at: number; updated_at: number }>(
     'SELECT created_at, updated_at FROM conversations WHERE id = ?',
-    [conversationId],
+    [conversationId]
   )
 
   return {
@@ -275,7 +277,7 @@ export interface BatchExportSelection {
 function buildIndexMarkdown(
   items: Array<BatchExportItemResult & Pick<BatchExportSelection, 'projectName' | 'updatedAt'>>,
   format: ConversationExportFormat,
-  exportedAt: Date,
+  exportedAt: Date
 ): string {
   const lines: string[] = []
   lines.push(`# ${items.filter((i) => i.success).length} conversations`)
@@ -291,7 +293,7 @@ function buildIndexMarkdown(
       ? `[${item.title.replace(/[[\]|]/g, '')}](${encodeURIComponent(item.dirName)}/)`
       : item.title.replace(/[|]/g, '')
     lines.push(
-      `| ${i + 1} | ${titleCell}${flag} | ${(item.projectName ?? '').replace(/[|]/g, '')} | ${updated} | ${item.messageCount} | ${item.bundledFileCount} |`,
+      `| ${i + 1} | ${titleCell}${flag} | ${(item.projectName ?? '').replace(/[|]/g, '')} | ${updated} | ${item.messageCount} | ${item.bundledFileCount} |`
     )
   })
   lines.push('')
@@ -311,7 +313,7 @@ function buildIndexMarkdown(
  */
 export async function exportConversationsBatch(
   selections: BatchExportSelection[],
-  options: BatchExportOptions,
+  options: BatchExportOptions
 ): Promise<BatchExportResult> {
   const { basename, onProgress } = options
   const format = options.format
@@ -333,7 +335,9 @@ export async function exportConversationsBatch(
   }
 
   const zipped: Zippable = {}
-  const items: Array<BatchExportItemResult & Pick<BatchExportSelection, 'projectName' | 'updatedAt'>> = []
+  const items: Array<
+    BatchExportItemResult & Pick<BatchExportSelection, 'projectName' | 'updatedAt'>
+  > = []
   const usedDirs = new Set<string>()
   let exportedCount = 0
   let skippedCount = 0
@@ -341,7 +345,7 @@ export async function exportConversationsBatch(
   for (let i = 0; i < total; i++) {
     const { conversationId, title, projectName, updatedAt } = selections[i]
     onProgress?.({
-      percent: Math.round(((i) / total) * 100),
+      percent: Math.round((i / total) * 100),
       step: `${i + 1}/${total}`,
       title,
     })
@@ -367,22 +371,39 @@ export async function exportConversationsBatch(
     try {
       const conversation = await loadConversation(conversationId, title)
       // Strip batch-only fields before handing options to the per-conversation pipeline.
-      const { format: fmt, includeToolCalls, includeReasoning, includeUsage, includeSystemMessages, includeImages } = options
-      const prepared = await prepareConversationExport(conversation, {
+      const {
         format: fmt,
         includeToolCalls,
         includeReasoning,
         includeUsage,
         includeSystemMessages,
         includeImages,
-      }, dirName)
+      } = options
+      const prepared = await prepareConversationExport(
+        conversation,
+        {
+          format: fmt,
+          includeToolCalls,
+          includeReasoning,
+          includeUsage,
+          includeSystemMessages,
+          includeImages,
+        },
+        dirName
+      )
 
       if ('error' in prepared) {
         item.error = prepared.error
         skippedCount += 1
       } else {
         for (const [path, bytes] of prepared.files) {
-          zipped[path] = [bytes, { level: path.endsWith('.md') || path.endsWith('.json') || path.endsWith('.html') ? 6 : 0 }]
+          zipped[path] = [
+            bytes,
+            {
+              level:
+                path.endsWith('.md') || path.endsWith('.json') || path.endsWith('.html') ? 6 : 0,
+            },
+          ]
         }
         item.success = true
         item.messageCount = prepared.messageCount
@@ -425,19 +446,29 @@ export async function exportConversationsBatch(
             version: '1.0.0',
             generator: 'EO2Weave batch conversation export',
           },
-          items: items.map(({ conversationId, title, dirName, success, messageCount, bundledFileCount, error }) => ({
-            conversationId,
-            title,
-            dir: dirName,
-            success,
-            messageCount,
-            bundledFileCount,
-            error: error ?? null,
-          })),
+          items: items.map(
+            ({
+              conversationId,
+              title,
+              dirName,
+              success,
+              messageCount,
+              bundledFileCount,
+              error,
+            }) => ({
+              conversationId,
+              title,
+              dir: dirName,
+              success,
+              messageCount,
+              bundledFileCount,
+              error: error ?? null,
+            })
+          ),
         },
         null,
-        2,
-      ),
+        2
+      )
     ),
     { level: 6 },
   ]

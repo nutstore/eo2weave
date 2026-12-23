@@ -68,9 +68,7 @@ import {
   isMobileDeviceForExtension,
 } from '@/lib/extension-distribution'
 import { useWorkspacePreferencesStore } from '@/store/workspace-preferences.store'
-import {
-  BrandSlider,
-} from '@creatorweave/ui'
+import { BrandSlider } from '@creatorweave/ui'
 import { KeyboardShortcutsHelp } from '@/components/workspace/KeyboardShortcutsHelp'
 import { showTestNotification } from '@/services/test-notification'
 
@@ -116,7 +114,9 @@ function ExperimentalToggle({ title, description, checked, onChange }: Experimen
     <div className="flex items-start justify-between gap-3 rounded-lg border border-neutral-200 p-3 dark:border-neutral-700">
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium text-secondary dark:text-foreground">{title}</p>
-        <p className="mt-1 text-xs text-tertiary text-neutral-400 text-neutral-400 dark:text-neutral-400">{description}</p>
+        <p className="text-tertiary mt-1 text-xs text-neutral-400 dark:text-neutral-400">
+          {description}
+        </p>
       </div>
       <BrandSwitch checked={checked} onCheckedChange={onChange} />
     </div>
@@ -151,14 +151,14 @@ function VersionInfoSection() {
     const fullInfo = `EO2Weave v${version} (${buildId})`
     navigator.clipboard.writeText(fullInfo).then(
       () => toast.success(t('settings.versionInfoCopied')),
-      () => toast.error('Copy failed'),
+      () => toast.error('Copy failed')
     )
   }, [version, buildId, t])
 
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-2">
-        <Info className="h-4 w-4 text-tertiary" />
+        <Info className="text-tertiary h-4 w-4" />
         <h3 className="text-sm font-medium text-secondary">{t('settings.versionInfoTitle')}</h3>
       </div>
 
@@ -170,12 +170,8 @@ function VersionInfoSection() {
         title={t('settings.versionInfoCopy')}
         className="group flex items-baseline gap-2 text-left"
       >
-        <span className="text-sm font-medium text-secondary dark:text-foreground">
-          v{version}
-        </span>
-        <span className="text-xs text-tertiary">
-          {displayBuildId}
-        </span>
+        <span className="text-sm font-medium text-secondary dark:text-foreground">v{version}</span>
+        <span className="text-tertiary text-xs">{displayBuildId}</span>
         <Copy className="ml-0.5 h-3 w-3 self-center text-muted opacity-0 transition-opacity group-hover:opacity-100" />
       </button>
     </div>
@@ -281,7 +277,7 @@ function NotificationsSection() {
           <p className="text-sm font-medium text-secondary dark:text-foreground">
             {t('settings.notifications.permissionLabel')}
           </p>
-          <p className="mt-1 text-xs text-tertiary text-neutral-400 text-neutral-400 dark:text-neutral-400">
+          <p className="text-tertiary mt-1 text-xs text-neutral-400 dark:text-neutral-400">
             <span className={`font-medium ${permissionColor}`}>{permissionLabel}</span>
           </p>
         </div>
@@ -328,12 +324,12 @@ function ExtensionSettingsPanel() {
 
   return (
     <div className="space-y-5 py-1">
-      <p className="text-xs text-tertiary">{t('extension.settingsDescription')}</p>
+      <p className="text-tertiary text-xs">{t('extension.settingsDescription')}</p>
 
       {/* Mobile: extensions can't be installed here — notice replaces install buttons */}
       {isMobileDevice && (
-        <div className="flex items-start gap-3 rounded-xl border border-border bg-tertiary px-4 py-3">
-          <Smartphone className="mt-0.5 h-4 w-4 shrink-0 text-tertiary" />
+        <div className="bg-tertiary flex items-start gap-3 rounded-xl border border-border px-4 py-3">
+          <Smartphone className="text-tertiary mt-0.5 h-4 w-4 shrink-0" />
           <p className="text-sm leading-relaxed text-secondary">{t('extension.mobileNotice')}</p>
         </div>
       )}
@@ -341,11 +337,13 @@ function ExtensionSettingsPanel() {
       {/* Status */}
       <div className="flex items-center justify-between rounded-lg border border-neutral-200 bg-white p-3 dark:border-neutral-700 dark:bg-neutral-800">
         <div className="flex items-center gap-3">
-          <div className={`flex h-8 w-8 items-center justify-center rounded-full ${isInstalled ? 'bg-green-100 dark:bg-green-900/40' : 'bg-neutral-100 dark:bg-neutral-700'}`}>
+          <div
+            className={`flex h-8 w-8 items-center justify-center rounded-full ${isInstalled ? 'bg-green-100 dark:bg-green-900/40' : 'bg-neutral-100 dark:bg-neutral-700'}`}
+          >
             {isInstalled ? (
               <CheckCircle2 className="h-4 w-4 text-green-600 dark:text-green-400" />
             ) : (
-              <Puzzle className="h-4 w-4 text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500" />
+              <Puzzle className="h-4 w-4 text-neutral-400 text-neutral-500 dark:text-neutral-500" />
             )}
           </div>
           <div>
@@ -367,22 +365,34 @@ function ExtensionSettingsPanel() {
         <div className="space-y-1.5">
           {isStoreDistribution ? (
             <div className="flex items-center justify-between rounded-lg border border-neutral-200 bg-white px-3 py-2 dark:border-neutral-700 dark:bg-neutral-800">
-              <span className="text-sm text-secondary text-neutral-300 text-neutral-300 dark:text-neutral-300">{t('extension.settingsUpdateChannel')}</span>
-              <span className="text-sm font-medium text-secondary dark:text-foreground">{t('extension.settingsStoreAutoUpdates')}</span>
+              <span className="text-sm text-neutral-300 text-secondary dark:text-neutral-300">
+                {t('extension.settingsUpdateChannel')}
+              </span>
+              <span className="text-sm font-medium text-secondary dark:text-foreground">
+                {t('extension.settingsStoreAutoUpdates')}
+              </span>
             </div>
           ) : hasBundledComparison ? (
             <div className="flex items-center justify-between rounded-lg border border-neutral-200 bg-white px-3 py-2 dark:border-neutral-700 dark:bg-neutral-800">
-              <span className="text-sm text-secondary text-neutral-300 text-neutral-300 dark:text-neutral-300">{t('extension.settingsBundledVersion')}</span>
-              <span className="font-mono text-sm font-medium text-secondary dark:text-foreground">{latestVersion}</span>
+              <span className="text-sm text-neutral-300 text-secondary dark:text-neutral-300">
+                {t('extension.settingsBundledVersion')}
+              </span>
+              <span className="font-mono text-sm font-medium text-secondary dark:text-foreground">
+                {latestVersion}
+              </span>
             </div>
           ) : null}
           {/* Currently installed version */}
-          <div className={`flex items-center justify-between rounded-lg border px-3 py-2 ${
-            isInstalled && outdated
-              ? 'border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-900/20'
-              : 'border-neutral-200 bg-white dark:border-neutral-700 dark:bg-neutral-800'
-          }`}>
-            <span className="text-sm text-secondary text-neutral-300 text-neutral-300 dark:text-neutral-300">{t('extension.settingsCurrentVersion')}</span>
+          <div
+            className={`flex items-center justify-between rounded-lg border px-3 py-2 ${
+              isInstalled && outdated
+                ? 'border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-900/20'
+                : 'border-neutral-200 bg-white dark:border-neutral-700 dark:bg-neutral-800'
+            }`}
+          >
+            <span className="text-sm text-neutral-300 text-secondary dark:text-neutral-300">
+              {t('extension.settingsCurrentVersion')}
+            </span>
             <div className="flex items-center gap-2">
               {isInstalled && outdated && (
                 <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 dark:bg-amber-900/40 dark:text-amber-400">
@@ -394,11 +404,13 @@ function ExtensionSettingsPanel() {
                   {t('extension.settingsNewerThanWeb')}
                 </span>
               )}
-              <span className={`font-mono text-sm font-medium ${
-                isInstalled && outdated
-                  ? 'text-amber-700 dark:text-amber-400'
-                  : 'text-secondary dark:text-foreground'
-              }`}>
+              <span
+                className={`font-mono text-sm font-medium ${
+                  isInstalled && outdated
+                    ? 'text-amber-700 dark:text-amber-400'
+                    : 'text-secondary dark:text-foreground'
+                }`}
+              >
                 {isInstalled && extensionVersion ? extensionVersion : '—'}
               </span>
             </div>
@@ -414,20 +426,24 @@ function ExtensionSettingsPanel() {
         <div className="space-y-1.5">
           <div className="flex items-center gap-2 rounded-lg border border-neutral-200 bg-white px-3 py-2 dark:border-neutral-700 dark:bg-neutral-800">
             <Search className="h-4 w-4 text-blue-500" />
-            <span className="text-sm text-secondary text-neutral-300 text-neutral-300 dark:text-neutral-300">{t('extension.featureSearch')}</span>
+            <span className="text-sm text-neutral-300 text-secondary dark:text-neutral-300">
+              {t('extension.featureSearch')}
+            </span>
             {isInstalled ? (
               <CheckCircle2 className="ml-auto h-4 w-4 text-green-500" />
             ) : (
-              <XCircle className="ml-auto h-4 w-4 text-neutral-300 text-neutral-600 text-neutral-600 dark:text-neutral-600" />
+              <XCircle className="ml-auto h-4 w-4 text-neutral-300 text-neutral-600 dark:text-neutral-600" />
             )}
           </div>
           <div className="flex items-center gap-2 rounded-lg border border-neutral-200 bg-white px-3 py-2 dark:border-neutral-700 dark:bg-neutral-800">
             <FileText className="h-4 w-4 text-blue-500" />
-            <span className="text-sm text-secondary text-neutral-300 text-neutral-300 dark:text-neutral-300">{t('extension.featureFetch')}</span>
+            <span className="text-sm text-neutral-300 text-secondary dark:text-neutral-300">
+              {t('extension.featureFetch')}
+            </span>
             {isInstalled ? (
               <CheckCircle2 className="ml-auto h-4 w-4 text-green-500" />
             ) : (
-              <XCircle className="ml-auto h-4 w-4 text-neutral-300 text-neutral-600 text-neutral-600 dark:text-neutral-600" />
+              <XCircle className="ml-auto h-4 w-4 text-neutral-300 text-neutral-600 dark:text-neutral-600" />
             )}
           </div>
         </div>
@@ -445,7 +461,9 @@ function ExtensionSettingsPanel() {
           onClick={() => window.open(getPreferredStoreUrl(), '_blank')}
         >
           <Store className="mr-2 h-4 w-4" />
-          {isEdgeBrowser() ? t('extension.settingsEdgeStoreButton') : t('extension.settingsStoreButton')}
+          {isEdgeBrowser()
+            ? t('extension.settingsEdgeStoreButton')
+            : t('extension.settingsStoreButton')}
         </BrandButton>
       )}
 
@@ -463,11 +481,7 @@ function ExtensionSettingsPanel() {
 
       {/* Install guide button — only when not installed */}
       {!isInstalled && !isMobileDevice && (
-        <BrandButton
-          variant="secondary"
-          className="w-full"
-          onClick={() => openInstallGuide()}
-        >
+        <BrandButton variant="secondary" className="w-full" onClick={() => openInstallGuide()}>
           <Puzzle className="mr-2 h-4 w-4" />
           {t('extension.settingsInstallButton')}
         </BrandButton>
@@ -484,13 +498,8 @@ function ExtensionSettingsPanel() {
 function WorkspaceLayoutPanel() {
   const t = useT()
   const [confirmAnchor, setConfirmAnchor] = useState<HTMLElement | null>(null)
-  const {
-    panelSizes,
-    resetPanelSizes,
-    setSidebarWidth,
-    setConversationRatio,
-    setPreviewRatio,
-  } = useWorkspacePreferencesStore()
+  const { panelSizes, resetPanelSizes, setSidebarWidth, setConversationRatio, setPreviewRatio } =
+    useWorkspacePreferencesStore()
 
   return (
     <div className="space-y-6 py-1">
@@ -498,14 +507,17 @@ function WorkspaceLayoutPanel() {
         <h3 className="text-lg font-semibold text-secondary dark:text-foreground">
           {t('workspaceSettings.layout.title')}
         </h3>
-        <p className="mt-1 text-sm text-tertiary dark:text-muted">
+        <p className="text-tertiary mt-1 text-sm dark:text-muted">
           {t('workspaceSettings.layout.description')}
         </p>
       </div>
 
       <div className="space-y-6">
         <div>
-          <label htmlFor="sidebar-width-slider" className="mb-2 block text-sm font-medium text-secondary dark:text-muted">
+          <label
+            htmlFor="sidebar-width-slider"
+            className="mb-2 block text-sm font-medium text-secondary dark:text-muted"
+          >
             {t('workspaceSettings.layout.sidebarWidth', { value: panelSizes.sidebarWidth })}
           </label>
           <BrandSlider
@@ -519,8 +531,13 @@ function WorkspaceLayoutPanel() {
         </div>
 
         <div>
-          <label htmlFor="conversation-ratio-slider" className="mb-2 block text-sm font-medium text-secondary dark:text-muted">
-            {t('workspaceSettings.layout.conversationArea', { value: panelSizes.conversationRatio })}
+          <label
+            htmlFor="conversation-ratio-slider"
+            className="mb-2 block text-sm font-medium text-secondary dark:text-muted"
+          >
+            {t('workspaceSettings.layout.conversationArea', {
+              value: panelSizes.conversationRatio,
+            })}
           </label>
           <BrandSlider
             id="conversation-ratio-slider"
@@ -533,7 +550,10 @@ function WorkspaceLayoutPanel() {
         </div>
 
         <div>
-          <label htmlFor="preview-ratio-slider" className="mb-2 block text-sm font-medium text-secondary dark:text-muted">
+          <label
+            htmlFor="preview-ratio-slider"
+            className="mb-2 block text-sm font-medium text-secondary dark:text-muted"
+          >
             {t('workspaceSettings.layout.previewPanel', { value: panelSizes.previewRatio })}
           </label>
           <BrandSlider
@@ -547,7 +567,7 @@ function WorkspaceLayoutPanel() {
         </div>
       </div>
 
-      <div className="flex gap-2 border-subtle border-t pt-4">
+      <div className="border-subtle flex gap-2 border-t pt-4">
         <BrandButton variant="outline" onClick={(e) => setConfirmAnchor(e.currentTarget)}>
           <RotateCcw className="mr-2 h-4 w-4" />
           {t('workspaceSettings.layout.resetLayout')}
@@ -576,13 +596,8 @@ function WorkspaceLayoutPanel() {
 function WorkspaceEditorPanel() {
   const t = useT()
   const { mode: themeMode, setTheme } = useTheme()
-  const {
-    display,
-    setFontSize,
-    setShowLineNumbers,
-    setWordWrap,
-    setShowMiniMap,
-  } = useWorkspacePreferencesStore()
+  const { display, setFontSize, setShowLineNumbers, setWordWrap, setShowMiniMap } =
+    useWorkspacePreferencesStore()
 
   const themeOptions: { value: ThemeMode; label: string; icon: React.ReactNode }[] = [
     { value: 'light', label: t('settings.themeLight'), icon: <Sun className="h-4 w-4" /> },
@@ -596,10 +611,10 @@ function WorkspaceEditorPanel() {
           color/theme under the appearance tab, not under "General" */}
       <div className="space-y-2">
         <div className="flex items-center gap-2">
-          <Sun className="h-4 w-4 text-tertiary" />
+          <Sun className="text-tertiary h-4 w-4" />
           <h3 className="text-sm font-medium text-secondary">{t('settings.theme')}</h3>
         </div>
-        <p className="text-xs text-tertiary">{t('settings.themeDescription')}</p>
+        <p className="text-tertiary text-xs">{t('settings.themeDescription')}</p>
         <div className="grid grid-cols-3 gap-2">
           {themeOptions.map((opt) => (
             <button
@@ -623,7 +638,7 @@ function WorkspaceEditorPanel() {
         <h3 className="text-lg font-semibold text-secondary dark:text-foreground">
           {t('workspaceSettings.display.editorTitle')}
         </h3>
-        <p className="mt-1 text-sm text-tertiary dark:text-muted">
+        <p className="text-tertiary mt-1 text-sm dark:text-muted">
           {t('workspaceSettings.display.editorDescription')}
         </p>
       </div>
@@ -652,24 +667,41 @@ function WorkspaceEditorPanel() {
         </div>
 
         <div className="flex items-center justify-between">
-          <label htmlFor="show-line-numbers" className="cursor-pointer text-sm font-medium text-secondary dark:text-muted">
+          <label
+            htmlFor="show-line-numbers"
+            className="cursor-pointer text-sm font-medium text-secondary dark:text-muted"
+          >
             {t('workspaceSettings.display.showLineNumbers')}
           </label>
-          <BrandSwitch id="show-line-numbers" checked={display.showLineNumbers} onCheckedChange={setShowLineNumbers} />
+          <BrandSwitch
+            id="show-line-numbers"
+            checked={display.showLineNumbers}
+            onCheckedChange={setShowLineNumbers}
+          />
         </div>
 
         <div className="flex items-center justify-between">
-          <label htmlFor="word-wrap" className="cursor-pointer text-sm font-medium text-secondary dark:text-muted">
+          <label
+            htmlFor="word-wrap"
+            className="cursor-pointer text-sm font-medium text-secondary dark:text-muted"
+          >
             {t('workspaceSettings.display.wordWrap')}
           </label>
           <BrandSwitch id="word-wrap" checked={display.wordWrap} onCheckedChange={setWordWrap} />
         </div>
 
         <div className="flex items-center justify-between">
-          <label htmlFor="show-minimap" className="cursor-pointer text-sm font-medium text-secondary dark:text-muted">
+          <label
+            htmlFor="show-minimap"
+            className="cursor-pointer text-sm font-medium text-secondary dark:text-muted"
+          >
             {t('workspaceSettings.display.showMiniMap')}
           </label>
-          <BrandSwitch id="show-minimap" checked={display.showMiniMap} onCheckedChange={setShowMiniMap} />
+          <BrandSwitch
+            id="show-minimap"
+            checked={display.showMiniMap}
+            onCheckedChange={setShowMiniMap}
+          />
         </div>
       </div>
     </div>
@@ -685,7 +717,7 @@ function WorkspaceShortcutsPanel({ onShowHelp }: { onShowHelp: () => void }) {
         <h3 className="text-lg font-semibold text-secondary dark:text-foreground">
           {t('workspaceSettings.shortcuts.title')}
         </h3>
-        <p className="mt-1 text-sm text-tertiary dark:text-muted">
+        <p className="text-tertiary mt-1 text-sm dark:text-muted">
           {t('workspaceSettings.shortcuts.description')}
         </p>
       </div>
@@ -696,7 +728,7 @@ function WorkspaceShortcutsPanel({ onShowHelp }: { onShowHelp: () => void }) {
             <div className="text-sm font-medium text-secondary dark:text-foreground">
               {t('workspaceSettings.shortcuts.showAllTitle')}
             </div>
-            <div className="text-xs text-tertiary dark:text-muted">
+            <div className="text-tertiary text-xs dark:text-muted">
               {t('workspaceSettings.shortcuts.showAllDescription')}
             </div>
           </div>
@@ -733,7 +765,7 @@ function WorkspaceDataPanel() {
         <h3 className="text-lg font-semibold text-secondary dark:text-foreground">
           {t('workspaceSettings.data.title')}
         </h3>
-        <p className="mt-1 text-sm text-tertiary dark:text-muted">
+        <p className="text-tertiary mt-1 text-sm dark:text-muted">
           {t('workspaceSettings.data.description')}
         </p>
       </div>
@@ -755,7 +787,7 @@ function WorkspaceDataPanel() {
           <h4 className="mb-2 text-sm font-medium text-secondary dark:text-foreground">
             {t('workspaceSettings.data.resetAllTitle')}
           </h4>
-          <p className="mb-3 text-xs text-tertiary dark:text-muted">
+          <p className="text-tertiary mb-3 text-xs dark:text-muted">
             {t('workspaceSettings.data.resetAllDescription')}
           </p>
           <BrandButton variant="outline" onClick={(e) => setConfirmAnchor(e.currentTarget)}>
@@ -790,7 +822,10 @@ function WorkspaceDataPanel() {
 
 const SettingsDialogContent = forwardRef<
   HTMLDivElement,
-  React.ComponentPropsWithoutRef<typeof BrandDialogContent> & { open?: boolean; initialTab?: SettingsTab }
+  React.ComponentPropsWithoutRef<typeof BrandDialogContent> & {
+    open?: boolean
+    initialTab?: SettingsTab
+  }
 >(({ className: _className, open, initialTab, ...props }, ref) => {
   const [activeTab, setActiveTab] = useState<SettingsTab>(initialTab ?? 'general')
   const [showShortcutsHelp, setShowShortcutsHelp] = useState(false)
@@ -812,22 +847,40 @@ const SettingsDialogContent = forwardRef<
 
   const docsUrl = locale === 'zh-CN' ? '/docs/zh' : '/docs/en'
 
-  const tabGroups: { id: string; label: string; tabs: { id: SettingsTab; label: string; icon: React.ReactNode }[] }[] = [
+  const tabGroups: {
+    id: string
+    label: string
+    tabs: { id: SettingsTab; label: string; icon: React.ReactNode }[]
+  }[] = [
     {
       id: 'basics',
       label: t('settings.tabGroups.basics'),
-      tabs: [
-        { id: 'general', label: t('settings.general'), icon: <Globe className="h-4 w-4" /> },
-      ],
+      tabs: [{ id: 'general', label: t('settings.general'), icon: <Globe className="h-4 w-4" /> }],
     },
     {
       id: 'workspace',
       label: t('settings.tabGroups.workspace'),
       tabs: [
-        { id: 'workspace-layout', label: t('workspaceSettings.tabs.layout'), icon: <LayoutDashboard className="h-4 w-4" /> },
-        { id: 'workspace-editor', label: t('workspaceSettings.tabs.display'), icon: <Settings className="h-4 w-4" /> },
-        { id: 'workspace-shortcuts', label: t('workspaceSettings.tabs.shortcuts'), icon: <Keyboard className="h-4 w-4" /> },
-        { id: 'workspace-data', label: t('workspaceSettings.tabs.data'), icon: <Database className="h-4 w-4" /> },
+        {
+          id: 'workspace-layout',
+          label: t('workspaceSettings.tabs.layout'),
+          icon: <LayoutDashboard className="h-4 w-4" />,
+        },
+        {
+          id: 'workspace-editor',
+          label: t('workspaceSettings.tabs.display'),
+          icon: <Settings className="h-4 w-4" />,
+        },
+        {
+          id: 'workspace-shortcuts',
+          label: t('workspaceSettings.tabs.shortcuts'),
+          icon: <Keyboard className="h-4 w-4" />,
+        },
+        {
+          id: 'workspace-data',
+          label: t('workspaceSettings.tabs.data'),
+          icon: <Database className="h-4 w-4" />,
+        },
       ],
     },
     {
@@ -839,21 +892,33 @@ const SettingsDialogContent = forwardRef<
         { id: 'mcp', label: t('settings.mcp'), icon: <Server className="h-4 w-4" /> },
         { id: 'webmcp', label: t('settings.webMCP'), icon: <Globe className="h-4 w-4" /> },
         { id: 'exec-policy', label: t('execPolicy.tab'), icon: <Terminal className="h-4 w-4" /> },
-        { id: 'tool-auth', label: t('agent.toolAuth.settingsTab'), icon: <ShieldCheck className="h-4 w-4" /> },
+        {
+          id: 'tool-auth',
+          label: t('agent.toolAuth.settingsTab'),
+          icon: <ShieldCheck className="h-4 w-4" />,
+        },
       ],
     },
     {
       id: 'extensions',
       label: t('settings.tabGroups.extensions'),
       tabs: [
-        { id: 'extension', label: t('extension.settingsTab'), icon: <Puzzle className="h-4 w-4" /> },
+        {
+          id: 'extension',
+          label: t('extension.settingsTab'),
+          icon: <Puzzle className="h-4 w-4" />,
+        },
       ],
     },
     {
       id: 'experimental',
       label: t('settings.tabGroups.experimental'),
       tabs: [
-        { id: 'experimental', label: t('settings.experimental'), icon: <FlaskConical className="h-4 w-4" /> },
+        {
+          id: 'experimental',
+          label: t('settings.experimental'),
+          icon: <FlaskConical className="h-4 w-4" />,
+        },
       ],
     },
   ]
@@ -885,11 +950,16 @@ const SettingsDialogContent = forwardRef<
         {/* Sidebar tabs — w-52 (was w-44) so the longest tab label
             ("Browser Extension" / "浏览器扩展" + icon) fits on one line;
             nowrap guards against wrapping on narrower fallbacks. */}
-        <div className="border-subtle custom-scrollbar shrink-0 border-b p-2 md:max-h-full md:w-52 md:min-h-0 md:overflow-y-auto md:border-b-0 md:border-r md:p-2">
-          <nav role="tablist" aria-label="Settings tabs" aria-orientation="vertical" className="flex gap-3 overflow-x-auto md:block md:space-y-3">
+        <div className="border-subtle custom-scrollbar shrink-0 border-b p-2 md:max-h-full md:min-h-0 md:w-52 md:overflow-y-auto md:border-b-0 md:border-r md:p-2">
+          <nav
+            role="tablist"
+            aria-label="Settings tabs"
+            aria-orientation="vertical"
+            className="flex gap-3 overflow-x-auto md:block md:space-y-3"
+          >
             {tabGroups.map((group) => (
               <div key={group.id} className="flex shrink-0 flex-col gap-1 md:gap-1">
-                <h3 className="hidden px-3 text-[10px] font-semibold uppercase tracking-wider text-tertiary md:block">
+                <h3 className="text-tertiary hidden px-3 text-[10px] font-semibold uppercase tracking-wider md:block">
                   {group.label}
                 </h3>
                 <div className="flex gap-1 md:block md:space-y-1">
@@ -903,10 +973,10 @@ const SettingsDialogContent = forwardRef<
                       aria-controls={`settings-tabpanel-${tab.id}`}
                       tabIndex={activeTab === tab.id ? 0 : -1}
                       onClick={() => setActiveTab(tab.id)}
-                      className={`flex shrink-0 items-center gap-2 whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium transition-colors md:w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${
+                      className={`flex shrink-0 items-center gap-2 whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 md:w-full ${
                         activeTab === tab.id
-                          ? 'dark:bg-primary-100/30 dark:text-primary-700 bg-primary-50 text-primary-700'
-                          : 'text-secondary hover:bg-muted dark:text-tertiary dark:hover:bg-muted'
+                          ? 'bg-primary-50 text-primary-700 dark:bg-primary-100/30 dark:text-primary-700'
+                          : 'dark:text-tertiary text-secondary hover:bg-muted dark:hover:bg-muted'
                       }`}
                     >
                       {tab.icon}
@@ -944,15 +1014,15 @@ const SettingsDialogContent = forwardRef<
           {/* General Settings Tab */}
           {activeTab === 'general' && (
             <div className="space-y-5 py-1">
-              <p className="text-xs text-tertiary">{t('settings.generalDescription')}</p>
+              <p className="text-tertiary text-xs">{t('settings.generalDescription')}</p>
 
               {/* Language Section */}
               <div className="space-y-2">
                 <div className="flex items-center gap-2">
-                  <Globe className="h-4 w-4 text-tertiary" />
+                  <Globe className="text-tertiary h-4 w-4" />
                   <h3 className="text-sm font-medium text-secondary">{t('settings.language')}</h3>
                 </div>
-                <p className="text-xs text-tertiary">{t('settings.languageDescription')}</p>
+                <p className="text-tertiary text-xs">{t('settings.languageDescription')}</p>
                 <div className="grid grid-cols-2 gap-2">
                   {Object.entries(LOCALE_LABELS).map(([code, label]) => (
                     <button
@@ -972,14 +1042,13 @@ const SettingsDialogContent = forwardRef<
                 </div>
               </div>
 
-
               {/* Documentation Link */}
               <div className="space-y-2">
                 <div className="flex items-center gap-2">
-                  <BookOpen className="h-4 w-4 text-tertiary" />
+                  <BookOpen className="text-tertiary h-4 w-4" />
                   <h3 className="text-sm font-medium text-secondary">{t('settings.docs')}</h3>
                 </div>
-                <p className="text-xs text-tertiary">{t('settings.docsDescription')}</p>
+                <p className="text-tertiary text-xs">{t('settings.docsDescription')}</p>
                 <BrandButton
                   variant="outline"
                   className="h-8 gap-2 text-xs"
@@ -993,10 +1062,12 @@ const SettingsDialogContent = forwardRef<
               {/* Notifications Section */}
               <div className="space-y-2">
                 <div className="flex items-center gap-2">
-                  <Bell className="h-4 w-4 text-tertiary" />
-                  <h3 className="text-sm font-medium text-secondary">{t('settings.notifications.title')}</h3>
+                  <Bell className="text-tertiary h-4 w-4" />
+                  <h3 className="text-sm font-medium text-secondary">
+                    {t('settings.notifications.title')}
+                  </h3>
                 </div>
-                <p className="text-xs text-tertiary">{t('settings.notifications.description')}</p>
+                <p className="text-tertiary text-xs">{t('settings.notifications.description')}</p>
                 <NotificationsSection />
               </div>
 
@@ -1030,17 +1101,11 @@ const SettingsDialogContent = forwardRef<
           )}
 
           {/* Extension Tab */}
-          {activeTab === 'extension' && (
-            <ExtensionSettingsPanel />
-          )}
+          {activeTab === 'extension' && <ExtensionSettingsPanel />}
 
           {/* Exec Policy Tab */}
-          {activeTab === 'exec-policy' && (
-            <ExecPolicyPanel />
-          )}
-          {activeTab === 'tool-auth' && (
-            <ToolAuthPanel />
-          )}
+          {activeTab === 'exec-policy' && <ExecPolicyPanel />}
+          {activeTab === 'tool-auth' && <ToolAuthPanel />}
 
           {/* Experimental Features Tab */}
           {activeTab === 'experimental' && (
@@ -1050,15 +1115,11 @@ const SettingsDialogContent = forwardRef<
                 <FlaskConical className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
                 <div className="text-sm text-amber-800 dark:text-amber-200">
                   <p className="font-medium">{t('settings.experimentalWarning')}</p>
-                  <p className="mt-1 text-xs">
-                    {t('settings.experimentalWarningDesc')}
-                  </p>
+                  <p className="mt-1 text-xs">{t('settings.experimentalWarningDesc')}</p>
                 </div>
               </div>
-
             </div>
           )}
-
         </div>
       </div>
 

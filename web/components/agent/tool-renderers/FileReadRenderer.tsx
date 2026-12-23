@@ -23,12 +23,16 @@ registerRenderer({
       <>
         <code className="font-medium text-neutral-700 dark:text-foreground">read</code>
         {path && (
-          <span className="truncate text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">{shortPath(path)}</span>
+          <span className="truncate text-neutral-400 text-neutral-500 dark:text-neutral-500">
+            {shortPath(path)}
+          </span>
         )}
         {ctx.isExecuting ? (
-          <span className="ml-auto text-blue-500 text-xs shrink-0">{t('agent.toolStatus.reading')}</span>
+          <span className="ml-auto shrink-0 text-xs text-blue-500">
+            {t('agent.toolStatus.reading')}
+          </span>
         ) : ctx.isError ? null : (
-          <span className="ml-auto text-neutral-400 text-xs shrink-0">{lineCount} lines</span>
+          <span className="ml-auto shrink-0 text-xs text-neutral-400">{lineCount} lines</span>
         )}
       </>
     )
@@ -42,7 +46,8 @@ registerRenderer({
     }
 
     if (!content) {
-      if (ctx.isExecuting) return <StreamingSkeleton widths={[48, 60, 40, 55, 35]} gap="space-y-1.5" header />
+      if (ctx.isExecuting)
+        return <StreamingSkeleton widths={[48, 60, 40, 55, 35]} gap="space-y-1.5" header />
       return <NoResultDetail ctx={ctx} />
     }
 
@@ -57,23 +62,30 @@ registerRenderer({
     const lnWidth = String(lines.length).length
 
     return (
-      <div className="px-3 py-2 space-y-2">
+      <div className="space-y-2 px-3 py-2">
         {path && (
-          <div className="text-xs text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500 font-mono">{path}</div>
+          <div className="font-mono text-xs text-neutral-400 text-neutral-500 dark:text-neutral-500">
+            {path}
+          </div>
         )}
-        <div className="rounded-md bg-white dark:bg-neutral-900 border border-neutral-100 dark:border-neutral-800 overflow-x-auto">
-          <pre className="p-2 text-xs leading-5 text-neutral-600 text-neutral-400 text-neutral-400 dark:text-neutral-400 font-mono">
+        <div className="overflow-x-auto rounded-md border border-neutral-100 bg-white dark:border-neutral-800 dark:bg-neutral-900">
+          <pre className="p-2 font-mono text-xs leading-5 text-neutral-400 text-neutral-600 dark:text-neutral-400">
             {head.map((line, i) => (
-              <Line key={i} num={i + 1} width={lnWidth}>{line}</Line>
+              <Line key={i} num={i + 1} width={lnWidth}>
+                {line}
+              </Line>
             ))}
             {truncated && (
-              <div className="text-neutral-300 text-neutral-700 text-neutral-700 dark:text-neutral-700 select-none py-0.5">
+              <div className="select-none py-0.5 text-neutral-300 text-neutral-700 dark:text-neutral-700">
                 {' '.repeat(lnWidth + 1)}... {hidden} lines hidden
               </div>
             )}
-            {truncated && tail.map((line, i) => (
-              <Line key={headCount + hidden + i} num={headCount + hidden + i + 1} width={lnWidth}>{line}</Line>
-            ))}
+            {truncated &&
+              tail.map((line, i) => (
+                <Line key={headCount + hidden + i} num={headCount + hidden + i + 1} width={lnWidth}>
+                  {line}
+                </Line>
+              ))}
           </pre>
         </div>
         <div className="flex justify-end">
@@ -87,7 +99,17 @@ registerRenderer({
 function Line({ num, width, children }: { num: number; width: number; children: string }) {
   return (
     <div>
-      <span className="select-none text-neutral-300 text-neutral-700 text-neutral-700 dark:text-neutral-700" style={{ minWidth: width + 'ch', display: 'inline-block', textAlign: 'right', marginRight: '12px' }}>{num}</span>
+      <span
+        className="select-none text-neutral-300 text-neutral-700 dark:text-neutral-700"
+        style={{
+          minWidth: width + 'ch',
+          display: 'inline-block',
+          textAlign: 'right',
+          marginRight: '12px',
+        }}
+      >
+        {num}
+      </span>
       {children}
     </div>
   )
@@ -107,7 +129,7 @@ function ErrorDetail({ ctx }: { ctx: ToolRenderCtx }) {
   const errMsg = extractErrorMessage(ctx.result?.error)
   return (
     <div className="px-3 py-2">
-      <div className="rounded-md bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-900/30 p-2 text-xs text-red-600 dark:text-red-400">
+      <div className="rounded-md border border-red-100 bg-red-50 p-2 text-xs text-red-600 dark:border-red-900/30 dark:bg-red-900/20 dark:text-red-400">
         {errMsg}
       </div>
     </div>
@@ -117,7 +139,11 @@ function ErrorDetail({ ctx }: { ctx: ToolRenderCtx }) {
 /** Extract a human-readable error message from V2 envelope error (object) or legacy string. */
 function extractErrorMessage(error: unknown): string {
   if (typeof error === 'string') return error
-  if (error && typeof error === 'object' && typeof (error as Record<string, unknown>).message === 'string') {
+  if (
+    error &&
+    typeof error === 'object' &&
+    typeof (error as Record<string, unknown>).message === 'string'
+  ) {
     return (error as Record<string, unknown>).message as string
   }
   return 'Error'
@@ -126,23 +152,35 @@ function extractErrorMessage(error: unknown): string {
 function NoResultDetail({ ctx }: { ctx: ToolRenderCtx }) {
   return (
     <div className="px-3 py-2">
-      <div className="text-xs text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">No content returned</div>
+      <div className="text-xs text-neutral-400 text-neutral-500 dark:text-neutral-500">
+        No content returned
+      </div>
       <RawJsonFallback args={ctx.args} rawResult={ctx.rawResult} />
     </div>
   )
 }
 
-function RawJsonFallback({ args, rawResult }: { args: Record<string, unknown>; rawResult?: string }) {
+function RawJsonFallback({
+  args,
+  rawResult,
+}: {
+  args: Record<string, unknown>
+  rawResult?: string
+}) {
   return (
-    <div className="space-y-2 mt-2">
+    <div className="mt-2 space-y-2">
       <div>
-        <div className="text-[10px] text-neutral-400 mb-1">Arguments</div>
-        <pre className="max-h-32 overflow-auto rounded bg-neutral-50 dark:bg-neutral-900 p-2 text-[11px] text-neutral-500 text-neutral-400 text-neutral-400 dark:text-neutral-400">{JSON.stringify(args, null, 2)}</pre>
+        <div className="mb-1 text-[10px] text-neutral-400">Arguments</div>
+        <pre className="max-h-32 overflow-auto rounded bg-neutral-50 p-2 text-[11px] text-neutral-400 text-neutral-500 dark:bg-neutral-900 dark:text-neutral-400">
+          {JSON.stringify(args, null, 2)}
+        </pre>
       </div>
       {rawResult && (
         <div>
-          <div className="text-[10px] text-neutral-400 mb-1">Result</div>
-          <pre className="max-h-32 overflow-auto rounded bg-neutral-50 dark:bg-neutral-900 p-2 text-[11px] text-neutral-500 text-neutral-400 text-neutral-400 dark:text-neutral-400">{rawResult}</pre>
+          <div className="mb-1 text-[10px] text-neutral-400">Result</div>
+          <pre className="max-h-32 overflow-auto rounded bg-neutral-50 p-2 text-[11px] text-neutral-400 text-neutral-500 dark:bg-neutral-900 dark:text-neutral-400">
+            {rawResult}
+          </pre>
         </div>
       )}
     </div>

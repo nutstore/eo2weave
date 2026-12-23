@@ -33,7 +33,9 @@ export function MarkdownPreview({ blob }: FormatPreviewProps) {
         if (!cancelled) setLoading(false)
       }
     })()
-    return () => { cancelled = true }
+    return () => {
+      cancelled = true
+    }
   }, [blob])
 
   if (loading) {

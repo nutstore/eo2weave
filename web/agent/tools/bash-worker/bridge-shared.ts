@@ -87,7 +87,7 @@ export function dirnameOf(path: string): string {
 export function isSystemPath(path: string): boolean {
   const normalized = path.startsWith('/') ? path : normalizeAbsolutePath(path)
   if (normalized === '/') return true
-  return SYSTEM_PREFIXES.some(p => normalized === p || normalized.startsWith(p + '/'))
+  return SYSTEM_PREFIXES.some((p) => normalized === p || normalized.startsWith(p + '/'))
 }
 
 /** Check if a path is under /assets. */
@@ -144,7 +144,9 @@ export function toAgentsRelative(absPath: string): string {
 // ---------------------------------------------------------------------------
 
 /** Normalize encoding option to 'binary' | 'text'. */
-export function normalizeWriteEncoding(options?: { encoding?: string } | string): 'binary' | 'text' {
+export function normalizeWriteEncoding(
+  options?: { encoding?: string } | string
+): 'binary' | 'text' {
   const encoding = typeof options === 'string' ? options : options?.encoding
   return encoding === 'binary' ? 'binary' : 'text'
 }

@@ -60,11 +60,7 @@ export class FormatWriteError extends Error {
 // Node tree rendering (read)
 // ---------------------------------------------------------------------------
 
-function renderNodeTree(
-  nodeId: string,
-  nodes: Record<string, NolNode>,
-  depth: number,
-): string[] {
+function renderNodeTree(nodeId: string, nodes: Record<string, NolNode>, depth: number): string[] {
   const node = nodes[nodeId]
   if (!node) return []
 
@@ -103,7 +99,9 @@ function renderNodeTree(
 function generateNodeId(): string {
   const bytes = new Uint8Array(16)
   crypto.getRandomValues(bytes)
-  return Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('')
+  return Array.from(bytes)
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('')
 }
 
 function parseOutlineToNolData(text: string): NolData {
@@ -111,7 +109,7 @@ function parseOutlineToNolData(text: string): NolData {
   const rootNodeIds: string[] = []
 
   // Normalize indentation: tabs → 2 spaces, so both indent styles work
-  const lines = text.split('\n').map(l => l.replace(/\t/g, '  '))
+  const lines = text.split('\n').map((l) => l.replace(/\t/g, '  '))
   const stack: Array<{ id: string; depth: number }> = []
 
   for (const rawLine of lines) {
@@ -134,11 +132,13 @@ function parseOutlineToNolData(text: string): NolData {
 
     const indentStr = match[1] || ''
     const isItem = !!match[2]
-    const depth = isItem ? Math.floor(indentStr.length / 2) + 1 : (indentStr.length > 0 ? Math.floor(indentStr.length / 2) + 1 : 0)
+    const depth = isItem
+      ? Math.floor(indentStr.length / 2) + 1
+      : indentStr.length > 0
+        ? Math.floor(indentStr.length / 2) + 1
+        : 0
 
-    const content = isItem
-      ? rawLine.slice(indentStr.length + 2).trim()
-      : rawLine.trim()
+    const content = isItem ? rawLine.slice(indentStr.length + 2).trim() : rawLine.trim()
 
     if (!content) continue
 
@@ -178,17 +178,17 @@ function parseOutlineToNolData(text: string): NolData {
 // ---------------------------------------------------------------------------
 
 const NOL_HTML_TAGS =
-  '<strong>bold</strong>, <em>italic</em>, <u>underline</u>, <del>strikethrough</del>, '
-  + '<span style="color: #hex">colored</span>, <span style="background-color: rgba(...)">highlighted</span>, '
-  + '<a href="..." data-ns-from-auto-link="false" rel="noreferrer noopener" target="_blank">link</a>'
+  '<strong>bold</strong>, <em>italic</em>, <u>underline</u>, <del>strikethrough</del>, ' +
+  '<span style="color: #hex">colored</span>, <span style="background-color: rgba(...)">highlighted</span>, ' +
+  '<a href="..." data-ns-from-auto-link="false" rel="noreferrer noopener" target="_blank">link</a>'
 
 const NOL_OUTLINE_EXAMPLE =
-  'Title\n'
-  + '  - <strong>bold</strong> and <em>italic</em>\n'
-  + '  - <span style="color: #e74c3c">red text</span> and <span style="background-color: rgba(255,235,59,0.6)">highlight</span>\n'
-  + '  - <a href="https://example.com" data-ns-from-auto-link="false" rel="noreferrer noopener" target="_blank">link</a>\n'
-  + '    - Nested item\n'
-  + '  ![](vfs://assets/image.png)'
+  'Title\n' +
+  '  - <strong>bold</strong> and <em>italic</em>\n' +
+  '  - <span style="color: #e74c3c">red text</span> and <span style="background-color: rgba(255,235,59,0.6)">highlight</span>\n' +
+  '  - <a href="https://example.com" data-ns-from-auto-link="false" rel="noreferrer noopener" target="_blank">link</a>\n' +
+  '    - Nested item\n' +
+  '  ![](vfs://assets/image.png)'
 
 // ---------------------------------------------------------------------------
 // Handler
@@ -199,15 +199,16 @@ export const nolHandler: FormatHandler = {
   label: 'Outline Notes',
   binaryMode: true,
   formatHint:
-    'This is an Outline Notes file (.nol) — a ZIP archive containing an indented outline tree with optional embedded media. '
-    + 'To write or edit, provide the same indented text format shown above. '
-    + 'Root line is the title. Indented lines with "- " prefix are child nodes. '
-    + 'Node content is raw HTML. Common tags: '
-    + NOL_HTML_TAGS + '. '
-    + 'Preserve all HTML tags and attributes exactly as shown. '
-    + 'Images: use ![](vfs://assets/xxx.png) for new images, '
-    + '![](media/xxx.jpg) to preserve existing images. '
-    + 'Do NOT use JSON — only plain indented text.',
+    'This is an Outline Notes file (.nol) — a ZIP archive containing an indented outline tree with optional embedded media. ' +
+    'To write or edit, provide the same indented text format shown above. ' +
+    'Root line is the title. Indented lines with "- " prefix are child nodes. ' +
+    'Node content is raw HTML. Common tags: ' +
+    NOL_HTML_TAGS +
+    '. ' +
+    'Preserve all HTML tags and attributes exactly as shown. ' +
+    'Images: use ![](vfs://assets/xxx.png) for new images, ' +
+    '![](media/xxx.jpg) to preserve existing images. ' +
+    'Do NOT use JSON — only plain indented text.',
 
   async read(data: ArrayBuffer | Uint8Array, _path: string): Promise<FormatReadResult> {
     const input = data instanceof ArrayBuffer ? new Uint8Array(data) : data
@@ -234,12 +235,14 @@ export const nolHandler: FormatHandler = {
             lines.push(...renderNodeTree(rootIds[i], nodes, 0))
           }
           lines.push('')
-          lines.push('💡 This is an Outline Notes (.nol) file. To edit, provide the full outline in the same indented text format.')
+          lines.push(
+            '💡 This is an Outline Notes (.nol) file. To edit, provide the full outline in the same indented text format.'
+          )
           return {
             content: lines.join('\n'),
             kind: 'nol',
             metadata: {
-              totalEntries: Object.keys(unzipped).filter(n => !n.endsWith('/')).length,
+              totalEntries: Object.keys(unzipped).filter((n) => !n.endsWith('/')).length,
             },
           }
         }
@@ -257,21 +260,23 @@ export const nolHandler: FormatHandler = {
     if (trimmed.startsWith('{')) {
       throw new FormatWriteError(
         'JSON input is not supported for .nol files.',
-        'Use the same indented outline text format that read() outputs:\n\n'
-        + NOL_OUTLINE_EXAMPLE + '\n\n'
-        + 'Node content is raw HTML. Common tags: ' + NOL_HTML_TAGS + '\n'
-        + 'Preserve all tags and attributes exactly as shown.\n'
-        + 'Images: ![](vfs://assets/xxx.png) on a separate line after the node.'
+        'Use the same indented outline text format that read() outputs:\n\n' +
+          NOL_OUTLINE_EXAMPLE +
+          '\n\n' +
+          'Node content is raw HTML. Common tags: ' +
+          NOL_HTML_TAGS +
+          '\n' +
+          'Preserve all tags and attributes exactly as shown.\n' +
+          'Images: ![](vfs://assets/xxx.png) on a separate line after the node.'
       )
     }
 
     const lines = trimmed.split('\n')
-    const nonEmpty = lines.filter(l => l.trim())
+    const nonEmpty = lines.filter((l) => l.trim())
     if (nonEmpty.length === 0) {
       throw new FormatWriteError(
         'Content is empty.',
-        'Provide an outline using indentation:\n\n'
-        + NOL_OUTLINE_EXAMPLE
+        'Provide an outline using indentation:\n\n' + NOL_OUTLINE_EXAMPLE
       )
     }
 
@@ -310,7 +315,9 @@ export const nolHandler: FormatHandler = {
                 if (existingImage) {
                   zipEntries[src] = existingImage
                 }
-              } catch { /* skip */ }
+              } catch {
+                /* skip */
+              }
             }
           }
           img.data = { v: 1, type: 'image', relativePath: `../${src}`, bundled: true }
@@ -328,11 +335,16 @@ export const nolHandler: FormatHandler = {
         if (imageData) {
           const uuid = crypto.randomUUID()
           // Detect image format from binary header to set correct extension
-          const ext = (imageData[0] === 0x89 && imageData[1] === 0x50) ? '.png'
-            : (imageData[0] === 0xFF && imageData[1] === 0xD8) ? '.jpg'
-            : (imageData[0] === 0x47 && imageData[1] === 0x49) ? '.gif'
-            : (imageData[0] === 0x52 && imageData[1] === 0x49) ? '.webp'
-            : '.jpg'
+          const ext =
+            imageData[0] === 0x89 && imageData[1] === 0x50
+              ? '.png'
+              : imageData[0] === 0xff && imageData[1] === 0xd8
+                ? '.jpg'
+                : imageData[0] === 0x47 && imageData[1] === 0x49
+                  ? '.gif'
+                  : imageData[0] === 0x52 && imageData[1] === 0x49
+                    ? '.webp'
+                    : '.jpg'
           mediaFileName = `image-${uuid}${ext}`
           const mediaPath = `media/${mediaFileName}`
           zipEntries[mediaPath] = imageData

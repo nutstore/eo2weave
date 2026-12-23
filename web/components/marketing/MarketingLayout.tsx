@@ -46,7 +46,9 @@ function reportPageView(page: MarketingPageKey): void {
 }
 
 function isMobileUserAgent(ua: string): boolean {
-  return /Android|iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1)
+  return (
+    /Android|iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1)
+  )
 }
 
 /**
@@ -118,7 +120,11 @@ export function MarketingLayout({
     <div className={`marketing-page-${page}`}>
       {/* Icon font for the .hgi-stroke glyphs in the ported markup. The static
           pages loaded it in <head>; React pages need it here. */}
-      <link rel="stylesheet" href="https://use.hugeicons.com/font/icons.css" crossOrigin="anonymous" />
+      <link
+        rel="stylesheet"
+        href="https://use.hugeicons.com/font/icons.css"
+        crossOrigin="anonymous"
+      />
       <SiteHeader page={page} region={region} copy={headerCopy ?? copy.header} />
       {children}
       <SiteFooter copy={footerCopy ?? copy.footer} />

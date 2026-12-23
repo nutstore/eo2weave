@@ -58,7 +58,7 @@ export class TranscriptWriter {
 
   constructor(
     private readonly fileHandle: FileSystemFileHandle,
-    private readonly agentId: string,
+    private readonly agentId: string
   ) {}
 
   /** Open the file for appending and write the header line. */
@@ -132,7 +132,10 @@ export class TranscriptReader {
 
     const lines = text.split('\n').filter((l) => l.trim())
     if (lines.length === 0) {
-      throw new SubagentError(SubagentErrorCode.TRANSCRIPT_CORRUPTED, 'transcript has no valid lines')
+      throw new SubagentError(
+        SubagentErrorCode.TRANSCRIPT_CORRUPTED,
+        'transcript has no valid lines'
+      )
     }
 
     // Parse header (first line)
@@ -140,18 +143,24 @@ export class TranscriptReader {
     try {
       header = JSON.parse(lines[0])
     } catch {
-      throw new SubagentError(SubagentErrorCode.TRANSCRIPT_CORRUPTED, 'transcript header is not valid JSON')
+      throw new SubagentError(
+        SubagentErrorCode.TRANSCRIPT_CORRUPTED,
+        'transcript header is not valid JSON'
+      )
     }
 
     if (!header.schema_version) {
-      throw new SubagentError(SubagentErrorCode.TRANSCRIPT_CORRUPTED, 'transcript header missing schema_version')
+      throw new SubagentError(
+        SubagentErrorCode.TRANSCRIPT_CORRUPTED,
+        'transcript header missing schema_version'
+      )
     }
 
     // Check schema version compatibility
     if (header.schema_version !== TRANSCRIPT_SCHEMA_VERSION) {
       throw new SubagentError(
         SubagentErrorCode.TRANSCRIPT_CORRUPTED,
-        `unsupported transcript schema version: ${header.schema_version} (expected ${TRANSCRIPT_SCHEMA_VERSION})`,
+        `unsupported transcript schema version: ${header.schema_version} (expected ${TRANSCRIPT_SCHEMA_VERSION})`
       )
     }
 
@@ -186,7 +195,7 @@ export class TranscriptReader {
 /** Get or create the `.subagents/{agentId}/` directory under a workspace OPFS root. */
 export async function getTranscriptDir(
   workspaceDir: FileSystemDirectoryHandle,
-  agentId: string,
+  agentId: string
 ): Promise<FileSystemDirectoryHandle> {
   const subagentsDir = await workspaceDir.getDirectoryHandle(TRANSCRIPT_DIR, { create: true })
   return subagentsDir.getDirectoryHandle(agentId, { create: true })
@@ -194,7 +203,7 @@ export async function getTranscriptDir(
 
 /** Get the transcript file handle (creates if missing). */
 export async function getTranscriptFile(
-  transcriptDir: FileSystemDirectoryHandle,
+  transcriptDir: FileSystemDirectoryHandle
 ): Promise<FileSystemFileHandle> {
   return transcriptDir.getFileHandle('transcript.jsonl', { create: true })
 }
@@ -202,7 +211,7 @@ export async function getTranscriptFile(
 /** Delete the entire transcript directory for a subagent. */
 export async function deleteTranscriptDir(
   workspaceDir: FileSystemDirectoryHandle,
-  agentId: string,
+  agentId: string
 ): Promise<void> {
   try {
     const subagentsDir = await workspaceDir.getDirectoryHandle(TRANSCRIPT_DIR)
@@ -213,9 +222,7 @@ export async function deleteTranscriptDir(
 }
 
 /** Check if a transcript file exists. */
-export async function transcriptExists(
-  transcriptDir: FileSystemDirectoryHandle,
-): Promise<boolean> {
+export async function transcriptExists(transcriptDir: FileSystemDirectoryHandle): Promise<boolean> {
   try {
     await transcriptDir.getFileHandle('transcript.jsonl')
     return true
@@ -264,7 +271,11 @@ function cleanIncompleteBlocks(messages: Message[]): Message[] {
         // Remove incomplete block: assistant + any partial tool results
         const toRemove = new Set<number>([i])
         for (let j = i + 1; j < result.length; j++) {
-          if (result[j].role === 'tool' && result[j].toolCallId && toolIds.has(result[j].toolCallId!)) {
+          if (
+            result[j].role === 'tool' &&
+            result[j].toolCallId &&
+            toolIds.has(result[j].toolCallId!)
+          ) {
             toRemove.add(j)
           }
         }

@@ -24,7 +24,7 @@ export function GitBranchBadge({
       // `cursor-default` keeps the badge from inheriting the harness's text
       // cursor: it is a label, not selectable content.
       className={cn(
-        'flex min-w-0 cursor-default select-none items-center gap-1 font-mono text-[10px] font-normal normal-case text-tertiary',
+        'text-tertiary flex min-w-0 cursor-default select-none items-center gap-1 font-mono text-[10px] font-normal normal-case',
         className
       )}
       // The full ref, not a generic label: when the header is narrow the badge

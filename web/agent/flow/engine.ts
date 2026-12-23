@@ -59,12 +59,8 @@ export class NodeOutputStore {
    * (preserves existing single-input behaviour).
    */
   getInputAlias(nodeId: string, edges: FlowEdge[]): unknown {
-    const upstreamIds = edges
-      .filter((e) => e.to === nodeId && !e.isLoop)
-      .map((e) => e.from)
-    const outputs = upstreamIds
-      .map((id) => this.store.get(id))
-      .filter((v) => v !== undefined)
+    const upstreamIds = edges.filter((e) => e.to === nodeId && !e.isLoop).map((e) => e.from)
+    const outputs = upstreamIds.map((id) => this.store.get(id)).filter((v) => v !== undefined)
     return outputs.length > 0 ? outputs[0] : undefined
   }
 
@@ -78,10 +74,12 @@ export class NodeOutputStore {
    * Returns a structured object like `{ "analysisA": "...", "analysisB": "..." }`,
    * or `undefined` when there are no upstream outputs.
    */
-  getAllUpstreamOutputs(nodeId: string, edges: FlowEdge[], nodes: FlowNode[]): Record<string, string> | undefined {
-    const upstreamIds = edges
-      .filter((e) => e.to === nodeId && !e.isLoop)
-      .map((e) => e.from)
+  getAllUpstreamOutputs(
+    nodeId: string,
+    edges: FlowEdge[],
+    nodes: FlowNode[]
+  ): Record<string, string> | undefined {
+    const upstreamIds = edges.filter((e) => e.to === nodeId && !e.isLoop).map((e) => e.from)
     const entries: Array<[string, string]> = []
     for (const upId of upstreamIds) {
       const val = this.store.get(upId)
@@ -196,9 +194,7 @@ export async function runFlow(options: RunFlowOptions): Promise<FlowRunResult> {
 
           // For entry nodes (no upstream), use user input as {{input}} if available
           const hasUpstream = flow.edges.some((e) => e.to === nodeId && !e.isLoop)
-          const effectiveInput = (!hasUpstream && options.userInput)
-            ? options.userInput
-            : inputAlias
+          const effectiveInput = !hasUpstream && options.userInput ? options.userInput : inputAlias
 
           // Execute node
           return executeNode(node, {
@@ -328,10 +324,7 @@ interface ExecuteNodeParams {
   nodeResults: FlowNodeRunResult[]
 }
 
-async function executeNode(
-  node: FlowNode,
-  params: ExecuteNodeParams
-): Promise<FlowNodeRunResult> {
+async function executeNode(node: FlowNode, params: ExecuteNodeParams): Promise<FlowNodeRunResult> {
   const { context, llm, outputStore, inputAlias, upstreamOutputs } = params
   const config = node.config as Record<string, unknown>
   const variables = outputStore.toVariables()
@@ -379,11 +372,8 @@ async function executeNode(
       // ── LLM nodes (full agent: tools, skills, MCP, context management) ──
       case 'llm': {
         const rawPrompt = (config.prompt as string) || ''
-        const resolvedPrompt = resolveArgs(
-          { prompt: rawPrompt },
-          variables,
-          inputAlias
-        ).prompt as string
+        const resolvedPrompt = resolveArgs({ prompt: rawPrompt }, variables, inputAlias)
+          .prompt as string
 
         // Build the user message with upstream data appended.
         // For multi-input (fan-in) nodes, list every upstream node by label;
@@ -401,11 +391,15 @@ async function executeNode(
           }
         }
 
-        const userMessage = upstreamData
-          ? `${finalPrompt}\n\n---\n${upstreamData}`
-          : finalPrompt
+        const userMessage = upstreamData ? `${finalPrompt}\n\n---\n${upstreamData}` : finalPrompt
 
-        const agentResult = await runAgentNode(llm, userMessage, params.context, params.abortSignal, compression)
+        const agentResult = await runAgentNode(
+          llm,
+          userMessage,
+          params.context,
+          params.abortSignal,
+          compression
+        )
         const rawOutput = agentResult.output
         nodeTrace = agentResult.trace
 
@@ -443,7 +437,11 @@ async function executeNode(
 
         let attempt = 0
         let reviewResult = ''
-        let parsed: { score: number; passed: boolean; issues: string[] } = { score: 0, passed: false, issues: [] }
+        let parsed: { score: number; passed: boolean; issues: string[] } = {
+          score: 0,
+          passed: false,
+          issues: [],
+        }
 
         // Review loop: evaluate → if fail and retry available → re-run upstream → re-evaluate
         // eslint-disable-next-line no-constant-condition -- bounded retry loop, exits via break when review passes or retries are exhausted
@@ -468,13 +466,19 @@ async function executeNode(
 
           // Failed — can we retry?
           if (attempt >= maxRetries || !retryNode) {
-            params.onNodeError?.(node.id, `评审未通过 (得分 ${parsed.score}/${minScore})，已用完重试次数`)
+            params.onNodeError?.(
+              node.id,
+              `评审未通过 (得分 ${parsed.score}/${minScore})，已用完重试次数`
+            )
             break // no more retries
           }
 
           // Retry: re-run the upstream node with feedback
           attempt++
-          params.onNodeError?.(node.id, `评审未通过 (得分 ${parsed.score}/${minScore})，重试 ${attempt}/${maxRetries}`)
+          params.onNodeError?.(
+            node.id,
+            `评审未通过 (得分 ${parsed.score}/${minScore})，重试 ${attempt}/${maxRetries}`
+          )
 
           // Build feedback prompt for the upstream retry
           const feedback = `上一次的输出未通过质量评审。\n\n评审反馈：${parsed.issues.join('；') || '未达标'}\n\n请重新生成，注意改进上述问题。\n\n原始要求：\n${(retryNode.config as Record<string, unknown>).prompt ?? ''}`
@@ -519,9 +523,10 @@ async function executeNode(
           const path = resolveDateVars(rawPath)
           // Multi-input: include all upstream outputs in the written file;
           // single-input: write just that output.
-          const content = upstreamOutputs && Object.keys(upstreamOutputs).length > 1
-            ? buildUpstreamSection(inputAlias, upstreamOutputs)
-            : formatUpstreamData(inputAlias)
+          const content =
+            upstreamOutputs && Object.keys(upstreamOutputs).length > 1
+              ? buildUpstreamSection(inputAlias, upstreamOutputs)
+              : formatUpstreamData(inputAlias)
           output = await callTool('write', { path, content }, context)
         } else {
           output = inputAlias
@@ -598,9 +603,7 @@ function topoSortLayered(nodes: FlowNode[], edges: FlowEdge[]): string[][] {
   }
 
   const layers: string[][] = []
-  let currentLayer = nodes
-    .filter((n) => (inDegree.get(n.id) ?? 0) === 0)
-    .map((n) => n.id)
+  let currentLayer = nodes.filter((n) => (inDegree.get(n.id) ?? 0) === 0).map((n) => n.id)
 
   while (currentLayer.length > 0) {
     layers.push(currentLayer)
@@ -663,7 +666,11 @@ function evaluateRuleExpr(
     if (val === undefined || val === null) return 'undefined'
     if (typeof val === 'string') return JSON.stringify(val)
     if (typeof val === 'number' || typeof val === 'boolean') return String(val)
-    try { return JSON.stringify(val) } catch { return 'undefined' }
+    try {
+      return JSON.stringify(val)
+    } catch {
+      return 'undefined'
+    }
   })
 
   const parseLiteral = (value: string): unknown => {
@@ -688,13 +695,20 @@ function evaluateRuleExpr(
     const left = parseLiteral(leftText)
     const right = parseLiteral(rightText)
     switch (operator) {
-      case '===': return left === right
-      case '!==': return left !== right
-      case '>': return typeof left === 'number' && typeof right === 'number' && left > right
-      case '>=': return typeof left === 'number' && typeof right === 'number' && left >= right
-      case '<': return typeof left === 'number' && typeof right === 'number' && left < right
-      case '<=': return typeof left === 'number' && typeof right === 'number' && left <= right
-      default: return false
+      case '===':
+        return left === right
+      case '!==':
+        return left !== right
+      case '>':
+        return typeof left === 'number' && typeof right === 'number' && left > right
+      case '>=':
+        return typeof left === 'number' && typeof right === 'number' && left >= right
+      case '<':
+        return typeof left === 'number' && typeof right === 'number' && left < right
+      case '<=':
+        return typeof left === 'number' && typeof right === 'number' && left <= right
+      default:
+        return false
     }
   } catch {
     return false
@@ -956,9 +970,7 @@ function buildUpstreamSection(
 ): string {
   // Multi-input: list each upstream node by label
   if (upstreamOutputs && Object.keys(upstreamOutputs).length > 1) {
-    const blocks = Object.entries(upstreamOutputs).map(
-      ([label, text]) => `【${label}】\n${text}`
-    )
+    const blocks = Object.entries(upstreamOutputs).map(([label, text]) => `【${label}】\n${text}`)
     return `上游数据：\n\n${blocks.join('\n\n')}`
   }
   // Single input (or no upstreamOutputs map provided): flat block
@@ -981,9 +993,7 @@ function formatUpstreamForReview(
   upstreamOutputs?: Record<string, string>
 ): string {
   if (upstreamOutputs && Object.keys(upstreamOutputs).length > 1) {
-    const blocks = Object.entries(upstreamOutputs).map(
-      ([label, text]) => `【${label}】\n${text}`
-    )
+    const blocks = Object.entries(upstreamOutputs).map(([label, text]) => `【${label}】\n${text}`)
     return blocks.join('\n\n')
   }
   return inputAlias !== undefined ? formatUpstreamData(inputAlias) : ''

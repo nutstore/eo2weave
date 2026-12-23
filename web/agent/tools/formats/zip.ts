@@ -10,14 +10,62 @@ import { unzipSync } from 'fflate'
 
 /** File extensions considered text-like (lowercase, no dot) */
 const TEXT_EXTENSIONS = new Set([
-  'txt', 'md', 'markdown', 'json', 'xml', 'csv', 'tsv',
-  'html', 'htm', 'css', 'js', 'jsx', 'ts', 'tsx', 'mjs',
-  'cjs', 'py', 'rb', 'rs', 'go', 'java', 'c', 'cpp', 'h',
-  'hpp', 'cs', 'php', 'swift', 'kt', 'scala', 'sh', 'bash',
-  'zsh', 'fish', 'ps1', 'bat', 'cmd', 'yaml', 'yml', 'toml',
-  'ini', 'cfg', 'conf', 'log', 'sql', 'graphql', 'vue',
-  'svelte', 'astro', 'dockerfile', 'makefile', 'gitignore',
-  'env', 'editorconfig', 'prettierrc', 'eslintrc',
+  'txt',
+  'md',
+  'markdown',
+  'json',
+  'xml',
+  'csv',
+  'tsv',
+  'html',
+  'htm',
+  'css',
+  'js',
+  'jsx',
+  'ts',
+  'tsx',
+  'mjs',
+  'cjs',
+  'py',
+  'rb',
+  'rs',
+  'go',
+  'java',
+  'c',
+  'cpp',
+  'h',
+  'hpp',
+  'cs',
+  'php',
+  'swift',
+  'kt',
+  'scala',
+  'sh',
+  'bash',
+  'zsh',
+  'fish',
+  'ps1',
+  'bat',
+  'cmd',
+  'yaml',
+  'yml',
+  'toml',
+  'ini',
+  'cfg',
+  'conf',
+  'log',
+  'sql',
+  'graphql',
+  'vue',
+  'svelte',
+  'astro',
+  'dockerfile',
+  'makefile',
+  'gitignore',
+  'env',
+  'editorconfig',
+  'prettierrc',
+  'eslintrc',
 ])
 
 function isTextEntry(filename: string): boolean {
@@ -29,9 +77,21 @@ function isTextEntry(filename: string): boolean {
   if (TEXT_EXTENSIONS.has(ext)) return true
 
   const textNames = new Set([
-    'data', 'readme', 'license', 'changelog', 'authors', 'contributors',
-    'makefile', 'dockerfile', 'vagrantfile', 'gemfile', 'rakefile',
-    'procfile', 'bower', 'npm', 'package',
+    'data',
+    'readme',
+    'license',
+    'changelog',
+    'authors',
+    'contributors',
+    'makefile',
+    'dockerfile',
+    'vagrantfile',
+    'gemfile',
+    'rakefile',
+    'procfile',
+    'bower',
+    'npm',
+    'package',
   ])
   return textNames.has(basename.toLowerCase())
 }
@@ -71,17 +131,15 @@ export const zipHandler: FormatHandler = {
       }
     }
 
-    const textEntries = entries.filter(e => e.isText)
-    const binaryEntries = entries.filter(e => !e.isText)
+    const textEntries = entries.filter((e) => e.isText)
+    const binaryEntries = entries.filter((e) => !e.isText)
 
     const content = [
       `[ZIP Archive] ${path}`,
       `Total entries: ${Object.keys(unzipped).length} (${textEntries.length} text, ${binaryEntries.length} binary)`,
       '',
-      ...entries.map(e =>
-        e.isText
-          ? `[text] ${e.name} (${e.size} bytes)`
-          : `[binary] ${e.name} (${e.size} bytes)`
+      ...entries.map((e) =>
+        e.isText ? `[text] ${e.name} (${e.size} bytes)` : `[binary] ${e.name} (${e.size} bytes)`
       ),
       '',
       '--- Extracted Text Content ---',
@@ -91,9 +149,11 @@ export const zipHandler: FormatHandler = {
 
     // Add hint for binary entries
     if (binaryEntries.length > 0) {
-      const binNames = binaryEntries.map(e => e.name).join(', ')
+      const binNames = binaryEntries.map((e) => e.name).join(', ')
       return {
-        content: content + `\n\n💡 Binary files in archive: ${binNames}. Use Python to process them if needed.`,
+        content:
+          content +
+          `\n\n💡 Binary files in archive: ${binNames}. Use Python to process them if needed.`,
         kind: 'zip',
         metadata: {
           totalEntries: Object.keys(unzipped).length,

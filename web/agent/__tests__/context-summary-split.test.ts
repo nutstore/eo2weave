@@ -13,18 +13,35 @@ import { groupMessages, splitGroup, splitMessageInTwo, toolChainEnd } from '../l
 import { messagesToChatMessages, type ChatMessage } from '../llm/llm-provider'
 import type { Message } from '../message-types'
 
-const toolCall = (id: string) => ({ id, type: 'function' as const, function: { name: 'read', arguments: '{"path":"a"}' } })
-const assistantWithCall = (id: string, callId: string): Message => ({
-  id, role: 'assistant', content: null, toolCalls: [toolCall(callId)], timestamp: 1,
+const toolCall = (id: string) => ({
+  id,
+  type: 'function' as const,
+  function: { name: 'read', arguments: '{"path":"a"}' },
 })
-const toolResult = (id: string, callId: string): Message => ({ id, role: 'tool', toolCallId: callId, content: 'result', timestamp: 2 })
+const assistantWithCall = (id: string, callId: string): Message => ({
+  id,
+  role: 'assistant',
+  content: null,
+  toolCalls: [toolCall(callId)],
+  timestamp: 1,
+})
+const toolResult = (id: string, callId: string): Message => ({
+  id,
+  role: 'tool',
+  toolCallId: callId,
+  content: 'result',
+  timestamp: 2,
+})
 
 /** Every tool result in `half` sits right after the assistant turn owning its call. */
 const expectNoOrphanedResults = (half: Message[]) => {
   for (let i = 0; i < half.length; i++) {
     if (half[i]!.role !== 'tool') continue
     const owner = half[i - 1]
-    expect(owner?.toolCalls?.some(call => call.id === half[i]!.toolCallId), `tool result ${half[i]!.id} orphaned in half`).toBe(true)
+    expect(
+      owner?.toolCalls?.some((call) => call.id === half[i]!.toolCallId),
+      `tool result ${half[i]!.id} orphaned in half`
+    ).toBe(true)
   }
 }
 
@@ -50,7 +67,11 @@ describe('groupMessages / toolChainEnd', () => {
   })
 
   it('does not chain a tool result onto a call from an earlier assistant turn', () => {
-    const group = [assistantWithCall('a1', 'c1'), toolResult('r1', 'c1'), assistantWithCall('a2', 'c2')]
+    const group = [
+      assistantWithCall('a1', 'c1'),
+      toolResult('r1', 'c1'),
+      assistantWithCall('a2', 'c2'),
+    ]
     expect(toolChainEnd(group, 0)).toBe(2)
     expect(toolChainEnd(group, 2)).toBe(3)
   })
@@ -74,8 +95,8 @@ describe('splitGroup keeps tool chains atomic', () => {
     for (const half of [first, second]) expectNoOrphanedResults(half)
     // The only splittable message is the oversized user turn; the call/result
     // pair must end up together in whichever half received the split tail.
-    const containingResult = [first, second].find(half => half.some(m => m.role === 'tool'))!
-    expect(containingResult.some(m => m.toolCalls?.some(call => call.id === 'c1'))).toBe(true)
+    const containingResult = [first, second].find((half) => half.some((m) => m.role === 'tool'))!
+    expect(containingResult.some((m) => m.toolCalls?.some((call) => call.id === 'c1'))).toBe(true)
   })
 
   it('skips a tool-bearing group entirely when nothing else is splittable', () => {
@@ -104,7 +125,7 @@ describe('retry-path conversion keeps call/result pairing', () => {
   it('inserts no synthetic interrupted result when the real result is in the same half', () => {
     const half: Message[] = [assistantWithCall('a1', 'c1'), toolResult('r1', 'c1')]
     const chat: ChatMessage[] = messagesToChatMessages(half)
-    expect(chat.filter(msg => msg.role === 'tool')).toHaveLength(1)
+    expect(chat.filter((msg) => msg.role === 'tool')).toHaveLength(1)
     expect(JSON.stringify(chat)).not.toContain('interrupted')
   })
 
@@ -115,9 +136,13 @@ describe('retry-path conversion keeps call/result pairing', () => {
       toolResult('r1', 'c1'),
     ]
     const chat = messagesToChatMessages(half)
-    const callIndex = chat.findIndex(msg => msg.tool_calls?.some(call => call.id === 'c1'))
+    const callIndex = chat.findIndex((msg) => msg.tool_calls?.some((call) => call.id === 'c1'))
     expect(callIndex).toBeGreaterThanOrEqual(0)
-    expect(chat[callIndex + 1]).toMatchObject({ role: 'tool', tool_call_id: 'c1', content: 'result' })
-    expect(chat.filter(msg => msg.role === 'tool')).toHaveLength(1)
+    expect(chat[callIndex + 1]).toMatchObject({
+      role: 'tool',
+      tool_call_id: 'c1',
+      content: 'result',
+    })
+    expect(chat.filter((msg) => msg.role === 'tool')).toHaveLength(1)
   })
 })

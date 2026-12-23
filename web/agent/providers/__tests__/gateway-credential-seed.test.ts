@@ -26,28 +26,43 @@ describe('seedGatewayCredentialState (#281)', () => {
   })
 
   it('reports valid for a fresh access token', async () => {
-    localStorage.setItem(TOKENS, JSON.stringify({
-      access_token: 'a', refresh_token: 'r',
-      access_expires_at: Date.now() + 3_600_000, refresh_expires_at: Date.now() + 7_200_000,
-    }))
+    localStorage.setItem(
+      TOKENS,
+      JSON.stringify({
+        access_token: 'a',
+        refresh_token: 'r',
+        access_expires_at: Date.now() + 3_600_000,
+        refresh_expires_at: Date.now() + 7_200_000,
+      })
+    )
     await expect(seed()).resolves.toBe('valid')
   })
 
   it('reports expired for a dead refresh token', async () => {
-    localStorage.setItem(TOKENS, JSON.stringify({
-      access_token: 'a', refresh_token: 'r',
-      access_expires_at: Date.now() - 1000, refresh_expires_at: Date.now() - 1000,
-    }))
+    localStorage.setItem(
+      TOKENS,
+      JSON.stringify({
+        access_token: 'a',
+        refresh_token: 'r',
+        access_expires_at: Date.now() - 1000,
+        refresh_expires_at: Date.now() - 1000,
+      })
+    )
     await expect(seed()).resolves.toBe('expired')
   })
 
   // The common returning-user case: access token expired, refresh token live.
   // `unknown` would keep hasApiKeyLoaded false and the UI loading until a send.
   it('reports temporary (never unknown) when only the refresh token is live', async () => {
-    localStorage.setItem(TOKENS, JSON.stringify({
-      access_token: 'a', refresh_token: 'r',
-      access_expires_at: Date.now() - 60_000, refresh_expires_at: Date.now() + 3_600_000,
-    }))
+    localStorage.setItem(
+      TOKENS,
+      JSON.stringify({
+        access_token: 'a',
+        refresh_token: 'r',
+        access_expires_at: Date.now() - 60_000,
+        refresh_expires_at: Date.now() + 3_600_000,
+      })
+    )
     await expect(seed()).resolves.toBe('temporary')
   })
 
@@ -57,9 +72,12 @@ describe('seedGatewayCredentialState (#281)', () => {
   })
 
   it('reports temporary when only the durable refresh record survives', async () => {
-    loadApiKeyMock.mockResolvedValue(JSON.stringify({
-      refresh_token: 'r', refresh_expires_at: Date.now() + 3_600_000,
-    }))
+    loadApiKeyMock.mockResolvedValue(
+      JSON.stringify({
+        refresh_token: 'r',
+        refresh_expires_at: Date.now() + 3_600_000,
+      })
+    )
     await expect(seed()).resolves.toBe('temporary')
   })
 

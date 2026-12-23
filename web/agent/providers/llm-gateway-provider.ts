@@ -22,9 +22,36 @@
  */
 
 import { ENABLE_LLM_GATEWAY } from '@/lib/deploy-region'
-import type { LLMProviderConfig, LLMProviderType, ModelInfo, ProviderCatalogStatus, ProviderMeta } from '@/agent/providers/types'
-import { getModelsForProvider, getProviderCatalogStatus, getProviderConfig, registerDynamicProvider, unregisterDynamicProvider } from '@/agent/providers/types'
-import { fetchGatewayModels, fetchMonthlyClaim, fetchRateLimits, forceRefreshAccessToken, getGatewayAuthSessionGeneration, getGatewayCredentialStatus, getValidAccessToken, invalidateGatewayAccessToken, onGatewayTokensPurged, refreshAccessTokenWithStatus, classifyMonthlyClaimError, type MonthlyClaimResponse, type MonthlyClaimOutcome, type RateLimitsResponse } from './llm-gateway-auth'
+import type {
+  LLMProviderConfig,
+  LLMProviderType,
+  ModelInfo,
+  ProviderCatalogStatus,
+  ProviderMeta,
+} from '@/agent/providers/types'
+import {
+  getModelsForProvider,
+  getProviderCatalogStatus,
+  getProviderConfig,
+  registerDynamicProvider,
+  unregisterDynamicProvider,
+} from '@/agent/providers/types'
+import {
+  fetchGatewayModels,
+  fetchMonthlyClaim,
+  fetchRateLimits,
+  forceRefreshAccessToken,
+  getGatewayAuthSessionGeneration,
+  getGatewayCredentialStatus,
+  getValidAccessToken,
+  invalidateGatewayAccessToken,
+  onGatewayTokensPurged,
+  refreshAccessTokenWithStatus,
+  classifyMonthlyClaimError,
+  type MonthlyClaimResponse,
+  type MonthlyClaimOutcome,
+  type RateLimitsResponse,
+} from './llm-gateway-auth'
 import { getModelContextWindow } from './model-store'
 import { t as translateStatic } from '@creatorweave/i18n'
 import { useI18nStore } from '@/i18n/store'
@@ -135,15 +162,24 @@ export async function prepareGatewayModels(
   signal?: AbortSignal,
   recoverRejectedToken = false,
   onAuthGenerationChange?: (generation: number) => void,
-  expectedAuthGeneration = getGatewayAuthSessionGeneration(),
-): Promise<{ models: ModelInfo[]; status: ProviderCatalogStatus; authGeneration?: number; reauthRequired?: boolean }> {
+  expectedAuthGeneration = getGatewayAuthSessionGeneration()
+): Promise<{
+  models: ModelInfo[]
+  status: ProviderCatalogStatus
+  authGeneration?: number
+  reauthRequired?: boolean
+}> {
   const baseURL = getGatewayBaseURL()
   if (expectedAuthGeneration !== getGatewayAuthSessionGeneration()) {
     return { models: [], status: 'failed', authGeneration: expectedAuthGeneration }
   }
   let authGeneration = getGatewayAuthSessionGeneration()
   let result = await fetchGatewayModels(baseURL, accessToken, signal)
-  if (recoverRejectedToken && result.authRejected && authGeneration === getGatewayAuthSessionGeneration()) {
+  if (
+    recoverRejectedToken &&
+    result.authRejected &&
+    authGeneration === getGatewayAuthSessionGeneration()
+  ) {
     const refreshed = await refreshAccessTokenWithStatus(baseURL, getGatewayClientId(), signal)
     if (refreshed.status === 'success') {
       authGeneration = getGatewayAuthSessionGeneration()
@@ -195,7 +231,7 @@ export async function prepareGatewayModels(
  */
 export function applyGatewayCredentialOutcome(
   kind: 'temporary' | 'expired' | 'missing',
-  refreshVersion?: number,
+  refreshVersion?: number
 ): void {
   if (refreshVersion !== undefined && !isGatewayCatalogRefreshCurrent(refreshVersion)) {
     // Newer catalog work owns the registry: never write over ITS catalog.
@@ -258,7 +294,7 @@ export function markGatewayCatalogFailed(): void {
 export function isGatewayCredentialOutcomeCurrent(
   resolvedGeneration: number,
   currentGeneration: number,
-  kind: 'temporary' | 'expired' | 'missing',
+  kind: 'temporary' | 'expired' | 'missing'
 ): boolean {
   if (currentGeneration === resolvedGeneration) return true
   return kind === 'expired' && currentGeneration === resolvedGeneration + 1
@@ -268,16 +304,17 @@ export function isGatewayCredentialOutcomeCurrent(
 export function registerGatewayModels(
   modelInfos: ModelInfo[],
   status: ProviderCatalogStatus = modelInfos.length > 0 ? 'ready' : 'failed',
-  refreshVersion?: number,
+  refreshVersion?: number
 ): void {
   if (refreshVersion !== undefined && !isGatewayCatalogRefreshCurrent(refreshVersion)) return
   if (refreshVersion === undefined) catalogRefreshVersion++
   // Failed and successful-empty responses cannot establish which previously
   // seen models disappeared. Keep the last usable list for display, while
   // recording the actual outcome for retry and reconciliation.
-  const models = status === 'failed' || status === 'empty'
-    ? getModelsForProvider(LLM_GATEWAY_PROVIDER_TYPE)
-    : modelInfos
+  const models =
+    status === 'failed' || status === 'empty'
+      ? getModelsForProvider(LLM_GATEWAY_PROVIDER_TYPE)
+      : modelInfos
   commitGatewayCatalog(models, status)
 }
 
@@ -306,7 +343,10 @@ export function retainSupersededGatewayModels(models: ModelInfo[], authGeneratio
   if (getProviderCatalogStatus(LLM_GATEWAY_PROVIDER_TYPE) === 'ready') return
   // The newer refresh still owns availability. Older data only fills the
   // otherwise empty cache and cannot make it authoritative.
-  commitGatewayCatalog(models, getProviderCatalogStatus(LLM_GATEWAY_PROVIDER_TYPE) === 'empty' ? 'empty' : 'failed')
+  commitGatewayCatalog(
+    models,
+    getProviderCatalogStatus(LLM_GATEWAY_PROVIDER_TYPE) === 'empty' ? 'empty' : 'failed'
+  )
 }
 
 /**
@@ -317,7 +357,10 @@ export function retainSupersededGatewayModels(models: ModelInfo[], authGeneratio
  */
 const MODEL_DISCOVERY_TIMEOUT_MS = 15_000
 
-export async function updateGatewayModels(accessToken: string, expectedAuthGeneration = getGatewayAuthSessionGeneration()): Promise<ModelInfo[]> {
+export async function updateGatewayModels(
+  accessToken: string,
+  expectedAuthGeneration = getGatewayAuthSessionGeneration()
+): Promise<ModelInfo[]> {
   // Startup restore (AppBootstrap awaits this before isStorageReady) and any
   // other caller must not hang forever on a gateway that accepts the saved
   // token but never answers /v1/models. Bound the discovery with the SAME
@@ -325,7 +368,8 @@ export async function updateGatewayModels(accessToken: string, expectedAuthGener
   // on expiry register a FAILED (unknown) catalog — never an authoritative
   // empty one — so consumers keep deferring until a later refresh succeeds
   // (Sourcery: "Startup discovery can hang").
-  if (expectedAuthGeneration !== getGatewayAuthSessionGeneration()) return getModelsForProvider(LLM_GATEWAY_PROVIDER_TYPE)
+  if (expectedAuthGeneration !== getGatewayAuthSessionGeneration())
+    return getModelsForProvider(LLM_GATEWAY_PROVIDER_TYPE)
   const sessionGeneration = expectedAuthGeneration
   let activeGeneration = sessionGeneration
   const refreshVersion = beginGatewayCatalogRefresh()
@@ -334,20 +378,28 @@ export async function updateGatewayModels(accessToken: string, expectedAuthGener
       accessToken,
       AbortSignal.timeout(MODEL_DISCOVERY_TIMEOUT_MS),
       true,
-      (generation) => { activeGeneration = generation },
-      expectedAuthGeneration,
+      (generation) => {
+        activeGeneration = generation
+      },
+      expectedAuthGeneration
     )
     if (reauthRequired) {
       clearGatewayCatalogForReauth(refreshVersion)
       return []
     }
-    if ((authGeneration ?? sessionGeneration) === getGatewayAuthSessionGeneration() && isGatewayCatalogRefreshCurrent(refreshVersion)) {
+    if (
+      (authGeneration ?? sessionGeneration) === getGatewayAuthSessionGeneration() &&
+      isGatewayCatalogRefreshCurrent(refreshVersion)
+    ) {
       registerGatewayModels(models, status, refreshVersion)
     } else if (status === 'ready' && !isGatewayCatalogRefreshCurrent(refreshVersion)) {
       retainSupersededGatewayModels(models, authGeneration ?? sessionGeneration)
     }
   } catch (error) {
-    if (activeGeneration === getGatewayAuthSessionGeneration() && isGatewayCatalogRefreshCurrent(refreshVersion)) {
+    if (
+      activeGeneration === getGatewayAuthSessionGeneration() &&
+      isGatewayCatalogRefreshCurrent(refreshVersion)
+    ) {
       registerGatewayModels([], 'failed', refreshVersion)
     }
     throw error
@@ -375,8 +427,6 @@ export function unregisterLLMGatewayProvider(): void {
 export function isLLMGatewayActive(providerType: LLMProviderType): boolean {
   return providerType === LLM_GATEWAY_PROVIDER_TYPE
 }
-
-
 
 /**
  * Fetch rate-limit / quota status from the gateway with automatic token
@@ -478,7 +528,9 @@ export {
  *  - billing_unavailable (retriable 503/403): back off; retry later.
  *  - invalid_request (400): client bug; do not retry the same request.
  */
-export async function submitMonthlyClaim(claimMonth: string): Promise<MonthlyClaimResponse | Exclude<MonthlyClaimOutcome, { ok: true }>> {
+export async function submitMonthlyClaim(
+  claimMonth: string
+): Promise<MonthlyClaimResponse | Exclude<MonthlyClaimOutcome, { ok: true }>> {
   const baseURL = getGatewayBaseURL()
   const clientId = getGatewayClientId()
 

@@ -122,10 +122,7 @@ export function FolderPermissionBanner() {
           <span className="font-medium text-warning-900">
             {expiredRoots.length === 1
               ? t('projectRoots.bannerSingleTitle').replace('{name}', expiredRoots[0].name)
-              : t('projectRoots.bannerMultiTitle').replace(
-                  '{count}',
-                  String(expiredRoots.length)
-                )}
+              : t('projectRoots.bannerMultiTitle').replace('{count}', String(expiredRoots.length))}
           </span>
           {expiredRoots.length > 1 && (
             <span className="ml-2 hidden text-warning dark:text-warning-200 sm:inline">
@@ -156,7 +153,9 @@ export function FolderPermissionBanner() {
               grantingRootId !== null && 'cursor-progress opacity-60'
             )}
           >
-            <RefreshCw className={cn('h-3.5 w-3.5', grantingRootId === root.id && 'animate-spin')} />
+            <RefreshCw
+              className={cn('h-3.5 w-3.5', grantingRootId === root.id && 'animate-spin')}
+            />
             {grantingRootId === root.id
               ? t('projectRoots.bannerGranting')
               : root.stalled

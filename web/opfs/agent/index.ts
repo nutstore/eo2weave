@@ -5,4 +5,8 @@
  */
 
 export { AgentManager, type AgentMeta, type AgentInfo } from './agent-manager'
-export { getDefaultAgentTemplate, DEFAULT_AGENT_TEMPLATE, type AgentTemplate } from './agent-templates'
+export {
+  getDefaultAgentTemplate,
+  DEFAULT_AGENT_TEMPLATE,
+  type AgentTemplate,
+} from './agent-templates'

@@ -13,7 +13,16 @@
  * Inline: $x_1$  Block: $$\varepsilon_l = x_l - \hat{x}_l$$
  */
 
-import { memo, useContext, createContext, useEffect, useRef, useState, useCallback, useMemo } from 'react'
+import {
+  memo,
+  useContext,
+  createContext,
+  useEffect,
+  useRef,
+  useState,
+  useCallback,
+  useMemo,
+} from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkBreaks from 'remark-breaks'
 import remarkGfm from 'remark-gfm'
@@ -122,14 +131,16 @@ function MarkdownLink({ href, children }: React.ComponentPropsWithoutRef<'a'>) {
         path = await lookupPromiseRef.current
       }
       if (!path) {
-        toast.error(t('filePreview.workspaceLinkNotFound', { path: hrefStr.split('/').pop() || hrefStr }))
+        toast.error(
+          t('filePreview.workspaceLinkNotFound', { path: hrefStr.split('/').pop() || hrefStr })
+        )
         return
       }
       // Opens the workspace-level FilePreview drawer, which reads from the
       // workspace runtime — including files that only exist in OPFS.
       useWorkspaceStore.getState().openInFilePreview(path)
     },
-    [resolvedPath, hrefStr, t],
+    [resolvedPath, hrefStr, t]
   )
 
   if (isWorkspaceRef) {
@@ -137,7 +148,7 @@ function MarkdownLink({ href, children }: React.ComponentPropsWithoutRef<'a'>) {
       <a
         href={rawHref}
         onClick={handleClick}
-        className="text-primary-600 dark:text-primary-500 underline hover:text-primary-700 dark:hover:text-primary-700"
+        className="text-primary-600 underline hover:text-primary-700 dark:text-primary-500 dark:hover:text-primary-700"
         title={resolvedPath ?? hrefStr}
       >
         {children}
@@ -150,7 +161,7 @@ function MarkdownLink({ href, children }: React.ComponentPropsWithoutRef<'a'>) {
       href={rawHref}
       target="_blank"
       rel="noopener noreferrer"
-      className="text-primary-600 dark:text-primary-500 underline hover:text-primary-700 dark:hover:text-primary-700"
+      className="text-primary-600 underline hover:text-primary-700 dark:text-primary-500 dark:hover:text-primary-700"
     >
       {children}
     </a>
@@ -170,7 +181,10 @@ function MarkdownLink({ href, children }: React.ComponentPropsWithoutRef<'a'>) {
  *          the link does not reference an existing workspace file.
  */
 async function resolveWorkspaceFilePath(href: string): Promise<string | null> {
-  const normalized = href.replace(/^\.\//, '').replace(/\\/g, '/').replace(/\/{2,}/g, '/')
+  const normalized = href
+    .replace(/^\.\//, '')
+    .replace(/\\/g, '/')
+    .replace(/\/{2,}/g, '/')
   if (!normalized || normalized.endsWith('/')) return null
 
   // 1) Workspace roots. Enumerate root names so bare paths can be tried as
@@ -189,11 +203,14 @@ async function resolveWorkspaceFilePath(href: string): Promise<string | null> {
     const projectId = (await getProjectRepository().findActiveProject())?.id
     if (projectId) {
       try {
-        const { getProjectRootRepository } = await import('@/sqlite/repositories/project-root.repository')
+        const { getProjectRootRepository } =
+          await import('@/sqlite/repositories/project-root.repository')
         const dbRoots = await getProjectRootRepository().findByProject(projectId)
         // Runtime sorts the default root first for deterministic routing —
         // mirror that so our first candidate matches its first choice.
-        const sorted = [...dbRoots].sort((a, b) => Number(b.isDefault ?? false) - Number(a.isDefault ?? false))
+        const sorted = [...dbRoots].sort(
+          (a, b) => Number(b.isDefault ?? false) - Number(a.isDefault ?? false)
+        )
         for (const root of sorted) pushRoot(root.name)
       } catch {
         // ignore — fallback sources below
@@ -351,7 +368,9 @@ function AssetImage({ src, alt }: { src: string; alt: string }) {
         setError(true)
       }
     })
-    return () => { cancelled = true }
+    return () => {
+      cancelled = true
+    }
   }, [assetPath])
 
   if (error) {
@@ -401,7 +420,10 @@ interface MarkdownAstNode {
 function preserveCodeFenceMeta() {
   const visit = (node: MarkdownAstNode) => {
     if (node.type === 'code' && node.meta) {
-      node.data = { ...node.data, hProperties: { ...node.data?.hProperties, 'data-meta': node.meta } }
+      node.data = {
+        ...node.data,
+        hProperties: { ...node.data?.hProperties, 'data-meta': node.meta },
+      }
     }
     node.children?.forEach(visit)
   }
@@ -465,13 +487,7 @@ function extractText(children: React.ReactNode): string {
 /**
  * CodeBlock — renders a fenced code block with language label and copy button.
  */
-function CodeBlock({
-  language,
-  code,
-}: {
-  language: string | undefined
-  code: React.ReactNode
-}) {
+function CodeBlock({ language, code }: { language: string | undefined; code: React.ReactNode }) {
   const [copied, setCopied] = useState(false)
 
   const handleCopy = useCallback(async () => {
@@ -488,7 +504,7 @@ function CodeBlock({
   return (
     <div className="my-2 overflow-hidden rounded-md border border-neutral-200 dark:border-neutral-700">
       <div className="flex items-center justify-between bg-neutral-100 px-3 py-1 dark:bg-neutral-800">
-        <span className="text-[10px] font-medium uppercase tracking-wider text-neutral-500 text-neutral-400 text-neutral-400 dark:text-neutral-400">
+        <span className="text-[10px] font-medium uppercase tracking-wider text-neutral-400 text-neutral-500 dark:text-neutral-400">
           {language || 'code'}
         </span>
         <button
@@ -503,16 +519,14 @@ function CodeBlock({
             </>
           ) : (
             <>
-              <Copy className="h-3 w-3 text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500" />
-              <span className="text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">Copy</span>
+              <Copy className="h-3 w-3 text-neutral-400 text-neutral-500 dark:text-neutral-500" />
+              <span className="text-neutral-400 text-neutral-500 dark:text-neutral-500">Copy</span>
             </>
           )}
         </button>
       </div>
       <pre className="overflow-x-auto bg-neutral-50 p-3 dark:bg-bg-tertiary">
-        <code className="text-[13px] leading-relaxed text-neutral-800 dark:text-white">
-          {code}
-        </code>
+        <code className="text-[13px] leading-relaxed text-neutral-800 dark:text-white">{code}</code>
       </pre>
     </div>
   )
@@ -524,7 +538,10 @@ interface MarkdownCodeNode {
   }
 }
 
-export function parseInteractiveHtmlMeta(meta: string | null | undefined): { title: string; height: number } {
+export function parseInteractiveHtmlMeta(meta: string | null | undefined): {
+  title: string
+  height: number
+} {
   const titleMatch = meta && /(?:^|\s)title=(?:"([^"]*)"|'([^']*)'|(\S+))/.exec(meta)
   const heightMatch = meta && /(?:^|\s)height=(?:"([^"]*)"|'([^']*)'|(\S+))/.exec(meta)
   const heightValue = heightMatch?.[1] ?? heightMatch?.[2] ?? heightMatch?.[3]
@@ -537,100 +554,120 @@ export function parseInteractiveHtmlMeta(meta: string | null | undefined): { tit
 
 function buildMarkdownComponents(streaming: boolean) {
   return {
-  // Fenced blocks provide their own <pre> in CodeBlock or HtmlSandboxPreview.
-  // Removing react-markdown's wrapper avoids invalid block-level elements inside <pre>.
-  pre({ children }: React.ComponentPropsWithoutRef<'pre'>) {
-    return <>{children}</>
-  },
-  // Code blocks
-  code({ className, children, node, ...props }: React.ComponentPropsWithoutRef<'code'> & { className?: string; node?: MarkdownCodeNode }) {
-    const match = /language-([\w-]+)/.exec(className || '')
-    const isBlock = match || (typeof children === 'string' && children.includes('\n'))
-    if (match?.[1] === 'mermaid') {
-      return <MermaidDiagram chart={extractText(children).replace(/^\n+|\n+$/g, '')} streaming={streaming} />
-    }
-    if (match?.[1] === 'interactive-html') {
-      const meta = parseInteractiveHtmlMeta(node?.properties?.['data-meta'])
+    // Fenced blocks provide their own <pre> in CodeBlock or HtmlSandboxPreview.
+    // Removing react-markdown's wrapper avoids invalid block-level elements inside <pre>.
+    pre({ children }: React.ComponentPropsWithoutRef<'pre'>) {
+      return <>{children}</>
+    },
+    // Code blocks
+    code({
+      className,
+      children,
+      node,
+      ...props
+    }: React.ComponentPropsWithoutRef<'code'> & { className?: string; node?: MarkdownCodeNode }) {
+      const match = /language-([\w-]+)/.exec(className || '')
+      const isBlock = match || (typeof children === 'string' && children.includes('\n'))
+      if (match?.[1] === 'mermaid') {
+        return (
+          <MermaidDiagram
+            chart={extractText(children).replace(/^\n+|\n+$/g, '')}
+            streaming={streaming}
+          />
+        )
+      }
+      if (match?.[1] === 'interactive-html') {
+        const meta = parseInteractiveHtmlMeta(node?.properties?.['data-meta'])
+        return (
+          <HtmlSandboxPreview
+            html={extractText(children).replace(/^\n+|\n+$/g, '')}
+            title={meta.title}
+            height={meta.height}
+            showReset
+            showSource
+            allowFullscreen
+            downloadFileName="interactive-demo.html"
+          />
+        )
+      }
+      if (isBlock) {
+        return <CodeBlock language={match?.[1]} code={children} />
+      }
       return (
-        <HtmlSandboxPreview
-          html={extractText(children).replace(/^\n+|\n+$/g, '')}
-          title={meta.title}
-          height={meta.height}
-          showReset
-          showSource
-          allowFullscreen
-          downloadFileName="interactive-demo.html"
-        />
+        <code
+          className="rounded bg-neutral-100 px-1.5 py-0.5 text-[13px] text-pink-600 dark:bg-neutral-800 dark:text-pink-400"
+          {...props}
+        >
+          {children}
+        </code>
       )
-    }
-    if (isBlock) {
-      return <CodeBlock language={match?.[1]} code={children} />
-    }
-    return (
-      <code
-        className="rounded bg-neutral-100 px-1.5 py-0.5 text-[13px] text-pink-600 dark:bg-neutral-800 dark:text-pink-400"
-        {...props}
-      >
-        {children}
-      </code>
-    )
-  },
-  // Paragraphs
-  p({ children }: React.ComponentPropsWithoutRef<'p'>) {
-    return <p className="mb-2 last:mb-0">{children}</p>
-  },
-  // Lists
-  ul({ children }: React.ComponentPropsWithoutRef<'ul'>) {
-    return <ul className="mb-2 list-disc space-y-0.5 pl-5 last:mb-0">{children}</ul>
-  },
-  ol({ children }: React.ComponentPropsWithoutRef<'ol'>) {
-    return <ol className="mb-2 list-decimal space-y-0.5 pl-5 last:mb-0">{children}</ol>
-  },
-  // Links
-  a(props: React.ComponentPropsWithoutRef<'a'>) {
-    return <MarkdownLink {...props} />
-  },
-  // Headings
-  h1({ children }: React.ComponentPropsWithoutRef<'h1'>) {
-    return <h1 className="mb-2 text-base font-bold text-neutral-900 dark:text-white">{children}</h1>
-  },
-  h2({ children }: React.ComponentPropsWithoutRef<'h2'>) {
-    return <h2 className="mb-1.5 text-sm font-bold text-neutral-900 dark:text-white">{children}</h2>
-  },
-  h3({ children }: React.ComponentPropsWithoutRef<'h3'>) {
-    return <h3 className="mb-1 text-sm font-semibold text-neutral-900 dark:text-white">{children}</h3>
-  },
-  // Blockquote
-  blockquote({ children }: React.ComponentPropsWithoutRef<'blockquote'>) {
-    return (
-      <blockquote className="mb-2 border-l-2 border-neutral-300 dark:border-neutral-600 pl-3 text-neutral-600 dark:text-white last:mb-0">
-        {children}
-      </blockquote>
-    )
-  },
-  // Table — MarkdownTable adds the hover-revealed fullscreen expand overlay
-  // (wide tables get squeezed inside max-w-prose; see MarkdownTable.tsx).
-  table({ children }: React.ComponentPropsWithoutRef<'table'>) {
-    return <MarkdownTable>{children}</MarkdownTable>
-  },
-  th({ children }: React.ComponentPropsWithoutRef<'th'>) {
-    return (
-      <th className="border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 px-3 py-1.5 text-left font-medium dark:text-white">
-        {children}
-      </th>
-    )
-  },
-  td({ children }: React.ComponentPropsWithoutRef<'td'>) {
-    return <td className="border border-neutral-200 dark:border-neutral-700 px-3 py-1.5 dark:text-white">{children}</td>
-  },
-  // Horizontal rule
-  hr() {
-    return <hr className="my-3 border-neutral-200 dark:border-neutral-700" />
-  },
-  // Images — resolve OPFS asset paths (e.g. assets/images/...)
-  img(props: React.ComponentPropsWithoutRef<'img'>) {
-    return <MarkdownImage {...props} />
-  },
+    },
+    // Paragraphs
+    p({ children }: React.ComponentPropsWithoutRef<'p'>) {
+      return <p className="mb-2 last:mb-0">{children}</p>
+    },
+    // Lists
+    ul({ children }: React.ComponentPropsWithoutRef<'ul'>) {
+      return <ul className="mb-2 list-disc space-y-0.5 pl-5 last:mb-0">{children}</ul>
+    },
+    ol({ children }: React.ComponentPropsWithoutRef<'ol'>) {
+      return <ol className="mb-2 list-decimal space-y-0.5 pl-5 last:mb-0">{children}</ol>
+    },
+    // Links
+    a(props: React.ComponentPropsWithoutRef<'a'>) {
+      return <MarkdownLink {...props} />
+    },
+    // Headings
+    h1({ children }: React.ComponentPropsWithoutRef<'h1'>) {
+      return (
+        <h1 className="mb-2 text-base font-bold text-neutral-900 dark:text-white">{children}</h1>
+      )
+    },
+    h2({ children }: React.ComponentPropsWithoutRef<'h2'>) {
+      return (
+        <h2 className="mb-1.5 text-sm font-bold text-neutral-900 dark:text-white">{children}</h2>
+      )
+    },
+    h3({ children }: React.ComponentPropsWithoutRef<'h3'>) {
+      return (
+        <h3 className="mb-1 text-sm font-semibold text-neutral-900 dark:text-white">{children}</h3>
+      )
+    },
+    // Blockquote
+    blockquote({ children }: React.ComponentPropsWithoutRef<'blockquote'>) {
+      return (
+        <blockquote className="mb-2 border-l-2 border-neutral-300 pl-3 text-neutral-600 last:mb-0 dark:border-neutral-600 dark:text-white">
+          {children}
+        </blockquote>
+      )
+    },
+    // Table — MarkdownTable adds the hover-revealed fullscreen expand overlay
+    // (wide tables get squeezed inside max-w-prose; see MarkdownTable.tsx).
+    table({ children }: React.ComponentPropsWithoutRef<'table'>) {
+      return <MarkdownTable>{children}</MarkdownTable>
+    },
+    th({ children }: React.ComponentPropsWithoutRef<'th'>) {
+      return (
+        <th className="border border-neutral-200 bg-neutral-50 px-3 py-1.5 text-left font-medium dark:border-neutral-700 dark:bg-neutral-800 dark:text-white">
+          {children}
+        </th>
+      )
+    },
+    td({ children }: React.ComponentPropsWithoutRef<'td'>) {
+      return (
+        <td className="border border-neutral-200 px-3 py-1.5 dark:border-neutral-700 dark:text-white">
+          {children}
+        </td>
+      )
+    },
+    // Horizontal rule
+    hr() {
+      return <hr className="my-3 border-neutral-200 dark:border-neutral-700" />
+    },
+    // Images — resolve OPFS asset paths (e.g. assets/images/...)
+    img(props: React.ComponentPropsWithoutRef<'img'>) {
+      return <MarkdownImage {...props} />
+    },
   }
 }
 
@@ -675,7 +712,11 @@ interface MarkdownContentProps {
   allowHtml?: boolean
 }
 
-export const MarkdownContent = memo(function MarkdownContent({ content, streaming = false, allowHtml = false }: MarkdownContentProps) {
+export const MarkdownContent = memo(function MarkdownContent({
+  content,
+  streaming = false,
+  allowHtml = false,
+}: MarkdownContentProps) {
   const [lightboxSrc, setLightboxSrc] = useState<string | null>(null)
   const normalized = normalizeMathDelimiters(content)
   const components = useMemo(() => buildMarkdownComponents(streaming), [streaming])
@@ -685,7 +726,7 @@ export const MarkdownContent = memo(function MarkdownContent({ content, streamin
   // as literal tag text instead of rendered elements.
   const rehypePlugins = useMemo(
     () => (allowHtml ? [rehypeRaw, ...REHYPE_PLUGINS] : REHYPE_PLUGINS),
-    [allowHtml],
+    [allowHtml]
   )
   return (
     <ImageClickContext.Provider value={setLightboxSrc}>
@@ -696,9 +737,7 @@ export const MarkdownContent = memo(function MarkdownContent({ content, streamin
       >
         {normalized}
       </ReactMarkdown>
-      {lightboxSrc && (
-        <Lightbox src={lightboxSrc} onClose={() => setLightboxSrc(null)} />
-      )}
+      {lightboxSrc && <Lightbox src={lightboxSrc} onClose={() => setLightboxSrc(null)} />}
     </ImageClickContext.Provider>
   )
 })

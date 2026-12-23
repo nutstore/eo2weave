@@ -30,7 +30,21 @@ describe('AssistantTurnBubble timeline ordering', () => {
   it('shows a persisted empty turn even without reasoning or content', () => {
     const { getByRole } = render(
       <AssistantTurnBubble
-        turn={{ type: 'assistant', messages: [{ id: 'empty', role: 'assistant', content: null, kind: 'empty', stopReason: 'length', timestamp: 1 }], timestamp: 1, totalUsage: null }}
+        turn={{
+          type: 'assistant',
+          messages: [
+            {
+              id: 'empty',
+              role: 'assistant',
+              content: null,
+              kind: 'empty',
+              stopReason: 'length',
+              timestamp: 1,
+            },
+          ],
+          timestamp: 1,
+          totalUsage: null,
+        }}
         toolResults={new Map()}
       />
     )
@@ -38,21 +52,27 @@ describe('AssistantTurnBubble timeline ordering', () => {
   })
   it.each([
     { kind: 'error' as const, stopReason: 'error' as const, status: 'conversation.error.failed' },
-    { kind: 'aborted' as const, stopReason: 'aborted' as const, status: 'conversation.error.aborted' },
+    {
+      kind: 'aborted' as const,
+      stopReason: 'aborted' as const,
+      status: 'conversation.error.aborted',
+    },
   ])('shows a persisted $kind turn without content', ({ kind, stopReason, status }) => {
     const { container, getByRole } = render(
       <AssistantTurnBubble
         turn={{
           type: 'assistant',
-          messages: [{
-            id: kind,
-            role: 'assistant',
-            content: null,
-            kind,
-            stopReason,
-            errorMessage: kind === 'error' ? 'provider diagnostic' : undefined,
-            timestamp: 1,
-          }],
+          messages: [
+            {
+              id: kind,
+              role: 'assistant',
+              content: null,
+              kind,
+              stopReason,
+              errorMessage: kind === 'error' ? 'provider diagnostic' : undefined,
+              timestamp: 1,
+            },
+          ],
           timestamp: 1,
           totalUsage: null,
         }}

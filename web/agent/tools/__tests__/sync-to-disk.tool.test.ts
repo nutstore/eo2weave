@@ -49,12 +49,18 @@ const mockRuntime = {
   markSnapshotAsSynced: ReturnType<typeof vi.fn>
 }
 
-function setSuccessfulSyncResult(result: { success: number; failed: number; conflicts: Array<{ path: string }> }) {
+function setSuccessfulSyncResult(result: {
+  success: number
+  failed: number
+  conflicts: Array<{ path: string }>
+}) {
   syncToDiskMock.mockImplementation(async (_dir, paths: string[]) => {
-    const conflicts = new Set(result.conflicts.map(conflict => conflict.path))
-    const saved = paths.filter(path => !conflicts.has(path))
+    const conflicts = new Set(result.conflicts.map((conflict) => conflict.path))
+    const saved = paths.filter((path) => !conflicts.has(path))
     expect(saved).toHaveLength(result.success)
-    const remaining = mockRuntime.getPendingChanges().filter((change: { path: string }) => !saved.includes(change.path))
+    const remaining = mockRuntime
+      .getPendingChanges()
+      .filter((change: { path: string }) => !saved.includes(change.path))
     mockRuntime.getPendingChanges.mockReturnValue(remaining)
     return { ...result, skipped: 0 }
   })
@@ -117,15 +123,15 @@ describe('sync-to-disk tool', () => {
     useYoloModeStore.getState().clearAll()
   })
 
-  it.each(['modify', 'delete'])('does not report a failed %s as saved', async type => {
+  it.each(['modify', 'delete'])('does not report a failed %s as saved', async (type) => {
     mockRuntime.getPendingChanges.mockReturnValue([{ path: 'a.ts', type }])
     syncToDiskMock.mockResolvedValue({ success: 0, failed: 1, skipped: 0, conflicts: [] })
     const pending = syncToDiskExecutor({}, context)
     if (type === 'delete') {
-      await new Promise(resolve => setTimeout(resolve, 0))
+      await new Promise((resolve) => setTimeout(resolve, 0))
       approveAsk()
     }
-    const result = JSON.parse(await pending as string)
+    const result = JSON.parse((await pending) as string)
     expect(result.data.synced).toEqual([])
     expect(result.data.applied_deletions).toEqual([])
     expect(result.data.unsynced).toEqual(['a.ts'])
@@ -135,13 +141,16 @@ describe('sync-to-disk tool', () => {
   })
 
   it('reports only actual partial successes and retains the incomplete snapshot', async () => {
-    let pending = [{ path: 'clean.ts', type: 'modify' }, { path: 'broken.ts', type: 'modify' }]
+    let pending = [
+      { path: 'clean.ts', type: 'modify' },
+      { path: 'broken.ts', type: 'modify' },
+    ]
     mockRuntime.getPendingChanges.mockImplementation(() => pending)
     syncToDiskMock.mockImplementation(async () => {
-      pending = pending.filter(change => change.path !== 'clean.ts')
+      pending = pending.filter((change) => change.path !== 'clean.ts')
       return { success: 1, failed: 1, skipped: 0, conflicts: [] }
     })
-    const result = JSON.parse(await syncToDiskExecutor({}, context) as string)
+    const result = JSON.parse((await syncToDiskExecutor({}, context)) as string)
     expect(result.data.synced).toEqual(['clean.ts'])
     expect(result.data.unsynced).toEqual(['broken.ts'])
     expect(result.data.complete).toBe(false)
@@ -151,7 +160,7 @@ describe('sync-to-disk tool', () => {
   it('reports missing-root skipped writes as unsynced', async () => {
     mockRuntime.getPendingChanges.mockReturnValue([{ path: 'a.ts', type: 'modify' }])
     syncToDiskMock.mockResolvedValue({ success: 0, failed: 0, skipped: 1, conflicts: [] })
-    const result = JSON.parse(await syncToDiskExecutor({}, context) as string)
+    const result = JSON.parse((await syncToDiskExecutor({}, context)) as string)
     expect(result.data.synced).toEqual([])
     expect(result.data.unsynced).toEqual(['a.ts'])
     expect(result.data.unsynced_count).toBe(1)
@@ -160,13 +169,18 @@ describe('sync-to-disk tool', () => {
   })
 
   it('does not count unselected pending paths as an incomplete subset save', async () => {
-    let pending = [{ path: 'selected.ts', type: 'modify' }, { path: 'other.ts', type: 'modify' }]
+    let pending = [
+      { path: 'selected.ts', type: 'modify' },
+      { path: 'other.ts', type: 'modify' },
+    ]
     mockRuntime.getPendingChanges.mockImplementation(() => pending)
     syncToDiskMock.mockImplementation(async () => {
-      pending = pending.filter(change => change.path !== 'selected.ts')
+      pending = pending.filter((change) => change.path !== 'selected.ts')
       return { success: 1, failed: 0, skipped: 1, conflicts: [] }
     })
-    const result = JSON.parse(await syncToDiskExecutor({ paths: ['selected.ts'] }, context) as string)
+    const result = JSON.parse(
+      (await syncToDiskExecutor({ paths: ['selected.ts'] }, context)) as string
+    )
     expect(result.data.synced).toEqual(['selected.ts'])
     expect(result.data.unsynced_count).toBe(0)
     expect(result.data.complete).toBe(true)
@@ -176,7 +190,7 @@ describe('sync-to-disk tool', () => {
   it('does not invent successful identities when the pending queue disagrees with the success count', async () => {
     mockRuntime.getPendingChanges.mockReturnValue([{ path: 'a.ts', type: 'modify' }])
     syncToDiskMock.mockResolvedValue({ success: 1, failed: 0, skipped: 0, conflicts: [] })
-    const result = JSON.parse(await syncToDiskExecutor({}, context) as string)
+    const result = JSON.parse((await syncToDiskExecutor({}, context)) as string)
     expect(result.data.synced).toEqual([])
     expect(result.data.unsynced).toEqual(['a.ts'])
     expect(result.data.complete).toBe(false)
@@ -185,9 +199,7 @@ describe('sync-to-disk tool', () => {
 
   it('queues an authorization modal BEFORE touching the disk (confirm policy)', async () => {
     writePolicyState.confirm = true
-    mockRuntime.getPendingChanges.mockReturnValue([
-      { path: 'a.ts', type: 'modify' },
-    ])
+    mockRuntime.getPendingChanges.mockReturnValue([{ path: 'a.ts', type: 'modify' }])
     setSuccessfulSyncResult({ success: 1, failed: 0, conflicts: [] })
 
     const pending = syncToDiskExecutor({ paths: ['a.ts'] }, context)
@@ -202,16 +214,17 @@ describe('sync-to-disk tool', () => {
     expect(syncToDiskMock).not.toHaveBeenCalled()
 
     approveAsk()
-    const result = JSON.parse((await pending) as string) as { tool: string; data?: { synced: string[] } }
+    const result = JSON.parse((await pending) as string) as {
+      tool: string
+      data?: { synced: string[] }
+    }
     expect(result.tool).toBe('sync-to-disk')
     expect(result.data?.synced).toEqual(['a.ts'])
   })
 
   it('confirm policy asks again on the next call — approval never becomes standing consent', async () => {
     writePolicyState.confirm = true
-    mockRuntime.getPendingChanges.mockReturnValue([
-      { path: 'a.ts', type: 'modify' },
-    ])
+    mockRuntime.getPendingChanges.mockReturnValue([{ path: 'a.ts', type: 'modify' }])
     setSuccessfulSyncResult({ success: 1, failed: 0, conflicts: [] })
 
     const first = syncToDiskExecutor({ paths: ['a.ts'] }, context)
@@ -285,9 +298,7 @@ describe('sync-to-disk tool', () => {
   })
 
   it('a deletion-only flush asks with the deletion in the change list', async () => {
-    mockRuntime.getPendingChanges.mockReturnValue([
-      { path: 'gone.ts', type: 'delete' },
-    ])
+    mockRuntime.getPendingChanges.mockReturnValue([{ path: 'gone.ts', type: 'delete' }])
     setSuccessfulSyncResult({ success: 1, failed: 0, conflicts: [] })
 
     const pending = syncToDiskExecutor({}, context)
@@ -330,9 +341,9 @@ describe('sync-to-disk tool', () => {
 
   it('reports no-op clearly when nothing is pending', async () => {
     mockRuntime.getPendingChanges.mockReturnValue([])
-    const parsed = JSON.parse(
-      (await syncToDiskExecutor({}, context)) as string,
-    ) as { data?: { message?: string } }
+    const parsed = JSON.parse((await syncToDiskExecutor({}, context)) as string) as {
+      data?: { message?: string }
+    }
     expect(parsed.data?.message).toContain('No pending changes')
     expect(syncToDiskMock).not.toHaveBeenCalled()
     expect(createSnapshotMock).not.toHaveBeenCalled()
@@ -346,7 +357,7 @@ describe('sync-to-disk tool', () => {
     setSuccessfulSyncResult({ success: 2, failed: 0, conflicts: [] })
 
     const parsed = JSON.parse(
-      (await syncToDiskExecutor({ paths: ['a.ts', 'b.ts'] }, context)) as string,
+      (await syncToDiskExecutor({ paths: ['a.ts', 'b.ts'] }, context)) as string
     ) as { data?: { synced: string[]; snapshot_id?: string } }
 
     expect(askState.asked).toHaveLength(0)
@@ -399,14 +410,12 @@ describe('sync-to-disk tool', () => {
 
   it('yolo mode auto-allows the disk flush when the workspace auto-applies', async () => {
     useYoloModeStore.getState().setYolo('conv-1', true)
-    mockRuntime.getPendingChanges.mockReturnValue([
-      { path: 'a.ts', type: 'modify' },
-    ])
+    mockRuntime.getPendingChanges.mockReturnValue([{ path: 'a.ts', type: 'modify' }])
     setSuccessfulSyncResult({ success: 1, failed: 0, conflicts: [] })
 
     // Resolves WITHOUT a modal decision — yolo short-circuits the prompt.
     const parsed = JSON.parse(
-      (await syncToDiskExecutor({ paths: ['a.ts'] }, context)) as string,
+      (await syncToDiskExecutor({ paths: ['a.ts'] }, context)) as string
     ) as { data?: { synced: string[] } }
     expect(parsed.data?.synced).toEqual(['a.ts'])
     expect(askState.asked).toHaveLength(0)
@@ -415,9 +424,7 @@ describe('sync-to-disk tool', () => {
   describe('confirm write policy ("每次确认")', () => {
     beforeEach(() => {
       writePolicyState.confirm = true
-      mockRuntime.getPendingChanges.mockReturnValue([
-        { path: 'a.ts', type: 'modify' },
-      ])
+      mockRuntime.getPendingChanges.mockReturnValue([{ path: 'a.ts', type: 'modify' }])
       setSuccessfulSyncResult({ success: 1, failed: 0, conflicts: [] })
     })
 
@@ -459,53 +466,35 @@ describe('sync-to-disk tool', () => {
 
   describe('snapshot summary (AI-provided title)', () => {
     beforeEach(() => {
-      mockRuntime.getPendingChanges.mockReturnValue([
-        { path: 'a.ts', type: 'modify' },
-      ])
+      mockRuntime.getPendingChanges.mockReturnValue([{ path: 'a.ts', type: 'modify' }])
       setSuccessfulSyncResult({ success: 1, failed: 0, conflicts: [] })
     })
 
     it('appends a provided summary to the mechanical title prefix', async () => {
       useYoloModeStore.getState().setYolo('conv-1', true)
-      await syncToDiskExecutor(
-        { paths: ['a.ts'], summary: 'fix homepage redirect' },
-        context,
-      )
+      await syncToDiskExecutor({ paths: ['a.ts'], summary: 'fix homepage redirect' }, context)
       expect(createSnapshotMock).toHaveBeenCalledWith(
         ['a.ts'],
         'sync-to-disk (1 file): fix homepage redirect',
         null,
-        null,
+        null
       )
     })
 
     it('keeps the bare mechanical title when summary is omitted', async () => {
       useYoloModeStore.getState().setYolo('conv-1', true)
       await syncToDiskExecutor({ paths: ['a.ts'] }, context)
-      expect(createSnapshotMock).toHaveBeenCalledWith(
-        ['a.ts'],
-        'sync-to-disk (1 file)',
-        null,
-        null,
-      )
+      expect(createSnapshotMock).toHaveBeenCalledWith(['a.ts'], 'sync-to-disk (1 file)', null, null)
     })
 
     it('degrades whitespace-only summaries to the bare prefix and clamps length', async () => {
       useYoloModeStore.getState().setYolo('conv-1', true)
       await syncToDiskExecutor({ paths: ['a.ts'], summary: '   ' }, context)
-      expect(createSnapshotMock).toHaveBeenCalledWith(
-        ['a.ts'],
-        'sync-to-disk (1 file)',
-        null,
-        null,
-      )
+      expect(createSnapshotMock).toHaveBeenCalledWith(['a.ts'], 'sync-to-disk (1 file)', null, null)
 
       createSnapshotMock.mockClear()
       mockRuntime.getPendingChanges.mockReturnValue([{ path: 'a.ts', type: 'modify' }])
-      await syncToDiskExecutor(
-        { paths: ['a.ts'], summary: 'x'.repeat(500) },
-        context,
-      )
+      await syncToDiskExecutor({ paths: ['a.ts'], summary: 'x'.repeat(500) }, context)
       const title = createSnapshotMock.mock.calls[0][1] as string
       expect(title.startsWith('sync-to-disk (1 file): ')).toBe(true)
       expect(title).toHaveLength('sync-to-disk (1 file): '.length + 160)

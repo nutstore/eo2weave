@@ -12,10 +12,7 @@ import { beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import { ConversationView } from '../ConversationView'
 import { getNutstoreAIConsoleJumpURL } from '@/lib/jianguoyun-ai-console'
 
-const {
-  useConversationStoreMock,
-  runtimeEntry,
-} = vi.hoisted(() => {
+const { useConversationStoreMock, runtimeEntry } = vi.hoisted(() => {
   const conversationState = {
     activeConversationId: 'conv-1',
     conversations: [
@@ -48,7 +45,8 @@ const {
         activeToolCalls: [],
         streamingToolArgs: '',
         streamingToolArgsByCallId: {},
-        error: '[GATEWAY_INSUFFICIENT_CREDIT] Nutstore AI credit balance is exhausted — top up to continue',
+        error:
+          '[GATEWAY_INSUFFICIENT_CREDIT] Nutstore AI credit balance is exhausted — top up to continue',
         contextWindowUsage: null,
         lastContextWindowUsage: null,
       },
@@ -70,13 +68,16 @@ const {
   }
 
   const useConversationStoreMock = ((selector: (state: typeof conversationState) => unknown) =>
-    selector(conversationState)) as unknown as typeof import('@/store/conversation.store').useConversationStore
+    selector(
+      conversationState
+    )) as unknown as typeof import('@/store/conversation.store').useConversationStore
   ;(useConversationStoreMock as unknown as { getState: () => typeof conversationState }).getState =
     () => conversationState
 
   const runtimeEntry = {
     status: 'error' as string,
-    error: '[GATEWAY_INSUFFICIENT_CREDIT] Nutstore AI credit balance is exhausted — top up to continue',
+    error:
+      '[GATEWAY_INSUFFICIENT_CREDIT] Nutstore AI credit balance is exhausted — top up to continue',
     activeRunId: null,
     draftAssistant: null,
     contextWindowUsage: null,
@@ -98,7 +99,9 @@ vi.mock('@/store/gateway-relogin.store', () => {
     reset: vi.fn(),
   }
   const useGatewayReloginStore = ((selector?: (s: typeof store) => unknown) =>
-    selector ? selector(store) : store) as unknown as typeof import('@/store/gateway-relogin.store').useGatewayReloginStore
+    selector
+      ? selector(store)
+      : store) as unknown as typeof import('@/store/gateway-relogin.store').useGatewayReloginStore
   ;(useGatewayReloginStore as unknown as { getState: () => typeof store }).getState = () => store
   return { useGatewayReloginStore }
 })
@@ -232,7 +235,8 @@ vi.mock('@creatorweave/ui', () => ({
   TooltipContent: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }))
 
-const CREDIT_ERROR = '[GATEWAY_INSUFFICIENT_CREDIT] Nutstore AI credit balance is exhausted — top up to continue'
+const CREDIT_ERROR =
+  '[GATEWAY_INSUFFICIENT_CREDIT] Nutstore AI credit balance is exhausted — top up to continue'
 
 describe('ConversationErrorBanner GATEWAY_INSUFFICIENT_CREDIT', () => {
   let windowOpen: MockInstance
@@ -247,8 +251,12 @@ describe('ConversationErrorBanner GATEWAY_INSUFFICIENT_CREDIT', () => {
   it('shows the Recharge button and NO generic retry button', () => {
     render(<ConversationView />)
 
-    expect(screen.getByRole('button', { name: /conversation\.error\.gatewayRecharge/ })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /conversation\.error\.retry/ })).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: /conversation\.error\.gatewayRecharge/ })
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: /conversation\.error\.retry/ })
+    ).not.toBeInTheDocument()
   })
 
   it('opens the Nutstore AI console when the button is clicked', () => {

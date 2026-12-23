@@ -426,9 +426,7 @@ export class PrefetchCache {
     }
   }
 
-  private async readFromSessionCache(
-    path: string
-  ): Promise<{ metadata: { size: number } } | null> {
+  private async readFromSessionCache(path: string): Promise<{ metadata: { size: number } } | null> {
     if (!this.sessionId) return null
     try {
       const manager = await getWorkspaceManager()

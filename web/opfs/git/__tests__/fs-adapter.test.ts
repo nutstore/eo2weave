@@ -23,7 +23,9 @@ describe('makeOpfsFs', () => {
   })
 
   it('does not create missing parent directories on writeFile', async () => {
-    await expect(fs.promises.writeFile('missing/b.txt', new TextEncoder().encode('x'))).rejects.toMatchObject({
+    await expect(
+      fs.promises.writeFile('missing/b.txt', new TextEncoder().encode('x'))
+    ).rejects.toMatchObject({
       code: 'ENOENT',
     })
   })
@@ -35,7 +37,10 @@ describe('makeOpfsFs', () => {
     // handle is minted fresh on every lookup, so the directory handle is where
     // the wrapper has to go.
     const dir = root as unknown as {
-      getFileHandle: (name: string, options?: { create?: boolean }) => Promise<{
+      getFileHandle: (
+        name: string,
+        options?: { create?: boolean }
+      ) => Promise<{
         createWritable: () => Promise<{
           write: (chunk: unknown) => Promise<void>
           close: () => Promise<void>
@@ -69,7 +74,7 @@ describe('makeOpfsFs', () => {
     }
 
     await expect(
-      fs.promises.writeFile('kept.txt', new TextEncoder().encode('a much longer replacement')),
+      fs.promises.writeFile('kept.txt', new TextEncoder().encode('a much longer replacement'))
     ).rejects.toThrow('disk full')
 
     expect(aborted).toBe(true)

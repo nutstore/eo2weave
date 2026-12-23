@@ -74,9 +74,9 @@ export interface MonthlyClaimBannerProps {
 
 /** Positive-integer estimate only; null/0/negative → amount-less phrasing. */
 function claimableAmount(claim: GatewayMonthlyClaim): number | null {
-  return typeof claim.claimable_credit === 'number'
-    && Number.isInteger(claim.claimable_credit)
-    && claim.claimable_credit > 0
+  return typeof claim.claimable_credit === 'number' &&
+    Number.isInteger(claim.claimable_credit) &&
+    claim.claimable_credit > 0
     ? claim.claimable_credit
     : null
 }
@@ -97,7 +97,14 @@ function CreditGlyph({ uid }: { uid: string }) {
       className="mx-0.5 inline-block h-4 w-4 shrink-0 align-[-3px]"
     >
       <defs>
-        <linearGradient id={`credit-glyph-${uid}`} x1="2" y1="22" x2="22" y2="2" gradientUnits="userSpaceOnUse">
+        <linearGradient
+          id={`credit-glyph-${uid}`}
+          x1="2"
+          y1="22"
+          x2="22"
+          y2="2"
+          gradientUnits="userSpaceOnUse"
+        >
           <stop offset="0" stopColor="#168ff0" />
           <stop offset=".55" stopColor="#5e7af7" />
           <stop offset="1" stopColor="#9360ef" />
@@ -117,7 +124,13 @@ function CreditGlyph({ uid }: { uid: string }) {
   )
 }
 
-export function MonthlyClaimBanner({ t, onClaimed, dismissed, onDismiss, onReopen }: MonthlyClaimBannerProps) {
+export function MonthlyClaimBanner({
+  t,
+  onClaimed,
+  dismissed,
+  onDismiss,
+  onReopen,
+}: MonthlyClaimBannerProps) {
   const [claim, setClaim] = useState<GatewayMonthlyClaim | null>(null)
   const [claimLoading, setClaimLoading] = useState(false)
   const [submitting, setSubmitting] = useState(false)
@@ -208,7 +221,9 @@ export function MonthlyClaimBanner({ t, onClaimed, dismissed, onDismiss, onReope
       if (isResponse(result)) {
         // Prototype behavior: claim → toast "已领取 N 积分" → card disappears
         // entirely (checkinCard.hidden = creditsClaimed). No claimed banner.
-        toast.success(t('settings.gatewayRateLimits.claimedTitle', { count: result.receipt.credited_credit }))
+        toast.success(
+          t('settings.gatewayRateLimits.claimedTitle', { count: result.receipt.credited_credit })
+        )
         // Report the amount that ACTUALLY landed, so a retry cannot
         // double-count the same grant.
         track('eo2weave_credit_claim_success', {
@@ -229,7 +244,11 @@ export function MonthlyClaimBanner({ t, onClaimed, dismissed, onDismiss, onReope
         if (freshClaim && freshClaim.status === 'not_claimed' && freshClaim.claim_month !== month) {
           const retry = await submitMonthlyClaim(freshClaim.claim_month)
           if (Object.prototype.hasOwnProperty.call(retry, 'receipt')) {
-            toast.success(t('settings.gatewayRateLimits.claimedTitle', { count: (retry as MonthlyClaimResponse).receipt.credited_credit }))
+            toast.success(
+              t('settings.gatewayRateLimits.claimedTitle', {
+                count: (retry as MonthlyClaimResponse).receipt.credited_credit,
+              })
+            )
             track('eo2weave_credit_claim_success', {
               credit_amount: (retry as MonthlyClaimResponse).receipt.credited_credit,
             })
@@ -247,7 +266,10 @@ export function MonthlyClaimBanner({ t, onClaimed, dismissed, onDismiss, onReope
         toast.error(t('settings.gatewayRateLimits.claimDenied'))
         return
       }
-      toast.error((result as { error?: { message?: string } }).error?.message || t('settings.gatewayRateLimits.claimFailed'))
+      toast.error(
+        (result as { error?: { message?: string } }).error?.message ||
+          t('settings.gatewayRateLimits.claimFailed')
+      )
     } catch (e) {
       // Thrown paths: not logged in / session expired.
       toast.error((e as Error).message || t('settings.gatewayRateLimits.claimFailed'))
@@ -317,7 +339,9 @@ export function MonthlyClaimBanner({ t, onClaimed, dismissed, onDismiss, onReope
         disabled={submitting || claimLoading}
         className="ml-auto mr-5 inline-flex h-8 shrink-0 items-center justify-center whitespace-nowrap rounded-[8px] bg-[#218d7c] px-3.5 text-[13px] font-semibold leading-none text-white shadow-[0_2px_8px_rgba(33,141,124,0.2)] transition-colors hover:bg-[#197568] disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {submitting ? t('settings.gatewayRateLimits.claiming') : t('settings.gatewayRateLimits.claimNow')}
+        {submitting
+          ? t('settings.gatewayRateLimits.claiming')
+          : t('settings.gatewayRateLimits.claimNow')}
       </button>
 
       {/* Close — 24×24 top-right, #7d8882 (same as ErrorActionCard). */}

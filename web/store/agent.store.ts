@@ -68,14 +68,14 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
     // step, these lines say which sub-await inside it never settles.
     const folderStartedAt = performance.now()
     if (DEV) {
-    console.log('[AgentStore] folder-access mirror start', { projectId })
+      console.log('[AgentStore] folder-access mirror start', { projectId })
     }
     try {
       const { useFolderAccessStore } = await import('./folder-access.store')
       if (DEV) {
-      console.log('[AgentStore] folder-access mirror: module imported', {
-        elapsedMs: Math.round(performance.now() - folderStartedAt),
-      })
+        console.log('[AgentStore] folder-access mirror: module imported', {
+          elapsedMs: Math.round(performance.now() - folderStartedAt),
+        })
       }
       // Non-blocking: entering the project must not wait for the folder handle.
       // The folder store converges (ready / needs_user_activation) in the
@@ -84,17 +84,17 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
         awaitHydration: false,
       })
       if (DEV) {
-      console.log('[AgentStore] folder-access mirror: store updated', {
-        elapsedMs: Math.round(performance.now() - folderStartedAt),
-      })
+        console.log('[AgentStore] folder-access mirror: store updated', {
+          elapsedMs: Math.round(performance.now() - folderStartedAt),
+        })
       }
 
       // Mirror the state back
       await syncFromFolderAccess()
       if (DEV) {
-      console.log('[AgentStore] folder-access mirror done', {
-        elapsedMs: Math.round(performance.now() - folderStartedAt),
-      })
+        console.log('[AgentStore] folder-access mirror done', {
+          elapsedMs: Math.round(performance.now() - folderStartedAt),
+        })
       }
     } catch (error) {
       console.error('[AgentStore] Failed to set active project in folder-access:', error)
@@ -104,7 +104,9 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
   setDirectoryHandle: async (handle) => {
     const { activeProjectId } = get()
     if (!activeProjectId) {
-      toast.error(i18nText('agent.toast.projectRequiredForFolder', '请先进入一个项目，再绑定文件夹'))
+      toast.error(
+        i18nText('agent.toast.projectRequiredForFolder', '请先进入一个项目，再绑定文件夹')
+      )
       return
     }
 
@@ -170,4 +172,3 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
 }))
 
 const DEV = process.env.NODE_ENV !== 'production'
-

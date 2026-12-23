@@ -24,7 +24,7 @@ registerRenderer({
         <>
           <code className="font-medium text-neutral-700 dark:text-foreground">bash</code>
           {cmd && (
-            <span className="truncate text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500 max-w-[200px] inline-block align-bottom">
+            <span className="inline-block max-w-[200px] truncate align-bottom text-neutral-400 text-neutral-500 dark:text-neutral-500">
               {cmd}
             </span>
           )}
@@ -38,11 +38,11 @@ registerRenderer({
         <>
           <code className="font-medium text-neutral-700 dark:text-foreground">bash</code>
           {cmd && (
-            <span className="truncate text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500 max-w-[200px] inline-block align-bottom">
+            <span className="inline-block max-w-[200px] truncate align-bottom text-neutral-400 text-neutral-500 dark:text-neutral-500">
               {cmd}
             </span>
           )}
-          <span className="ml-auto flex items-center gap-1.5 shrink-0">
+          <span className="ml-auto flex shrink-0 items-center gap-1.5">
             <span className="relative flex h-2 w-2">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-blue-400 opacity-75" />
               <span className="relative inline-flex h-2 w-2 rounded-full bg-blue-500" />
@@ -57,24 +57,28 @@ registerRenderer({
     const hasError = output.exitCode !== 0 || !!output.stderr || ctx.isError
     const parts: string[] = []
     if (output.elapsedMs !== undefined) {
-      parts.push(output.elapsedMs < 1000 ? `${output.elapsedMs}ms` : `${(output.elapsedMs / 1000).toFixed(1)}s`)
+      parts.push(
+        output.elapsedMs < 1000
+          ? `${output.elapsedMs}ms`
+          : `${(output.elapsedMs / 1000).toFixed(1)}s`
+      )
     }
 
     return (
       <>
         <code className="font-medium text-neutral-700 dark:text-foreground">bash</code>
         {cmd && (
-          <span className="truncate text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500 max-w-[200px] inline-block align-bottom">
+          <span className="inline-block max-w-[200px] truncate align-bottom text-neutral-400 text-neutral-500 dark:text-neutral-500">
             {cmd}
           </span>
         )}
         {hasError ? (
-          <span className="ml-auto text-xs text-red-400 dark:text-red-500 shrink-0">
+          <span className="ml-auto shrink-0 text-xs text-red-400 dark:text-red-500">
             exit {output.exitCode ?? 1}
           </span>
         ) : (
           parts.length > 0 && (
-            <span className="ml-auto text-xs text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500 shrink-0">
+            <span className="ml-auto shrink-0 text-xs text-neutral-400 text-neutral-500 dark:text-neutral-500">
               {parts.join(' · ')}
             </span>
           )
@@ -90,10 +94,10 @@ registerRenderer({
     // Streaming — command being composed
     if (ctx.isStreaming) {
       return (
-        <div className="px-3 py-2 space-y-2">
+        <div className="space-y-2 px-3 py-2">
           {cmd && <CommandBlock command={cmd} />}
           <div className="flex items-center gap-1.5">
-            <span className="inline-block h-2 w-0.5 bg-blue-500 animate-pulse" />
+            <span className="inline-block h-2 w-0.5 animate-pulse bg-blue-500" />
             <span className="text-[11px] text-neutral-400">编写中…</span>
           </div>
         </div>
@@ -103,7 +107,7 @@ registerRenderer({
     // Executing — show command + spinner
     if (ctx.isExecuting) {
       return (
-        <div className="px-3 py-2 space-y-2">
+        <div className="space-y-2 px-3 py-2">
           {cmd && <CommandBlock command={cmd} />}
           <div className="flex items-center gap-2 text-xs text-blue-500">
             <span className="relative flex h-2 w-2">
@@ -120,23 +124,27 @@ registerRenderer({
     const hasOutput = output.stdout || output.stderr || output.errorText
     if (!hasOutput) {
       return (
-        <div className="px-3 py-2 space-y-2">
+        <div className="space-y-2 px-3 py-2">
           {cmd && <CommandBlock command={cmd} />}
-          <div className="text-xs text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">No output</div>
+          <div className="text-xs text-neutral-400 text-neutral-500 dark:text-neutral-500">
+            No output
+          </div>
         </div>
       )
     }
 
     return (
-      <div className="px-3 py-2 space-y-2">
+      <div className="space-y-2 px-3 py-2">
         {cmd && <CommandBlock command={cmd} />}
 
         {/* Stdout */}
         {output.stdout && (
           <div>
             <OutputHeader label="stdout" lineCount={output.stdout.split('\n').length} />
-            <div className="rounded-md bg-black dark:bg-neutral-950 p-2 overflow-x-auto max-h-72">
-              <pre className="text-[11px] leading-5 font-mono text-emerald-400 whitespace-pre-wrap">{output.stdout}</pre>
+            <div className="max-h-72 overflow-x-auto rounded-md bg-black p-2 dark:bg-neutral-950">
+              <pre className="whitespace-pre-wrap font-mono text-[11px] leading-5 text-emerald-400">
+                {output.stdout}
+              </pre>
             </div>
           </div>
         )}
@@ -145,8 +153,10 @@ registerRenderer({
         {output.stderr && (
           <div>
             <OutputHeader label="stderr" lineCount={output.stderr.split('\n').length} />
-            <div className="rounded-md bg-black dark:bg-neutral-950 p-2 overflow-x-auto max-h-32">
-              <pre className="text-[11px] leading-5 font-mono text-red-400 whitespace-pre-wrap">{output.stderr}</pre>
+            <div className="max-h-32 overflow-x-auto rounded-md bg-black p-2 dark:bg-neutral-950">
+              <pre className="whitespace-pre-wrap font-mono text-[11px] leading-5 text-red-400">
+                {output.stderr}
+              </pre>
             </div>
           </div>
         )}
@@ -155,28 +165,34 @@ registerRenderer({
         {output.errorText && !output.stderr && (
           <div>
             <OutputHeader label="error" />
-            <div className="rounded-md bg-black dark:bg-neutral-950 p-2 overflow-x-auto max-h-32">
-              <pre className="text-[11px] leading-5 font-mono text-red-300 whitespace-pre-wrap">{output.errorText}</pre>
+            <div className="max-h-32 overflow-x-auto rounded-md bg-black p-2 dark:bg-neutral-950">
+              <pre className="whitespace-pre-wrap font-mono text-[11px] leading-5 text-red-300">
+                {output.errorText}
+              </pre>
             </div>
           </div>
         )}
 
         {/* Footer: exit code + elapsed + copy */}
         <div className="flex items-center justify-between">
-          <span className="flex items-center gap-3 text-[10px] text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">
+          <span className="flex items-center gap-3 text-[10px] text-neutral-400 text-neutral-500 dark:text-neutral-500">
             {output.exitCode !== undefined && (
               <span className={output.exitCode === 0 ? 'text-emerald-500' : 'text-red-400'}>
                 exit {output.exitCode}
               </span>
             )}
             {output.elapsedMs !== undefined && (
-              <span>{output.elapsedMs < 1000 ? `${output.elapsedMs}ms` : `${(output.elapsedMs / 1000).toFixed(1)}s`}</span>
+              <span>
+                {output.elapsedMs < 1000
+                  ? `${output.elapsedMs}ms`
+                  : `${(output.elapsedMs / 1000).toFixed(1)}s`}
+              </span>
             )}
-            {output.truncated && (
-              <span className="text-amber-500">truncated</span>
-            )}
+            {output.truncated && <span className="text-amber-500">truncated</span>}
           </span>
-          <CopyIconButton content={[output.stdout, output.stderr, output.errorText].filter(Boolean).join('\n')} />
+          <CopyIconButton
+            content={[output.stdout, output.stderr, output.errorText].filter(Boolean).join('\n')}
+          />
         </div>
       </div>
     )
@@ -193,9 +209,11 @@ function CommandBlock({ command }: { command: string }) {
 
   return (
     <div>
-      <div className="text-[10px] text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500 mb-1">command</div>
-      <div className="rounded-md bg-black dark:bg-neutral-950 p-2 overflow-x-auto max-h-32">
-        <pre className="text-[11px] leading-5 font-mono text-sky-300 whitespace-pre-wrap">
+      <div className="mb-1 text-[10px] text-neutral-400 text-neutral-500 dark:text-neutral-500">
+        command
+      </div>
+      <div className="max-h-32 overflow-x-auto rounded-md bg-black p-2 dark:bg-neutral-950">
+        <pre className="whitespace-pre-wrap font-mono text-[11px] leading-5 text-sky-300">
           {isMultiline ? command : firstLine}
         </pre>
       </div>
@@ -205,7 +223,7 @@ function CommandBlock({ command }: { command: string }) {
 
 function OutputHeader({ label, lineCount }: { label: string; lineCount?: number }) {
   return (
-    <div className="text-[10px] text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500 mb-1">
+    <div className="mb-1 text-[10px] text-neutral-400 text-neutral-500 dark:text-neutral-500">
       {label}
       {lineCount !== undefined && lineCount > 1 && ` (${lineCount} lines)`}
     </div>

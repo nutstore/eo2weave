@@ -8,18 +8,28 @@ vi.mock('next/navigation', () => ({ usePathname: () => route.pathname }))
 
 function Workspace({ ready, error = false }: { ready: boolean; error?: boolean }) {
   useStartupReady(ready || error)
-  return <div>{error ? 'Workspace recovery failed' : ready ? 'Saved conversation' : 'Restoring conversation'}</div>
+  return (
+    <div>
+      {error
+        ? 'Workspace recovery failed'
+        : ready
+          ? 'Saved conversation'
+          : 'Restoring conversation'}
+    </div>
+  )
 }
 
 describe('AppStartupGate', () => {
-  beforeEach(() => { route.pathname = '/projects/site/workspaces/saved' })
+  beforeEach(() => {
+    route.pathname = '/projects/site/workspaces/saved'
+  })
 
   it('keeps one loading screen through storage and workspace preparation', async () => {
     const loadingScreen = <div role="status">Initializing</div>
     const { rerender } = render(
       <AppStartupGate ready={false} loadingScreen={loadingScreen}>
         <Workspace ready={false} />
-      </AppStartupGate>,
+      </AppStartupGate>
     )
     const initialScreen = screen.getByRole('status')
     expect(screen.queryByText('Restoring conversation')).not.toBeInTheDocument()
@@ -27,7 +37,7 @@ describe('AppStartupGate', () => {
     rerender(
       <AppStartupGate ready loadingScreen={loadingScreen}>
         <Workspace ready={false} />
-      </AppStartupGate>,
+      </AppStartupGate>
     )
     expect(screen.getByRole('status')).toBe(initialScreen)
     expect(screen.getByText('Restoring conversation')).not.toBeVisible()
@@ -35,7 +45,7 @@ describe('AppStartupGate', () => {
     rerender(
       <AppStartupGate ready loadingScreen={loadingScreen}>
         <Workspace ready />
-      </AppStartupGate>,
+      </AppStartupGate>
     )
     await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument())
     expect(screen.getByText('Saved conversation')).toBeVisible()
@@ -44,7 +54,7 @@ describe('AppStartupGate', () => {
     rerender(
       <AppStartupGate ready loadingScreen={loadingScreen}>
         <Workspace ready={false} />
-      </AppStartupGate>,
+      </AppStartupGate>
     )
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
@@ -53,14 +63,16 @@ describe('AppStartupGate', () => {
     const mounts = vi.fn()
     function PreparedWorkspace() {
       const instance = useRef('Prepared workspace')
-      useEffect(() => { mounts() }, [])
+      useEffect(() => {
+        mounts()
+      }, [])
       useStartupReady(true)
       return <div>{instance.current}</div>
     }
     render(
       <AppStartupGate ready loadingScreen={<div role="status">Initializing</div>}>
         <PreparedWorkspace />
-      </AppStartupGate>,
+      </AppStartupGate>
     )
     await waitFor(() => expect(screen.getByText('Prepared workspace')).toBeVisible())
     expect(mounts).toHaveBeenCalledTimes(1)
@@ -69,7 +81,9 @@ describe('AppStartupGate', () => {
   it('keeps startup visible while the destination suspends to load its module', async () => {
     let moduleReady = false
     let resolveModule!: () => void
-    const moduleLoading = new Promise<void>((resolve) => { resolveModule = resolve })
+    const moduleLoading = new Promise<void>((resolve) => {
+      resolveModule = resolve
+    })
     function LazyWorkspace() {
       if (!moduleReady) throw moduleLoading
       return <Workspace ready />
@@ -102,7 +116,7 @@ describe('AppStartupGate', () => {
     const { rerender } = render(
       <AppStartupGate ready loadingScreen={loadingScreen}>
         <Workspace ready />
-      </AppStartupGate>,
+      </AppStartupGate>
     )
     await waitFor(() => expect(screen.getByText('Saved conversation')).toBeVisible())
     const conversation = screen.getByText('Saved conversation')
@@ -111,7 +125,7 @@ describe('AppStartupGate', () => {
     rerender(
       <AppStartupGate ready={false} loadingScreen={loadingScreen}>
         <Workspace ready />
-      </AppStartupGate>,
+      </AppStartupGate>
     )
 
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
@@ -123,7 +137,7 @@ describe('AppStartupGate', () => {
     render(
       <AppStartupGate ready loadingScreen={<div role="status">Initializing</div>}>
         <Workspace ready={false} error />
-      </AppStartupGate>,
+      </AppStartupGate>
     )
     await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument())
     expect(screen.getByText('Workspace recovery failed')).toBeVisible()
@@ -134,7 +148,7 @@ describe('AppStartupGate', () => {
     render(
       <AppStartupGate ready loadingScreen={<div role="status">Initializing</div>}>
         <div>Install skill</div>
-      </AppStartupGate>,
+      </AppStartupGate>
     )
     await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument())
     expect(screen.getByText('Install skill')).toBeVisible()

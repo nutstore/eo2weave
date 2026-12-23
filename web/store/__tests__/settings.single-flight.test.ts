@@ -18,8 +18,12 @@ const mocks = vi.hoisted(() => ({
   loadApiKey: vi.fn<(id: string) => Promise<string | null>>(async () => null),
   isLLMGatewayConfigured: vi.fn(() => false),
   getModelsForProvider: vi.fn<(id: string) => Array<{ id: string; name: string }>>(() => []),
-  getCachedModels: vi.fn<(type: string, key?: string) => Array<{ id: string; name: string }> | null>(() => null),
-  getCachedModelsResult: vi.fn<(type: string, key?: string) => { error?: string } | null>(() => null),
+  getCachedModels: vi.fn<
+    (type: string, key?: string) => Array<{ id: string; name: string }> | null
+  >(() => null),
+  getCachedModelsResult: vi.fn<(type: string, key?: string) => { error?: string } | null>(
+    () => null
+  ),
   getDynamicProviderIds: vi.fn<() => string[]>(() => []),
 }))
 
@@ -59,7 +63,11 @@ vi.mock('@/agent/providers/llm-gateway-provider', () => ({
 }))
 
 import { useSettingsStore } from '@/store/settings.store'
-import { registerDynamicProvider, unregisterDynamicProvider, type LLMProviderType } from '@/agent/providers/types'
+import {
+  registerDynamicProvider,
+  unregisterDynamicProvider,
+  type LLMProviderType,
+} from '@/agent/providers/types'
 
 const P = 'openai' as LLMProviderType
 
@@ -87,13 +95,16 @@ describe('getAvailableProviders single-flight coalescing (#188)', () => {
   it('uses the gateway catalog failure state when no token is available', async () => {
     mocks.isLLMGatewayConfigured.mockReturnValue(true)
     mocks.loadApiKey.mockResolvedValue(null)
-    registerDynamicProvider('llm-gateway',
+    registerDynamicProvider(
+      'llm-gateway',
       { baseURL: 'https://gateway.example/v1', modelName: '', headers: {} },
-      { category: 'chinese', displayName: 'Nutstore AI', models: [], catalogStatus: 'failed' },
+      { category: 'chinese', displayName: 'Nutstore AI', models: [], catalogStatus: 'failed' }
     )
     try {
       const result = await useSettingsStore.getState().getAvailableProviders()
-      expect(result.find((provider) => provider.providerType === 'llm-gateway')?.catalogStatus).toBe('failed')
+      expect(
+        result.find((provider) => provider.providerType === 'llm-gateway')?.catalogStatus
+      ).toBe('failed')
     } finally {
       unregisterDynamicProvider('llm-gateway')
     }
@@ -101,7 +112,9 @@ describe('getAvailableProviders single-flight coalescing (#188)', () => {
 
   it('invalidates an in-flight discovery when the provider registry changes', async () => {
     let release!: () => void
-    const gate = new Promise<void>((resolve) => { release = resolve })
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
     let calls = 0
     mocks.loadApiKey.mockImplementation(async () => {
       if (++calls === 1) await gate
@@ -109,9 +122,10 @@ describe('getAvailableProviders single-flight coalescing (#188)', () => {
     })
     const pending = useSettingsStore.getState().getAvailableProviders()
     await new Promise((resolve) => setTimeout(resolve, 0))
-    registerDynamicProvider('custom-test',
+    registerDynamicProvider(
+      'custom-test',
       { baseURL: 'https://example.com/v1', modelName: '', headers: {} },
-      { category: 'custom', displayName: 'Test', models: [] },
+      { category: 'custom', displayName: 'Test', models: [] }
     )
     release()
     try {
@@ -123,9 +137,14 @@ describe('getAvailableProviders single-flight coalescing (#188)', () => {
 
   it('refreshes discovery when pinned models are removed', async () => {
     useSettingsStore.setState({ pinnedModelsByProvider: { [P]: ['m1', 'm2'] } })
-    mocks.getModelsForProvider.mockReturnValue([{ id: 'm1', name: 'M1' }, { id: 'm2', name: 'M2' }])
+    mocks.getModelsForProvider.mockReturnValue([
+      { id: 'm1', name: 'M1' },
+      { id: 'm2', name: 'M2' },
+    ])
     let release!: () => void
-    const gate = new Promise<void>((resolve) => { release = resolve })
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
     let calls = 0
     mocks.loadApiKey.mockImplementation(async (id) => {
       if (++calls === 1) await gate
@@ -137,7 +156,9 @@ describe('getAvailableProviders single-flight coalescing (#188)', () => {
     const fresh = useSettingsStore.getState().getAvailableProviders()
     release()
     expect((await pending).runCurrent).toBe(false)
-    expect((await fresh).find((provider) => provider.providerType === P)?.models.map((m) => m.id)).toEqual(['m1'])
+    expect(
+      (await fresh).find((provider) => provider.providerType === P)?.models.map((m) => m.id)
+    ).toEqual(['m1'])
   })
 
   it('joins concurrent callers into ONE run sharing the same generation', async () => {
@@ -147,7 +168,9 @@ describe('getAvailableProviders single-flight coalescing (#188)', () => {
     // Gate the built-in loadApiKey batch: every caller must reach it while
     // run 1 is still in flight — that is exactly the startup overlap.
     let releaseBatch: (() => void) | null = null
-    const batchGate = new Promise<void>((resolve) => { releaseBatch = resolve })
+    const batchGate = new Promise<void>((resolve) => {
+      releaseBatch = resolve
+    })
     let batchCalls = 0
     mocks.loadApiKey.mockImplementation(async (id: string) => {
       batchCalls += 1
@@ -219,7 +242,9 @@ describe('getAvailableProviders single-flight coalescing (#188)', () => {
     // Hold the run mid-flight so a refresh can arrive while it is in flight —
     // the exact mutation-during-discovery overlap.
     let releaseBatch: (() => void) | null = null
-    const batchGate = new Promise<void>((resolve) => { releaseBatch = resolve })
+    const batchGate = new Promise<void>((resolve) => {
+      releaseBatch = resolve
+    })
     let batchCalls = 0
     mocks.loadApiKey.mockImplementation(async () => {
       batchCalls += 1
@@ -259,7 +284,9 @@ describe('getAvailableProviders single-flight coalescing (#188)', () => {
     mocks.getModelsForProvider.mockReturnValue([])
 
     let releaseFirst: (() => void) | null = null
-    const firstGate = new Promise<void>((resolve) => { releaseFirst = resolve })
+    const firstGate = new Promise<void>((resolve) => {
+      releaseFirst = resolve
+    })
     let batchCalls = 0
     mocks.loadApiKey.mockImplementation(async () => {
       batchCalls += 1
@@ -286,8 +313,13 @@ describe('getAvailableProviders single-flight coalescing (#188)', () => {
 
   it('marks an in-flight discovery stale when its provider state is refreshed', async () => {
     let release!: () => void
-    const gate = new Promise<void>((resolve) => { release = resolve })
-    mocks.loadApiKey.mockImplementation(async (id: string) => { await gate; return id === P ? 'key' : null })
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    mocks.loadApiKey.mockImplementation(async (id: string) => {
+      await gate
+      return id === P ? 'key' : null
+    })
     mocks.getModelsForProvider.mockReturnValue([{ id: 'm1', name: 'M1' }])
     const pending = useSettingsStore.getState().getAvailableProviders()
     await vi.waitFor(() => expect(mocks.loadApiKey).toHaveBeenCalled())
@@ -298,19 +330,29 @@ describe('getAvailableProviders single-flight coalescing (#188)', () => {
 
   it('discovers newly pinned models when a pin changes during discovery', async () => {
     let release!: () => void
-    const gate = new Promise<void>((resolve) => { release = resolve })
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
     let first = true
     mocks.loadApiKey.mockImplementation(async (id: string) => {
-      if (first) { first = false; await gate }
+      if (first) {
+        first = false
+        await gate
+      }
       return id === P ? 'key' : null
     })
-    mocks.getModelsForProvider.mockReturnValue([{ id: 'm1', name: 'M1' }, { id: 'm2', name: 'M2' }])
+    mocks.getModelsForProvider.mockReturnValue([
+      { id: 'm1', name: 'M1' },
+      { id: 'm2', name: 'M2' },
+    ])
     const pending = useSettingsStore.getState().getAvailableProviders()
     await vi.waitFor(() => expect(mocks.loadApiKey).toHaveBeenCalled())
     useSettingsStore.getState().pinModel(P, 'm2')
     const fresh = useSettingsStore.getState().getAvailableProviders()
     release()
-    expect((await fresh).find((provider) => provider.providerType === P)?.models.map((model) => model.id)).toEqual(['m2'])
+    expect(
+      (await fresh).find((provider) => provider.providerType === P)?.models.map((model) => model.id)
+    ).toEqual(['m2'])
     expect((await pending).runCurrent).toBe(false)
   })
 })

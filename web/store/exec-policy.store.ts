@@ -57,8 +57,13 @@ interface NativeHostResponse {
   [key: string]: unknown
 }
 
-async function callNativeHost(action: string, params?: Record<string, unknown>): Promise<NativeHostResponse> {
-  const w = window as unknown as { __agentWeb?: { nativeHostCall?: (p: Record<string, unknown>) => Promise<NativeHostResponse> } }
+async function callNativeHost(
+  action: string,
+  params?: Record<string, unknown>
+): Promise<NativeHostResponse> {
+  const w = window as unknown as {
+    __agentWeb?: { nativeHostCall?: (p: Record<string, unknown>) => Promise<NativeHostResponse> }
+  }
   if (!w.__agentWeb?.nativeHostCall) {
     throw new Error('Native Host not available')
   }

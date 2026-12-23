@@ -164,7 +164,7 @@ function PendingIndicator({ type }: { type: PendingChange['type'] | null }) {
       type="badge"
       variant={variantMap[type]}
       shape="pill"
-      className="h-4 min-w-4 px-1 text-[10px] font-mono"
+      className="h-4 min-w-4 px-1 font-mono text-[10px]"
       title={t(titleKeyMap[type])}
     >
       {labelMap[type]}
@@ -180,7 +180,7 @@ function ApprovedNotSyncedIndicator() {
       type="badge"
       variant="neutral"
       shape="pill"
-      className="h-4 min-w-4 px-1 text-[10px] font-mono"
+      className="h-4 min-w-4 px-1 font-mono text-[10px]"
       title={t('fileTree.approvedNotSynced')}
     >
       <Icon name="cloud" className="h-2.5 w-2.5" />
@@ -293,7 +293,7 @@ const TreeNodeRow = memo(function TreeNodeRow({
         ref={rowRef}
         data-tree-path={node.path}
         data-git-ignored={gitIgnored || undefined}
-        className={`group flex cursor-pointer items-center gap-2 rounded-md h-[26px] pr-2 text-xs transition-colors ${
+        className={`group flex h-[26px] cursor-pointer items-center gap-2 rounded-md pr-2 text-xs transition-colors ${
           selected
             ? 'bg-primary-50 text-primary-700 dark:bg-primary-100/30 dark:text-primary-700'
             : 'hover:bg-hover text-secondary'
@@ -311,7 +311,10 @@ const TreeNodeRow = memo(function TreeNodeRow({
             {expanded ? (
               <Icon name="chevronDown" className="text-tertiary h-3.5 w-3.5 transition-transform" />
             ) : (
-              <Icon name="chevronRight" className="text-tertiary h-3.5 w-3.5 transition-transform" />
+              <Icon
+                name="chevronRight"
+                className="text-tertiary h-3.5 w-3.5 transition-transform"
+              />
             )}
           </span>
         ) : (
@@ -336,7 +339,10 @@ const TreeNodeRow = memo(function TreeNodeRow({
           <span className="min-w-0 truncate font-medium">{node.name}</span>
           {/* Branch badge: only OPFS work trees pass one in (mounted roots
               render it on their root row instead). Renders nothing when null. */}
-          <GitBranchBadge info={gitBranch} className="min-w-0 shrink-0 justify-end overflow-hidden" />
+          <GitBranchBadge
+            info={gitBranch}
+            className="min-w-0 shrink-0 justify-end overflow-hidden"
+          />
         </span>
 
         {/* Size for files */}
@@ -356,7 +362,7 @@ const TreeNodeRow = memo(function TreeNodeRow({
       {contextMenuOpen &&
         createPortal(
           <div
-            className="z-dropdown fixed min-w-[6rem] overflow-hidden rounded border bg-popover py-0.5 shadow-md"
+            className="fixed z-dropdown min-w-[6rem] overflow-hidden rounded border bg-popover py-0.5 shadow-md"
             style={{ left: contextMenuPos.x + 20, top: contextMenuPos.y }}
           >
             <button
@@ -382,7 +388,7 @@ const TreeNodeRow = memo(function TreeNodeRow({
               <>
                 <div className="my-0.5 border-t border-border" />
                 <button
-                  className="flex w-full cursor-default items-center gap-1 px-2 py-1 text-xs outline-none text-danger hover:bg-danger/10"
+                  className="flex w-full cursor-default items-center gap-1 px-2 py-1 text-xs text-danger outline-none hover:bg-danger/10"
                   onClick={() => {
                     onDelete(node.path, node, contextMenuPos)
                     handleCloseMenu()
@@ -530,9 +536,13 @@ export const FileTreePanel = memo(function FileTreePanel({
 
   // In the flat (no-prefix) listing, drop paths that belong to a mounted root's
   // mirror: that folder already has its own root row.
-  const excludedTopLevel = useMemo(() => new Set(excludeTopLevelNames ?? []), [excludeTopLevelNames])
+  const excludedTopLevel = useMemo(
+    () => new Set(excludeTopLevelNames ?? []),
+    [excludeTopLevelNames]
+  )
   const isExcludedTopLevel = useCallback(
-    (path: string) => !prefix && excludedTopLevel.size > 0 && excludedTopLevel.has(path.split('/')[0]),
+    (path: string) =>
+      !prefix && excludedTopLevel.size > 0 && excludedTopLevel.has(path.split('/')[0]),
     [prefix, excludedTopLevel]
   )
 
@@ -559,9 +569,7 @@ export const FileTreePanel = memo(function FileTreePanel({
   // Filter cached paths to only those belonging to this root, stripping the prefix
   const rootCachedPaths = useMemo(() => {
     if (!prefix) return cachedPaths.filter((p) => !isExcludedTopLevel(p))
-    return cachedPaths
-      .filter((p) => p.startsWith(prefix))
-      .map((p) => p.slice(prefix.length))
+    return cachedPaths.filter((p) => p.startsWith(prefix)).map((p) => p.slice(prefix.length))
   }, [cachedPaths, prefix, isExcludedTopLevel])
 
   // Build a map of local file paths to pending change types for O(1) lookup
@@ -645,7 +653,9 @@ export const FileTreePanel = memo(function FileTreePanel({
           if (parts.length !== 1) continue
         }
 
-        const fileName = parentPrefix ? cachedPath.slice(parentPrefix.length).split('/')[0] : cachedPath.split('/')[0]
+        const fileName = parentPrefix
+          ? cachedPath.slice(parentPrefix.length).split('/')[0]
+          : cachedPath.split('/')[0]
         if (existingNames.has(fileName)) continue
         // Skip if this file has a pending create (handled above)
         if (pendingCreates.some((p) => p.path === cachedPath)) continue
@@ -656,7 +666,6 @@ export const FileTreePanel = memo(function FileTreePanel({
           kind: 'file' as const,
           handle: null, // OPFS-only file
         })
-
       }
     },
     []
@@ -694,7 +703,6 @@ export const FileTreePanel = memo(function FileTreePanel({
           loaded: false,
         })
         existingNames.add(subdirName)
-
       }
     },
     []
@@ -708,11 +716,19 @@ export const FileTreePanel = memo(function FileTreePanel({
    * treats as ignored (#189).
    */
   const readDirectoryRules = useCallback(
-    async (dirHandle: FileSystemDirectoryHandle | null, dirPath: string): Promise<GitIgnoreRule[]> => {
+    async (
+      dirHandle: FileSystemDirectoryHandle | null,
+      dirPath: string
+    ): Promise<GitIgnoreRule[]> => {
       if (diskRootId && diskExecutor?.read) {
         try {
-          const result = await diskExecutor.read(diskRootId, dirPath ? `${dirPath}/.gitignore` : '.gitignore')
-          return typeof result.content === 'string' ? parseTreeIgnoreRules(result.content, dirPath) : []
+          const result = await diskExecutor.read(
+            diskRootId,
+            dirPath ? `${dirPath}/.gitignore` : '.gitignore'
+          )
+          return typeof result.content === 'string'
+            ? parseTreeIgnoreRules(result.content, dirPath)
+            : []
         } catch {
           return [] // A missing or unreadable .gitignore must not block the tree.
         }
@@ -728,7 +744,10 @@ export const FileTreePanel = memo(function FileTreePanel({
 
   /** Load children from a browser handle, a routed disk executor, or OPFS. */
   const loadChildren = useCallback(
-    async (dirHandle: FileSystemDirectoryHandle | null, parentPath: string): Promise<TreeNode[]> => {
+    async (
+      dirHandle: FileSystemDirectoryHandle | null,
+      parentPath: string
+    ): Promise<TreeNode[]> => {
       const children: TreeNode[] = []
       const allEntries: string[] = []
 
@@ -741,9 +760,8 @@ export const FileTreePanel = memo(function FileTreePanel({
         // disk listing; the OPFS merges below populate the node.
         const parentPrefix = parentPath ? `${parentPath}/` : ''
         const hasOpfsContent =
-          rootPendingChanges.some(
-            (c) => c.type === 'create' && c.path.startsWith(parentPrefix)
-          ) || rootCachedPaths.some((p) => p.startsWith(parentPrefix))
+          rootPendingChanges.some((c) => c.type === 'create' && c.path.startsWith(parentPrefix)) ||
+          rootCachedPaths.some((p) => p.startsWith(parentPrefix))
         try {
           const entries = await diskExecutor.listDir(diskRootId, parentPath)
           for (const entry of entries) {
@@ -774,7 +792,9 @@ export const FileTreePanel = memo(function FileTreePanel({
           }
         } catch (error) {
           if (!hasOpfsContent) throw error
-          console.warn(`[FileTree] Not on disk yet, rendering OPFS-only content: ${parentPath || '/'}`)
+          console.warn(
+            `[FileTree] Not on disk yet, rendering OPFS-only content: ${parentPath || '/'}`
+          )
         }
       } else if (dirHandle !== null) {
         for await (const entry of dirHandle.entries()) {
@@ -810,7 +830,6 @@ export const FileTreePanel = memo(function FileTreePanel({
         }
       }
 
-
       // Merge pending create files into children
       const pendingCreates = getPendingCreatesForPath(parentPath)
       for (const pending of pendingCreates) {
@@ -826,13 +845,10 @@ export const FileTreePanel = memo(function FileTreePanel({
           kind: 'file',
           handle: null, // OPFS-only file
         })
-
       }
 
       // Add pending create subdirectories that don't exist on disk
-      const diskSubdirs = new Set(
-        children.filter((c) => c.kind === 'directory').map((c) => c.name)
-      )
+      const diskSubdirs = new Set(children.filter((c) => c.kind === 'directory').map((c) => c.name))
       const pendingSubdirs = getPendingCreateSubdirs(parentPath, diskSubdirs)
       for (const subdir of pendingSubdirs) {
         const subdirPath = parentPath ? `${parentPath}/${subdir}` : subdir
@@ -844,7 +860,6 @@ export const FileTreePanel = memo(function FileTreePanel({
           children: [],
           loaded: false,
         })
-
       }
 
       // Add subdirectories inferred from cached OPFS files.
@@ -882,7 +897,10 @@ export const FileTreePanel = memo(function FileTreePanel({
 
   const isGitIgnored = useCallback(
     (node: TreeNode) =>
-      isTreeEntryIgnored({ path: node.path, kind: node.kind }, treeIgnoreRulesFor(node.path, gitIgnoreRulesByDir)),
+      isTreeEntryIgnored(
+        { path: node.path, kind: node.kind },
+        treeIgnoreRulesFor(node.path, gitIgnoreRulesByDir)
+      ),
     [gitIgnoreRulesByDir]
   )
 
@@ -1082,9 +1100,7 @@ export const FileTreePanel = memo(function FileTreePanel({
 
       // Find the target file node to select it (trigger onFileSelect)
       const targetFileName = segments[segments.length - 1]
-      const targetNode = currentNodes.find(
-        (n) => n.name === targetFileName && n.kind === 'file'
-      )
+      const targetNode = currentNodes.find((n) => n.name === targetFileName && n.kind === 'file')
       if (targetNode) {
         onFileSelect?.(targetNode.path, targetNode.handle as FileSystemFileHandle)
       }
@@ -1092,9 +1108,7 @@ export const FileTreePanel = memo(function FileTreePanel({
       // Scroll into view after React renders
       requestAnimationFrame(() => {
         if (revealGenRef.current !== gen) return
-        const selectedEl = document.querySelector(
-          `[data-tree-path="${CSS.escape(targetPath)}"]`
-        )
+        const selectedEl = document.querySelector(`[data-tree-path="${CSS.escape(targetPath)}"]`)
         if (selectedEl) {
           selectedEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
         }
@@ -1110,7 +1124,9 @@ export const FileTreePanel = memo(function FileTreePanel({
     revealPath(revealTarget).then(() => {
       if (!cancelled) onRevealComplete?.()
     })
-    return () => { cancelled = true }
+    return () => {
+      cancelled = true
+    }
   }, [revealTarget, loaded, revealPath, onRevealComplete])
 
   // Reset states when directoryHandle changes or workspace switches.
@@ -1193,7 +1209,7 @@ export const FileTreePanel = memo(function FileTreePanel({
   }
 
   return (
-      <div className="flex h-full flex-col">
+    <div className="flex h-full flex-col">
       {showHeader && (
         <SidebarPanelHeader
           title={rootName || directoryHandle?.name || t('fileTree.draftFiles')}
@@ -1219,7 +1235,7 @@ export const FileTreePanel = memo(function FileTreePanel({
             <div className="text-tertiary p-4 text-center text-xs">{t('common.loading')}</div>
           ) : loadError && rootNodes.length === 0 ? (
             <div className="p-4 text-center">
-              <p className="text-danger text-xs">{t('fileTree.loadFailed')}</p>
+              <p className="text-xs text-danger">{t('fileTree.loadFailed')}</p>
               <p className="text-tertiary mt-1 text-[11px]">{loadError}</p>
               <button
                 type="button"

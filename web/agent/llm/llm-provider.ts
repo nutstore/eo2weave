@@ -33,7 +33,10 @@ export interface ChatMessage {
    * pi-ai's UserMessage.content format).  pi-ai's openai-responses-shared
    * handler produces `input_image` content parts from this array.
    */
-  content: string | null | Array<{ type: 'text'; text: string } | { type: 'image'; data: string; mimeType: string }>
+  content:
+    | string
+    | null
+    | Array<{ type: 'text'; text: string } | { type: 'image'; data: string; mimeType: string }>
   /** Chain-of-thought reasoning from assistant thinking blocks */
   reasoning?: string | null
   tool_calls?: Array<{
@@ -124,9 +127,7 @@ export function messagesToChatMessages(messages: Message[]): ChatMessage[] {
     // For multimodal messages (user uploads with images), pass the content
     // array as `content` so pi-ai's openai-responses-shared handler will
     // emit `input_image` parts.  Otherwise fall back to the text content.
-    const content = msg.contentParts && msg.contentParts.length > 0
-      ? msg.contentParts
-      : msg.content
+    const content = msg.contentParts && msg.contentParts.length > 0 ? msg.contentParts : msg.content
 
     const chatMsg: ChatMessage = {
       role: msg.role,
@@ -201,9 +202,7 @@ function sanitizeOrphanedToolCalls(messages: ChatMessage[]): ChatMessage[] {
 
     // If this is an assistant message with tool_calls, check for orphans
     if (msg.role === 'assistant' && msg.tool_calls && msg.tool_calls.length > 0) {
-      const orphans = msg.tool_calls.filter(
-        (tc) => !resolvedToolCallIds.has(tc.id),
-      )
+      const orphans = msg.tool_calls.filter((tc) => !resolvedToolCallIds.has(tc.id))
 
       if (orphans.length > 0) {
         // Insert synthetic tool results right after this assistant message
@@ -213,7 +212,8 @@ function sanitizeOrphanedToolCalls(messages: ChatMessage[]): ChatMessage[] {
             tool_call_id: orphan.id,
             content: JSON.stringify({
               status: 'interrupted',
-              message: 'Tool execution was interrupted before completing. The user may have sent a new message or aborted the run.',
+              message:
+                'Tool execution was interrupted before completing. The user may have sent a new message or aborted the run.',
             }),
           })
           insertedCount++
@@ -225,7 +225,7 @@ function sanitizeOrphanedToolCalls(messages: ChatMessage[]): ChatMessage[] {
   if (insertedCount > 0) {
     console.warn(
       `[messagesToChatMessages] Inserted ${insertedCount} synthetic tool result(s) for orphaned tool_call(s). ` +
-      'This happens when the agent loop is interrupted mid-execution.',
+        'This happens when the agent loop is interrupted mid-execution.'
     )
   }
 

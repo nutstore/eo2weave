@@ -56,7 +56,9 @@ export function ScheduleForm({
 
   // Form state
   const [name, setName] = useState(initialSchedule?.name ?? '')
-  const [cronExpression, setCronExpression] = useState(initialSchedule?.schedule.expression ?? '0 9 * * *')
+  const [cronExpression, setCronExpression] = useState(
+    initialSchedule?.schedule.expression ?? '0 9 * * *'
+  )
   const [prompt, setPrompt] = useState(initialSchedule?.prompt ?? '')
   const [onSuccess, setOnSuccess] = useState(initialSchedule?.notification?.onSuccess ?? true)
   const [onFailure, setOnFailure] = useState(initialSchedule?.notification?.onFailure ?? true)
@@ -68,7 +70,9 @@ export function ScheduleForm({
   useEffect(() => {
     if (!isEdit && !name) {
       // Try to get the conversation title
-      const conversation = useConversationStore.getState().conversations.find(c => c.id === workspaceId)
+      const conversation = useConversationStore
+        .getState()
+        .conversations.find((c) => c.id === workspaceId)
       if (conversation) {
         setName(conversation.title)
       }
@@ -113,16 +117,46 @@ export function ScheduleForm({
   const [advancedCron, setAdvancedCron] = useState(false)
   const [frequency, setFrequency] = useState(() => {
     if (!cronFields) return 'custom'
-    if (cronFields.hour === '*' && cronFields.dayOfMonth === '*' && cronFields.month === '*' && cronFields.dayOfWeek === '*') return 'hourly'
-    if (cronFields.hour !== '*' && cronFields.dayOfMonth === '*' && cronFields.month === '*' && cronFields.dayOfWeek === '*') return 'daily'
-    if (cronFields.hour !== '*' && cronFields.dayOfMonth === '*' && cronFields.month === '*' && cronFields.dayOfWeek !== '*') return 'weekly'
-    if (cronFields.hour !== '*' && cronFields.dayOfMonth !== '*' && cronFields.month === '*' && cronFields.dayOfWeek === '*') return 'monthly'
+    if (
+      cronFields.hour === '*' &&
+      cronFields.dayOfMonth === '*' &&
+      cronFields.month === '*' &&
+      cronFields.dayOfWeek === '*'
+    )
+      return 'hourly'
+    if (
+      cronFields.hour !== '*' &&
+      cronFields.dayOfMonth === '*' &&
+      cronFields.month === '*' &&
+      cronFields.dayOfWeek === '*'
+    )
+      return 'daily'
+    if (
+      cronFields.hour !== '*' &&
+      cronFields.dayOfMonth === '*' &&
+      cronFields.month === '*' &&
+      cronFields.dayOfWeek !== '*'
+    )
+      return 'weekly'
+    if (
+      cronFields.hour !== '*' &&
+      cronFields.dayOfMonth !== '*' &&
+      cronFields.month === '*' &&
+      cronFields.dayOfWeek === '*'
+    )
+      return 'monthly'
     return 'custom'
   })
-  const [scheduleHour, setScheduleHour] = useState(() => cronFields?.hour !== '*' ? Number(cronFields?.hour ?? 9) : 9)
+  const [scheduleHour, setScheduleHour] = useState(() =>
+    cronFields?.hour !== '*' ? Number(cronFields?.hour ?? 9) : 9
+  )
   const [scheduleMinute, setScheduleMinute] = useState(() => Number(cronFields?.minute ?? 0))
-  const [weekday, setWeekday] = useState(() => cronFields?.dayOfWeek !== '*' ? Number(cronFields?.dayOfWeek ?? 1) : 1)
-  const [monthday, setMonthday] = useState(() => cronFields?.dayOfMonth !== '*' ? Number(cronFields?.dayOfMonth ?? 1) : 1)
+  const [weekday, setWeekday] = useState(() =>
+    cronFields?.dayOfWeek !== '*' ? Number(cronFields?.dayOfWeek ?? 1) : 1
+  )
+  const [monthday, setMonthday] = useState(() =>
+    cronFields?.dayOfMonth !== '*' ? Number(cronFields?.dayOfMonth ?? 1) : 1
+  )
 
   const applyFrequency = (nextFrequency: string, hour = scheduleHour, minute = scheduleMinute) => {
     setFrequency(nextFrequency)
@@ -186,7 +220,8 @@ export function ScheduleForm({
           ...initialSchedule,
           ...scheduleData,
           error: cronFixed ? null : initialSchedule.error,
-          enabled: cronFixed && initialSchedule.error === 'INVALID_CRON' ? true : initialSchedule.enabled,
+          enabled:
+            cronFixed && initialSchedule.error === 'INVALID_CRON' ? true : initialSchedule.enabled,
           updatedAt: Date.now(),
         }
         await saveSchedule(saved)
@@ -255,12 +290,14 @@ export function ScheduleForm({
       <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4">
         {/* Name */}
         <div className="space-y-1.5">
-          <label htmlFor="schedule-name" className="text-sm font-medium">{t('schedule.form.name')}</label>
+          <label htmlFor="schedule-name" className="text-sm font-medium">
+            {t('schedule.form.name')}
+          </label>
           <BrandInput
             id="schedule-name"
             type="text"
             value={name}
-            onChange={e => setName(e.target.value)}
+            onChange={(e) => setName(e.target.value)}
             placeholder={t('schedule.form.namePlaceholder')}
             className="h-10 px-3 py-2"
           />
@@ -270,11 +307,13 @@ export function ScheduleForm({
         <section className="space-y-3 border-y border-border py-4">
           <div className="flex items-center gap-2">
             <Clock3 className="h-4 w-4 text-primary" aria-hidden="true" />
-            <label htmlFor="schedule-frequency" className="text-sm font-semibold">{t('schedule.form.schedule')}</label>
+            <label htmlFor="schedule-frequency" className="text-sm font-semibold">
+              {t('schedule.form.schedule')}
+            </label>
           </div>
           <BrandSelect
             value={frequency}
-            onValueChange={value => {
+            onValueChange={(value) => {
               if (value === 'custom') setFrequency(value)
               else applyFrequency(value)
             }}
@@ -296,21 +335,41 @@ export function ScheduleForm({
               <label className="space-y-1 text-xs text-muted">
                 <span>{t('schedule.form.time')}</span>
                 <div className="flex items-center gap-1.5">
-                  <BrandSelect value={String(scheduleHour)} onValueChange={value => updateTime(Number(value), scheduleMinute)}>
-                    <BrandSelectTrigger aria-label={t('schedule.form.hour')} className="min-w-0 flex-1">
+                  <BrandSelect
+                    value={String(scheduleHour)}
+                    onValueChange={(value) => updateTime(Number(value), scheduleMinute)}
+                  >
+                    <BrandSelectTrigger
+                      aria-label={t('schedule.form.hour')}
+                      className="min-w-0 flex-1"
+                    >
                       <BrandSelectValue />
                     </BrandSelectTrigger>
                     <BrandSelectContent>
-                      {Array.from({ length: 24 }, (_, hour) => <BrandSelectItem key={hour} value={String(hour)}>{String(hour).padStart(2, '0')}</BrandSelectItem>)}
+                      {Array.from({ length: 24 }, (_, hour) => (
+                        <BrandSelectItem key={hour} value={String(hour)}>
+                          {String(hour).padStart(2, '0')}
+                        </BrandSelectItem>
+                      ))}
                     </BrandSelectContent>
                   </BrandSelect>
                   <span aria-hidden="true">:</span>
-                  <BrandSelect value={String(scheduleMinute)} onValueChange={value => updateTime(scheduleHour, Number(value))}>
-                    <BrandSelectTrigger aria-label={t('schedule.form.minute')} className="min-w-0 flex-1">
+                  <BrandSelect
+                    value={String(scheduleMinute)}
+                    onValueChange={(value) => updateTime(scheduleHour, Number(value))}
+                  >
+                    <BrandSelectTrigger
+                      aria-label={t('schedule.form.minute')}
+                      className="min-w-0 flex-1"
+                    >
                       <BrandSelectValue />
                     </BrandSelectTrigger>
                     <BrandSelectContent>
-                      {Array.from({ length: 60 }, (_, minute) => <BrandSelectItem key={minute} value={String(minute)}>{String(minute).padStart(2, '0')}</BrandSelectItem>)}
+                      {Array.from({ length: 60 }, (_, minute) => (
+                        <BrandSelectItem key={minute} value={String(minute)}>
+                          {String(minute).padStart(2, '0')}
+                        </BrandSelectItem>
+                      ))}
                     </BrandSelectContent>
                   </BrandSelect>
                 </div>
@@ -318,12 +377,33 @@ export function ScheduleForm({
               {frequency === 'weekly' && (
                 <label className="space-y-1 text-xs text-muted">
                   <span>{t('schedule.form.dayOfWeek')}</span>
-                  <BrandSelect value={String(weekday)} onValueChange={value => { const day = Number(value); setWeekday(day); setCronExpression(`${scheduleMinute} ${scheduleHour} * * ${day}`) }}>
+                  <BrandSelect
+                    value={String(weekday)}
+                    onValueChange={(value) => {
+                      const day = Number(value)
+                      setWeekday(day)
+                      setCronExpression(`${scheduleMinute} ${scheduleHour} * * ${day}`)
+                    }}
+                  >
                     <BrandSelectTrigger aria-label={t('schedule.form.dayOfWeek')}>
                       <BrandSelectValue />
                     </BrandSelectTrigger>
                     <BrandSelectContent>
-                      {(['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'] as const).map((day, index) => <BrandSelectItem key={day} value={String(index)}>{t(`schedule.form.weekdays.${day}`)}</BrandSelectItem>)}
+                      {(
+                        [
+                          'sunday',
+                          'monday',
+                          'tuesday',
+                          'wednesday',
+                          'thursday',
+                          'friday',
+                          'saturday',
+                        ] as const
+                      ).map((day, index) => (
+                        <BrandSelectItem key={day} value={String(index)}>
+                          {t(`schedule.form.weekdays.${day}`)}
+                        </BrandSelectItem>
+                      ))}
                     </BrandSelectContent>
                   </BrandSelect>
                 </label>
@@ -331,12 +411,23 @@ export function ScheduleForm({
               {frequency === 'monthly' && (
                 <label className="space-y-1 text-xs text-muted">
                   <span>{t('schedule.form.dayOfMonth')}</span>
-                  <BrandSelect value={String(monthday)} onValueChange={value => { const day = Number(value); setMonthday(day); setCronExpression(`${scheduleMinute} ${scheduleHour} ${day} * *`) }}>
+                  <BrandSelect
+                    value={String(monthday)}
+                    onValueChange={(value) => {
+                      const day = Number(value)
+                      setMonthday(day)
+                      setCronExpression(`${scheduleMinute} ${scheduleHour} ${day} * *`)
+                    }}
+                  >
                     <BrandSelectTrigger aria-label={t('schedule.form.dayOfMonth')}>
                       <BrandSelectValue />
                     </BrandSelectTrigger>
                     <BrandSelectContent>
-                      {Array.from({ length: 31 }, (_, index) => <BrandSelectItem key={index + 1} value={String(index + 1)}>{index + 1}</BrandSelectItem>)}
+                      {Array.from({ length: 31 }, (_, index) => (
+                        <BrandSelectItem key={index + 1} value={String(index + 1)}>
+                          {index + 1}
+                        </BrandSelectItem>
+                      ))}
                     </BrandSelectContent>
                   </BrandSelect>
                 </label>
@@ -352,12 +443,22 @@ export function ScheduleForm({
             <p className="text-sm font-medium text-foreground">{cronDescription}</p>
           )}
           {nextRun && !cronError && (
-            <p className="flex items-center gap-1.5 text-xs text-muted"><Clock3 className="h-3 w-3" />{t('schedule.form.nextRun')}: {nextRun}</p>
+            <p className="flex items-center gap-1.5 text-xs text-muted">
+              <Clock3 className="h-3 w-3" />
+              {t('schedule.form.nextRun')}: {nextRun}
+            </p>
           )}
 
           <div className="border-t border-border/70 pt-2">
-            <button type="button" className="flex items-center gap-1.5 text-xs text-muted hover:text-foreground" aria-expanded={advancedCron} onClick={() => setAdvancedCron(value => !value)}>
-              <ChevronDown className={`h-3.5 w-3.5 transition-transform ${advancedCron ? 'rotate-180' : ''}`} />
+            <button
+              type="button"
+              className="flex items-center gap-1.5 text-xs text-muted hover:text-foreground"
+              aria-expanded={advancedCron}
+              onClick={() => setAdvancedCron((value) => !value)}
+            >
+              <ChevronDown
+                className={`h-3.5 w-3.5 transition-transform ${advancedCron ? 'rotate-180' : ''}`}
+              />
               {t('schedule.form.advancedCron')}
             </button>
             {advancedCron && (
@@ -368,10 +469,18 @@ export function ScheduleForm({
                   state={cronError ? 'error' : 'default'}
                   className="font-mono"
                   value={cronExpression}
-                  onChange={e => { setFrequency('custom'); setCronExpression(e.target.value) }}
+                  onChange={(e) => {
+                    setFrequency('custom')
+                    setCronExpression(e.target.value)
+                  }}
                   placeholder="0 9 * * 1"
                 />
-                {cronError && <p role="alert" className="flex items-center gap-1 text-xs text-red-500"><AlertTriangle className="h-3 w-3" />{cronError}</p>}
+                {cronError && (
+                  <p role="alert" className="flex items-center gap-1 text-xs text-red-500">
+                    <AlertTriangle className="h-3 w-3" />
+                    {cronError}
+                  </p>
+                )}
               </div>
             )}
           </div>
@@ -379,15 +488,15 @@ export function ScheduleForm({
 
         {/* Prompt */}
         <div className="space-y-2">
-          <label htmlFor="schedule-prompt" className="text-sm font-semibold">{t('schedule.form.prompt')}</label>
-          <p className="text-xs leading-relaxed text-muted">
-            {t('schedule.form.promptHint')}
-          </p>
+          <label htmlFor="schedule-prompt" className="text-sm font-semibold">
+            {t('schedule.form.prompt')}
+          </label>
+          <p className="text-xs leading-relaxed text-muted">{t('schedule.form.promptHint')}</p>
           <BrandTextarea
             id="schedule-prompt"
             className="min-h-[132px] resize-y text-sm leading-relaxed"
             value={prompt}
-            onChange={e => setPrompt(e.target.value)}
+            onChange={(e) => setPrompt(e.target.value)}
             placeholder={t('schedule.form.promptPlaceholder')}
           />
         </div>
@@ -397,11 +506,21 @@ export function ScheduleForm({
           <legend className="text-sm font-semibold">{t('schedule.form.notification')}</legend>
           <div className="flex flex-col gap-2 sm:flex-row sm:gap-5">
             <label className="flex min-h-9 cursor-pointer items-center gap-2 text-sm text-foreground">
-              <BrandCheckbox checked={onSuccess} onCheckedChange={checked => setOnSuccess(checked === true)} size="sm" aria-label={t('schedule.form.notifyOnSuccess')} />
+              <BrandCheckbox
+                checked={onSuccess}
+                onCheckedChange={(checked) => setOnSuccess(checked === true)}
+                size="sm"
+                aria-label={t('schedule.form.notifyOnSuccess')}
+              />
               {t('schedule.form.notifyOnSuccess')}
             </label>
             <label className="flex min-h-9 cursor-pointer items-center gap-2 text-sm text-foreground">
-              <BrandCheckbox checked={onFailure} onCheckedChange={checked => setOnFailure(checked === true)} size="sm" aria-label={t('schedule.form.notifyOnFailure')} />
+              <BrandCheckbox
+                checked={onFailure}
+                onCheckedChange={(checked) => setOnFailure(checked === true)}
+                size="sm"
+                aria-label={t('schedule.form.notifyOnFailure')}
+              />
               {t('schedule.form.notifyOnFailure')}
             </label>
           </div>
@@ -413,10 +532,19 @@ export function ScheduleForm({
       {/* Action buttons */}
       <div className="shrink-0 border-t border-border bg-background px-5 py-3.5">
         {testResult && (
-          <div role={testResult.ok ? 'status' : 'alert'} className={`mb-3 flex items-start gap-2 rounded-md px-3 py-2 text-sm ${
-            testResult.ok ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-200' : 'bg-destructive/10 text-destructive'
-          }`}>
-            {testResult.ok ? <CheckCircle className="mt-0.5 h-4 w-4 shrink-0" /> : <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />}
+          <div
+            role={testResult.ok ? 'status' : 'alert'}
+            className={`mb-3 flex items-start gap-2 rounded-md px-3 py-2 text-sm ${
+              testResult.ok
+                ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-200'
+                : 'bg-destructive/10 text-destructive'
+            }`}
+          >
+            {testResult.ok ? (
+              <CheckCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            ) : (
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+            )}
             <span>{testResult.message}</span>
           </div>
         )}
@@ -427,35 +555,30 @@ export function ScheduleForm({
             </BrandButton>
           )}
           <div className="flex flex-1 gap-2 sm:justify-end">
-        {/* Test run */}
-        <BrandButton
-          variant="secondary"
-          className="flex-1 sm:flex-none"
-          disabled={!prompt.trim() || !!cronError || testing || saving}
-          onClick={handleTestRun}
-        >
-          {testing ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <RefreshCw className="h-4 w-4" />
-          )}
-          {t('schedule.form.testRun')}
-        </BrandButton>
+            {/* Test run */}
+            <BrandButton
+              variant="secondary"
+              className="flex-1 sm:flex-none"
+              disabled={!prompt.trim() || !!cronError || testing || saving}
+              onClick={handleTestRun}
+            >
+              {testing ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <RefreshCw className="h-4 w-4" />
+              )}
+              {t('schedule.form.testRun')}
+            </BrandButton>
 
-        {/* Save */}
-        <BrandButton
-          className="flex-1 sm:flex-none"
-          disabled={!canSave || saving || testing}
-          onClick={handleSave}
-        >
-          {saving ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : null}
-          {isEdit
-            ? t('schedule.form.save')
-            : t('schedule.form.create')}
-        </BrandButton>
-
+            {/* Save */}
+            <BrandButton
+              className="flex-1 sm:flex-none"
+              disabled={!canSave || saving || testing}
+              onClick={handleSave}
+            >
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+              {isEdit ? t('schedule.form.save') : t('schedule.form.create')}
+            </BrandButton>
           </div>
         </div>
       </div>

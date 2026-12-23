@@ -44,7 +44,7 @@ function normalizeWorkspacePath(rawPath: string): string | null {
  */
 export function resolveBackendAndPath(
   filePath: string,
-  workspaceId?: string | null,
+  workspaceId?: string | null
 ): ResolvedBackendPath | null {
   // Only handle plain workspace paths (no vfs:// namespace)
   if (filePath.startsWith('vfs://')) return null

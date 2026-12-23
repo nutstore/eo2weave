@@ -72,7 +72,8 @@ export class IntelligenceCoordinator {
 
     // 0. Load Agent Configuration (routed agent, fallback to default)
     const routedAgentId =
-      options.currentAgentId?.trim() || extractFirstMentionedAgentId(options.userMessage || undefined)
+      options.currentAgentId?.trim() ||
+      extractFirstMentionedAgentId(options.userMessage || undefined)
     agentInfo = await this.loadAgentForRun(routedAgentId, options.projectId)
 
     // 1. Tool recommendation block injection disabled for prompt-cache stability.
@@ -199,9 +200,7 @@ export class IntelligenceCoordinator {
    * Returns null if the project has no agents or only the implicit `default`
    * (in which case delegation is pointless and we don't waste prompt tokens).
    */
-  private async buildAvailableAgentsBlock(
-    projectId?: string | null
-  ): Promise<string | null> {
+  private async buildAvailableAgentsBlock(projectId?: string | null): Promise<string | null> {
     try {
       const targetProjectId = projectId?.trim() || null
       if (!targetProjectId) {
@@ -271,9 +270,7 @@ export function getIntelligenceCoordinator(): IntelligenceCoordinator {
  * Always injects the root name(s) so the agent knows to prefix paths correctly.
  * Even for single-root projects, the agent must use the rootName prefix in all tool calls.
  */
-async function buildMultiRootBlock(
-  projectId?: string | null
-): Promise<string | null> {
+async function buildMultiRootBlock(projectId?: string | null): Promise<string | null> {
   try {
     if (!projectId) {
       const { getProjectRepository } = await import('@/sqlite/repositories/project.repository')
@@ -282,7 +279,8 @@ async function buildMultiRootBlock(
     }
     if (!projectId) return null
 
-    const { getProjectRootRepository } = await import('@/sqlite/repositories/project-root.repository')
+    const { getProjectRootRepository } =
+      await import('@/sqlite/repositories/project-root.repository')
     const repo = getProjectRootRepository()
     const roots = await repo.findByProject(projectId)
 

@@ -1,7 +1,12 @@
 import { getModel } from '@earendil-works/pi-ai'
 import type { Api, KnownProvider, Model } from '@earendil-works/pi-ai'
 import type { LLMProviderType } from '@/agent/providers/types'
-import { isChineseProviderType, isPotentiallyDynamicProviderType, getModelsForProvider, PROVIDER_META } from '@/agent/providers/types'
+import {
+  isChineseProviderType,
+  isPotentiallyDynamicProviderType,
+  getModelsForProvider,
+  PROVIDER_META,
+} from '@/agent/providers/types'
 import type { ProviderMeta } from '@/agent/providers/types'
 import { getModelContextWindow, findCachedModelInfo } from '@/agent/providers/model-store'
 import { getOpenRouterInputModalities } from '@/agent/providers/openrouter-pricing'
@@ -129,14 +134,21 @@ function lookupContextWindow(providerType: LLMProviderType, modelName: string): 
  * the model is unknown or has no modality info — sending image_url to a model
  * that doesn't support it causes the entire API request to fail.
  */
-function resolveInputModalities(modelName: string, providerType?: LLMProviderType): Array<'text' | 'image'> {
+function resolveInputModalities(
+  modelName: string,
+  providerType?: LLMProviderType
+): Array<'text' | 'image'> {
   // 1. Dynamic model cache first: DeepSeek (2026+) and other providers return
   //    `input_modalities` directly from their /models endpoint. This is the
   //    freshest, provider-authoritative source.
   if (providerType) {
     const cached = findCachedModelInfo(providerType, modelName)
     if (cached?.inputModalities?.length) {
-      return cached.inputModalities.some((modality) => modality === 'image' || modality.startsWith('image/')) ? ['text', 'image'] : ['text']
+      return cached.inputModalities.some(
+        (modality) => modality === 'image' || modality.startsWith('image/')
+      )
+        ? ['text', 'image']
+        : ['text']
     }
     if (cached?.capabilities?.includes('vision')) return ['text', 'image']
   }
@@ -154,7 +166,9 @@ function resolveInputModalities(modelName: string, providerType?: LLMProviderTyp
       // Static import is safe: types.ts does not import this module.
       const found = getModelsForProvider(providerType).find((m) => m.id === modelName)
       if (found?.capabilities?.includes('vision')) return ['text', 'image']
-    } catch { /* registry unavailable — keep conservative default */ }
+    } catch {
+      /* registry unavailable — keep conservative default */
+    }
   }
   return ['text']
 }
@@ -190,7 +204,10 @@ type ReasoningSupport = boolean | 'unknown'
  * registry is the only evidence source. Skipping it would silently strip
  * thinking from extension-provided Codex models on every request.
  */
-function staticCatalogReasoning(providerType: LLMProviderType, modelName: string): ReasoningSupport {
+function staticCatalogReasoning(
+  providerType: LLMProviderType,
+  modelName: string
+): ReasoningSupport {
   try {
     const staticModels =
       (PROVIDER_META as Record<string, ProviderMeta | undefined>)[providerType]?.models ?? []
@@ -280,7 +297,9 @@ function createOpenAICompatibleFallback(
     providerType === 'minimax-cn' ||
     isPotentiallyDynamicProviderType(providerType)
   const fallbackApi: Api = usesCwOpenAIFetch
-    ? (apiMode === 'responses' ? 'openai-responses' : CW_OPENAI_FETCH_API)
+    ? apiMode === 'responses'
+      ? 'openai-responses'
+      : CW_OPENAI_FETCH_API
     : 'openai-completions'
   const contextWindow = lookupContextWindow(providerType, modelName)
 
@@ -367,10 +386,7 @@ export function resolvePiAIModel(
  * Used by the settings UI to display the (read-only) output cap — the value is
  * determined by the model, not user-configurable.
  */
-export function resolveModelOutputCap(
-  providerType: LLMProviderType,
-  modelName: string
-): number {
+export function resolveModelOutputCap(providerType: LLMProviderType, modelName: string): number {
   const provider = PROVIDER_MAP[providerType]
   if (!provider) return DEFAULT_MAX_TOKENS
 

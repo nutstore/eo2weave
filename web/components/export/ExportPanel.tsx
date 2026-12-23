@@ -17,9 +17,7 @@ import {
   AlertCircle,
   Clock,
 } from 'lucide-react'
-import {
-  BrandButton,
-} from '@creatorweave/ui'
+import { BrandButton } from '@creatorweave/ui'
 import {
   exportToCSV,
   exportToJSON,
@@ -95,7 +93,11 @@ export function ExportPanel({
   ]
 
   // Get button class name
-  const getButtonClass = (_value: ExportFormat, isSelected: boolean, isDisabled: boolean): string => {
+  const getButtonClass = (
+    _value: ExportFormat,
+    isSelected: boolean,
+    isDisabled: boolean
+  ): string => {
     const baseClass = 'flex flex-col items-center gap-1 p-3 rounded-lg border transition-all'
     const stateClass = isSelected
       ? 'border-primary bg-primary/10 text-primary'
@@ -202,12 +204,20 @@ export function ExportPanel({
     } finally {
       setIsExporting(false)
     }
-  }, [data, chartElement, selectedFormat, defaultFilename, options.addTimestamp, onExportComplete, t])
+  }, [
+    data,
+    chartElement,
+    selectedFormat,
+    defaultFilename,
+    options.addTimestamp,
+    onExportComplete,
+    t,
+  ])
 
   return (
-    <div className="export-panel bg-card border rounded-lg shadow-md w-96 max-h-[600px] overflow-hidden">
+    <div className="export-panel max-h-[600px] w-96 overflow-hidden rounded-lg border bg-card shadow-md">
       {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b bg-muted/50">
+      <div className="flex items-center justify-between border-b bg-muted/50 px-4 py-3">
         <div className="flex items-center gap-2">
           <Download className="h-5 w-5" />
           <h2 className="font-semibold">{t('export.title') || 'Export Data'}</h2>
@@ -215,7 +225,7 @@ export function ExportPanel({
         {onClose && (
           <button
             onClick={onClose}
-            className="p-1 hover:bg-muted rounded transition-colors"
+            className="rounded p-1 transition-colors hover:bg-muted"
             aria-label={t('common.close') || 'Close'}
           >
             <X className="h-4 w-4" />
@@ -224,12 +234,10 @@ export function ExportPanel({
       </div>
 
       {/* Content */}
-      <div className="p-4 space-y-4 overflow-y-auto max-h-[450px]">
+      <div className="max-h-[450px] space-y-4 overflow-y-auto p-4">
         {/* Format Selection */}
         <div className="space-y-2">
-          <label className="block text-sm font-medium">
-            Export Format
-          </label>
+          <label className="block text-sm font-medium">Export Format</label>
           <div className="grid grid-cols-2 gap-2">
             {formatOptions.map((option) => {
               const Icon = option.icon
@@ -250,7 +258,7 @@ export function ExportPanel({
             })}
           </div>
           {selectedFormat === 'image' && !chartElement ? (
-            <p className="text-xs text-muted-foreground mt-1">
+            <p className="mt-1 text-xs text-muted-foreground">
               Select a chart first to export as image
             </p>
           ) : null}
@@ -258,7 +266,7 @@ export function ExportPanel({
 
         {/* Detected Format Notice */}
         {data && detectedFormat !== selectedFormat ? (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground bg-muted/50 p-2 rounded">
+          <div className="flex items-center gap-2 rounded bg-muted/50 p-2 text-sm text-muted-foreground">
             <AlertCircle className="h-4 w-4" />
             <span>Detected: {detectedFormat.toUpperCase()}</span>
           </div>
@@ -266,11 +274,9 @@ export function ExportPanel({
 
         {/* Options */}
         <div>
-          <label className="block text-sm font-medium mb-2">
-            Options
-          </label>
+          <label className="mb-2 block text-sm font-medium">Options</label>
           <div className="space-y-2">
-            <label className="flex items-center gap-2 text-sm cursor-pointer">
+            <label className="flex cursor-pointer items-center gap-2 text-sm">
               <input
                 type="checkbox"
                 checked={options.addTimestamp}
@@ -282,7 +288,7 @@ export function ExportPanel({
               <span>Add timestamp to filename</span>
             </label>
             {selectedFormat === 'csv' ? (
-              <label className="flex items-center gap-2 text-sm cursor-pointer">
+              <label className="flex cursor-pointer items-center gap-2 text-sm">
                 <input
                   type="checkbox"
                   checked={options.includeHeaders}
@@ -306,12 +312,12 @@ export function ExportPanel({
         >
           {isExporting ? (
             <>
-              <span className="animate-spin mr-2">&#9203;</span>
+              <span className="mr-2 animate-spin">&#9203;</span>
               {status}
             </>
           ) : (
             <>
-              <Download className="h-4 w-4 mr-2" />
+              <Download className="mr-2 h-4 w-4" />
               Export as {selectedFormat.toUpperCase()}
             </>
           )}
@@ -320,21 +326,19 @@ export function ExportPanel({
         {/* Progress Bar */}
         {isExporting ? (
           <div className="space-y-1">
-            <div className="h-2 bg-muted rounded-full overflow-hidden">
+            <div className="h-2 overflow-hidden rounded-full bg-muted">
               <div
                 className="h-full bg-primary transition-all duration-300"
                 style={{ width: `${progress}%` }}
               />
             </div>
-            <p className="text-xs text-center text-muted-foreground">
-              {progress.toFixed(0)}%
-            </p>
+            <p className="text-center text-xs text-muted-foreground">{progress.toFixed(0)}%</p>
           </div>
         ) : null}
 
         {/* Error Display */}
         {error ? (
-          <div className="flex items-center gap-2 p-3 bg-destructive/10 text-destructive rounded-lg text-sm">
+          <div className="flex items-center gap-2 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
             <AlertCircle className="h-4 w-4 shrink-0" />
             <span>{error}</span>
           </div>
@@ -343,23 +347,23 @@ export function ExportPanel({
         {/* Export History */}
         {exportHistory.length > 0 ? (
           <div>
-            <h3 className="text-sm font-medium mb-2 flex items-center gap-2">
+            <h3 className="mb-2 flex items-center gap-2 text-sm font-medium">
               <Clock className="h-4 w-4" />
               Recent Exports
             </h3>
-            <div className="space-y-1 max-h-40 overflow-y-auto">
+            <div className="max-h-40 space-y-1 overflow-y-auto">
               {exportHistory.map((item) => (
                 <div
                   key={item.id}
-                  className={`flex items-center justify-between p-2 rounded text-sm ${
+                  className={`flex items-center justify-between rounded p-2 text-sm ${
                     item.success ? 'bg-muted/50' : 'bg-destructive/10'
                   }`}
                 >
-                  <div className="flex items-center gap-2 min-w-0">
+                  <div className="flex min-w-0 items-center gap-2">
                     {item.success ? (
-                      <Check className="h-3 w-3 text-green-500 shrink-0" />
+                      <Check className="h-3 w-3 shrink-0 text-green-500" />
                     ) : (
-                      <AlertCircle className="h-3 w-3 text-destructive shrink-0" />
+                      <AlertCircle className="h-3 w-3 shrink-0 text-destructive" />
                     )}
                     <span className="truncate">{item.filename}</span>
                   </div>

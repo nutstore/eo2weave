@@ -38,7 +38,15 @@ interface LightboxProps {
   contentClassName?: string
 }
 
-export function Lightbox({ src, alt, onClose, backdropClassName, imgClassName, children, contentClassName }: LightboxProps) {
+export function Lightbox({
+  src,
+  alt,
+  onClose,
+  backdropClassName,
+  imgClassName,
+  children,
+  contentClassName,
+}: LightboxProps) {
   // Close on Escape
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -52,7 +60,9 @@ export function Lightbox({ src, alt, onClose, backdropClassName, imgClassName, c
   useEffect(() => {
     const original = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    return () => { document.body.style.overflow = original }
+    return () => {
+      document.body.style.overflow = original
+    }
   }, [])
 
   const handleBackdropClick = useCallback(() => {
@@ -65,18 +75,34 @@ export function Lightbox({ src, alt, onClose, backdropClassName, imgClassName, c
 
   return (
     <div
-      className={backdropClassName || 'fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm'}
-      style={backdropClassName ? { position: 'fixed', inset: 0, zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center' } : undefined}
+      className={
+        backdropClassName ||
+        'fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm'
+      }
+      style={
+        backdropClassName
+          ? {
+              position: 'fixed',
+              inset: 0,
+              zIndex: 50,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }
+          : undefined
+      }
       onClick={handleBackdropClick}
       role="presentation"
     >
       {/* Close hint */}
-      <div className="absolute top-4 right-4 rounded-md bg-black/10 px-3 py-1.5 text-xs text-neutral-500 backdrop-blur-sm">
+      <div className="absolute right-4 top-4 rounded-md bg-black/10 px-3 py-1.5 text-xs text-neutral-500 backdrop-blur-sm">
         ESC 或点击空白处关闭
       </div>
       {children ? (
         <div
-          className={contentClassName || 'max-h-[90vh] max-w-[90vw] overflow-auto rounded-md shadow-2xl'}
+          className={
+            contentClassName || 'max-h-[90vh] max-w-[90vw] overflow-auto rounded-md shadow-2xl'
+          }
           onClick={handleImageClick}
         >
           {children}
@@ -85,9 +111,11 @@ export function Lightbox({ src, alt, onClose, backdropClassName, imgClassName, c
         <img
           src={src as string}
           alt={alt || 'Preview'}
-          className={imgClassName
-            ? `max-h-[90vh] max-w-[90vw] rounded-md object-contain shadow-2xl ${imgClassName}`
-            : 'max-h-[90vh] max-w-[90vw] rounded-md object-contain shadow-2xl'}
+          className={
+            imgClassName
+              ? `max-h-[90vh] max-w-[90vw] rounded-md object-contain shadow-2xl ${imgClassName}`
+              : 'max-h-[90vh] max-w-[90vw] rounded-md object-contain shadow-2xl'
+          }
           onClick={handleImageClick}
         />
       )}

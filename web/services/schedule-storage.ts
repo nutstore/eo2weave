@@ -175,7 +175,7 @@ export async function deleteSchedule(id: string): Promise<void> {
  */
 export async function getSchedulesForWorkspace(workspaceId: string): Promise<Schedule[]> {
   const all = await loadAllSchedules()
-  return all.filter(s => s.workspaceId === workspaceId)
+  return all.filter((s) => s.workspaceId === workspaceId)
 }
 
 /**
@@ -183,7 +183,7 @@ export async function getSchedulesForWorkspace(workspaceId: string): Promise<Sch
  */
 export async function getEnabledSchedules(): Promise<Schedule[]> {
   const all = await loadAllSchedules()
-  return all.filter(s => s.enabled && !s.error)
+  return all.filter((s) => s.enabled && !s.error)
 }
 
 /**
@@ -232,13 +232,15 @@ export async function reconcileStoredSchedules(): Promise<void> {
         })
         console.warn(
           `[ScheduleStorage] Schedule "${schedule.name}" (${schedule.id}) has an unrunnable ` +
-          `cron expression "${schedule.schedule.expression}" — marked ${SCHEDULE_ERROR_INVALID_CRON}`
+            `cron expression "${schedule.schedule.expression}" — marked ${SCHEDULE_ERROR_INVALID_CRON}`
         )
         // Only enabled schedules pause active behavior — notify for those,
         // and only when the user opted in to failure alerts.
         if (schedule.enabled && schedule.notification?.onFailure !== false) {
           await showScheduleNotification(
-            scheduleText('schedule.notice.pausedTitle', `⏰ 定时任务已暂停：${schedule.name}`, { name: schedule.name }),
+            scheduleText('schedule.notice.pausedTitle', `⏰ 定时任务已暂停：${schedule.name}`, {
+              name: schedule.name,
+            }),
             scheduleText(
               'schedule.notice.invalidCronBody',
               `Cron 表达式 "${schedule.schedule.expression}" 不再有效，请编辑或删除该任务。`,
@@ -264,7 +266,10 @@ export async function reconcileStoredSchedules(): Promise<void> {
 declare global {
   interface Window {
     __agentWeb?: {
-      scheduleRegisterAlarm?: (scheduleId: string, nextRunTime: number) => Promise<{ ok: boolean; error?: string }>
+      scheduleRegisterAlarm?: (
+        scheduleId: string,
+        nextRunTime: number
+      ) => Promise<{ ok: boolean; error?: string }>
       scheduleClearAlarm?: (scheduleId: string) => Promise<{ ok: boolean; error?: string }>
       scheduleShowNotification?: (title: string, body: string) => Promise<{ ok: boolean }>
     }

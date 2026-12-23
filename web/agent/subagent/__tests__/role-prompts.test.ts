@@ -13,7 +13,9 @@ describe('subagent system prompt composition', () => {
   })
 
   it('places an inline role between the base prompt and the type suffix', () => {
-    const prompt = buildSubagentSystemPrompt('BASE', 'explorer', { role: '验证者：只跑命令、只报结果' })
+    const prompt = buildSubagentSystemPrompt('BASE', 'explorer', {
+      role: '验证者：只跑命令、只报结果',
+    })
     const roleAt = prompt.indexOf('Assigned role')
     expect(roleAt).toBeGreaterThan(prompt.indexOf('BASE'))
     expect(roleAt).toBeLessThan(prompt.indexOf('Role: Explorer'))
@@ -23,7 +25,9 @@ describe('subagent system prompt composition', () => {
   it('does not leak the actor id into the prompt', () => {
     // Identity travels through context sources so the persona files stay the
     // single source of truth; the prompt only carries the inline role.
-    expect(buildSubagentSystemPrompt('BASE', 'general-purpose', { actorId: 'gatekeeper' })).toBe('BASE')
+    expect(buildSubagentSystemPrompt('BASE', 'general-purpose', { actorId: 'gatekeeper' })).toBe(
+      'BASE'
+    )
   })
 
   it('ignores a whitespace-only role', () => {

@@ -8,7 +8,11 @@
  */
 
 import React from 'react'
-import { type ChangeDetectionResult, type FileChange, type ChangeType } from '@/opfs/types/opfs-types'
+import {
+  type ChangeDetectionResult,
+  type FileChange,
+  type ChangeType,
+} from '@/opfs/types/opfs-types'
 import { useT } from '@/i18n'
 import { formatFileSize } from '@/utils/change-helpers'
 
@@ -24,14 +28,29 @@ interface FileChangeListProps {
 /**
  * Get icon and color for change type
  */
-function getChangeTypeStyle(type: ChangeType, t: (key: string) => string): { icon: string; color: string; label: string } {
+function getChangeTypeStyle(
+  type: ChangeType,
+  t: (key: string) => string
+): { icon: string; color: string; label: string } {
   switch (type) {
     case 'add':
-      return { icon: '+', color: 'text-green-600', label: t('settings.syncPanel.fileChangeList.added') }
+      return {
+        icon: '+',
+        color: 'text-green-600',
+        label: t('settings.syncPanel.fileChangeList.added'),
+      }
     case 'modify':
-      return { icon: '~', color: 'text-blue-600', label: t('settings.syncPanel.fileChangeList.modified') }
+      return {
+        icon: '~',
+        color: 'text-blue-600',
+        label: t('settings.syncPanel.fileChangeList.modified'),
+      }
     case 'delete':
-      return { icon: '×', color: 'text-red-600', label: t('settings.syncPanel.fileChangeList.deleted') }
+      return {
+        icon: '×',
+        color: 'text-red-600',
+        label: t('settings.syncPanel.fileChangeList.deleted'),
+      }
   }
 }
 
@@ -55,10 +74,10 @@ export const FileChangeList: React.FC<FileChangeListProps> = ({
 
   if (!changes || changes.changes.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center py-12 px-4 text-center">
-        <div className="w-16 h-16 rounded-full bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center mb-4">
+      <div className="flex flex-col items-center justify-center px-4 py-12 text-center">
+        <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-neutral-100 dark:bg-neutral-800">
           <svg
-            className="w-8 h-8 text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500"
+            className="h-8 w-8 text-neutral-400 text-neutral-500 dark:text-neutral-500"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
@@ -71,8 +90,10 @@ export const FileChangeList: React.FC<FileChangeListProps> = ({
             />
           </svg>
         </div>
-        <h3 className="text-lg font-medium text-foreground mb-2">{t('settings.syncPanel.fileChangeList.noFileChanges')}</h3>
-        <p className="text-sm text-neutral-500 text-neutral-400 text-neutral-400 dark:text-neutral-400 max-w-sm">
+        <h3 className="mb-2 text-lg font-medium text-foreground">
+          {t('settings.syncPanel.fileChangeList.noFileChanges')}
+        </h3>
+        <p className="max-w-sm text-sm text-neutral-400 text-neutral-500 dark:text-neutral-400">
           {t('settings.syncPanel.fileChangeList.noChangesDescription')}
         </p>
       </div>
@@ -82,19 +103,25 @@ export const FileChangeList: React.FC<FileChangeListProps> = ({
   const totalChanges = changes.changes.length
   const summaryText =
     changes.added > 0 || changes.modified > 0 || changes.deleted > 0
-      ? t('settings.syncPanel.fileChangeList.fileChangesCount', { count: `${changes.added} ${t('settings.syncPanel.syncPreview.added')}, ${changes.modified} ${t('settings.syncPanel.syncPreview.modified')}, ${changes.deleted} ${t('settings.syncPanel.syncPreview.deleted')}` })
+      ? t('settings.syncPanel.fileChangeList.fileChangesCount', {
+          count: `${changes.added} ${t('settings.syncPanel.syncPreview.added')}, ${changes.modified} ${t('settings.syncPanel.syncPreview.modified')}, ${changes.deleted} ${t('settings.syncPanel.syncPreview.deleted')}`,
+        })
       : t('settings.syncPanel.fileChangeList.fileChangesCount', { count: totalChanges })
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex h-full flex-col">
       {/* Summary Header */}
-      <div className="px-4 py-3 border-b border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800">
+      <div className="border-b border-neutral-200 bg-neutral-50 px-4 py-3 dark:border-neutral-700 dark:bg-neutral-800">
         <div className="flex items-center justify-between">
           <div>
-            <h3 className="text-sm font-medium text-foreground">{t('settings.pendingSyncPanel.title')}</h3>
-            <p className="text-xs text-neutral-500 text-neutral-400 text-neutral-400 dark:text-neutral-400 mt-1">{summaryText}</p>
+            <h3 className="text-sm font-medium text-foreground">
+              {t('settings.pendingSyncPanel.title')}
+            </h3>
+            <p className="mt-1 text-xs text-neutral-400 text-neutral-500 dark:text-neutral-400">
+              {summaryText}
+            </p>
           </div>
-          <div className="text-xs text-neutral-500 text-neutral-400 text-neutral-400 dark:text-neutral-400">
+          <div className="text-xs text-neutral-400 text-neutral-500 dark:text-neutral-400">
             {t('settings.syncPanel.fileChangeList.totalCount', { count: totalChanges })}
           </div>
         </div>
@@ -111,40 +138,51 @@ export const FileChangeList: React.FC<FileChangeListProps> = ({
               <button
                 key={`${change.path}-${index}`}
                 onClick={() => onSelectFile?.(change)}
-                className={`w-full px-4 py-3 flex items-start gap-3 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors ${
-                  isSelected ? 'bg-primary-50 dark:bg-primary-50/20 border-l-4 border-primary-500' : ''
+                className={`flex w-full items-start gap-3 px-4 py-3 transition-colors hover:bg-neutral-50 dark:hover:bg-neutral-800 ${
+                  isSelected
+                    ? 'border-l-4 border-primary-500 bg-primary-50 dark:bg-primary-50/20'
+                    : ''
                 }`}
-                aria-label={t('settings.syncPanel.fileChangeList.viewChange', { path: change.path })}
+                aria-label={t('settings.syncPanel.fileChangeList.viewChange', {
+                  path: change.path,
+                })}
               >
                 {/* Type Icon */}
                 <div
-                  className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${style.color} bg-opacity-10`}
+                  className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full text-sm font-medium ${style.color} bg-opacity-10`}
                   style={{ backgroundColor: `${style.color}15` }}
                 >
                   {style.icon}
                 </div>
 
                 {/* File Info */}
-                <div className="flex-1 min-w-0 text-left">
-                  <div className="flex items-center gap-2 mb-1">
-                    <span
-                      className={`text-sm font-medium ${style.color}`}
-                    >
-                      {style.label}
+                <div className="min-w-0 flex-1 text-left">
+                  <div className="mb-1 flex items-center gap-2">
+                    <span className={`text-sm font-medium ${style.color}`}>{style.label}</span>
+                    <span className="text-xs text-neutral-400 text-neutral-500 dark:text-neutral-500">
+                      •
                     </span>
-                    <span className="text-xs text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">•</span>
-                    <span className="text-xs text-neutral-500 text-neutral-400 text-neutral-400 dark:text-neutral-400" title={change.path}>
-                      {change.path.length > 50
-                        ? `...${change.path.slice(-47)}`
-                        : change.path}
+                    <span
+                      className="text-xs text-neutral-400 text-neutral-500 dark:text-neutral-400"
+                      title={change.path}
+                    >
+                      {change.path.length > 50 ? `...${change.path.slice(-47)}` : change.path}
                     </span>
                   </div>
-                  <div className="flex items-center gap-4 text-xs text-neutral-500 text-neutral-400 text-neutral-400 dark:text-neutral-400">
-                    <span>{t('settings.syncPanel.fileChangeList.size', { size: formatFileSize(change.size) })}</span>
+                  <div className="flex items-center gap-4 text-xs text-neutral-400 text-neutral-500 dark:text-neutral-400">
+                    <span>
+                      {t('settings.syncPanel.fileChangeList.size', {
+                        size: formatFileSize(change.size),
+                      })}
+                    </span>
                     {change.mtime && (
                       <>
                         <span>•</span>
-                        <span>{t('settings.syncPanel.fileChangeList.time', { time: formatTime(change.mtime) })}</span>
+                        <span>
+                          {t('settings.syncPanel.fileChangeList.time', {
+                            time: formatTime(change.mtime),
+                          })}
+                        </span>
                       </>
                     )}
                   </div>
@@ -153,11 +191,7 @@ export const FileChangeList: React.FC<FileChangeListProps> = ({
                 {/* Selection Indicator */}
                 {isSelected && (
                   <div className="flex-shrink-0">
-                    <svg
-                      className="w-5 h-5 text-blue-500"
-                      fill="currentColor"
-                      viewBox="0 0 20 20"
-                    >
+                    <svg className="h-5 w-5 text-blue-500" fill="currentColor" viewBox="0 0 20 20">
                       <path
                         fillRule="evenodd"
                         d="M10 18a8 8 0 100-8-8 0 8 8 8 0 00016 0 8-8a8 8 0 000-8 8zm3.707-9.293a1 1 0 00-1.414 1.414L9 10.586 7 7H4a1 1 0 000-2 0v4a1 1 0 002 2h5l7.293 7.293z"

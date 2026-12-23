@@ -19,8 +19,11 @@ vi.mock('@/store/agent.store', () => ({
 vi.mock('@/store/settings.store', () => ({
   useSettingsStore: {
     getState: () => ({
-      hasApiKeyLoaded: true, hasApiKey: true,
-      providerType: 'openai', modelName: 'test', maxTokens: 100,
+      hasApiKeyLoaded: true,
+      hasApiKey: true,
+      providerType: 'openai',
+      modelName: 'test',
+      maxTokens: 100,
     }),
   },
 }))
@@ -58,39 +61,48 @@ beforeEach(() => {
 
 it.each(['modify', 'delete', 'add'] as const)(
   'Native Host %s review uses disk before and OPFS after',
-  async type => {
+  async (type) => {
     const change: FileChange = { path: 'repo/main.ts', type }
     await sendChangeReviewToConversation([change])
-    expect(mocks.diff).toHaveBeenCalledWith([{
-      path: change.path,
-      beforeText: type === 'add' ? '' : 'disk-v1',
-      afterText: type === 'delete' ? '' : 'opfs-v2',
-    }], expect.any(Object))
+    expect(mocks.diff).toHaveBeenCalledWith(
+      [
+        {
+          path: change.path,
+          beforeText: type === 'add' ? '' : 'disk-v1',
+          afterText: type === 'delete' ? '' : 'opfs-v2',
+        },
+      ],
+      expect.any(Object)
+    )
     if (type === 'add') {
       expect(mocks.readFile).not.toHaveBeenCalled()
     } else {
-      expect(mocks.readFile).toHaveBeenCalledWith(change.path, undefined, { policy: 'prefer_native' })
+      expect(mocks.readFile).toHaveBeenCalledWith(change.path, undefined, {
+        policy: 'prefer_native',
+      })
     }
     if (type === 'delete') {
       expect(mocks.readOPFS).not.toHaveBeenCalled()
     } else {
       expect(mocks.readOPFS).toHaveBeenCalledWith('workspace', change.path)
     }
-  },
+  }
 )
 
 it('does not mistake a fallback OPFS read for the native baseline', async () => {
   mocks.readFile.mockResolvedValue({ source: 'opfs', content: 'opfs-v2' })
   await sendChangeReviewToConversation([{ path: 'repo/main.ts', type: 'modify' }])
-  expect(mocks.diff).toHaveBeenCalledWith([
-    { path: 'repo/main.ts', beforeText: '', afterText: 'opfs-v2' },
-  ], expect.any(Object))
+  expect(mocks.diff).toHaveBeenCalledWith(
+    [{ path: 'repo/main.ts', beforeText: '', afterText: 'opfs-v2' }],
+    expect.any(Object)
+  )
 })
 
 it('continues review without a baseline when the native read fails', async () => {
   mocks.readFile.mockRejectedValue(new Error('Native file unavailable'))
   await sendChangeReviewToConversation([{ path: 'repo/main.ts', type: 'modify' }])
-  expect(mocks.diff).toHaveBeenCalledWith([
-    { path: 'repo/main.ts', beforeText: '', afterText: 'opfs-v2' },
-  ], expect.any(Object))
+  expect(mocks.diff).toHaveBeenCalledWith(
+    [{ path: 'repo/main.ts', beforeText: '', afterText: 'opfs-v2' }],
+    expect.any(Object)
+  )
 })

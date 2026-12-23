@@ -52,10 +52,7 @@ export const useSessionAllowStore = create<SessionAllowState>((set, get) => ({
     const existing = allowed.get(conversationId)
     if (existing?.has(key)) return
     const next = new Map(allowed)
-    next.set(
-      conversationId,
-      existing ? new Set(existing).add(key) : new Set([key]),
-    )
+    next.set(conversationId, existing ? new Set(existing).add(key) : new Set([key]))
     set({ allowed: next })
   },
 
@@ -73,7 +70,5 @@ export const useSessionAllowStore = create<SessionAllowState>((set, get) => ({
 
 /** Test/diagnostic helper — read-only snapshot of remembered keys. */
 export function getSessionAllowedKeys(conversationId: string): string[] {
-  return Array.from(
-    useSessionAllowStore.getState().allowed.get(conversationId) ?? [],
-  )
+  return Array.from(useSessionAllowStore.getState().allowed.get(conversationId) ?? [])
 }

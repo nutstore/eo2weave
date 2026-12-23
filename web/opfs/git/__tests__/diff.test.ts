@@ -78,10 +78,7 @@ describe('diffRepo patches', () => {
     // Both are staged changes here; the point is that directories stay out.
     await addRepo({ filesDir, dir })
     const diff = await diffRepo({ filesDir, dir, staged: true })
-    expect(diff.files.map((file) => file.path).sort()).toEqual([
-      'sub/inner.txt',
-      'sub/second.txt',
-    ])
+    expect(diff.files.map((file) => file.path).sort()).toEqual(['sub/inner.txt', 'sub/second.txt'])
     expect(diff.files.every((file) => file.patch)).toBe(true)
   })
 

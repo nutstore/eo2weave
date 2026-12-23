@@ -88,7 +88,9 @@ describe('sqlite-wasm schema initialization', () => {
     db = new sqlite.oo1.DB(':memory:')
     db.exec(schema)
     db.exec('PRAGMA user_version = 24')
-    db.exec("INSERT INTO conversations (id, title, created_at, updated_at) VALUES ('conv', 'history', 1, 1)")
+    db.exec(
+      "INSERT INTO conversations (id, title, created_at, updated_at) VALUES ('conv', 'history', 1, 1)"
+    )
     db.exec(`
       INSERT INTO messages (id, conversation_id, role, content_json, meta_json, timestamp, seq, created_at) VALUES
         ('with-envelope', 'conv', 'user', '"hi"', '{"contextCommit":{"envelope":"payload","digest":"d1"}}', 1, 1, 1),

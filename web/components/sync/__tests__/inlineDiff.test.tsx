@@ -105,8 +105,14 @@ describe('computeInlineFragments', () => {
     expect(changedChars).toBeLessThan(oldLine.length)
 
     // Reconstruction preserves both sides exactly.
-    const removed = fragments.filter((f) => f.type === 'removed').map((f) => f.value).join('')
-    const added = fragments.filter((f) => f.type === 'added').map((f) => f.value).join('')
+    const removed = fragments
+      .filter((f) => f.type === 'removed')
+      .map((f) => f.value)
+      .join('')
+    const added = fragments
+      .filter((f) => f.type === 'added')
+      .map((f) => f.value)
+      .join('')
     const old = fragments.map((f) => (f.type === 'added' ? '' : f.value)).join('')
     const neu = fragments.map((f) => (f.type === 'removed' ? '' : f.value)).join('')
     expect(old).toBe(oldLine)
@@ -116,10 +122,7 @@ describe('computeInlineFragments', () => {
   })
 
   it('uses word-level segments for Latin text', () => {
-    const fragments = computeInlineFragments(
-      'The quick brown fox',
-      'The quick red fox',
-    )
+    const fragments = computeInlineFragments('The quick brown fox', 'The quick red fox')
     // Word-level diff keeps 'brown' → 'red' as whole-word fragments.
     expect(fragments).toEqual([
       { type: 'equal', value: 'The quick ' },
@@ -140,8 +143,14 @@ describe('computeInlineFragments', () => {
     const oldLine = 'use the update button 更新'
     const newLine = 'use the refresh button 更新'
     const fragments = computeInlineFragments(oldLine, newLine)
-    const removed = fragments.filter((f) => f.type === 'removed').map((f) => f.value).join('')
-    const added = fragments.filter((f) => f.type === 'added').map((f) => f.value).join('')
+    const removed = fragments
+      .filter((f) => f.type === 'removed')
+      .map((f) => f.value)
+      .join('')
+    const added = fragments
+      .filter((f) => f.type === 'added')
+      .map((f) => f.value)
+      .join('')
     // The changed run is cut inside the word, not at the word boundary.
     expect(removed).toBe('updat')
     expect(added).toBe('rfresh')
@@ -171,8 +180,14 @@ describe('computeInlineFragments', () => {
 
     const fragments = computeInlineFragments(oldLine, newLine)
 
-    const removed = fragments.filter((f) => f.type === 'removed').map((f) => f.value).join('')
-    const added = fragments.filter((f) => f.type === 'added').map((f) => f.value).join('')
+    const removed = fragments
+      .filter((f) => f.type === 'removed')
+      .map((f) => f.value)
+      .join('')
+    const added = fragments
+      .filter((f) => f.type === 'added')
+      .map((f) => f.value)
+      .join('')
     // The changed run is cut inside the word, not at the word boundary.
     expect(removed).toBe('updat')
     expect(added).toBe('rfresh')
@@ -193,8 +208,10 @@ describe('computeInlineFragments', () => {
 
   it('handles 200+ char lines: the edit stays isolated and fragments reconstruct both sides', () => {
     const prefix = 'This is a long introductory sentence that pads the line. '.repeat(4) // ~240 chars
-    const oldLine = prefix + 'original' + ' trailing context that also pads the line beyond wrap width.'
-    const newLine = prefix + 'revised' + ' trailing context that also pads the line beyond wrap width.'
+    const oldLine =
+      prefix + 'original' + ' trailing context that also pads the line beyond wrap width.'
+    const newLine =
+      prefix + 'revised' + ' trailing context that also pads the line beyond wrap width.'
     expect(oldLine.length).toBeGreaterThan(200)
 
     const fragments = computeInlineFragments(oldLine, newLine)
@@ -316,7 +333,7 @@ describe('computeInlineFragments over-limit guard', () => {
         { type: 'removed', content: 'delta epsilon', oldLineNo: 2 },
         { type: 'added', content: 'delta zeta', newLineNo: 2 },
       ],
-      budget,
+      budget
     )
 
     expect(rows).toHaveLength(2)
@@ -353,11 +370,10 @@ describe('computeInlineFragments over-limit guard', () => {
     expect(vi.mocked(diffWordsWithSpace)).toHaveBeenCalledWith(
       'alpha beta',
       'alpha gamma',
-      expect.objectContaining({ timeout: expect.any(Number) }),
+      expect.objectContaining({ timeout: expect.any(Number) })
     )
     expect(
-      (vi.mocked(diffWordsWithSpace).mock.calls[0]?.[2] as { timeout: number } | undefined)
-        ?.timeout,
+      (vi.mocked(diffWordsWithSpace).mock.calls[0]?.[2] as { timeout: number } | undefined)?.timeout
     ).toBeLessThanOrEqual(INLINE_DIFF_TIMEOUT_MS)
   })
 
@@ -365,7 +381,7 @@ describe('computeInlineFragments over-limit guard', () => {
     const budget = createInlineDiffBudget(60_000)
     // jsdiff returns `undefined` when the per-call timeout is hit.
     vi.mocked(diffWordsWithSpace).mockReturnValueOnce(
-      undefined as unknown as ReturnType<typeof diffWordsWithSpace>,
+      undefined as unknown as ReturnType<typeof diffWordsWithSpace>
     )
 
     const fragments = computeInlineFragments('alpha beta', 'alpha gamma', budget)
@@ -475,13 +491,7 @@ describe('LazyDiffViewer content-type split', () => {
   const modified = 'The quick red fox\nkept line\nadded entirely'
 
   it('renders a single fused track-changes row for markdown modified pairs', () => {
-    render(
-      <LazyDiffViewer
-        original={original}
-        modified={modified}
-        path="notes.md"
-      />,
-    )
+    render(<LazyDiffViewer original={original} modified={modified} path="notes.md" />)
     // The fused row contains both sides in one content flow.
     const row = screen.getByText('red')
     expect(row).toBeDefined()
@@ -495,13 +505,7 @@ describe('LazyDiffViewer content-type split', () => {
   })
 
   it('keeps the removed and added fragments in the SAME track-changes row', () => {
-    render(
-      <LazyDiffViewer
-        original={original}
-        modified={modified}
-        path="notes.md"
-      />,
-    )
+    render(<LazyDiffViewer original={original} modified={modified} path="notes.md" />)
 
     // The fixture has two fused rows; check the first one.
     const rows = screen.getAllByTestId('track-changes-line')
@@ -533,13 +537,7 @@ describe('LazyDiffViewer content-type split', () => {
   })
 
   it('exposes removed and added fragments to assistive technology', () => {
-    render(
-      <LazyDiffViewer
-        original={original}
-        modified={modified}
-        path="notes.md"
-      />
-    )
+    render(<LazyDiffViewer original={original} modified={modified} path="notes.md" />)
 
     // Removed fragments render as semantic <del> (implicit `deletion` role),
     // added fragments as semantic <ins> (implicit `insertion` role), so a
@@ -573,10 +571,7 @@ describe('LazyDiffViewer content-type split', () => {
     // textContent (which a hidden descendant would trivially satisfy).
     // `brown fox`/`red fox` is a modified pair (inline fragments); the
     // `removed`/`added entirely` lines fall back to whole-line styling.
-    const pairFragments = computeInlineFragments(
-      'The quick brown fox',
-      'The quick red fox',
-    )
+    const pairFragments = computeInlineFragments('The quick brown fox', 'The quick red fox')
     const expectedRemoved = pairFragments
       .filter((f) => f.type === 'removed')
       .map((f) => f.value)
@@ -587,14 +582,8 @@ describe('LazyDiffViewer content-type split', () => {
       .join('')
     // The whole-line removal/addition rows render exactly one <del>/<ins>
     // carrying the full line text — include them in the oracle.
-    expect([...removed.map((n) => n.textContent)]).toEqual([
-      expectedRemoved,
-      'removed',
-    ])
-    expect([...added.map((n) => n.textContent)]).toEqual([
-      expectedAdded,
-      'added',
-    ])
+    expect([...removed.map((n) => n.textContent)]).toEqual([expectedRemoved, 'removed'])
+    expect([...added.map((n) => n.textContent)]).toEqual([expectedAdded, 'added'])
 
     // Direct hiding mechanisms on the fragment itself stay cheap to check
     // here; deeper hypotheticals (CSSOM-hidden descendants, inert, clip
@@ -611,13 +600,7 @@ describe('LazyDiffViewer content-type split', () => {
   })
 
   it('gives unchanged fragments an explicit foreground color', () => {
-    render(
-      <LazyDiffViewer
-        original={original}
-        modified={modified}
-        path="notes.md"
-      />,
-    )
+    render(<LazyDiffViewer original={original} modified={modified} path="notes.md" />)
 
     const equal = screen.getAllByTestId('track-changes-equal')
     expect(equal.length).toBeGreaterThan(0)
@@ -640,7 +623,7 @@ describe('LazyDiffViewer content-type split', () => {
         original={'kept\nremove me a\nremove me b'}
         modified={'kept\nbrand new line'}
         path="notes.md"
-      />,
+      />
     )
     // 2 removed vs 1 added: one pair fuses only if adjacent — here the diff
     // yields a pure-removed block, so full-line styling applies.
@@ -652,13 +635,7 @@ describe('LazyDiffViewer content-type split', () => {
     // with a 1:1 modified pair that fuses.
     const orig = 'alpha beta\nkept\nold one'
     const mod = 'alpha gamma\nkept\nnew one\npure add a\npure add b'
-    render(
-      <LazyDiffViewer
-        original={orig}
-        modified={mod}
-        path="notes.md"
-      />,
-    )
+    render(<LazyDiffViewer original={orig} modified={mod} path="notes.md" />)
     // Pure-added block keeps full-line '+' markers; the fused pair shows none.
     expect(screen.getAllByText('+')).toHaveLength(2)
     expect(screen.queryByText('−')).toBeNull()
@@ -670,20 +647,14 @@ describe('LazyDiffViewer content-type split', () => {
         original={'kept\nremove me a\nremove me b'}
         modified={'kept'}
         path="notes.md"
-      />,
+      />
     )
     expect(screen.getAllByText('−')).toHaveLength(2)
     expect(screen.queryByText('~')).toBeNull()
   })
 
   it('renders code files with the existing line-level view (no fusion)', () => {
-    render(
-      <LazyDiffViewer
-        original={original}
-        modified={modified}
-        path="src/example.ts"
-      />,
-    )
+    render(<LazyDiffViewer original={original} modified={modified} path="src/example.ts" />)
     // Line-level: paired −/+ rows for each modified line, no fused marker.
     expect(screen.getAllByText('−')).toHaveLength(2)
     expect(screen.getAllByText('+')).toHaveLength(2)
@@ -692,11 +663,7 @@ describe('LazyDiffViewer content-type split', () => {
 
   it('detects .mdx as markdown too', () => {
     render(
-      <LazyDiffViewer
-        original={'alpha beta'}
-        modified={'alpha gamma'}
-        path="docs/guide.mdx"
-      />,
+      <LazyDiffViewer original={'alpha beta'} modified={'alpha gamma'} path="docs/guide.mdx" />
     )
     expect(screen.queryByText('−')).toBeNull()
     expect(screen.getByText('~')).toBeDefined()
@@ -705,11 +672,7 @@ describe('LazyDiffViewer content-type split', () => {
   it('renders 200+ char markdown line with the edit highlight intact', () => {
     const prefix = 'Long prose line that keeps going and going for wrap testing. '.repeat(4)
     render(
-      <LazyDiffViewer
-        original={prefix + 'original'}
-        modified={prefix + 'revised'}
-        path="long.md"
-      />,
+      <LazyDiffViewer original={prefix + 'original'} modified={prefix + 'revised'} path="long.md" />
     )
     expect(screen.getByText('original')).toBeDefined()
     expect(screen.getByText('revised')).toBeDefined()
@@ -720,7 +683,9 @@ describe('LazyDiffViewer content-type split', () => {
     expect(rows).toHaveLength(1)
     const equal = rows[0].querySelectorAll('[data-testid="track-changes-equal"]')
     expect(equal.length).toBeGreaterThan(0)
-    const equalText = Array.from(equal).map((e) => e.textContent).join('')
+    const equalText = Array.from(equal)
+      .map((e) => e.textContent)
+      .join('')
     expect(equalText).toContain('Long prose line that keeps going')
     // The whole unchanged prefix is preserved, not just its start.
     expect(equalText).toBe(prefix)
@@ -732,13 +697,7 @@ describe('LazyDiffViewer content-type split', () => {
     const oldLine = 'a'.repeat(MAX_INLINE_DIFF_LENGTH + 100)
     const newLine = 'b'.repeat(MAX_INLINE_DIFF_LENGTH + 100)
 
-    render(
-      <LazyDiffViewer
-        original={oldLine}
-        modified={newLine}
-        path="huge.md"
-      />,
-    )
+    render(<LazyDiffViewer original={oldLine} modified={newLine} path="huge.md" />)
 
     // The row is rendered...
     const rows = screen.getAllByTestId('track-changes-line')
@@ -767,7 +726,7 @@ describe('LazyDiffViewer content-type split', () => {
         modified={'alpha gamma\nkept'}
         path="notes.md"
         selectedTarget={{ side: 'modified', startLine: 1, endLine: 1 }}
-      />,
+      />
     )
 
     const rows = screen.getAllByTestId('track-changes-line')
@@ -792,7 +751,7 @@ describe('LazyDiffViewer content-type split', () => {
           { side: 'original', startLine: 1, endLine: 1 },
           { side: 'modified', startLine: 1, endLine: 1 },
         ]}
-      />,
+      />
     )
 
     const rows = screen.getAllByTestId('track-changes-line')
@@ -815,7 +774,9 @@ describe('LazyDiffViewer content-type split', () => {
     expect(row.contains(oldMarker)).toBe(true)
     expect(row.contains(newMarker)).toBe(true)
     // No separate comment row was rendered underneath.
-    expect(row.parentElement!.querySelectorAll('[data-testid="track-changes-line"]')).toHaveLength(1)
+    expect(row.parentElement!.querySelectorAll('[data-testid="track-changes-line"]')).toHaveLength(
+      1
+    )
   })
 
   it('routes clicks on the original gutter cell to the original side', () => {
@@ -826,7 +787,7 @@ describe('LazyDiffViewer content-type split', () => {
         modified={'alpha gamma\nkept'}
         path="notes.md"
         onLineSelectForComment={onLineSelectForComment}
-      />,
+      />
     )
 
     const rows = screen.getAllByTestId('track-changes-line')

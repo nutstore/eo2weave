@@ -10,8 +10,8 @@ import { useConversationContextStore } from '@/store/conversation-context.store'
 import { toolErrorJson, toolOkJson } from './tool-envelope'
 
 // Git-like tool implementations
-import { 
-  snapshotStatus, 
+import {
+  snapshotStatus,
   formatSnapshotStatus,
   snapshotDiff,
   formatSnapshotDiff,
@@ -21,10 +21,12 @@ import {
   snapshotShow,
   formatSnapshotShow,
   snapshotRestore,
-  formatSnapshotRestore
+  formatSnapshotRestore,
 } from '@/opfs/snapshot'
 
-function parseFormat(raw: unknown): { ok: true; format: 'json' | 'text' } | { ok: false; error: string } {
+function parseFormat(
+  raw: unknown
+): { ok: true; format: 'json' | 'text' } | { ok: false; error: string } {
   if (raw === undefined) return { ok: true, format: 'text' }
   if (raw === 'json' || raw === 'text') return { ok: true, format: raw }
   return { ok: false, error: `format must be "json" or "text"` }
@@ -42,7 +44,10 @@ function ensureProjectId(context: { projectId?: string | null }): string | null 
   return projectId
 }
 
-function parseBooleanArg(value: unknown, name: string): { ok: true; value: boolean } | { ok: false; error: string } {
+function parseBooleanArg(
+  value: unknown,
+  name: string
+): { ok: true; value: boolean } | { ok: false; error: string } {
   if (value === undefined) return { ok: true, value: false }
   if (typeof value === 'boolean') return { ok: true, value }
   return { ok: false, error: `${name} must be boolean` }
@@ -52,7 +57,10 @@ function parseBooleanArg(value: unknown, name: string): { ok: true; value: boole
  * Build a path hint for when a `path` filter returns nothing.
  * If existing paths share a common prefix, the caller may have omitted the root prefix.
  */
-function buildPathHint(inputPath: string, existingFiles: Array<{ path: string }>): string | undefined {
+function buildPathHint(
+  inputPath: string,
+  existingFiles: Array<{ path: string }>
+): string | undefined {
   // Collect every possible root prefix (the part before the first /) from existing paths
   const roots = new Set<string>()
   for (const f of existingFiles) {
@@ -75,9 +83,7 @@ function buildPathHint(inputPath: string, existingFiles: Array<{ path: string }>
   // Guess: the caller omitted the root prefix
   const suggestions = [...roots]
     .map((r) => `${r}/${inputPath}`)
-    .filter((candidate) =>
-      existingFiles.some((f) => f.path.startsWith(candidate))
-    )
+    .filter((candidate) => existingFiles.some((f) => f.path.startsWith(candidate)))
 
   if (suggestions.length === 1) {
     return `Did you mean "${suggestions[0]}"? (path needs root prefix)`
@@ -168,7 +174,8 @@ export const snapshotDiffDefinition: ToolDefinition = {
         mode: {
           type: 'string',
           enum: ['working', 'cached', 'snapshot'],
-          description: 'Diff mode. working=uncommitted changes, cached=staged changes, snapshot=specific snapshot',
+          description:
+            'Diff mode. working=uncommitted changes, cached=staged changes, snapshot=specific snapshot',
         },
         snapshot_id: {
           type: 'string',
@@ -200,7 +207,8 @@ export const snapshotDiffDefinition: ToolDefinition = {
         },
         patch: {
           type: 'boolean',
-          description: 'Show patch body (default true unless stat/numstat/name_only/name_status is used)',
+          description:
+            'Show patch body (default true unless stat/numstat/name_only/name_status is used)',
         },
         unified: {
           type: 'number',
@@ -250,7 +258,11 @@ export const snapshotDiffExecutor: ToolExecutor = async (args, context) => {
 
     const snapshotId = args.snapshot_id as string | undefined
     if (mode === 'snapshot' && !snapshotId) {
-      return toolErrorJson('snapshot_diff', 'invalid_arguments', 'snapshot_id is required when mode="snapshot"')
+      return toolErrorJson(
+        'snapshot_diff',
+        'invalid_arguments',
+        'snapshot_id is required when mode="snapshot"'
+      )
     }
 
     const nameOnlyParsed = parseBooleanArg(args.name_only, 'name_only')
@@ -284,8 +296,15 @@ export const snapshotDiffExecutor: ToolExecutor = async (args, context) => {
     }
 
     const unified = args.unified as number | undefined
-    if (unified !== undefined && (!Number.isFinite(unified) || unified < 0 || !Number.isInteger(unified))) {
-      return toolErrorJson('snapshot_diff', 'invalid_arguments', 'unified must be a non-negative integer')
+    if (
+      unified !== undefined &&
+      (!Number.isFinite(unified) || unified < 0 || !Number.isInteger(unified))
+    ) {
+      return toolErrorJson(
+        'snapshot_diff',
+        'invalid_arguments',
+        'unified must be a non-negative integer'
+      )
     }
 
     const path = args.path as string | undefined
@@ -414,7 +433,11 @@ export const snapshotLogExecutor: ToolExecutor = async (args, context) => {
         args.limit <= 0 ||
         !Number.isInteger(args.limit)
       ) {
-        return toolErrorJson('snapshot_log', 'invalid_arguments', 'limit must be a positive integer')
+        return toolErrorJson(
+          'snapshot_log',
+          'invalid_arguments',
+          'limit must be a positive integer'
+        )
       }
     }
     const limit = (args.limit as number) || 10
@@ -585,7 +608,7 @@ export const snapshotRestoreDefinition: ToolDefinition = {
         reverse: {
           type: 'boolean',
           description:
-            'Undo the snapshot\'s changes instead of replaying them. Creates are removed, ' +
+            "Undo the snapshot's changes instead of replaying them. Creates are removed, " +
             'modifies/deletes are restored to their prior content. Requires snapshot_id.',
         },
         format: {
@@ -614,7 +637,11 @@ export const snapshotRestoreExecutor: ToolExecutor = async (args, context) => {
     }
 
     if (rawPaths !== undefined && !Array.isArray(rawPaths)) {
-      return toolErrorJson('snapshot_restore', 'invalid_arguments', 'paths must be an array of strings')
+      return toolErrorJson(
+        'snapshot_restore',
+        'invalid_arguments',
+        'paths must be an array of strings'
+      )
     }
     if (paths.some((path) => typeof path !== 'string' || !path)) {
       return toolErrorJson('snapshot_restore', 'invalid_arguments', 'paths must be a string array')

@@ -151,9 +151,7 @@ export class WorkspaceRepository {
   /**
    * Create a new workspace
    */
-  async createWorkspace(
-    workspace: Omit<Workspace, 'createdAt' | 'lastAccessedAt'>
-  ): Promise<void> {
+  async createWorkspace(workspace: Omit<Workspace, 'createdAt' | 'lastAccessedAt'>): Promise<void> {
     const db = getSQLiteDB()
     const now = Date.now()
     const newWorkspace: Workspace = {
@@ -191,19 +189,17 @@ export class WorkspaceRepository {
    * `pendingCount` is intentionally excluded — it's a computed column from
    * `fs_ops`, not a stored field in the `workspaces` table.
    */
-  async upsertWorkspace(
-    workspace: {
-      id: string
-      projectId: string
-      rootDirectory: string
-      name: string
-      status: 'active' | 'archived'
-      cacheSize: number
-      modifiedFiles: number
-      createdAt?: number
-      lastAccessedAt?: number
-    }
-  ): Promise<void> {
+  async upsertWorkspace(workspace: {
+    id: string
+    projectId: string
+    rootDirectory: string
+    name: string
+    status: 'active' | 'archived'
+    cacheSize: number
+    modifiedFiles: number
+    createdAt?: number
+    lastAccessedAt?: number
+  }): Promise<void> {
     const db = getSQLiteDB()
     const now = Date.now()
     const createdAt = workspace.createdAt ?? now
@@ -324,7 +320,10 @@ export class WorkspaceRepository {
     void projectId // per-project pointer is gone; only workspaceId is used below
     try {
       const db = getSQLiteDB()
-      await db.execute('UPDATE workspaces SET last_accessed_at = ? WHERE id = ?', [Date.now(), workspaceId])
+      await db.execute('UPDATE workspaces SET last_accessed_at = ? WHERE id = ?', [
+        Date.now(),
+        workspaceId,
+      ])
     } catch {
       // ignore
     }

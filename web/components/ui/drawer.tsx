@@ -73,7 +73,8 @@ export function Drawer({
 
       // Focus trap - Tab key
       if (e.key === 'Tab' && open && drawerRef.current) {
-        const focusableElements = drawerRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_elements)
+        const focusableElements =
+          drawerRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_elements)
         if (focusableElements.length === 0) return
 
         const firstElement = focusableElements[0]
@@ -103,7 +104,8 @@ export function Drawer({
       // Move focus to drawer
       requestAnimationFrame(() => {
         if (drawerRef.current) {
-          const focusableElements = drawerRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_elements)
+          const focusableElements =
+            drawerRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_elements)
           if (focusableElements.length > 0) {
             focusableElements[0].focus()
           } else {
@@ -114,7 +116,10 @@ export function Drawer({
       })
     } else {
       // Restore focus when drawer closes
-      if (previousActiveElement.current && typeof previousActiveElement.current.focus === 'function') {
+      if (
+        previousActiveElement.current &&
+        typeof previousActiveElement.current.focus === 'function'
+      ) {
         previousActiveElement.current.focus()
       }
     }
@@ -159,8 +164,8 @@ export function Drawer({
       <div
         ref={drawerRef}
         className={cn(
-          'fixed right-0 top-0 bottom-0 z-50 flex flex-col',
-          'bg-background border-l shadow-xl',
+          'fixed bottom-0 right-0 top-0 z-50 flex flex-col',
+          'border-l bg-background shadow-xl',
           'transform transition-transform duration-300 ease-out',
           'animate-in slide-in-from-right',
           // Width is controlled by the width prop below.
@@ -178,22 +183,24 @@ export function Drawer({
         tabIndex={-1}
       >
         {/* Header — always rendered so close button is available, even without title */}
-        <div className="flex items-center justify-between border-b px-4 py-3 shrink-0">
-          {title && <h2 id={titleId} className="text-lg font-semibold truncate">{title}</h2>}
+        <div className="flex shrink-0 items-center justify-between border-b px-4 py-3">
+          {title && (
+            <h2 id={titleId} className="truncate text-lg font-semibold">
+              {title}
+            </h2>
+          )}
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-md hover:bg-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="rounded-md p-1.5 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             aria-label={t('common.close')}
           >
-            <X className="w-5 h-5" />
+            <X className="h-5 w-5" />
           </button>
         </div>
 
         {/* Content */}
-        <div className="flex-1 overflow-hidden focus-visible:outline-none">
-          {children}
-        </div>
+        <div className="flex-1 overflow-hidden focus-visible:outline-none">{children}</div>
       </div>
     </>,
     document.body

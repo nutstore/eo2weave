@@ -26,22 +26,27 @@ export default function ChatsHomeView() {
   const createNew = useConversationStore((s) => s.createNew)
   const t = useT()
   const conversations = useConversationStore((s) =>
-    s.conversations.map((c): StandaloneChatListItem => ({
-      id: c.id,
-      title: c.title,
-      updatedAt: c.updatedAt,
-      // kind must ride along: the filter below drops everything otherwise
-      // (every row would be kind=undefined ≡ not 'direct' → empty list).
-      kind: c.kind,
-      messageCount: c.messagesLoaded ? c.messages.length : null,
-      preview: c.messagesLoaded
-        ? [...c.messages].reverse().find((message) => message.role === 'user' && message.content?.trim())?.content?.trim() ?? undefined
-        : undefined,
-      lastActivityAt:
-        c.messagesLoaded && c.messages.length > 0
-          ? (c.messages[c.messages.length - 1]?.timestamp ?? c.updatedAt)
-          : c.updatedAt,
-    })),
+    s.conversations.map(
+      (c): StandaloneChatListItem => ({
+        id: c.id,
+        title: c.title,
+        updatedAt: c.updatedAt,
+        // kind must ride along: the filter below drops everything otherwise
+        // (every row would be kind=undefined ≡ not 'direct' → empty list).
+        kind: c.kind,
+        messageCount: c.messagesLoaded ? c.messages.length : null,
+        preview: c.messagesLoaded
+          ? ([...c.messages]
+              .reverse()
+              .find((message) => message.role === 'user' && message.content?.trim())
+              ?.content?.trim() ?? undefined)
+          : undefined,
+        lastActivityAt:
+          c.messagesLoaded && c.messages.length > 0
+            ? (c.messages[c.messages.length - 1]?.timestamp ?? c.updatedAt)
+            : c.updatedAt,
+      })
+    )
   )
 
   // Workspace store readiness — same settle gate the /projects route uses so
@@ -60,10 +65,8 @@ export default function ChatsHomeView() {
 
   const chats = useMemo(
     () =>
-      conversations
-        .filter((c) => c.kind === 'direct')
-        .sort((a, b) => b.updatedAt - a.updatedAt),
-    [conversations],
+      conversations.filter((c) => c.kind === 'direct').sort((a, b) => b.updatedAt - a.updatedAt),
+    [conversations]
   )
 
   const handleCreateChat = useCallback(() => {

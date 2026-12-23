@@ -394,7 +394,7 @@ export interface AnalyticsEventMap {
 
 /** Every event name, for runtime membership checks. */
 export const ANALYTICS_EVENTS = Object.keys(
-  ANALYTICS_PROPERTY_ALLOW_LIST,
+  ANALYTICS_PROPERTY_ALLOW_LIST
 ) as ReadonlyArray<AnalyticsEventName>
 
 /**
@@ -420,7 +420,10 @@ void _assertEveryEventIsTyped
  * allow-list does not — that property would be silently dropped at runtime.
  */
 type UndeclaredProps = {
-  [K in AnalyticsEventName]: Exclude<keyof AnalyticsEventMap[K], (typeof ANALYTICS_PROPERTY_ALLOW_LIST)[K][number]>
+  [K in AnalyticsEventName]: Exclude<
+    keyof AnalyticsEventMap[K],
+    (typeof ANALYTICS_PROPERTY_ALLOW_LIST)[K][number]
+  >
 }[AnalyticsEventName]
 const _assertNoUndeclaredProps: UndeclaredProps extends never ? true : never = true
 void _assertNoUndeclaredProps

@@ -35,7 +35,10 @@ export type SiteFooterConfig = {
   privacyHref: string
 }
 
-export function resolveSiteFooterConfig(isCnBuild: boolean, icpRaw: string | undefined): SiteFooterConfig {
+export function resolveSiteFooterConfig(
+  isCnBuild: boolean,
+  icpRaw: string | undefined
+): SiteFooterConfig {
   return {
     operator: isCnBuild ? '上海奕惟网络科技有限公司' : 'Astronet Technology PTE LTD',
     rights: isCnBuild ? '保留所有权利' : 'All rights reserved.',
@@ -47,4 +50,7 @@ export function resolveSiteFooterConfig(isCnBuild: boolean, icpRaw: string | und
 /** Build-time constants (mirrors lib/currency.ts). */
 export const IS_CN_BUILD = process.env.NEXT_PUBLIC_DEPLOY_REGION === 'cn'
 
-export const SITE_FOOTER_CONFIG = resolveSiteFooterConfig(IS_CN_BUILD, process.env.NEXT_PUBLIC_ICP_NUMBER)
+export const SITE_FOOTER_CONFIG = resolveSiteFooterConfig(
+  IS_CN_BUILD,
+  process.env.NEXT_PUBLIC_ICP_NUMBER
+)

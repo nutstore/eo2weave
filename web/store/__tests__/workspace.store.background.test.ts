@@ -212,7 +212,10 @@ describe('background conversation workspace initialization', () => {
       // guards (e.g. a wedged OPFS/SQLite bridge).
       let stuck!: (record: Workspace) => void
       mocks.getManager.mockImplementationOnce(
-        () => new Promise<WorkspaceManager>((resolve) => { stuck = resolve as never })
+        () =>
+          new Promise<WorkspaceManager>((resolve) => {
+            stuck = resolve as never
+          })
       )
 
       const first = useWorkspaceStore.getState().ensureWorkspace('new-chat', 'Stalled task')

@@ -36,7 +36,7 @@ type DataTransferItemWithHandle = DataTransferItem & {
  * yields (first `await`) the DataTransferItemList is no longer readable.
  */
 export function collectFileSystemHandles(
-  dataTransfer: DataTransfer,
+  dataTransfer: DataTransfer
 ): Promise<FileSystemHandle | null>[] {
   const promises: Promise<FileSystemHandle | null>[] = []
   const items = dataTransfer.items
@@ -80,7 +80,7 @@ export async function readDirFilesRecursive(
   dirHandle: FileSystemDirectoryHandle,
   prefix = '',
   results: File[] = [],
-  budget: WalkBudget = { remaining: MAX_DROPPED_FILES, truncated: false },
+  budget: WalkBudget = { remaining: MAX_DROPPED_FILES, truncated: false }
 ): Promise<File[]> {
   try {
     for await (const [name, handle] of dirHandle.entries()) {
@@ -94,7 +94,7 @@ export async function readDirFilesRecursive(
           handle as FileSystemDirectoryHandle,
           `${prefix}${name}/`,
           results,
-          budget,
+          budget
         )
         continue
       }
@@ -119,9 +119,7 @@ export async function readDirFilesRecursive(
  * Call this synchronously inside the drop handler: the handle promises are
  * captured before the first `await`, then resolved asynchronously.
  */
-export async function extractDroppedFiles(
-  dataTransfer: DataTransfer,
-): Promise<DroppedFilesResult> {
+export async function extractDroppedFiles(dataTransfer: DataTransfer): Promise<DroppedFilesResult> {
   const plainFiles = Array.from(dataTransfer.files ?? [])
   // Capture handle promises synchronously — we are called directly from the
   // drop handler, before any await has invalidated the item list.
@@ -133,12 +131,8 @@ export async function extractDroppedFiles(
     return { files: plainFiles, truncated: false }
   }
 
-  const handles = await Promise.all(
-    handlePromises.map((p) => p.catch(() => null)),
-  )
-  const dirHandles = handles.filter(
-    (h): h is FileSystemDirectoryHandle => h?.kind === 'directory',
-  )
+  const handles = await Promise.all(handlePromises.map((p) => p.catch(() => null)))
+  const dirHandles = handles.filter((h): h is FileSystemDirectoryHandle => h?.kind === 'directory')
   const dirNames = new Set(dirHandles.map((d) => d.name))
 
   const files: File[] = []
@@ -172,9 +166,7 @@ export async function extractDroppedFiles(
   }
 
   if (budget.truncated) {
-    console.warn(
-      `[dragdrop] folder drop truncated at ${MAX_DROPPED_FILES} files`,
-    )
+    console.warn(`[dragdrop] folder drop truncated at ${MAX_DROPPED_FILES} files`)
   }
 
   return { files, truncated: budget.truncated }

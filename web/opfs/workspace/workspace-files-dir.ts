@@ -71,12 +71,26 @@ export interface WorkspaceFilesDirInternals {
   readonly pendingManager: WorkspacePendingManager
   initialize(): Promise<void>
   buildFilesIndex(): Promise<void>
-  scanDirRecursive(dir: FileSystemDirectoryHandle, prefix: string, index: Set<string>): Promise<void>
-  readFromFilesDir(path: string): Promise<{ content: FileContent; mtime: number; size: number; contentType: 'text' | 'binary' } | null>
+  scanDirRecursive(
+    dir: FileSystemDirectoryHandle,
+    prefix: string,
+    index: Set<string>
+  ): Promise<void>
+  readFromFilesDir(path: string): Promise<{
+    content: FileContent
+    mtime: number
+    size: number
+    contentType: 'text' | 'binary'
+  } | null>
   writeToFilesDir(path: string, content: FileContent): Promise<void>
   deleteFromFilesDir(path: string): Promise<void>
   deleteFromFilesDirIfExists(path: string): Promise<void>
-  readFromBaselineDir(path: string): Promise<{ content: FileContent; mtime: number; size: number; contentType: 'text' | 'binary' } | null>
+  readFromBaselineDir(path: string): Promise<{
+    content: FileContent
+    mtime: number
+    size: number
+    contentType: 'text' | 'binary'
+  } | null>
   contentToBytes(content: FileContent): Promise<Uint8Array>
   areFileContentsEqual(left: FileContent, right: FileContent): Promise<boolean>
   writeToBaselineDir(path: string, content: FileContent): Promise<void>
@@ -140,7 +154,12 @@ export async function scanDirRecursiveImpl(
 export async function readFromFilesDirImpl(
   rt: WorkspaceFilesDirInternals,
   path: string
-): Promise<{ content: FileContent; mtime: number; size: number; contentType: 'text' | 'binary' } | null> {
+): Promise<{
+  content: FileContent
+  mtime: number
+  size: number
+  contentType: 'text' | 'binary'
+} | null> {
   try {
     const filesDir = await rt.getFilesDir()
     const parts = path.split('/').filter(Boolean)
@@ -269,7 +288,12 @@ export async function deleteFromFilesDirIfExistsImpl(
 export async function readFromBaselineDirImpl(
   rt: WorkspaceFilesDirInternals,
   path: string
-): Promise<{ content: FileContent; mtime: number; size: number; contentType: 'text' | 'binary' } | null> {
+): Promise<{
+  content: FileContent
+  mtime: number
+  size: number
+  contentType: 'text' | 'binary'
+} | null> {
   try {
     const baselineDir = await rt.getBaselineDir()
     const parts = path.split('/').filter(Boolean)
@@ -452,7 +476,7 @@ export async function tryLoadFromSnapshotHistoryImpl(
     // FileContent allows ArrayBuffer; convert Uint8Array -> ArrayBuffer slice.
     return prior.afterContentBlob.buffer.slice(
       prior.afterContentBlob.byteOffset,
-      prior.afterContentBlob.byteOffset + prior.afterContentBlob.byteLength,
+      prior.afterContentBlob.byteOffset + prior.afterContentBlob.byteLength
     ) as ArrayBuffer
   }
   return null
@@ -517,10 +541,7 @@ export async function rebuildFilesIndexImpl(rt: WorkspaceFilesDirInternals): Pro
 /**
  * Check if file exists in files/ directory (uses in-memory index)
  */
-export function hasFileInIndexImpl(
-  rt: WorkspaceFilesDirInternals,
-  path: string
-): boolean {
+export function hasFileInIndexImpl(rt: WorkspaceFilesDirInternals, path: string): boolean {
   return rt.filesIndex.has(path)
 }
 
@@ -561,7 +582,9 @@ export async function clearBaselineDirImpl(rt: WorkspaceFilesDirInternals): Prom
 /**
  * Get statistics for files/ directory
  */
-export async function getFilesStatsImpl(rt: WorkspaceFilesDirInternals): Promise<{ size: number; fileCount: number }> {
+export async function getFilesStatsImpl(
+  rt: WorkspaceFilesDirInternals
+): Promise<{ size: number; fileCount: number }> {
   let size = 0
   let fileCount = 0
 
@@ -606,7 +629,9 @@ export async function calculateDirStatsImpl(
  * Get the files/ directory handle (Agent workspace)
  * This is the mount point for Pyodide Python execution
  */
-export async function getFilesDirImpl(rt: WorkspaceFilesDirInternals): Promise<FileSystemDirectoryHandle> {
+export async function getFilesDirImpl(
+  rt: WorkspaceFilesDirInternals
+): Promise<FileSystemDirectoryHandle> {
   return await rt.workspaceDir.getDirectoryHandle(FILES_DIR, { create: true })
 }
 
@@ -614,7 +639,9 @@ export async function getFilesDirImpl(rt: WorkspaceFilesDirInternals): Promise<F
  * Get the assets/ directory handle (user uploads & agent-generated files)
  * This is the mount point for /mnt_assets in Pyodide Python execution
  */
-export async function getAssetsDirImpl(rt: WorkspaceFilesDirInternals): Promise<FileSystemDirectoryHandle> {
+export async function getAssetsDirImpl(
+  rt: WorkspaceFilesDirInternals
+): Promise<FileSystemDirectoryHandle> {
   return await rt.workspaceDir.getDirectoryHandle(ASSETS_DIR, { create: true })
 }
 
@@ -626,7 +653,7 @@ export async function getAssetsDirImpl(rt: WorkspaceFilesDirInternals): Promise<
  */
 export async function getTeamDirImpl(
   rt: WorkspaceFilesDirInternals,
-  options?: { create?: boolean },
+  options?: { create?: boolean }
 ): Promise<FileSystemDirectoryHandle> {
   return await rt.workspaceDir.getDirectoryHandle(TEAM_DIR, { create: options?.create ?? false })
 }
@@ -634,6 +661,8 @@ export async function getTeamDirImpl(
 /**
  * Get the .baseline/ directory handle for OPFS-only modify rollbacks.
  */
-export async function getBaselineDirImpl(rt: WorkspaceFilesDirInternals): Promise<FileSystemDirectoryHandle> {
+export async function getBaselineDirImpl(
+  rt: WorkspaceFilesDirInternals
+): Promise<FileSystemDirectoryHandle> {
   return await rt.workspaceDir.getDirectoryHandle(BASELINE_DIR, { create: true })
 }

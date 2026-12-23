@@ -148,7 +148,7 @@ describe('gateway rate-limits cache', () => {
     fetchGatewayRateLimits.mockReturnValueOnce(
       new Promise((resolve) => {
         resolveRequest = resolve
-      }),
+      })
     )
     const pending = cache.getGatewayRateLimits()
     sessionGeneration = 2
@@ -168,7 +168,7 @@ describe('gateway rate-limits cache', () => {
     fetchGatewayRateLimits.mockReturnValueOnce(
       new Promise((resolve) => {
         resolveStale = resolve
-      }),
+      })
     )
     const stale = cache.getGatewayRateLimits()
 
@@ -196,7 +196,7 @@ describe('gateway rate-limits cache', () => {
     fetchGatewayRateLimits.mockReturnValueOnce(
       new Promise((resolve) => {
         resolveStale = resolve
-      }),
+      })
     )
     const stale = cache.getGatewayRateLimits()
 

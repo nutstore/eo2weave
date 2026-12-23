@@ -33,7 +33,10 @@ import { RESET_REQUIRES_TAB_CLOSURE } from '@/storage/init'
 import { getRuntimeCapability } from '@/storage/runtime-capability'
 import { vacuumDatabase } from '@/storage/vacuum'
 import { formatBytes } from '@/lib/utils'
-import { backupSettingsRepo, type BackupSettingsRecord } from '@/services/backup-settings.repository'
+import {
+  backupSettingsRepo,
+  type BackupSettingsRecord,
+} from '@/services/backup-settings.repository'
 
 export interface HomeSettingsDrawerProps {
   open: boolean
@@ -179,7 +182,7 @@ export function HomeSettingsDrawer({
         includesDeviceKey
           ? t('app.backupSuccessWithKey', { filename })
           : t('app.backupSuccess', { filename }),
-        { id: toastId, duration: includesDeviceKey ? 5000 : 10000 },
+        { id: toastId, duration: includesDeviceKey ? 5000 : 10000 }
       )
       setShowExportConfirm(false)
     } catch (error) {
@@ -285,7 +288,7 @@ export function HomeSettingsDrawer({
       setLastBackupAt(now)
       toast.success(
         t('projectHome.sidebar.backupToLocal.success', { directory: record.dirName ?? '' }),
-        { id: toastId },
+        { id: toastId }
       )
     } catch (error) {
       const errorMsg = error instanceof Error ? error.message : String(error)
@@ -331,10 +334,9 @@ export function HomeSettingsDrawer({
       } else if (reclaimed < 1024 * 1024) {
         toast.success(t('projectHome.sidebar.storageOptimal'), { id: toastId })
       } else {
-        toast.success(
-          t('projectHome.sidebar.storageReclaimed', { size: formatBytes(reclaimed) }),
-          { id: toastId },
-        )
+        toast.success(t('projectHome.sidebar.storageReclaimed', { size: formatBytes(reclaimed) }), {
+          id: toastId,
+        })
       }
       // Refresh the usage readout.
       try {
@@ -487,149 +489,149 @@ export function HomeSettingsDrawer({
               <span>{t('projectHome.sidebar.advanced')}</span>
             </div>
             <div className="space-y-2 rounded-lg border border-border bg-muted/30 p-3">
-                <p className="text-xs text-muted-foreground">
-                  {t('projectHome.sidebar.advancedHint')}
-                </p>
+              <p className="text-xs text-muted-foreground">
+                {t('projectHome.sidebar.advancedHint')}
+              </p>
 
-                {/* Reset (Start Fresh) */}
-                <AdvancedItem
-                  icon={<RotateCcw className="h-4 w-4" />}
-                  title={t('projectHome.sidebar.startFresh')}
-                  description={t('projectHome.sidebar.startFreshDescription')}
+              {/* Reset (Start Fresh) */}
+              <AdvancedItem
+                icon={<RotateCcw className="h-4 w-4" />}
+                title={t('projectHome.sidebar.startFresh')}
+                description={t('projectHome.sidebar.startFreshDescription')}
+              >
+                <BrandButton
+                  variant="outline"
+                  onClick={() => setShowClearDataDialog(true)}
+                  disabled={isClearingLocalData}
+                  className="w-full text-xs"
                 >
+                  {isClearingLocalData
+                    ? t('projectHome.sidebar.resetting')
+                    : t('projectHome.sidebar.resetApp')}
+                </BrandButton>
+              </AdvancedItem>
+
+              {/* Clear Service Worker cache */}
+              <AdvancedItem
+                icon={<RefreshCw className="h-4 w-4" />}
+                title={t('projectHome.sidebar.cache')}
+                description={t('projectHome.sidebar.cacheDescription')}
+              >
+                <BrandButton
+                  variant="outline"
+                  onClick={() => void handleClearCache()}
+                  disabled={isClearingCache}
+                  className="w-full text-xs"
+                >
+                  {isClearingCache
+                    ? t('projectHome.sidebar.clearing')
+                    : t('projectHome.sidebar.clearCache')}
+                </BrandButton>
+              </AdvancedItem>
+
+              {/* Data backup (export / import) */}
+              <AdvancedItem
+                icon={<Download className="h-4 w-4" />}
+                title={t('projectHome.sidebar.backup')}
+                description={t('projectHome.sidebar.backupDescription')}
+              >
+                <div className="flex flex-col gap-2">
                   <BrandButton
                     variant="outline"
-                    onClick={() => setShowClearDataDialog(true)}
-                    disabled={isClearingLocalData}
+                    onClick={() => setShowExportConfirm(true)}
+                    disabled={isExportingDB || isImportingDB}
                     className="w-full text-xs"
                   >
-                    {isClearingLocalData
-                      ? t('projectHome.sidebar.resetting')
-                      : t('projectHome.sidebar.resetApp')}
+                    <Download className="mr-1.5 h-3.5 w-3.5" />
+                    {t('projectHome.sidebar.exportBackup')}
                   </BrandButton>
-                </AdvancedItem>
-
-                {/* Clear Service Worker cache */}
-                <AdvancedItem
-                  icon={<RefreshCw className="h-4 w-4" />}
-                  title={t('projectHome.sidebar.cache')}
-                  description={t('projectHome.sidebar.cacheDescription')}
-                >
                   <BrandButton
                     variant="outline"
-                    onClick={() => void handleClearCache()}
-                    disabled={isClearingCache}
+                    onClick={handleImportBackupSelected}
+                    disabled={isExportingDB || isImportingDB}
                     className="w-full text-xs"
                   >
-                    {isClearingCache
-                      ? t('projectHome.sidebar.clearing')
-                      : t('projectHome.sidebar.clearCache')}
+                    <Upload className="mr-1.5 h-3.5 w-3.5" />
+                    {t('projectHome.sidebar.importBackup')}
                   </BrandButton>
-                </AdvancedItem>
+                </div>
+              </AdvancedItem>
 
-                {/* Data backup (export / import) */}
+              {/* Backup to local directory (FS Access API only) */}
+              {dirBackupSupported && (
                 <AdvancedItem
-                  icon={<Download className="h-4 w-4" />}
-                  title={t('projectHome.sidebar.backup')}
-                  description={t('projectHome.sidebar.backupDescription')}
+                  icon={<HardDrive className="h-4 w-4" />}
+                  title={t('projectHome.sidebar.backupToLocal.title')}
+                  description={t('projectHome.sidebar.backupToLocal.description')}
                 >
+                  {backupDirName && (
+                    <div className="mb-2 space-y-0.5 text-xs text-muted-foreground">
+                      <div>
+                        {t('projectHome.sidebar.backupToLocal.directoryLabel')}:{' '}
+                        <span className="text-secondary">{backupDirName}</span>
+                      </div>
+                      {lastBackupAt && (
+                        <div>
+                          {t('projectHome.sidebar.backupToLocal.lastBackupAt', {
+                            time: new Date(lastBackupAt).toLocaleString(),
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  )}
                   <div className="flex flex-col gap-2">
                     <BrandButton
                       variant="outline"
-                      onClick={() => setShowExportConfirm(true)}
-                      disabled={isExportingDB || isImportingDB}
+                      onClick={() => void handleBackupDirPrimaryAction()}
+                      disabled={isBackingUpToDir || isExportingDB || isImportingDB}
                       className="w-full text-xs"
                     >
-                      <Download className="mr-1.5 h-3.5 w-3.5" />
-                      {t('projectHome.sidebar.exportBackup')}
+                      <HardDrive className="mr-1.5 h-3.5 w-3.5" />
+                      {isBackingUpToDir
+                        ? t('projectHome.sidebar.backupToLocal.backingUp')
+                        : backupDirName
+                          ? t('projectHome.sidebar.backupToLocal.backupNow')
+                          : t('projectHome.sidebar.backupToLocal.pickDirectory')}
                     </BrandButton>
-                    <BrandButton
-                      variant="outline"
-                      onClick={handleImportBackupSelected}
-                      disabled={isExportingDB || isImportingDB}
-                      className="w-full text-xs"
-                    >
-                      <Upload className="mr-1.5 h-3.5 w-3.5" />
-                      {t('projectHome.sidebar.importBackup')}
-                    </BrandButton>
+                    {backupDirName && (
+                      <BrandButton
+                        variant="ghost"
+                        onClick={() => void handlePickBackupDirectory()}
+                        disabled={isBackingUpToDir || isExportingDB || isImportingDB}
+                        className="w-full text-xs text-muted-foreground"
+                      >
+                        {t('projectHome.sidebar.backupToLocal.changeDirectory')}
+                      </BrandButton>
+                    )}
                   </div>
                 </AdvancedItem>
+              )}
 
-                {/* Backup to local directory (FS Access API only) */}
-                {dirBackupSupported && (
-                  <AdvancedItem
-                    icon={<HardDrive className="h-4 w-4" />}
-                    title={t('projectHome.sidebar.backupToLocal.title')}
-                    description={t('projectHome.sidebar.backupToLocal.description')}
-                  >
-                    {backupDirName && (
-                      <div className="mb-2 space-y-0.5 text-xs text-muted-foreground">
-                        <div>
-                          {t('projectHome.sidebar.backupToLocal.directoryLabel')}:{' '}
-                          <span className="text-secondary">{backupDirName}</span>
-                        </div>
-                        {lastBackupAt && (
-                          <div>
-                            {t('projectHome.sidebar.backupToLocal.lastBackupAt', {
-                              time: new Date(lastBackupAt).toLocaleString(),
-                            })}
-                          </div>
-                        )}
-                      </div>
-                    )}
-                    <div className="flex flex-col gap-2">
-                      <BrandButton
-                        variant="outline"
-                        onClick={() => void handleBackupDirPrimaryAction()}
-                        disabled={isBackingUpToDir || isExportingDB || isImportingDB}
-                        className="w-full text-xs"
-                      >
-                        <HardDrive className="mr-1.5 h-3.5 w-3.5" />
-                        {isBackingUpToDir
-                          ? t('projectHome.sidebar.backupToLocal.backingUp')
-                          : backupDirName
-                            ? t('projectHome.sidebar.backupToLocal.backupNow')
-                            : t('projectHome.sidebar.backupToLocal.pickDirectory')}
-                      </BrandButton>
-                      {backupDirName && (
-                        <BrandButton
-                          variant="ghost"
-                          onClick={() => void handlePickBackupDirectory()}
-                          disabled={isBackingUpToDir || isExportingDB || isImportingDB}
-                          className="w-full text-xs text-muted-foreground"
-                        >
-                          {t('projectHome.sidebar.backupToLocal.changeDirectory')}
-                        </BrandButton>
-                      )}
-                    </div>
-                  </AdvancedItem>
+              {/* Storage */}
+              <AdvancedItem
+                icon={<Database className="h-4 w-4" />}
+                title={t('projectHome.sidebar.storage')}
+                description={t('projectHome.sidebar.storageDescription')}
+              >
+                {storageUsage && storageUsage.quota > 0 && (
+                  <div className="mb-2 text-xs text-muted-foreground">
+                    {formatBytes(storageUsage.usage)} / {formatBytes(storageUsage.quota)} (
+                    {((storageUsage.usage / storageUsage.quota) * 100).toFixed(1)}%)
+                  </div>
                 )}
-
-                {/* Storage */}
-                <AdvancedItem
-                  icon={<Database className="h-4 w-4" />}
-                  title={t('projectHome.sidebar.storage')}
-                  description={t('projectHome.sidebar.storageDescription')}
+                <BrandButton
+                  variant="outline"
+                  onClick={() => void handleReclaimStorage()}
+                  disabled={isReclaiming}
+                  className="w-full text-xs"
                 >
-                  {storageUsage && storageUsage.quota > 0 && (
-                    <div className="mb-2 text-xs text-muted-foreground">
-                      {formatBytes(storageUsage.usage)} / {formatBytes(storageUsage.quota)}{' '}
-                      ({((storageUsage.usage / storageUsage.quota) * 100).toFixed(1)}%)
-                    </div>
-                  )}
-                  <BrandButton
-                    variant="outline"
-                    onClick={() => void handleReclaimStorage()}
-                    disabled={isReclaiming}
-                    className="w-full text-xs"
-                  >
-                    <Database className="mr-1.5 h-3.5 w-3.5" />
-                    {isReclaiming
-                      ? t('projectHome.sidebar.storageReclaiming')
-                      : t('projectHome.sidebar.storageReclaim')}
-                  </BrandButton>
-                </AdvancedItem>
-              </div>
+                  <Database className="mr-1.5 h-3.5 w-3.5" />
+                  {isReclaiming
+                    ? t('projectHome.sidebar.storageReclaiming')
+                    : t('projectHome.sidebar.storageReclaim')}
+                </BrandButton>
+              </AdvancedItem>
+            </div>
           </section>
         </div>
       </aside>
@@ -667,9 +669,7 @@ export function HomeSettingsDrawer({
               <li>• {t('projectHome.dialogs.startFreshItems.conversations')}</li>
               <li>• {t('projectHome.dialogs.startFreshItems.files')}</li>
             </ul>
-            <p className="mb-4 text-sm text-secondary">
-              {t('projectHome.dialogs.startFreshNote')}
-            </p>
+            <p className="mb-4 text-sm text-secondary">{t('projectHome.dialogs.startFreshNote')}</p>
             <p className="mb-2 text-xs text-muted-foreground">
               {t('projectHome.dialogs.startFreshConfirmHint')}
             </p>
@@ -726,9 +726,7 @@ export function HomeSettingsDrawer({
                 {t('projectHome.dialogs.exportBackupSensitive')}
               </p>
             </div>
-            <p className="text-sm text-secondary">
-              {t('projectHome.dialogs.exportBackupHint')}
-            </p>
+            <p className="text-sm text-secondary">{t('projectHome.dialogs.exportBackupHint')}</p>
           </BrandDialogBody>
           <BrandDialogFooter>
             <BrandButton

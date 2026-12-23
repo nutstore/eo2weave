@@ -38,7 +38,12 @@ const markSnapshotAsSynced = vi.fn()
 
 vi.mock('@/store/conversation-context.store', () => {
   const storeState = {
-    pendingChanges: { changes: [{ path: 'hot.ts', type: 'modify' }, { path: 'c.txt', type: 'modify' }] },
+    pendingChanges: {
+      changes: [
+        { path: 'hot.ts', type: 'modify' },
+        { path: 'c.txt', type: 'modify' },
+      ],
+    },
     refreshPendingChanges: vi.fn(async () => undefined),
     discardPendingPaths: vi.fn(async () => ({ successCount: 1, failedCount: 0 })),
     showDiffPreview: vi.fn(),
@@ -49,7 +54,8 @@ vi.mock('@/store/conversation-context.store', () => {
     getActiveConversation: async () => ({
       conversation: {
         getNativeDirectoryHandle: async () => ({}),
-        getPendingChanges: () => ['a.ts', 'b.ts', 'c.ts', 'hot.ts', 'c.txt'].map(path => ({ path, type: 'modify' })),
+        getPendingChanges: () =>
+          ['a.ts', 'b.ts', 'c.ts', 'hot.ts', 'c.txt'].map((path) => ({ path, type: 'modify' })),
         detectSyncConflicts,
         createApprovedSnapshotForPaths,
         syncToDisk,

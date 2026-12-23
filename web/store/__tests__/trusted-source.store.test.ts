@@ -46,9 +46,7 @@ describe('trusted-source.store', () => {
 
   it('persists the switch via zustand persist', () => {
     useTrustedSourceStore.getState().setDefaultTrustExternal(false)
-    const persisted = window.localStorage.getItem(
-      'creatorweave-trusted-source-store'
-    )
+    const persisted = window.localStorage.getItem('creatorweave-trusted-source-store')
     expect(persisted).toBeTruthy()
     // zustand persist wraps the state: { state: {...}, version }
     expect(JSON.parse(persisted!).state).toEqual({

@@ -35,7 +35,7 @@ const { getActiveConversation, showDiffPreview, storeState } = vi.hoisted(() => 
 vi.mock('@/store/conversation-context.store', () => ({
   useConversationContextStore: Object.assign(
     (selector: (s: typeof storeState) => unknown) => selector(storeState),
-    { getState: () => storeState },
+    { getState: () => storeState }
   ),
   getActiveConversation,
 }))

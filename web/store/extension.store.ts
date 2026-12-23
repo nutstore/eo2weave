@@ -13,13 +13,16 @@ import { track, trackOnce } from '@/lib/analytics'
 import { analyticsConnectionName } from '@/lib/analytics/connection-name'
 import { EXTENSION_LATEST_VERSION } from '@/app-build'
 import { isMobileDeviceForExtension, type GuideMethod } from '@/lib/extension-distribution'
-import {
-  registerDynamicProvider,
-  unregisterDynamicProvider,
-} from '@/agent/providers/types'
+import { registerDynamicProvider, unregisterDynamicProvider } from '@/agent/providers/types'
 
 export type ExtensionStatus = 'checking' | 'installed' | 'not_installed' | 'error'
-export type ExtensionInstallType = 'admin' | 'development' | 'normal' | 'sideload' | 'other' | 'unknown'
+export type ExtensionInstallType =
+  | 'admin'
+  | 'development'
+  | 'normal'
+  | 'sideload'
+  | 'other'
+  | 'unknown'
 export type ExtensionDistribution =
   | 'chrome_web_store'
   | 'edge_addons'
@@ -110,13 +113,15 @@ const DISTRIBUTIONS = new Set<ExtensionDistribution>([
   'unknown',
 ])
 
-function normalizeExtensionMetadata(resp: Awaited<ReturnType<NonNullable<ExtensionWebBridge['getVersion']>>>): ExtensionMetadata | null {
+function normalizeExtensionMetadata(
+  resp: Awaited<ReturnType<NonNullable<ExtensionWebBridge['getVersion']>>>
+): ExtensionMetadata | null {
   if (!resp?.ok || typeof resp.version !== 'string' || !resp.version) return null
   const installType = INSTALL_TYPES.has(resp.installType as ExtensionInstallType)
-    ? resp.installType as ExtensionInstallType
+    ? (resp.installType as ExtensionInstallType)
     : 'unknown'
   const distribution = DISTRIBUTIONS.has(resp.distribution as ExtensionDistribution)
-    ? resp.distribution as ExtensionDistribution
+    ? (resp.distribution as ExtensionDistribution)
     : installType === 'sideload'
       ? 'manual'
       : installType === 'admin'
@@ -210,7 +215,7 @@ function withStatusTimeout<T>(promise: Promise<T>): Promise<T> {
       (err) => {
         clearTimeout(timer)
         reject(err)
-      },
+      }
     )
   })
 }
@@ -230,9 +235,10 @@ let codexStatusTimeoutStreak = 0
 let codexStatusNextAttemptAt = 0
 
 function noteCodexStatusTimeout(): void {
-  const step = CODEX_STATUS_BACKOFF_STEPS_MS[
-    Math.min(codexStatusTimeoutStreak, CODEX_STATUS_BACKOFF_STEPS_MS.length - 1)
-  ] ?? CODEX_STATUS_BACKOFF_CAP_MS
+  const step =
+    CODEX_STATUS_BACKOFF_STEPS_MS[
+      Math.min(codexStatusTimeoutStreak, CODEX_STATUS_BACKOFF_STEPS_MS.length - 1)
+    ] ?? CODEX_STATUS_BACKOFF_CAP_MS
   codexStatusTimeoutStreak++
   codexStatusNextAttemptAt = Date.now() + Math.min(step, CODEX_STATUS_BACKOFF_CAP_MS)
 }
@@ -248,10 +254,10 @@ function isCodexStatusBackedOff(): boolean {
 }
 
 async function registerCodexOAuthProvider(
-  statusResp: NonNullable<Awaited<ReturnType<NonNullable<ExtensionWebBridge['codexGetStatus']>>>>,
+  statusResp: NonNullable<Awaited<ReturnType<NonNullable<ExtensionWebBridge['codexGetStatus']>>>>
 ): Promise<boolean> {
   const extensionModels = statusResp.data?.models || []
-  const models = extensionModels.map(m => ({
+  const models = extensionModels.map((m) => ({
     id: m.id,
     name: m.name,
     capabilities: (m.capabilities || ['code', 'reasoning']) as ['code', 'reasoning'],
@@ -314,7 +320,7 @@ async function registerCodexOAuthProvider(
       category: 'custom',
       displayName: 'Codex (Browser OAuth)',
       models,
-    },
+    }
   )
   return true
 }
@@ -418,24 +424,28 @@ export const useExtensionStore = create<ExtensionState>()(
           // browser profile. `trackOnce` keeps the dedupe flag in
           // localStorage, so a reinstall or a new profile reports again.
           trackOnce('eo2weave_extension_first_start')
-          get().ensureCodexRegistered().catch(() => {})
+          get()
+            .ensureCodexRegistered()
+            .catch(() => {})
           // Store listings update independently. Until a channel-specific
           // published version exists, only manual/self-hosted installs can be
           // compared with the bundled ZIP version from this web build.
-          fetchExtensionMetadata().then((metadata) => {
-            if (!metadata) return
-            const latestVersion = EXTENSION_LATEST_VERSION
-            const comparable = supportsBundledVersionComparison(metadata.distribution)
-            const cmp = comparable ? compareVersions(metadata.version, latestVersion) : 0
-            set({
-              extensionVersion: metadata.version,
-              extensionId: metadata.extensionId,
-              extensionInstallType: metadata.installType,
-              extensionDistribution: metadata.distribution,
-              outdated: comparable && latestVersion !== '0.0.0' && cmp < 0,
-              newerThanWeb: comparable && latestVersion !== '0.0.0' && cmp > 0,
+          fetchExtensionMetadata()
+            .then((metadata) => {
+              if (!metadata) return
+              const latestVersion = EXTENSION_LATEST_VERSION
+              const comparable = supportsBundledVersionComparison(metadata.distribution)
+              const cmp = comparable ? compareVersions(metadata.version, latestVersion) : 0
+              set({
+                extensionVersion: metadata.version,
+                extensionId: metadata.extensionId,
+                extensionInstallType: metadata.installType,
+                extensionDistribution: metadata.distribution,
+                outdated: comparable && latestVersion !== '0.0.0' && cmp < 0,
+                newerThanWeb: comparable && latestVersion !== '0.0.0' && cmp > 0,
+              })
             })
-          }).catch(() => {})
+            .catch(() => {})
         } else {
           // Extension not installed or in error state. If we previously had
           // codex registered, tear it down. Either way, flush any deferred
@@ -467,12 +477,14 @@ export const useExtensionStore = create<ExtensionState>()(
           // Flush deferred checkHasApiKey — the caller is asking "definitively,
           // is there a codex API key or not?" and we've done our best to find
           // out (no extension = no codex).
-          void import('@/store/settings.store').then(({ useSettingsStore }) => {
-            void useSettingsStore
-              .getState()
-              .checkHasApiKey({ flush: true })
-              .catch(() => {})
-          }).catch(() => {})
+          void import('@/store/settings.store')
+            .then(({ useSettingsStore }) => {
+              void useSettingsStore
+                .getState()
+                .checkHasApiKey({ flush: true })
+                .catch(() => {})
+            })
+            .catch(() => {})
         }
 
         return newStatus
@@ -530,7 +542,10 @@ export const useExtensionStore = create<ExtensionState>()(
             }
             try {
               const { useSettingsStore } = await import('@/store/settings.store')
-              await useSettingsStore.getState().checkHasApiKey({ flush: true }).catch(() => {})
+              await useSettingsStore
+                .getState()
+                .checkHasApiKey({ flush: true })
+                .catch(() => {})
             } catch {
               // Best-effort flush — failure here doesn't block registration.
             }
@@ -557,7 +572,13 @@ export const useExtensionStore = create<ExtensionState>()(
             // stall every later ensureCodexRegistered tick.
             const resp = await withStatusTimeout(bridge.codexGetStatus())
             noteCodexStatusSuccess()
-            if (resp?.ok && resp.data?.authorized && Array.isArray(resp.data.models) && resp.data.models.length > 0 && !get().codexOAuthRegistered) {
+            if (
+              resp?.ok &&
+              resp.data?.authorized &&
+              Array.isArray(resp.data.models) &&
+              resp.data.models.length > 0 &&
+              !get().codexOAuthRegistered
+            ) {
               // (Sourcery round 5, finding 2) Single source of truth for the
               // authorization snapshot: `resp` above is the ONLY status
               // query — `registerCodexOAuthProvider` consumes it instead of
@@ -736,6 +757,6 @@ export const useExtensionStore = create<ExtensionState>()(
         guideMethod: state.guideMethod,
         outdatedBannerDismissedAt: state.outdatedBannerDismissedAt,
       }),
-    },
-  ),
+    }
+  )
 )

@@ -92,7 +92,9 @@ describe('SkillDiscover', () => {
     render(<SkillDiscover />)
 
     // Toolbar renders the search input and refresh button.
-    expect(await screen.findByPlaceholderText('skills.discover.searchPlaceholder')).toBeInTheDocument()
+    expect(
+      await screen.findByPlaceholderText('skills.discover.searchPlaceholder')
+    ).toBeInTheDocument()
     expect(screen.getByLabelText('skills.discover.checkUpdatesAria')).toBeInTheDocument()
 
     // Filter segment renders three options with i18n keys.
@@ -106,16 +108,18 @@ describe('SkillDiscover', () => {
       version: '1',
       generated: '2026-08-04T00:00:00.000Z',
       count: 1,
-      skills: [{
-        id: 'demo-skill',
-        dirName: 'demo-skill',
-        name: 'Demo skill',
-        description: 'A skill used to verify the discovery card.',
-        category: 'general',
-        tags: [],
-        version: '1.0.0',
-        zipUrl: 'https://example.test/demo-skill.zip',
-      }],
+      skills: [
+        {
+          id: 'demo-skill',
+          dirName: 'demo-skill',
+          name: 'Demo skill',
+          description: 'A skill used to verify the discovery card.',
+          category: 'general',
+          tags: [],
+          version: '1.0.0',
+          zipUrl: 'https://example.test/demo-skill.zip',
+        },
+      ],
     })
 
     render(<SkillDiscover />)
@@ -129,17 +133,19 @@ describe('SkillDiscover', () => {
       version: '1',
       generated: '2026-08-04T00:00:00.000Z',
       count: 1,
-      skills: [{
-        id: 'demo-skill',
-        dirName: 'demo-skill',
-        name: 'Demo skill',
-        description: 'Base English description',
-        description_i18n: { 'ja-JP': '日本語の説明テキスト' },
-        category: 'general',
-        tags: [],
-        version: '1.0.0',
-        zipUrl: 'https://example.test/demo-skill.zip',
-      }],
+      skills: [
+        {
+          id: 'demo-skill',
+          dirName: 'demo-skill',
+          name: 'Demo skill',
+          description: 'Base English description',
+          description_i18n: { 'ja-JP': '日本語の説明テキスト' },
+          category: 'general',
+          tags: [],
+          version: '1.0.0',
+          zipUrl: 'https://example.test/demo-skill.zip',
+        },
+      ],
     })
 
     render(<SkillDiscover />)
@@ -155,17 +161,19 @@ describe('SkillDiscover', () => {
       version: '1',
       generated: '2026-08-04T00:00:00.000Z',
       count: 1,
-      skills: [{
-        id: 'demo-skill',
-        dirName: 'demo-skill',
-        name: 'Demo skill',
-        description: 'Base English description',
-        description_i18n: { 'zh-CN': '中文描述' },
-        category: 'general',
-        tags: [],
-        version: '1.0.0',
-        zipUrl: 'https://example.test/demo-skill.zip',
-      }],
+      skills: [
+        {
+          id: 'demo-skill',
+          dirName: 'demo-skill',
+          name: 'Demo skill',
+          description: 'Base English description',
+          description_i18n: { 'zh-CN': '中文描述' },
+          category: 'general',
+          tags: [],
+          version: '1.0.0',
+          zipUrl: 'https://example.test/demo-skill.zip',
+        },
+      ],
     })
 
     render(<SkillDiscover />)
@@ -181,17 +189,19 @@ describe('SkillDiscover', () => {
       version: '1',
       generated: '2026-08-04T00:00:00.000Z',
       count: 1,
-      skills: [{
-        id: 'demo-skill',
-        dirName: 'demo-skill',
-        name: 'Demo skill',
-        description: 'A skill used to verify the discovery card.',
-        category: 'general',
-        tags: [],
-        version: '2.0.0',
-        zipUrl: 'https://example.test/demo-skill.zip',
-        installed: true,
-      }],
+      skills: [
+        {
+          id: 'demo-skill',
+          dirName: 'demo-skill',
+          name: 'Demo skill',
+          description: 'A skill used to verify the discovery card.',
+          category: 'general',
+          tags: [],
+          version: '2.0.0',
+          zipUrl: 'https://example.test/demo-skill.zip',
+          installed: true,
+        },
+      ],
     })
 
     render(<SkillDiscover />)
@@ -210,21 +220,32 @@ describe('SkillDiscover', () => {
       version: '1',
       generated: '2026-08-04T00:00:00.000Z',
       count: 1,
-      skills: [{
-        id: 'demo-skill',
-        dirName: 'demo-skill',
-        name: 'Demo skill',
-        description: 'A skill used to verify the discovery card.',
-        category: 'general',
-        tags: [],
-        version: '1.0.0',
-        zipUrl: 'https://example.test/demo-skill.zip',
-        installed: true,
-      }],
+      skills: [
+        {
+          id: 'demo-skill',
+          dirName: 'demo-skill',
+          name: 'Demo skill',
+          description: 'A skill used to verify the discovery card.',
+          category: 'general',
+          tags: [],
+          version: '1.0.0',
+          zipUrl: 'https://example.test/demo-skill.zip',
+          installed: true,
+        },
+      ],
     })
     vi.mocked(installSkillFromUrl).mockResolvedValue({
       count: 0,
-      manifest: { id: 'demo-skill', dirName: 'demo-skill', name: 'Demo skill', description: '', category: '', tags: [], version: '1.0.0', zipUrl: 'https://example.test/demo-skill.zip' },
+      manifest: {
+        id: 'demo-skill',
+        dirName: 'demo-skill',
+        name: 'Demo skill',
+        description: '',
+        category: '',
+        tags: [],
+        version: '1.0.0',
+        zipUrl: 'https://example.test/demo-skill.zip',
+      },
       outcome: 'current',
     })
     vi.mocked(scanInstalledDirNames).mockResolvedValue(new Set(['demo-skill']))

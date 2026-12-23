@@ -45,10 +45,7 @@ export function dirNameFromScanError(message: string): string | null {
  * unreadable file does not make an installed skill vanish. Skills that
  * simply disappeared from disk are dropped as before.
  */
-export function reconcileUserSkillScan(
-  previous: Skill[],
-  scan: UserSkillScanResult,
-): Skill[] {
+export function reconcileUserSkillScan(previous: Skill[], scan: UserSkillScanResult): Skill[] {
   const failedDirNames = new Set<string>()
   for (const message of scan.errors) {
     const dirName = dirNameFromScanError(message)

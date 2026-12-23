@@ -85,14 +85,19 @@ function asStringList(value: unknown, issues: string[], where: string): string[]
   return out.length ? out : undefined
 }
 
-function parseHandoff(value: unknown, issues: string[], where: string): TeamTaskHandoff | undefined {
+function parseHandoff(
+  value: unknown,
+  issues: string[],
+  where: string
+): TeamTaskHandoff | undefined {
   if (value === undefined || value === null) return undefined
   if (!isRecord(value)) {
     issues.push(`${where}.handoff: expected an object, ignored`)
     return undefined
   }
   const handoff: TeamTaskHandoff = {}
-  if (typeof value.expects === 'string' && value.expects.trim()) handoff.expects = value.expects.trim()
+  if (typeof value.expects === 'string' && value.expects.trim())
+    handoff.expects = value.expects.trim()
   const reads = asStringList(value.reads, issues, `${where}.handoff.reads`)
   const writes = asStringList(value.writes, issues, `${where}.handoff.writes`)
   if (reads) handoff.reads = reads
@@ -118,7 +123,8 @@ function parseTask(value: unknown, index: number, issues: string[]): TeamTask {
   if (artifacts) task.artifacts = artifacts
   const handoff = parseHandoff(value.handoff, issues, where)
   if (handoff) task.handoff = handoff
-  if (typeof value.updatedAt === 'number' && Number.isFinite(value.updatedAt)) task.updatedAt = value.updatedAt
+  if (typeof value.updatedAt === 'number' && Number.isFinite(value.updatedAt))
+    task.updatedAt = value.updatedAt
   return task
 }
 
@@ -145,21 +151,26 @@ export function parseTeamManifest(raw: string): TeamManifest {
   const tasks = (rawTasks ?? []).map((task, index) => parseTask(task, index, issues))
   const seen = new Set<string>()
   for (const task of tasks) {
-    if (seen.has(task.id)) throw new TeamManifestError(`${TEAM_MANIFEST_FILE}: duplicate task id "${task.id}"`)
+    if (seen.has(task.id))
+      throw new TeamManifestError(`${TEAM_MANIFEST_FILE}: duplicate task id "${task.id}"`)
     seen.add(task.id)
   }
-  const version = typeof data.version === 'number' && Number.isFinite(data.version)
-    ? data.version
-    : TEAM_MANIFEST_VERSION
+  const version =
+    typeof data.version === 'number' && Number.isFinite(data.version)
+      ? data.version
+      : TEAM_MANIFEST_VERSION
   if (version > TEAM_MANIFEST_VERSION) {
-    issues.push(`manifest version ${version} is newer than this build supports (${TEAM_MANIFEST_VERSION})`)
+    issues.push(
+      `manifest version ${version} is newer than this build supports (${TEAM_MANIFEST_VERSION})`
+    )
   }
   const manifest: TeamManifest = {
     version,
     goal: typeof data.goal === 'string' ? data.goal.trim() : '',
     tasks,
   }
-  if (typeof data.updatedAt === 'number' && Number.isFinite(data.updatedAt)) manifest.updatedAt = data.updatedAt
+  if (typeof data.updatedAt === 'number' && Number.isFinite(data.updatedAt))
+    manifest.updatedAt = data.updatedAt
   if (issues.length) manifest.issues = issues
   return manifest
 }
@@ -171,7 +182,7 @@ export function serializeTeamManifest(manifest: TeamManifest): string {
     goal: manifest.goal,
   }
   if (manifest.updatedAt !== undefined) payload.updatedAt = manifest.updatedAt
-  payload.tasks = manifest.tasks.map(task => {
+  payload.tasks = manifest.tasks.map((task) => {
     const out: Record<string, unknown> = { id: task.id, goal: task.goal, status: task.status }
     if (task.assignee !== undefined) out.assignee = task.assignee
     if (task.artifacts?.length) out.artifacts = task.artifacts
@@ -188,7 +199,7 @@ export function emptyTeamManifest(goal = ''): TeamManifest {
 
 /** Insert or replace a task by id, preserving array order for existing ids. */
 export function upsertTeamTask(manifest: TeamManifest, task: TeamTask): TeamManifest {
-  const index = manifest.tasks.findIndex(entry => entry.id === task.id)
+  const index = manifest.tasks.findIndex((entry) => entry.id === task.id)
   const tasks = [...manifest.tasks]
   if (index >= 0) tasks[index] = { ...tasks[index], ...task }
   else tasks.push(task)
@@ -199,9 +210,9 @@ export function setTeamTaskStatus(
   manifest: TeamManifest,
   id: string,
   status: TeamTaskStatus,
-  patch: Partial<Omit<TeamTask, 'id' | 'status'>> = {},
+  patch: Partial<Omit<TeamTask, 'id' | 'status'>> = {}
 ): TeamManifest {
-  const index = manifest.tasks.findIndex(entry => entry.id === id)
+  const index = manifest.tasks.findIndex((entry) => entry.id === id)
   if (index < 0) throw new TeamManifestError(`no task "${id}" in the manifest`)
   const tasks = [...manifest.tasks]
   tasks[index] = { ...tasks[index], ...patch, status }
@@ -209,13 +220,13 @@ export function setTeamTaskStatus(
 }
 
 export function findTeamTask(manifest: TeamManifest, id: string): TeamTask | undefined {
-  return manifest.tasks.find(entry => entry.id === id)
+  return manifest.tasks.find((entry) => entry.id === id)
 }
 
 /** Tasks a given actor owns. `null`/undefined id matches unassigned tasks. */
 export function tasksForActor(manifest: TeamManifest, actorId?: string | null): TeamTask[] {
   const wanted = actorId?.trim() || null
-  return manifest.tasks.filter(task => (task.assignee ?? null) === wanted)
+  return manifest.tasks.filter((task) => (task.assignee ?? null) === wanted)
 }
 
 function renderTaskLines(task: TeamTask): string[] {
@@ -236,13 +247,18 @@ function renderTaskLines(task: TeamTask): string[] {
  * member's view: only its own tasks, plus the goal, so a member never has to be
  * told the plan twice by a parent agent.
  */
-export function renderTeamManifest(manifest: TeamManifest, options?: { actorId?: string | null }): string {
+export function renderTeamManifest(
+  manifest: TeamManifest,
+  options?: { actorId?: string | null }
+): string {
   const scoped = options && 'actorId' in options
   const tasks = scoped ? tasksForActor(manifest, options.actorId) : manifest.tasks
   const lines: string[] = []
   if (manifest.goal) lines.push(`Goal: ${manifest.goal}`)
   if (!tasks.length) {
-    lines.push(scoped ? 'No task is assigned to you; follow your prompt directly.' : 'No tasks yet.')
+    lines.push(
+      scoped ? 'No task is assigned to you; follow your prompt directly.' : 'No tasks yet.'
+    )
   } else {
     for (const task of tasks) lines.push(...renderTaskLines(task))
   }

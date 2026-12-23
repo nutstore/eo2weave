@@ -95,7 +95,7 @@ describe('WorkspaceRuntime baseline mtime', () => {
     runtime.readFromFilesDir = vi.fn(async () => null)
     // The path belongs to a mounted root (it has a disk landing); a path with
     // no disk landing is a browser-only folder and skips the pending queue.
-    runtime.getNativeDirectoryHandleForPath = vi.fn(async () => ({} as FileSystemDirectoryHandle))
+    runtime.getNativeDirectoryHandleForPath = vi.fn(async () => ({}) as FileSystemDirectoryHandle)
     runtime.readFromNativeFS = vi.fn(async () => {
       const err = new Error('not found')
       ;(err as Error & { name: string }).name = 'NotFoundError'
@@ -196,7 +196,10 @@ describe('WorkspaceRuntime baseline mtime', () => {
     runtime.metadata = { lastAccessedAt: 0 }
     runtime.hasAnyNativeDirectoryHandle = vi.fn(async () => true)
     runtime.getNativeDirectoryHandleForPath = vi.fn(async () => null)
-    runtime.resolvePath = vi.fn(async () => ({ relativePath: 'node_modules/pkg/index.js', rootId: 'root-1' }))
+    runtime.resolvePath = vi.fn(async () => ({
+      relativePath: 'node_modules/pkg/index.js',
+      rootId: 'root-1',
+    }))
     runtime.isGitIgnoredPath = vi.fn(async () => true)
     runtime.deleteIgnoredPathImmediately = vi.fn(async () => {})
     runtime.pendingManager = {
@@ -207,7 +210,11 @@ describe('WorkspaceRuntime baseline mtime', () => {
     await runtime.deleteFile('rootName/node_modules/pkg/index.js')
 
     expect(runtime.deleteIgnoredPathImmediately).toHaveBeenCalledWith(
-      'rootName/node_modules/pkg/index.js', 'node_modules/pkg/index.js', null, false, 'root-1'
+      'rootName/node_modules/pkg/index.js',
+      'node_modules/pkg/index.js',
+      null,
+      false,
+      'root-1'
     )
     expect(runtime.pendingManager.markForDeletion).not.toHaveBeenCalled()
   })
@@ -221,10 +228,12 @@ describe('WorkspaceRuntime baseline mtime', () => {
     runtime.resolvePath = vi.fn(async () => ({ relativePath: 'build', rootId: 'root-1' }))
 
     const seenKinds: Array<'file' | 'directory' | undefined> = []
-    runtime.isGitIgnoredPath = vi.fn(async (_p: string, _h: unknown, _r: unknown, kind?: 'file' | 'directory') => {
-      seenKinds.push(kind)
-      return false
-    })
+    runtime.isGitIgnoredPath = vi.fn(
+      async (_p: string, _h: unknown, _r: unknown, kind?: 'file' | 'directory') => {
+        seenKinds.push(kind)
+        return false
+      }
+    )
     runtime.deleteIgnoredPathImmediately = vi.fn(async () => {})
     runtime.readFromFilesDir = vi.fn(async () => null)
     runtime.hasFileInIndex = vi.fn(() => false)

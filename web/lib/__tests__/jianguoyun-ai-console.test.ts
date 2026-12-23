@@ -1,6 +1,10 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it } from 'vitest'
-import { AI_CONSOLE_UTM_SOURCE, getNutstoreAIConsoleJumpURL, getNutstoreAIConsoleURL } from '../jianguoyun-ai-console'
+import {
+  AI_CONSOLE_UTM_SOURCE,
+  getNutstoreAIConsoleJumpURL,
+  getNutstoreAIConsoleURL,
+} from '../jianguoyun-ai-console'
 
 /**
  * The Nutstore AI console (login / credit balance / top-up) lives at the

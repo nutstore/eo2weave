@@ -48,7 +48,7 @@ function ArgsBlock({ toolArgs }: { toolArgs: unknown }) {
         {expanded ? t('agent.toolAuth.hideArgs') : t('agent.toolAuth.viewArgs')}
       </button>
       {expanded && (
-        <pre className="mt-1.5 max-h-48 overflow-auto rounded-lg border border-border bg-muted/50 px-3 py-2 font-mono text-xs text-foreground/80 whitespace-pre-wrap break-all">
+        <pre className="mt-1.5 max-h-48 overflow-auto whitespace-pre-wrap break-all rounded-lg border border-border bg-muted/50 px-3 py-2 font-mono text-xs text-foreground/80">
           {text}
         </pre>
       )}
@@ -169,7 +169,7 @@ export function ToolAuthModal() {
                 />
               </svg>
             </div>
-            <div className="flex-1 min-w-0">
+            <div className="min-w-0 flex-1">
               <h2 className="text-base font-semibold text-foreground">
                 {t('agent.toolAuth.title')}
               </h2>
@@ -192,10 +192,12 @@ export function ToolAuthModal() {
               {descriptionText}
             </p>
           )}
-          {pending.toolDescription && <ToolDescriptionBlock description={pending.toolDescription} />}
+          {pending.toolDescription && (
+            <ToolDescriptionBlock description={pending.toolDescription} />
+          )}
           {isExecLike && (
             <div className="mt-3 rounded-lg border border-border bg-muted/50 px-3 py-2">
-              <code className="block max-h-48 overflow-y-auto break-all whitespace-pre-wrap font-mono text-sm text-primary-600 dark:text-primary-500">
+              <code className="block max-h-48 overflow-y-auto whitespace-pre-wrap break-all font-mono text-sm text-primary-600 dark:text-primary-500">
                 $ {pending.detail}
               </code>
             </div>

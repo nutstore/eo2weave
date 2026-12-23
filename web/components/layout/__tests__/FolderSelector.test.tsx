@@ -19,7 +19,9 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock('@/agent/workspace-assistant-context', () => ({ isSidePanelMode: () => mocks.sidePanel }))
-vi.mock('@/storage/runtime-capability', () => ({ getRuntimeCapability: () => ({ canPickDirectory: true }) }))
+vi.mock('@/storage/runtime-capability', () => ({
+  getRuntimeCapability: () => ({ canPickDirectory: true }),
+}))
 vi.mock('@/hooks/useNativeHostPing', () => ({ useNativeHostPing: () => 'unavailable' }))
 vi.mock('@/i18n', () => ({ useT: () => (key: string) => key }))
 vi.mock('@/native-fs', () => ({ bindRuntimeDirectoryHandle: mocks.bind }))
@@ -36,13 +38,22 @@ vi.mock('@/store/workspace.store', () => ({
 }))
 vi.mock('@/store/folder-access.store', () => ({
   useFolderAccessStore: () => ({
-    roots: [{
-      id: 'root-photos', name: 'photos', status: 'needs_user_activation', backend: 'fsaccess',
-      persistedHandle: { requestPermission: mocks.requestPermission },
-    }],
-    activeProjectId: mocks.activeProjectId, loadRoots: mocks.loadRoots,
-    addRoot: vi.fn(), adoptPickedRoot: mocks.adopt, addNativeHostRoot: vi.fn(),
-    removeRoot: mocks.removeRoot, toggleReadOnly: vi.fn(),
+    roots: [
+      {
+        id: 'root-photos',
+        name: 'photos',
+        status: 'needs_user_activation',
+        backend: 'fsaccess',
+        persistedHandle: { requestPermission: mocks.requestPermission },
+      },
+    ],
+    activeProjectId: mocks.activeProjectId,
+    loadRoots: mocks.loadRoots,
+    addRoot: vi.fn(),
+    adoptPickedRoot: mocks.adopt,
+    addNativeHostRoot: vi.fn(),
+    removeRoot: mocks.removeRoot,
+    toggleReadOnly: vi.fn(),
   }),
 }))
 
@@ -59,11 +70,16 @@ describe('FolderSelector permission restoration', () => {
     mocks.sidePanel = true
     mocks.loadRoots.mockResolvedValue(undefined)
     vi.spyOn(window, 'open').mockReturnValue(null)
-    vi.stubGlobal('BroadcastChannel', class {
-      onmessage = null
-      close() {}
-      constructor() { channel = this }
-    })
+    vi.stubGlobal(
+      'BroadcastChannel',
+      class {
+        onmessage = null
+        close() {}
+        constructor() {
+          channel = this
+        }
+      }
+    )
   })
 
   afterEach(() => {
@@ -89,7 +105,9 @@ describe('FolderSelector permission restoration', () => {
   it('requests restoration in a full tab instead of prompting from the side panel', async () => {
     await restore()
     expect(window.open).toHaveBeenCalledWith(
-      expect.stringContaining('/folder-pick?projectId=project-photos'), '_blank', 'noopener',
+      expect.stringContaining('/folder-pick?projectId=project-photos'),
+      '_blank',
+      'noopener'
     )
     expect(mocks.requestPermission).not.toHaveBeenCalled()
     expect(mocks.bind).not.toHaveBeenCalled()
@@ -97,7 +115,12 @@ describe('FolderSelector permission restoration', () => {
 
   it('routes only the matching project handoff to adoption', () => {
     render(<FolderSelector />)
-    const message = { type: 'folder-picked', name: 'photos', pickId: 'pick-photos', projectId: 'project-other' }
+    const message = {
+      type: 'folder-picked',
+      name: 'photos',
+      pickId: 'pick-photos',
+      projectId: 'project-other',
+    }
     channel.onmessage?.({ data: message } as MessageEvent)
     expect(mocks.adopt).not.toHaveBeenCalled()
     channel.onmessage?.({ data: { ...message, projectId: 'project-photos' } } as MessageEvent)
@@ -117,9 +140,13 @@ describe('FolderSelector permission restoration', () => {
     mocks.sidePanel = false
     mocks.requestPermission.mockResolvedValue('granted')
     await restore()
-    await waitFor(() => expect(mocks.bind).toHaveBeenCalledWith(
-      'project-photos', 'photos', expect.objectContaining({ requestPermission: mocks.requestPermission }),
-    ))
+    await waitFor(() =>
+      expect(mocks.bind).toHaveBeenCalledWith(
+        'project-photos',
+        'photos',
+        expect.objectContaining({ requestPermission: mocks.requestPermission })
+      )
+    )
     expect(window.open).not.toHaveBeenCalled()
   })
 })

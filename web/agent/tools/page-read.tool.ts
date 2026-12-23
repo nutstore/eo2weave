@@ -12,7 +12,12 @@
 import type { ToolDefinition, ToolExecutor, ToolPromptDoc } from './tool-types'
 import type { JSONSchemaProperty } from './tool-types'
 import { toolOkJson, toolErrorJson } from './tool-envelope'
-import { isPageActionAvailable, runPageAction, captureTab, type Locator } from './page-action-bridge'
+import {
+  isPageActionAvailable,
+  runPageAction,
+  captureTab,
+  type Locator,
+} from './page-action-bridge'
 
 // --------------------------------------------------------------
 // Shared locator schema (reused by page-write tools)
@@ -31,17 +36,37 @@ export const locatorSchema: JSONSchemaProperty = {
     '  4. selector / xpath (last resort — brittle to DOM changes)',
   ].join('\n'),
   properties: {
-    element_id: { type: 'string', description: 'Stable id from a prior page_snapshot / find_elements result (e.g. "cw_abc"). Preferred for reuse.' },
+    element_id: {
+      type: 'string',
+      description:
+        'Stable id from a prior page_snapshot / find_elements result (e.g. "cw_abc"). Preferred for reuse.',
+    },
     selector: { type: 'string', description: 'CSS selector.' },
     xpath: { type: 'string', description: 'XPath expression.' },
-    text: { type: 'string', description: 'Substring that must appear in the element\'s textContent.' },
+    text: {
+      type: 'string',
+      description: "Substring that must appear in the element's textContent.",
+    },
     role: { type: 'string', description: 'ARIA role (e.g. "button", "link", "textbox").' },
     name: { type: 'string', description: 'HTML name attribute.' },
-    near_text: { type: 'string', description: 'Substring in a nearby element\'s text (within ~300px). Use to disambiguate similar elements.' },
-    ancestor_text: { type: 'string', description: 'Substring in an ancestor element\'s textContent.' },
+    near_text: {
+      type: 'string',
+      description:
+        "Substring in a nearby element's text (within ~300px). Use to disambiguate similar elements.",
+    },
+    ancestor_text: {
+      type: 'string',
+      description: "Substring in an ancestor element's textContent.",
+    },
     tag_name: { type: 'string', description: 'Lowercase tag name (e.g. "button", "input", "a").' },
-    input_type: { type: 'string', description: 'Input type attribute (e.g. "text", "email", "checkbox").' },
-    visible_only: { type: 'boolean', description: 'When true, only currently-visible elements match. Default false.' },
+    input_type: {
+      type: 'string',
+      description: 'Input type attribute (e.g. "text", "email", "checkbox").',
+    },
+    visible_only: {
+      type: 'boolean',
+      description: 'When true, only currently-visible elements match. Default false.',
+    },
   },
 }
 
@@ -71,7 +96,8 @@ export const pageSnapshotDefinition: ToolDefinition = {
       properties: {
         maxNodes: {
           type: 'number',
-          description: 'Maximum nodes to include before truncation (default 2000). Lower this for very large pages to keep output manageable.',
+          description:
+            'Maximum nodes to include before truncation (default 2000). Lower this for very large pages to keep output manageable.',
         },
       },
     },
@@ -80,11 +106,23 @@ export const pageSnapshotDefinition: ToolDefinition = {
 
 export const pageSnapshotExecutor: ToolExecutor = async (args) => {
   if (!isPageActionAvailable()) {
-    return toolErrorJson('page_snapshot', 'PAGE_ACTION_UNAVAILABLE', 'Page tools require the Browser Extension and side-panel mode. Open eo2weave as a side panel docked to the page you want to inspect.')
+    return toolErrorJson(
+      'page_snapshot',
+      'PAGE_ACTION_UNAVAILABLE',
+      'Page tools require the Browser Extension and side-panel mode. Open eo2weave as a side panel docked to the page you want to inspect.'
+    )
   }
-  const result = await runPageAction({ type: 'snapshot', maxNodes: typeof args.maxNodes === 'number' ? args.maxNodes : undefined })
+  const result = await runPageAction({
+    type: 'snapshot',
+    maxNodes: typeof args.maxNodes === 'number' ? args.maxNodes : undefined,
+  })
   if (!result.ok) {
-    return toolErrorJson('page_snapshot', result.errorCode || 'SNAPSHOT_FAILED', result.error || 'Snapshot failed', { retryable: result.errorCode === 'EXECUTE_SCRIPT_FAILED' })
+    return toolErrorJson(
+      'page_snapshot',
+      result.errorCode || 'SNAPSHOT_FAILED',
+      result.error || 'Snapshot failed',
+      { retryable: result.errorCode === 'EXECUTE_SCRIPT_FAILED' }
+    )
   }
   return toolOkJson('page_snapshot', {
     tree_text: result.tree_text || '',
@@ -104,7 +142,7 @@ export const pageTextContentDefinition: ToolDefinition = {
     description: [
       'Extract text content from the current upstream page.',
       '',
-      '- With a locator: returns the matched element\'s textContent.',
+      "- With a locator: returns the matched element's textContent.",
       '- Without a locator: returns the entire page body text.',
       '',
       'Output is whitespace-collapsed and truncated to maxLength. Use this to',
@@ -116,7 +154,10 @@ export const pageTextContentDefinition: ToolDefinition = {
     parameters: {
       type: 'object',
       properties: {
-        locator: { ...locatorSchema, description: 'Optional element locator. Omit to read the whole page.' },
+        locator: {
+          ...locatorSchema,
+          description: 'Optional element locator. Omit to read the whole page.',
+        },
         maxLength: { type: 'number', description: 'Maximum characters to return (default 10000).' },
       },
     },
@@ -125,7 +166,11 @@ export const pageTextContentDefinition: ToolDefinition = {
 
 export const pageTextContentExecutor: ToolExecutor = async (args) => {
   if (!isPageActionAvailable()) {
-    return toolErrorJson('page_text_content', 'PAGE_ACTION_UNAVAILABLE', 'Page tools require the Browser Extension and side-panel mode.')
+    return toolErrorJson(
+      'page_text_content',
+      'PAGE_ACTION_UNAVAILABLE',
+      'Page tools require the Browser Extension and side-panel mode.'
+    )
   }
   const locator = args.locator as Locator | undefined
   const result = await runPageAction({
@@ -134,10 +179,15 @@ export const pageTextContentExecutor: ToolExecutor = async (args) => {
     maxLength: typeof args.maxLength === 'number' ? args.maxLength : undefined,
   })
   if (!result.ok) {
-    return toolErrorJson('page_text_content', result.errorCode || 'TEXT_FAILED', result.error || 'Text extraction failed', {
-      retryable: result.errorCode === 'EXECUTE_SCRIPT_FAILED',
-      details: result.candidates ? { candidates: result.candidates } : undefined,
-    })
+    return toolErrorJson(
+      'page_text_content',
+      result.errorCode || 'TEXT_FAILED',
+      result.error || 'Text extraction failed',
+      {
+        retryable: result.errorCode === 'EXECUTE_SCRIPT_FAILED',
+        details: result.candidates ? { candidates: result.candidates } : undefined,
+      }
+    )
   }
   return toolOkJson('page_text_content', { text: result.text || '' })
 }
@@ -176,15 +226,32 @@ export const pageFindElementsDefinition: ToolDefinition = {
 
 export const pageFindElementsExecutor: ToolExecutor = async (args) => {
   if (!isPageActionAvailable()) {
-    return toolErrorJson('page_find_elements', 'PAGE_ACTION_UNAVAILABLE', 'Page tools require the Browser Extension and side-panel mode.')
+    return toolErrorJson(
+      'page_find_elements',
+      'PAGE_ACTION_UNAVAILABLE',
+      'Page tools require the Browser Extension and side-panel mode.'
+    )
   }
   const locator = args.locator as Locator
   if (!locator || typeof locator !== 'object') {
-    return toolErrorJson('page_find_elements', 'INVALID_INPUT', 'locator is required and must be an object')
+    return toolErrorJson(
+      'page_find_elements',
+      'INVALID_INPUT',
+      'locator is required and must be an object'
+    )
   }
-  const result = await runPageAction({ type: 'find_elements', locator, limit: typeof args.limit === 'number' ? args.limit : undefined })
+  const result = await runPageAction({
+    type: 'find_elements',
+    locator,
+    limit: typeof args.limit === 'number' ? args.limit : undefined,
+  })
   if (!result.ok) {
-    return toolErrorJson('page_find_elements', result.errorCode || 'FIND_FAILED', result.error || 'Find failed', { retryable: result.errorCode === 'EXECUTE_SCRIPT_FAILED' })
+    return toolErrorJson(
+      'page_find_elements',
+      result.errorCode || 'FIND_FAILED',
+      result.error || 'Find failed',
+      { retryable: result.errorCode === 'EXECUTE_SCRIPT_FAILED' }
+    )
   }
   return toolOkJson('page_find_elements', {
     count: result.count ?? 0,
@@ -219,7 +286,10 @@ export const pageSynthesizeLocatorsDefinition: ToolDefinition = {
       type: 'object',
       properties: {
         locator: locatorSchema,
-        limit: { type: 'number', description: 'Maximum elements to synthesize locators for (default 20).' },
+        limit: {
+          type: 'number',
+          description: 'Maximum elements to synthesize locators for (default 20).',
+        },
       },
       required: ['locator'],
     },
@@ -228,15 +298,32 @@ export const pageSynthesizeLocatorsDefinition: ToolDefinition = {
 
 export const pageSynthesizeLocatorsExecutor: ToolExecutor = async (args) => {
   if (!isPageActionAvailable()) {
-    return toolErrorJson('page_synthesize_locators', 'PAGE_ACTION_UNAVAILABLE', 'Page tools require the Browser Extension and side-panel mode.')
+    return toolErrorJson(
+      'page_synthesize_locators',
+      'PAGE_ACTION_UNAVAILABLE',
+      'Page tools require the Browser Extension and side-panel mode.'
+    )
   }
   const locator = args.locator as Locator
   if (!locator || typeof locator !== 'object') {
-    return toolErrorJson('page_synthesize_locators', 'INVALID_INPUT', 'locator is required and must be an object')
+    return toolErrorJson(
+      'page_synthesize_locators',
+      'INVALID_INPUT',
+      'locator is required and must be an object'
+    )
   }
-  const result = await runPageAction({ type: 'synthesize_locators', locator, limit: typeof args.limit === 'number' ? args.limit : undefined })
+  const result = await runPageAction({
+    type: 'synthesize_locators',
+    locator,
+    limit: typeof args.limit === 'number' ? args.limit : undefined,
+  })
   if (!result.ok) {
-    return toolErrorJson('page_synthesize_locators', result.errorCode || 'SYNTH_FAILED', result.error || 'Synthesis failed', { retryable: result.errorCode === 'EXECUTE_SCRIPT_FAILED' })
+    return toolErrorJson(
+      'page_synthesize_locators',
+      result.errorCode || 'SYNTH_FAILED',
+      result.error || 'Synthesis failed',
+      { retryable: result.errorCode === 'EXECUTE_SCRIPT_FAILED' }
+    )
   }
   return toolOkJson('page_synthesize_locators', {
     count: result.count ?? 0,
@@ -282,13 +369,22 @@ export const pageScreenshotDefinition: ToolDefinition = {
 
 export const pageScreenshotExecutor: ToolExecutor = async (args) => {
   if (!isPageActionAvailable()) {
-    return toolErrorJson('page_screenshot', 'PAGE_ACTION_UNAVAILABLE', 'Screenshot requires the Browser Extension and side-panel mode.')
+    return toolErrorJson(
+      'page_screenshot',
+      'PAGE_ACTION_UNAVAILABLE',
+      'Screenshot requires the Browser Extension and side-panel mode.'
+    )
   }
   const format = args.format === 'jpeg' ? 'jpeg' : 'png'
   const quality = typeof args.quality === 'number' ? args.quality : undefined
   const result = await captureTab(format, quality)
   if (!result.ok || !result.dataUrl) {
-    return toolErrorJson('page_screenshot', result.errorCode || 'CAPTURE_FAILED', result.error || 'Screenshot failed', { retryable: false })
+    return toolErrorJson(
+      'page_screenshot',
+      result.errorCode || 'CAPTURE_FAILED',
+      result.error || 'Screenshot failed',
+      { retryable: false }
+    )
   }
 
   // Parse the data URL into (mimeType, base64 data) so we can deliver it

@@ -82,9 +82,7 @@ function layoutLayered(
   }
 
   const layers: string[][] = []
-  let currentLayer = nodes
-    .filter((n) => (inDegree.get(n.id) ?? 0) === 0)
-    .map((n) => n.id)
+  let currentLayer = nodes.filter((n) => (inDegree.get(n.id) ?? 0) === 0).map((n) => n.id)
 
   // If there are no entry nodes (e.g. all nodes form a cycle via loop edges),
   // fall back to using all nodes as layer 0.
@@ -127,10 +125,7 @@ function layoutLayered(
     // Calculate row height: the tallest layer in this row
     const rowStart = rowIdx * MAX_LAYERS_PER_ROW
     const rowEnd = Math.min(rowStart + MAX_LAYERS_PER_ROW, layers.length)
-    const maxLayerSizeInRow = Math.max(
-      ...layers.slice(rowStart, rowEnd).map((l) => l.length),
-      1
-    )
+    const maxLayerSizeInRow = Math.max(...layers.slice(rowStart, rowEnd).map((l) => l.length), 1)
     const rowHeight = maxLayerSizeInRow * NODE_GAP_Y
     const rowY = MARGIN_Y + rowIdx * (rowHeight + ROW_GAP_Y)
 
@@ -193,4 +188,3 @@ export function flowToReactFlow(
 
   return { nodes: flowNodes, edges: flowEdges }
 }
-

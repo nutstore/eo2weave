@@ -288,7 +288,10 @@ export function QuickActionsPanel({
   return (
     <>
       {/* Backdrop */}
-      <div className="fixed inset-0 z-40 bg-black/20 backdrop-blur-sm transition-opacity" onClick={onClose} />
+      <div
+        className="fixed inset-0 z-40 bg-black/20 backdrop-blur-sm transition-opacity"
+        onClick={onClose}
+      />
 
       {/* Panel */}
       <div className="fixed left-0 top-0 z-50 flex h-full w-full max-w-sm flex-col bg-card shadow-2xl dark:bg-card">
@@ -299,13 +302,15 @@ export function QuickActionsPanel({
               <Zap className="h-4 w-4 text-primary-600 dark:text-primary-500" />
             </div>
             <div>
-              <h2 className="text-base font-semibold text-secondary dark:text-foreground">{t('tools.quickActions')}</h2>
-              <p className="text-xs text-tertiary dark:text-muted">{t('tools.commonTasks')}</p>
+              <h2 className="text-base font-semibold text-secondary dark:text-foreground">
+                {t('tools.quickActions')}
+              </h2>
+              <p className="text-tertiary text-xs dark:text-muted">{t('tools.commonTasks')}</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="rounded-lg p-2 text-tertiary transition-colors hover:bg-muted hover:text-secondary dark:text-muted dark:hover:bg-muted dark:hover:text-muted"
+            className="text-tertiary rounded-lg p-2 transition-colors hover:bg-muted hover:text-secondary dark:text-muted dark:hover:bg-muted dark:hover:text-muted"
           >
             <X className="h-5 w-5" />
           </button>
@@ -356,13 +361,13 @@ export function QuickActionsPanel({
               {/* Search */}
               <div className="mb-4">
                 <div className="relative">
-                  <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-tertiary" />
+                  <Search className="text-tertiary absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2" />
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder={t('tools.searchActions')}
-                    className="w-full rounded-lg border border-border bg-muted py-2 pl-10 pr-4 text-sm text-primary placeholder:text-tertiary focus:border-primary-100 focus:bg-card focus:outline-none focus:ring-2 focus:ring-primary-100 dark:border-border dark:bg-muted dark:text-primary-foreground dark:placeholder:text-muted dark:focus:bg-card"
+                    className="placeholder:text-tertiary w-full rounded-lg border border-border bg-muted py-2 pl-10 pr-4 text-sm text-primary focus:border-primary-100 focus:bg-card focus:outline-none focus:ring-2 focus:ring-primary-100 dark:border-border dark:bg-muted dark:text-primary-foreground dark:placeholder:text-muted dark:focus:bg-card"
                   />
                 </div>
               </div>
@@ -403,10 +408,14 @@ export function QuickActionsPanel({
                         <Icon className="h-4 w-4 text-primary-600 dark:text-primary-500" />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="text-sm font-medium text-secondary dark:text-foreground">{t(action.labelKey)}</p>
-                        <p className="mt-0.5 text-xs text-tertiary dark:text-muted">{t(action.descriptionKey)}</p>
+                        <p className="text-sm font-medium text-secondary dark:text-foreground">
+                          {t(action.labelKey)}
+                        </p>
+                        <p className="text-tertiary mt-0.5 text-xs dark:text-muted">
+                          {t(action.descriptionKey)}
+                        </p>
                       </div>
-                      <ChevronRight className="mt-1 h-4 w-4 text-tertiary" />
+                      <ChevronRight className="text-tertiary mt-1 h-4 w-4" />
                     </button>
                   )
                 })}
@@ -420,7 +429,9 @@ export function QuickActionsPanel({
               {/* Smart Suggestions */}
               <div className="mb-2">
                 <div className="mb-3 flex items-center justify-between">
-                  <h3 className="text-sm font-medium text-secondary dark:text-muted">{t('tools.suggestedForYou')}</h3>
+                  <h3 className="text-sm font-medium text-secondary dark:text-muted">
+                    {t('tools.suggestedForYou')}
+                  </h3>
                   <button
                     onClick={() => {
                       // Refresh suggestions
@@ -441,7 +452,7 @@ export function QuickActionsPanel({
                       }
                       setSmartSuggestions(suggestions)
                     }}
-                    className="rounded p-1 text-tertiary transition-colors hover:bg-muted hover:text-secondary dark:text-muted dark:hover:bg-muted dark:hover:text-muted"
+                    className="text-tertiary rounded p-1 transition-colors hover:bg-muted hover:text-secondary dark:text-muted dark:hover:bg-muted dark:hover:text-muted"
                     title={t('tools.refreshSuggestions')}
                   >
                     <TrendingUp className="h-4 w-4" />
@@ -479,10 +490,14 @@ export function QuickActionsPanel({
                         <Sparkles className="h-4 w-4 text-primary-600 dark:text-primary-500" />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="text-sm font-medium text-secondary dark:text-foreground">{suggestion.title}</p>
-                        <p className="mt-0.5 text-xs text-tertiary dark:text-muted">{suggestion.description}</p>
+                        <p className="text-sm font-medium text-secondary dark:text-foreground">
+                          {suggestion.title}
+                        </p>
+                        <p className="text-tertiary mt-0.5 text-xs dark:text-muted">
+                          {suggestion.description}
+                        </p>
                       </div>
-                      <ChevronRight className="mt-1 h-4 w-4 text-tertiary" />
+                      <ChevronRight className="text-tertiary mt-1 h-4 w-4" />
                     </button>
                   ))}
                 </div>
@@ -490,7 +505,7 @@ export function QuickActionsPanel({
 
               {/* TypeScript Actions */}
               <div className="mt-6">
-                <h3 className="mb-3 text-xs font-medium uppercase tracking-wide text-tertiary dark:text-muted">
+                <h3 className="text-tertiary mb-3 text-xs font-medium uppercase tracking-wide dark:text-muted">
                   {t('tools.typeScriptActions')}
                 </h3>
                 <div className="space-y-2">
@@ -504,21 +519,25 @@ export function QuickActionsPanel({
                     className="flex w-full items-center gap-3 rounded-lg p-3 text-left transition-colors hover:bg-muted dark:hover:bg-muted"
                   >
                     <Code className="h-4 w-4 text-blue-600" />
-                    <span className="text-sm text-secondary dark:text-muted">{t('tools.analyzeTypes')}</span>
+                    <span className="text-sm text-secondary dark:text-muted">
+                      {t('tools.analyzeTypes')}
+                    </span>
                   </button>
                   <button
-                      onClick={() => {
-                        const prompt = 'Find all React components and their props'
-                        if (onStartConversation) onStartConversation(prompt)
-                        onClose()
-                      }}
-                      className="flex w-full items-center gap-3 rounded-lg p-3 text-left transition-colors hover:bg-muted dark:hover:bg-muted"
-                    >
-                      <Code className="h-4 w-4 text-blue-600" />
-                      <span className="text-sm text-secondary dark:text-muted">{t('tools.findReactComponents')}</span>
-                    </button>
-                  </div>
+                    onClick={() => {
+                      const prompt = 'Find all React components and their props'
+                      if (onStartConversation) onStartConversation(prompt)
+                      onClose()
+                    }}
+                    className="flex w-full items-center gap-3 rounded-lg p-3 text-left transition-colors hover:bg-muted dark:hover:bg-muted"
+                  >
+                    <Code className="h-4 w-4 text-blue-600" />
+                    <span className="text-sm text-secondary dark:text-muted">
+                      {t('tools.findReactComponents')}
+                    </span>
+                  </button>
                 </div>
+              </div>
             </div>
           )}
 
@@ -527,9 +546,11 @@ export function QuickActionsPanel({
             <div className="p-4">
               {/* Folder Selection */}
               <div className="mb-4 rounded-xl border-2 border-dashed border-border bg-muted/50 p-6 text-center dark:bg-muted/50">
-                <FolderOpen className="mx-auto mb-3 h-10 w-10 text-tertiary dark:text-muted" />
-                <p className="mb-2 text-sm font-medium text-secondary dark:text-foreground">{t('tools.selectProjectFolder')}</p>
-                <p className="mb-4 text-xs text-tertiary dark:text-muted">
+                <FolderOpen className="text-tertiary mx-auto mb-3 h-10 w-10 dark:text-muted" />
+                <p className="mb-2 text-sm font-medium text-secondary dark:text-foreground">
+                  {t('tools.selectProjectFolder')}
+                </p>
+                <p className="text-tertiary mb-4 text-xs dark:text-muted">
                   {t('tools.chooseFolderToAnalyze')}
                 </p>
                 <button
@@ -543,8 +564,12 @@ export function QuickActionsPanel({
               {/* Current Folder Info */}
               {directoryHandle && (
                 <div className="rounded-xl border border-green-200 bg-green-50 p-4 dark:border-green-900/30 dark:bg-green-900/20">
-                  <p className="mb-1 text-sm font-medium text-green-900 dark:text-green-300">{t('tools.folderSelected')}</p>
-                  <p className="text-xs text-green-700 dark:text-green-400">{directoryHandle.name}</p>
+                  <p className="mb-1 text-sm font-medium text-green-900 dark:text-green-300">
+                    {t('tools.folderSelected')}
+                  </p>
+                  <p className="text-xs text-green-700 dark:text-green-400">
+                    {directoryHandle.name}
+                  </p>
                 </div>
               )}
             </div>
@@ -553,7 +578,7 @@ export function QuickActionsPanel({
 
         {/* Footer */}
         <div className="border-t border-border bg-muted/50 px-5 py-3 dark:bg-muted/50">
-          <p className="text-center text-xs text-tertiary dark:text-muted">
+          <p className="text-tertiary text-center text-xs dark:text-muted">
             {t('tools.openQuickActions', { shortcut: 'Cmd+K' })}
           </p>
         </div>

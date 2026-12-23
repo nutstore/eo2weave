@@ -1,4 +1,8 @@
-import { createExtensionFetch, getMCPNetworkBridge, type MCPNetworkBridge } from '@/mcp/extension-fetch'
+import {
+  createExtensionFetch,
+  getMCPNetworkBridge,
+  type MCPNetworkBridge,
+} from '@/mcp/extension-fetch'
 import { getProviderConfig, getProvidersByCategory } from '@/agent/providers/types'
 import { getGatewayBaseURL } from '@/agent/providers/gateway-base-url'
 
@@ -34,7 +38,7 @@ function isGatewayUrl(input: RequestInfo | URL): boolean {
 
 export function createLlmFetch(
   directFetch: typeof fetch,
-  getBridge: () => MCPNetworkBridge | undefined = getMCPNetworkBridge,
+  getBridge: () => MCPNetworkBridge | undefined = getMCPNetworkBridge
 ): typeof fetch {
   return (input, init) => {
     const bridge = getBridge()
@@ -68,8 +72,7 @@ function gatewayDirectFetch(directFetch: typeof fetch): typeof fetch {
   return async (input, init) => {
     // Compose, never clobber: a caller's AbortSignal (from init, or carried
     // by a Request object when init is absent) must still cancel the request.
-    const callerSignal =
-      init?.signal ?? (input instanceof Request ? input.signal : undefined)
+    const callerSignal = init?.signal ?? (input instanceof Request ? input.signal : undefined)
     // The timeout bounds only the WAIT FOR RESPONSE HEADERS: once headers
     // arrive the timer is cleared, so a body/stream that keeps producing
     // past the 5-minute budget is never truncated (Sourcery: "Long
@@ -79,8 +82,9 @@ function gatewayDirectFetch(directFetch: typeof fetch): typeof fetch {
     // produced — pollDeviceToken classifies it as a retriable network error.
     const headerWait = new AbortController()
     const timer = setTimeout(
-      () => headerWait.abort(new DOMException('Gateway response headers timed out', 'TimeoutError')),
-      RESPONSE_HEADERS_TIMEOUT_MS,
+      () =>
+        headerWait.abort(new DOMException('Gateway response headers timed out', 'TimeoutError')),
+      RESPONSE_HEADERS_TIMEOUT_MS
     )
     try {
       const signal = callerSignal
@@ -161,19 +165,24 @@ function isSdkGenerationRequest(input: RequestInfo | URL, init?: RequestInit): b
   }
   // Only SDK generation endpoints need interception. Discovery and auxiliary
   // calls use llmFetch explicitly; website assets and tools keep normal fetch.
-  if (!/\/(?:chat\/completions|responses|messages)$/.test(url.pathname) &&
-      !/\/models\/[^/]+:(?:streamGenerateContent|generateContent)$/.test(url.pathname)) return false
+  if (
+    !/\/(?:chat\/completions|responses|messages)$/.test(url.pathname) &&
+    !/\/models\/[^/]+:(?:streamGenerateContent|generateContent)$/.test(url.pathname)
+  )
+    return false
 
   for (const base of resolvedBaseUrls) {
     if (isWithinBase(url, base)) return true
   }
   // Read the registry at dispatch time so asynchronously restored custom and
   // gateway providers work without reinstalling the wrapper.
-  return Object.values(getProvidersByCategory()).flat().some(({ type }) => {
-    if (type === 'codex-oauth') return false
-    const base = getProviderConfig(type)?.baseURL
-    return !!base && isWithinBase(url, base)
-  })
+  return Object.values(getProvidersByCategory())
+    .flat()
+    .some(({ type }) => {
+      if (type === 'codex-oauth') return false
+      const base = getProviderConfig(type)?.baseURL
+      return !!base && isWithinBase(url, base)
+    })
 }
 
 /**
@@ -186,9 +195,8 @@ export function installLlmBridgeFetch(baseUrl?: string): void {
   if (installedWrappers.has(globalThis.fetch)) return
   const directFetch = globalThis.fetch.bind(globalThis)
   const sdkFetch = createLlmFetch(directFetch)
-  const wrapped: typeof fetch = (input, init) => isSdkGenerationRequest(input, init)
-    ? sdkFetch(input, init)
-    : directFetch(input, init)
+  const wrapped: typeof fetch = (input, init) =>
+    isSdkGenerationRequest(input, init) ? sdkFetch(input, init) : directFetch(input, init)
   installedWrappers.add(wrapped)
   globalThis.fetch = wrapped
 }

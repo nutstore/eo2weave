@@ -49,7 +49,7 @@ export interface DeepSeekBalanceResponse {
  */
 export async function fetchDeepSeekBalance(
   apiKey: string,
-  baseUrl?: string,
+  baseUrl?: string
 ): Promise<DeepSeekBalanceResponse> {
   const configuredBase =
     baseUrl || getProviderConfig(DEEPSEEK_PROVIDER_TYPE)?.baseURL || DEEPSEEK_BASE_URL

@@ -72,13 +72,12 @@ export const SKILL_STORE_UI_LOCALES = ['en-US', 'zh-CN', 'ja-JP', 'ko-KR'] as co
  */
 export function selectLocalizedDescription(
   entry: Pick<SkillStoreEntry, 'description' | 'description_i18n'>,
-  locale: string,
+  locale: string
 ): string {
   const i18n = entry.description_i18n
   if (i18n && locale !== 'en-US') {
     const localized =
-      i18n[locale] ??
-      (locale.includes('-') ? i18n[locale.split('-')[0]!] : undefined)
+      i18n[locale] ?? (locale.includes('-') ? i18n[locale.split('-')[0]!] : undefined)
     if (localized) return localized
   }
   return entry.description
@@ -152,7 +151,7 @@ export async function fetchSkillStoreManifest(opts?: {
   })
   if (resp.status === 404) {
     throw new Error(
-      'manifest 未找到。Dev 模式需要先跑 `pnpm run pack:skills` 生成 dist/skills/manifest.json。生产环境 manifest 由 Vercel/EdgeOne 构建时自动部署到 /skills/manifest.json。',
+      'manifest 未找到。Dev 模式需要先跑 `pnpm run pack:skills` 生成 dist/skills/manifest.json。生产环境 manifest 由 Vercel/EdgeOne 构建时自动部署到 /skills/manifest.json。'
     )
   }
   if (!resp.ok) {
@@ -177,7 +176,7 @@ export function invalidateSkillStoreCache(): void {
  */
 export function annotateInstalled(
   entries: SkillStoreEntry[],
-  installedDirNames: Set<string>,
+  installedDirNames: Set<string>
 ): SkillStoreEntry[] {
   return entries.map((e) => ({ ...e, installed: installedDirNames.has(e.dirName) }))
 }
@@ -236,9 +235,7 @@ export async function scanInstalledDirNamesSnapshot(): Promise<{
     const state = useSkillsStore.getState()
     return {
       names: new Set(
-        state.skills
-          .filter((s) => s.source === 'user')
-          .map((s) => s.id.replace(/^user:/, '')),
+        state.skills.filter((s) => s.source === 'user').map((s) => s.id.replace(/^user:/, ''))
       ),
       opfsBacked: false,
     }
@@ -255,11 +252,7 @@ export async function scanInstalledDirNamesSnapshot(): Promise<{
  * Synchronous store-based lookup (legacy). Use scanInstalledDirNames() instead. */
 export function getInstalledDirNames(): Set<string> {
   const state = useSkillsStore.getState()
-  return new Set(
-    state.skills
-      .filter((s) => s.source === 'user')
-      .map((s) => s.id),
-  )
+  return new Set(state.skills.filter((s) => s.source === 'user').map((s) => s.id))
 }
 
 // ---------- URL install ----------
@@ -325,7 +318,7 @@ type InstalledVersionResult =
  * silently degrading the update decision to `ifAbsent` (#154).
  */
 async function findInstalledSkillMdHandle(
-  skillDir: FileSystemDirectoryHandle,
+  skillDir: FileSystemDirectoryHandle
 ): Promise<FileSystemFileHandle> {
   try {
     return await skillDir.getFileHandle('SKILL.md')
@@ -348,9 +341,7 @@ async function findInstalledSkillMdHandle(
  * returning null would make the update flow fall back to `ifAbsent` and
  * report "Already installed" while the copy on disk stays stale.
  */
-async function readInstalledSkillVersion(
-  dirName: string,
-): Promise<InstalledVersionResult> {
+async function readInstalledSkillVersion(dirName: string): Promise<InstalledVersionResult> {
   try {
     const root = await navigator.storage.getDirectory()
     const skillsDir = await root.getDirectoryHandle('.skills', { create: false })
@@ -380,10 +371,7 @@ async function readInstalledSkillVersion(
  * case-variant SKILL.md names (`skill.md`), so an exact-case-only lookup
  * would miss the version and silently degrade to `ifAbsent` (#154).
  */
-function lookupRawEntry(
-  raw: Record<string, Uint8Array>,
-  exact: string,
-): Uint8Array | undefined {
+function lookupRawEntry(raw: Record<string, Uint8Array>, exact: string): Uint8Array | undefined {
   const hit = raw[exact]
   if (hit) return hit
   const lower = exact.toLowerCase()
@@ -394,10 +382,7 @@ function lookupRawEntry(
 }
 
 /** Find this skill's SKILL.md text inside the previewed store ZIP. */
-function extractStoreSkillMd(
-  preview: ZipSkillPreview,
-  skill: ZipSkillEntry,
-): string | null {
+function extractStoreSkillMd(preview: ZipSkillPreview, skill: ZipSkillEntry): string | null {
   const mdPath = `${skill._commonRoot}SKILL.md`
   const data =
     lookupRawEntry(preview._raw, mdPath) ??
@@ -423,19 +408,14 @@ function slicePreview(preview: ZipSkillPreview, skill: ZipSkillEntry): ZipSkillP
   // member's files — EXCEPT that the nested member's own files also live
   // under the containing parent's root, so the exclusion skips any member
   // that contains THIS one (its root is a prefix of ours) (#154 round 8).
-  const members = preview.isBundle ? preview.skills ?? [] : []
+  const members = preview.isBundle ? (preview.skills ?? []) : []
   const claimedByContainer = (otherPrefix: string): boolean =>
     skill._commonRoot.startsWith(otherPrefix)
   const otherPrefixes = members
     .filter((m) => m !== skill && m._commonRoot && !claimedByContainer(m._commonRoot))
     .map((m) => m._commonRoot)
   const otherDirPrefixes = members
-    .filter(
-      (m) =>
-        m !== skill &&
-        m._commonRoot === '' &&
-        !claimedByContainer(`${m.dirName}/`),
-    )
+    .filter((m) => m !== skill && m._commonRoot === '' && !claimedByContainer(`${m.dirName}/`))
     .map((m) => `${m.dirName}/`)
   const claimedByOther = (path: string): boolean =>
     otherPrefixes.some((p) => path.startsWith(p)) ||
@@ -503,7 +483,7 @@ export interface BundleUpdateOutcome {
  */
 export async function planSkillUpdate(
   dirName: string,
-  storeVersion: string | undefined,
+  storeVersion: string | undefined
 ): Promise<SkillUpdatePlan> {
   const installed = await readInstalledSkillVersion(dirName)
   if (installed.error) throw installed.error
@@ -515,7 +495,7 @@ export async function planSkillUpdate(
 export async function installSkillFromUrl(
   zipUrl: string,
   onProgress?: (p: InstallProgress) => void,
-  options?: InstallSkillOptions,
+  options?: InstallSkillOptions
 ): Promise<{
   count: number
   manifest: SkillStoreEntry
@@ -525,8 +505,7 @@ export async function installSkillFromUrl(
   /** Sibling bundle members this install updated or skipped (#183). */
   bundleUpdates?: BundleUpdateOutcome
 }> {
-  const report = (p: Omit<InstallProgress, 'bytesLoaded' | 'bytesTotal'>) =>
-    onProgress?.(p)
+  const report = (p: Omit<InstallProgress, 'bytesLoaded' | 'bytesTotal'>) => onProgress?.(p)
 
   report({ phase: 'fetching', message: tr('skills.discover.progressPreparing') })
 
@@ -544,10 +523,8 @@ export async function installSkillFromUrl(
   // presence, so the locked re-check below must not treat a cache-only
   // name's absence as a mid-download drop (#185 review round N) — it is
   // just a legacy SQLite-era entry that was never a directory on disk.
-  const {
-    names: presentAtCall,
-    opfsBacked: presentAtCallIsOpfsScan,
-  } = await scanInstalledDirNamesSnapshot()
+  const { names: presentAtCall, opfsBacked: presentAtCallIsOpfsScan } =
+    await scanInstalledDirNamesSnapshot()
   let resp: Response
   try {
     resp = await fetch(zipUrl, { credentials: 'omit', signal: controller.signal })
@@ -563,7 +540,7 @@ export async function installSkillFromUrl(
     // (before anything is buffered) when the server declares its size.
     if (contentLength > ZIP_IMPORT_LIMITS.MAX_TOTAL_SIZE) {
       throw new Error(
-        `Skill archive is too large (${formatBytes(contentLength)}; limit: ${formatBytes(ZIP_IMPORT_LIMITS.MAX_TOTAL_SIZE)}).`,
+        `Skill archive is too large (${formatBytes(contentLength)}; limit: ${formatBytes(ZIP_IMPORT_LIMITS.MAX_TOTAL_SIZE)}).`
       )
     }
     // Trusting Content-Length alone is not enough: a server may omit it or
@@ -589,7 +566,7 @@ export async function installSkillFromUrl(
           bytesLoaded: loaded,
           bytesTotal: displayTotal || undefined,
         })
-      },
+      }
     )
     clearTimeout(timeoutId)
 
@@ -633,7 +610,7 @@ export async function installSkillFromUrl(
     for (const s of memberSkills) {
       if (seenDirNames.has(s.dirName)) {
         throw new Error(
-          `ZIP bundle contains duplicate skill folders ("${s.dirName}") — each skill must live in its own folder.`,
+          `ZIP bundle contains duplicate skill folders ("${s.dirName}") — each skill must live in its own folder.`
         )
       }
       seenDirNames.add(s.dirName)
@@ -678,11 +655,7 @@ export async function installSkillFromUrl(
         dirName: s.dirName,
         storeVersion: parseSkillMdVersion(extractStoreSkillMd(preview, s) ?? ''),
       }))
-      consentCandidates = collectBundleUpdateCandidates(
-        facts,
-        installedVersions,
-        focusDirName,
-      )
+      consentCandidates = collectBundleUpdateCandidates(facts, installedVersions, focusDirName)
       if (consentCandidates.length > 0) {
         // No channel (or an empty answer) → keep every installed sibling:
         // consent is required, never assumed. Declined members are named in
@@ -737,12 +710,14 @@ export async function installSkillFromUrl(
             return {
               count: 0,
               storeVersion: null,
-              outcome: droppedMembers.length > 0
-                ? ('member-deleted' as InstallOutcome)
-                : ('current' as InstallOutcome),
-              doneMessage: droppedMembers.length > 0
-                ? tr('skills.discover.memberRemovedDuringInstall')
-                : tr('skills.discover.alreadyInstalled'),
+              outcome:
+                droppedMembers.length > 0
+                  ? ('member-deleted' as InstallOutcome)
+                  : ('current' as InstallOutcome),
+              doneMessage:
+                droppedMembers.length > 0
+                  ? tr('skills.discover.memberRemovedDuringInstall')
+                  : tr('skills.discover.alreadyInstalled'),
               droppedMembers,
             }
           }
@@ -769,17 +744,14 @@ export async function installSkillFromUrl(
           for (const s of members) {
             const installed = await readInstalledSkillVersion(s.dirName)
             if (installed.error) throw installed.error
-            const storeVersion = parseSkillMdVersion(
-              extractStoreSkillMd(preview, s) ?? '',
-            )
+            const storeVersion = parseSkillMdVersion(extractStoreSkillMd(preview, s) ?? '')
 
             // Unknown version on either side — conservative per-member
             // ifAbsent: install only when the member is not on disk.
             if (installed.version === null || storeVersion === null) {
-              const n = await importUserSkillZipPrelocked(
-                slicePreview(preview, s),
-                { ifAbsent: true },
-              )
+              const n = await importUserSkillZipPrelocked(slicePreview(preview, s), {
+                ifAbsent: true,
+              })
               if (n > 0) {
                 installedAny = true
                 filesWritten += n
@@ -800,7 +772,7 @@ export async function installSkillFromUrl(
               // prompt and this locked write, the user did not consent to
               // replacing the new one — keep it and report it (#183 review).
               const approvedVersion = consentCandidates.find(
-                (candidate) => candidate.dirName === s.dirName,
+                (candidate) => candidate.dirName === s.dirName
               )?.installedVersion
               if (approvedVersion && approvedVersion !== installed.version) {
                 consentDrifted.push(s.dirName)
@@ -840,9 +812,11 @@ export async function installSkillFromUrl(
               count: filesWritten,
               storeVersion: null,
               outcome: 'current' as InstallOutcome,
-              doneMessage: `${keptVersion
-                ? tr('skills.discover.alreadyInstalledVersion', { version: keptVersion })
-                : tr('skills.discover.alreadyInstalled')} ${tr('skills.discover.siblingUpdatesApplied', {
+              doneMessage: `${
+                keptVersion
+                  ? tr('skills.discover.alreadyInstalledVersion', { version: keptVersion })
+                  : tr('skills.discover.alreadyInstalled')
+              } ${tr('skills.discover.siblingUpdatesApplied', {
                 names: updatedSiblings.join(', '),
               })}`,
               droppedMembers,
@@ -891,7 +865,7 @@ export async function installSkillFromUrl(
               : tr('skills.discover.alreadyInstalled'),
             droppedMembers,
           }
-        },
+        }
       )
       count = result.count
       outcome = result.outcome
@@ -912,7 +886,7 @@ export async function installSkillFromUrl(
         .filter(
           (dirName) =>
             (!approvedSiblings.has(dirName) || consentDrifted.includes(dirName)) &&
-            !droppedMembers.includes(dirName),
+            !droppedMembers.includes(dirName)
         )
       bundleUpdates = { updated: [...updatedSiblings], skipped: declined }
       if (declined.length > 0 && !droppedMembers.length) {
@@ -961,7 +935,7 @@ async function streamToBlob(
   total: number,
   maxBytes: number,
   signal: AbortSignal,
-  onProgress: (loaded: number, total: number) => void,
+  onProgress: (loaded: number, total: number) => void
 ): Promise<Blob> {
   if (!resp.body) return new Blob()
 
@@ -987,7 +961,7 @@ async function streamToBlob(
       if (loaded + value.length > maxBytes) {
         void reader.cancel()
         throw new Error(
-          `Skill archive exceeded the download size limit (${formatBytes(maxBytes)}) while streaming.`,
+          `Skill archive exceeded the download size limit (${formatBytes(maxBytes)}) while streaming.`
         )
       }
       chunks.push(value)

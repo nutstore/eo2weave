@@ -1,11 +1,27 @@
 import { describe, expect, it } from 'vitest'
-import { collectContextSources, foldContext, reconcileContext, requestEnvelope, type ContextObservation } from '@/agent/context/journal'
+import {
+  collectContextSources,
+  foldContext,
+  reconcileContext,
+  requestEnvelope,
+  type ContextObservation,
+} from '@/agent/context/journal'
 import type { Message } from '@/agent/message-types'
 
-const skills = (count: number): ContextObservation[] => [{
-  sourceId: 'skills', entries: Object.fromEntries(Array.from({ length: count }, (_, i) => [`skill-${i}`, `Description ${i}`])),
-}]
-const commit = (history: Message[], observations = skills(12), reset = false, envelope = 'envelope') => {
+const skills = (count: number): ContextObservation[] => [
+  {
+    sourceId: 'skills',
+    entries: Object.fromEntries(
+      Array.from({ length: count }, (_, i) => [`skill-${i}`, `Description ${i}`])
+    ),
+  },
+]
+const commit = (
+  history: Message[],
+  observations = skills(12),
+  reset = false,
+  envelope = 'envelope'
+) => {
   const message = reconcileContext(history, observations, envelope, reset)
   if (message) history.push(message)
   return message
@@ -70,7 +86,9 @@ describe('context journal', () => {
     commit(history, [{ sourceId: 'workspace', entries: { root: '/project' } }])
     const baseline = commit(history, [], true)!
     expect(baseline.contextCommit!.epoch).not.toBe(history[0].contextCommit!.epoch)
-    expect(baseline.contextCommit!.changes.every(change => change.snapshot !== undefined)).toBe(true)
+    expect(baseline.contextCommit!.changes.every((change) => change.snapshot !== undefined)).toBe(
+      true
+    )
     expect(foldContext([baseline])).toEqual(foldContext(history))
     expect(commit(history)).toBeUndefined()
   })
@@ -78,8 +96,11 @@ describe('context journal', () => {
   it('updates independent scalar and collection sources without repeating the others', () => {
     const history: Message[] = []
     commit(history, [...skills(12), { sourceId: 'date', entries: { value: '2026-10-13' } }])
-    const next = commit(history, [...skills(12), { sourceId: 'date', entries: { value: '2026-10-14' } }])!
-    expect(next.contextCommit!.changes.map(change => change.sourceId)).toEqual(['date'])
+    const next = commit(history, [
+      ...skills(12),
+      { sourceId: 'date', entries: { value: '2026-10-14' } },
+    ])!
+    expect(next.contextCommit!.changes.map((change) => change.sourceId)).toEqual(['date'])
   })
 
   it('rejects broken patches rather than silently inventing a baseline', () => {
@@ -113,13 +134,18 @@ describe('context journal', () => {
     // the prompt as an ingredient re-published a full snapshot of every source on
     // any turn that changed a dynamic prompt section (~108 KB per turn).
     const base = {
-      provider: 'openai', model: 'gpt', api: 'responses', baseUrl: null,
+      provider: 'openai',
+      model: 'gpt',
+      api: 'responses',
+      baseUrl: null,
       tools: [{ name: 'read', description: 'Read a file', parameters: { type: 'object' } }],
     }
     expect(requestEnvelope(base)).toBe(requestEnvelope({ ...base }))
     // Real request changes still rebase.
     expect(requestEnvelope({ ...base, model: 'other' })).not.toBe(requestEnvelope(base))
-    expect(requestEnvelope({ ...base, tools: [...base.tools, { name: 'write' }] })).not.toBe(requestEnvelope(base))
+    expect(requestEnvelope({ ...base, tools: [...base.tools, { name: 'write' }] })).not.toBe(
+      requestEnvelope(base)
+    )
   })
 
   it('stores a digest of the envelope, never the envelope', () => {
@@ -133,8 +159,11 @@ describe('context journal', () => {
   })
 
   it('rejects duplicate source registration', async () => {
-    await expect(collectContextSources([
-      { id: 'same', collect: () => ({}) }, { id: 'same', collect: () => ({}) },
-    ])).rejects.toThrow('Duplicate context source')
+    await expect(
+      collectContextSources([
+        { id: 'same', collect: () => ({}) },
+        { id: 'same', collect: () => ({}) },
+      ])
+    ).rejects.toThrow('Duplicate context source')
   })
 })

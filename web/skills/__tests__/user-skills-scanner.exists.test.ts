@@ -20,13 +20,9 @@ type DirStub = {
   getDirectoryHandle: (name: string, opts?: { create?: boolean }) => Promise<DirStub>
 }
 
-const notFound = (path: string): Error =>
-  new Error(`NotFoundError: ${path}`)
+const notFound = (path: string): Error => new Error(`NotFoundError: ${path}`)
 
-const makeDir = (
-  name: string,
-  children: Record<string, DirStub> = {},
-): DirStub => ({
+const makeDir = (name: string, children: Record<string, DirStub> = {}): DirStub => ({
   kind: 'directory',
   name,
   getDirectoryHandle: async (child) => {
@@ -39,8 +35,7 @@ const makeDir = (
 /** Install a fake OPFS root for the duration of a test. */
 const useOpfsRoot = (root: DirStub | { fail: Error }): void => {
   ;(navigator as unknown as { storage: { getDirectory: () => Promise<unknown> } }).storage = {
-    getDirectory: () =>
-      'fail' in root ? Promise.reject(root.fail) : Promise.resolve(root),
+    getDirectory: () => ('fail' in root ? Promise.reject(root.fail) : Promise.resolve(root)),
   }
 }
 
@@ -60,7 +55,7 @@ describe('userSkillDirExists (#185 error-surfacing)', () => {
         '.skills': makeDir('.skills', {
           user: makeDir('user', { 'my-skill': makeDir('my-skill') }),
         }),
-      }),
+      })
     )
     await expect(userSkillDirExists('my-skill')).resolves.toBe(true)
   })
@@ -69,7 +64,7 @@ describe('userSkillDirExists (#185 error-surfacing)', () => {
     useOpfsRoot(
       makeDir('opfs-root', {
         '.skills': makeDir('.skills', { user: makeDir('user') }),
-      }),
+      })
     )
     await expect(userSkillDirExists('my-skill')).resolves.toBe(false)
   })
@@ -95,9 +90,7 @@ describe('userSkillDirExists (#185 error-surfacing)', () => {
     useOpfsRoot({
       fail: new Error('PermissionDeniedError: OPFS unavailable'),
     })
-    await expect(userSkillDirExists('my-skill')).rejects.toThrow(
-      'PermissionDeniedError',
-    )
+    await expect(userSkillDirExists('my-skill')).rejects.toThrow('PermissionDeniedError')
   })
 
   it('throws when resolving `user/` fails with a non-NotFound storage error', async () => {
@@ -108,12 +101,8 @@ describe('userSkillDirExists (#185 error-surfacing)', () => {
         throw new Error('QuotaExceededError: storage broken')
       },
     }
-    useOpfsRoot(
-      makeDir('opfs-root', { '.skills': brokenSkillsDir }),
-    )
-    await expect(userSkillDirExists('my-skill')).rejects.toThrow(
-      'QuotaExceededError',
-    )
+    useOpfsRoot(makeDir('opfs-root', { '.skills': brokenSkillsDir }))
+    await expect(userSkillDirExists('my-skill')).rejects.toThrow('QuotaExceededError')
   })
 
   it('throws when the skill-directory probe itself fails with a non-NotFound storage error', async () => {
@@ -127,10 +116,8 @@ describe('userSkillDirExists (#185 error-surfacing)', () => {
     useOpfsRoot(
       makeDir('opfs-root', {
         '.skills': makeDir('.skills', { user: brokenUserDir }),
-      }),
+      })
     )
-    await expect(userSkillDirExists('my-skill')).rejects.toThrow(
-      'InvalidStateError',
-    )
+    await expect(userSkillDirExists('my-skill')).rejects.toThrow('InvalidStateError')
   })
 })

@@ -1,11 +1,7 @@
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { useT } from '@/i18n'
-import {
-  isWebMCPBridgeAvailable,
-  refreshWebMCPCatalog,
-  useWebMCPStore,
-} from '@/webmcp'
+import { isWebMCPBridgeAvailable, refreshWebMCPCatalog, useWebMCPStore } from '@/webmcp'
 import { useSettingsStore } from '@/store/settings.store'
 import { useExtensionStore } from '@/store/extension.store'
 import { isMobileDeviceForExtension } from '@/lib/extension-distribution'
@@ -35,10 +31,7 @@ export function WebMCPSettings() {
   const bridgeAvailable = isWebMCPBridgeAvailable()
 
   const hosts = useMemo(
-    () =>
-      Object.values(catalogByHost).sort((a, b) =>
-        a.hostname.localeCompare(b.hostname)
-      ),
+    () => Object.values(catalogByHost).sort((a, b) => a.hostname.localeCompare(b.hostname)),
     [catalogByHost]
   )
 
@@ -52,9 +45,7 @@ export function WebMCPSettings() {
     try {
       const tools = await refreshWebMCPCatalog()
       const count = tools.length
-      toast.success(
-        t('settings.webMCPRefreshSuccess').replace('{count}', String(count))
-      )
+      toast.success(t('settings.webMCPRefreshSuccess').replace('{count}', String(count)))
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
       toast.error(t('settings.webMCPRefreshFailed') + `: ${message}`)

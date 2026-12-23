@@ -12,9 +12,7 @@ vi.mock('@/native-fs', () => ({
 
 vi.mock('@/sqlite/repositories/project-root.repository', () => ({
   getProjectRootRepository: () => ({
-    findByProject: vi.fn(async () => [
-      { name: 'root-a', readOnly: false, isDefault: true },
-    ]),
+    findByProject: vi.fn(async () => [{ name: 'root-a', readOnly: false, isDefault: true }]),
   }),
 }))
 
@@ -74,7 +72,9 @@ describe('WorkspaceRuntime native handle scope', () => {
     findWorkspaceByIdMock.mockResolvedValue({ id: 'ws-1', projectId: 'project-1' })
     runtimeHandlesMock.set('root-a', registeredHandle)
 
-    await expect((runtime as any).resolveRootIdForHandle(registeredHandle)).resolves.toBe('project-1:root-a')
+    await expect((runtime as any).resolveRootIdForHandle(registeredHandle)).resolves.toBe(
+      'project-1:root-a'
+    )
     await expect((runtime as any).resolveRootIdForHandle(sameNameDifferentHandle)).rejects.toThrow(
       'Handle not found in runtime map'
     )

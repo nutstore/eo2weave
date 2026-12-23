@@ -53,7 +53,11 @@ function formatTimestamp(timestamp: number): string {
     date.getDate() === now.getDate()
   const time = date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
   if (sameDay) return time
-  const day = date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
+  const day = date.toLocaleDateString(undefined, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  })
   return `${day} ${time}`
 }
 
@@ -201,7 +205,7 @@ export function MessageSearchPanel({
             type="button"
             onClick={onClose}
             aria-label={t('common.close')}
-            className="rounded-md p-1 text-tertiary transition-colors hover:bg-hover hover:text-secondary"
+            className="text-tertiary hover:bg-hover rounded-md p-1 transition-colors hover:text-secondary"
           >
             <X className="h-4 w-4" />
           </button>
@@ -210,7 +214,7 @@ export function MessageSearchPanel({
 
       {/* Search input */}
       <div className="border-subtle flex shrink-0 items-center gap-2 border-b px-3 py-2.5">
-        <Search className="h-4 w-4 shrink-0 text-tertiary" />
+        <Search className="text-tertiary h-4 w-4 shrink-0" />
         <input
           ref={inputRef}
           type="text"
@@ -219,14 +223,14 @@ export function MessageSearchPanel({
           onKeyDown={handleKeyDown}
           placeholder={t('search.placeholder')}
           aria-label={t('search.placeholder')}
-          className="min-w-0 flex-1 bg-transparent text-sm text-secondary outline-none placeholder:text-tertiary"
+          className="placeholder:text-tertiary min-w-0 flex-1 bg-transparent text-sm text-secondary outline-none"
         />
-        {isSearching && <Loader2 className="h-4 w-4 shrink-0 animate-spin text-tertiary" />}
+        {isSearching && <Loader2 className="text-tertiary h-4 w-4 shrink-0 animate-spin" />}
         {query && (
           <button
             type="button"
             aria-label={t('search.filters.clear')}
-            className="shrink-0 rounded p-0.5 text-tertiary hover:text-secondary"
+            className="text-tertiary shrink-0 rounded p-0.5 hover:text-secondary"
             onClick={() => setQuery('')}
           >
             <X className="h-3.5 w-3.5" />
@@ -258,10 +262,12 @@ export function MessageSearchPanel({
       {/* Results */}
       <div ref={listRef} className="custom-scrollbar min-h-0 flex-1 overflow-y-auto py-1">
         {!hasQuery && (
-          <div className="px-3 py-10 text-center text-sm text-tertiary">{t('search.idle')}</div>
+          <div className="text-tertiary px-3 py-10 text-center text-sm">{t('search.idle')}</div>
         )}
         {hasQuery && !isSearching && hits.length === 0 && (
-          <div className="px-3 py-10 text-center text-sm text-tertiary">{t('search.noResults')}</div>
+          <div className="text-tertiary px-3 py-10 text-center text-sm">
+            {t('search.noResults')}
+          </div>
         )}
         {hits.map((hit, index) => {
           const isSelected = index === selectedIndex
@@ -276,7 +282,7 @@ export function MessageSearchPanel({
                 isSelected ? 'bg-primary-50 dark:bg-primary-100/10' : 'hover:bg-hover'
               }`}
             >
-              <div className="flex w-full items-center gap-1.5 text-[11px] text-tertiary">
+              <div className="text-tertiary flex w-full items-center gap-1.5 text-[11px]">
                 <MessageSquare className="h-3 w-3 shrink-0" />
                 <span className="min-w-0 truncate font-medium text-secondary">
                   {hit.conversationTitle}
@@ -299,7 +305,7 @@ export function MessageSearchPanel({
                     <span>{hit.snippet.suffix}</span>
                   </>
                 ) : (
-                  <span className="italic text-tertiary">
+                  <span className="text-tertiary italic">
                     {t(hit.role === 'user' ? 'search.role.user' : 'search.role.assistant')}
                   </span>
                 )}
@@ -310,7 +316,7 @@ export function MessageSearchPanel({
       </div>
 
       {/* Footer hint */}
-      <div className="border-subtle flex shrink-0 items-center gap-2 border-t px-3 py-2 text-[11px] text-tertiary">
+      <div className="border-subtle text-tertiary flex shrink-0 items-center gap-2 border-t px-3 py-2 text-[11px]">
         <span>{t('search.footer.navigate')}</span>
         <span>{t('search.footer.jump')}</span>
         <span>{t('search.footer.close')}</span>

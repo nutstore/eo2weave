@@ -24,9 +24,7 @@ import { validateRootPrefix } from './path-guards'
 // OCR Tool Definition
 //=============================================================================
 
-const SUPPORTED_IMAGE_EXTENSIONS = new Set([
-  'png', 'jpg', 'jpeg', 'webp', 'bmp', 'gif',
-])
+const SUPPORTED_IMAGE_EXTENSIONS = new Set(['png', 'jpg', 'jpeg', 'webp', 'bmp', 'gif'])
 
 function isImageFile(path: string, mimeType: string): boolean {
   // Check MIME type first
@@ -65,7 +63,7 @@ export const ocrDefinition: ToolDefinition = {
 
 export const ocrExecutor: ToolExecutor = async (
   args: Record<string, unknown>,
-  context: ToolContext,
+  context: ToolContext
 ): Promise<string> => {
   const path = args.path as string | undefined
   if (!path) {
@@ -93,14 +91,13 @@ export const ocrExecutor: ToolExecutor = async (
         'not_an_image',
         `File is not a supported image format (${mimeType}). ` +
           'Supported formats: PNG, JPEG, WebP, BMP, GIF.',
-        { details: { path: target.path, mimeType } },
+        { details: { path: target.path, mimeType } }
       )
     }
 
     // Convert binary data to a File object (required by performOcr)
-    const uint8 = binaryContent instanceof Uint8Array
-      ? binaryContent
-      : new Uint8Array(binaryContent)
+    const uint8 =
+      binaryContent instanceof Uint8Array ? binaryContent : new Uint8Array(binaryContent)
     const fileName = target.path.split('/').pop() || 'image.png'
     const file = new File([uint8], fileName, { type: mimeType })
 
@@ -119,7 +116,7 @@ export const ocrExecutor: ToolExecutor = async (
             status: ocrResult.status,
             duration: ocrResult.duration,
           },
-        },
+        }
       )
     }
 
@@ -134,8 +131,7 @@ export const ocrExecutor: ToolExecutor = async (
       lineCount: ocrResult.text ? ocrResult.text.split('\n').length : 0,
     })
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : String(error)
+    const message = error instanceof Error ? error.message : String(error)
 
     if (isSubagentPermissionDenied(error)) {
       return toolErrorJson('ocr', SUBAGENT_PERMISSION_DENIED, message)
@@ -153,12 +149,7 @@ export const ocrExecutor: ToolExecutor = async (
       return toolErrorJson('ocr', 'file_not_found', `Image file not found: ${path}`)
     }
 
-    return toolErrorJson(
-      'ocr',
-      'internal_error',
-      `OCR failed: ${message}`,
-      { retryable: true },
-    )
+    return toolErrorJson('ocr', 'internal_error', `OCR failed: ${message}`, { retryable: true })
   }
 }
 

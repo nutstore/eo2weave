@@ -31,7 +31,7 @@ export function pendingQueuedMessageIds(queued: QueuedMessage[]): Set<string> {
  */
 export function hideQueuedTranscriptMessages(
   messages: Message[],
-  queued: QueuedMessage[],
+  queued: QueuedMessage[]
 ): Message[] {
   if (queued.length === 0) return messages
   const pending = pendingQueuedMessageIds(queued)
@@ -49,9 +49,6 @@ export function hideQueuedTranscriptMessages(
  * back at idle would let the user delete the transcript record while the queue
  * entry survived and was still delivered on retry.
  */
-export function visibleTranscriptMessages(
-  messages: Message[],
-  queued: QueuedMessage[],
-): Message[] {
+export function visibleTranscriptMessages(messages: Message[], queued: QueuedMessage[]): Message[] {
   return hideQueuedTranscriptMessages(messages, queued)
 }

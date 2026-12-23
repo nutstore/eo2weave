@@ -58,7 +58,10 @@ async function listProjectWorkspaces(
  * deleting it would destroy unpushed commits, so it must be left alone. Any
  * probe failure other than "not found" is treated the same way (fail closed).
  */
-async function holdsGitRepo(filesDir: FileSystemDirectoryHandle, rootName: string): Promise<boolean> {
+async function holdsGitRepo(
+  filesDir: FileSystemDirectoryHandle,
+  rootName: string
+): Promise<boolean> {
   try {
     const candidate = await filesDir.getDirectoryHandle(rootName)
     await candidate.getDirectoryHandle(GIT_DIR_MARKER)
@@ -70,10 +73,13 @@ async function holdsGitRepo(filesDir: FileSystemDirectoryHandle, rootName: strin
     if (isTypeMismatchError(error)) return true
     // Real probe failure — fail closed (treat as repo) but leave a trail:
     // otherwise a broken probe silently keeps a ghost mirror.
-    console.warn('[root-mirror-cleanup] Could not probe for .git; treating root as a git repository:', {
-      rootName,
-      error,
-    })
+    console.warn(
+      '[root-mirror-cleanup] Could not probe for .git; treating root as a git repository:',
+      {
+        rootName,
+        error,
+      }
+    )
     return true
   }
 }
@@ -178,7 +184,10 @@ async function discardPendingUnderRoot(workspaceId: string, rootName: string): P
  * the confirmation before it has to count across all of them — not only in the
  * workspace currently on screen.
  */
-export async function countRootPendingChanges(projectId: string, rootName: string): Promise<number> {
+export async function countRootPendingChanges(
+  projectId: string,
+  rootName: string
+): Promise<number> {
   if (!projectId || !rootName) return 0
 
   let count = 0

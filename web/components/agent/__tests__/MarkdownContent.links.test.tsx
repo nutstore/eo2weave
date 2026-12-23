@@ -80,7 +80,19 @@ vi.mock('@/native-fs', () => ({
 vi.mock('@/store/folder-access.store', () => ({
   useFolderAccessStore: {
     getState: () => ({
-      roots: [{ id: 'r1', name: 'creatorweave', backend: 'native-host', status: 'ready', handle: null, persistedHandle: null, isDefault: true, readOnly: false, scopeId: 's1' }],
+      roots: [
+        {
+          id: 'r1',
+          name: 'creatorweave',
+          backend: 'native-host',
+          status: 'ready',
+          handle: null,
+          persistedHandle: null,
+          isDefault: true,
+          readOnly: false,
+          scopeId: 's1',
+        },
+      ],
     }),
   },
 }))
@@ -154,7 +166,7 @@ describe('MarkdownContent link interception', () => {
     render(
       <MarkdownContent
         content={['[跳到章节](#section)', '[文档](/docs/zh/getting-started)'].join('\n\n')}
-      />,
+      />
     )
 
     const anchorLink = screen.getByText('跳到章节').closest('a') as HTMLAnchorElement | null

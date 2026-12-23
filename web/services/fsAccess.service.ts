@@ -24,7 +24,7 @@ export function isSupported(): boolean {
  * never reports, matching the plan.
  */
 export async function pickDirectory(
-  options: DirectoryPickerOptions = {},
+  options: DirectoryPickerOptions = {}
 ): Promise<FileSystemDirectoryHandle> {
   const handle = await window.showDirectoryPicker(options)
   track('eo2weave_folder_auth_success')

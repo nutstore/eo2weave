@@ -29,12 +29,16 @@ import type {
 import { handleVfsRpc, type VfsRpcHandlerConfig } from './vfs-rpc-handler'
 import { ToolTimeoutError } from '../tool-utils'
 import { isSubagentPermissionDenied, SUBAGENT_PERMISSION_DENIED } from '../agent-file-protection'
-import { AGENT_ABORT_PREFIX, isExpectedAgentAbort, registerAgentAbortError } from '@/lib/agent-abort'
+import {
+  AGENT_ABORT_PREFIX,
+  isExpectedAgentAbort,
+  registerAgentAbortError,
+} from '@/lib/agent-abort'
 
 /** Error used to reject in-flight bash work when the run signal aborts. */
 const bashAbortedError = () =>
   registerAgentAbortError(
-    new DOMException(`${AGENT_ABORT_PREFIX}: bash execution aborted`, 'AbortError'),
+    new DOMException(`${AGENT_ABORT_PREFIX}: bash execution aborted`, 'AbortError')
   )
 
 // ---------------------------------------------------------------------------
@@ -197,7 +201,10 @@ export function createBashWorkerClient(): BashWorkerClient {
   /** A client cannot share pendingExec or VFS context across calls.
    * Queued cancellation never terminates another caller's running worker.
    */
-  function exec(opts: BashExecOptions, handlerConfig: VfsRpcHandlerConfig): Promise<BashExecResult> {
+  function exec(
+    opts: BashExecOptions,
+    handlerConfig: VfsRpcHandlerConfig
+  ): Promise<BashExecResult> {
     return new Promise((resolve, reject) => {
       const deadline = Date.now() + opts.timeoutMs
       const cleanup = () => {
@@ -216,19 +223,28 @@ export function createBashWorkerClient(): BashWorkerClient {
           cleanup()
           const remaining = deadline - Date.now()
           if (opts.abortSignal?.aborted || remaining <= 0) {
-            reject(opts.abortSignal?.aborted ? bashAbortedError() : new ToolTimeoutError('bash', opts.timeoutMs))
+            reject(
+              opts.abortSignal?.aborted
+                ? bashAbortedError()
+                : new ToolTimeoutError('bash', opts.timeoutMs)
+            )
             drainExecutionQueue()
             return
           }
           executing = true
-          void executeBash({ ...opts, timeoutMs: remaining }, handlerConfig).then(resolve, reject).finally(() => {
-            executing = false
-            drainExecutionQueue()
-          })
+          void executeBash({ ...opts, timeoutMs: remaining }, handlerConfig)
+            .then(resolve, reject)
+            .finally(() => {
+              executing = false
+              drainExecutionQueue()
+            })
         },
       }
       const abort = () => entry.cancel(bashAbortedError())
-      const timer = setTimeout(() => entry.cancel(new ToolTimeoutError('bash', opts.timeoutMs)), opts.timeoutMs)
+      const timer = setTimeout(
+        () => entry.cancel(new ToolTimeoutError('bash', opts.timeoutMs)),
+        opts.timeoutMs
+      )
       executionQueue.push(entry)
       opts.abortSignal?.addEventListener('abort', abort, { once: true })
       if (opts.abortSignal?.aborted) abort()
@@ -236,12 +252,17 @@ export function createBashWorkerClient(): BashWorkerClient {
     })
   }
 
-  async function executeBash(opts: BashExecOptions, handlerConfig: VfsRpcHandlerConfig): Promise<BashExecResult> {
+  async function executeBash(
+    opts: BashExecOptions,
+    handlerConfig: VfsRpcHandlerConfig
+  ): Promise<BashExecResult> {
     const w = ensureWorker(handlerConfig)
     const requestId = ++requestIdCounter
 
     const execPromise = new Promise<BashExecResult>((resolve, reject) => {
-      const commands = opts.readOnly ? new Map<string, ExternalBashCommand>() : bashCommandRegistry.snapshot()
+      const commands = opts.readOnly
+        ? new Map<string, ExternalBashCommand>()
+        : bashCommandRegistry.snapshot()
       pendingExec = { requestId, commands, inputs: new Set(), resolve, reject }
       const req: WorkerExecRequest = {
         type: 'exec',
@@ -274,7 +295,7 @@ export function createBashWorkerClient(): BashWorkerClient {
         pending.reject(
           opts.abortSignal?.reason && isExpectedAgentAbort(opts.abortSignal.reason)
             ? opts.abortSignal.reason
-            : bashAbortedError(),
+            : bashAbortedError()
         )
         pendingExec = null
       }
@@ -344,24 +365,37 @@ export function createBashWorkerClient(): BashWorkerClient {
     const execution = pendingExec
     if (!execution || execution.requestId !== req.requestId) return
     const resp: CommandRpcResponse = {
-      type: 'command-result', rpcId: req.rpcId,
+      type: 'command-result',
+      rpcId: req.rpcId,
       result: { stdout: '', stderr: `${req.name}: command unavailable\n`, exitCode: 127 },
     }
     try {
       const command = execution.commands.get(req.name)
-      if (command && await bashCommandRegistry.checkAlive(command)) {
+      if (command && (await bashCommandRegistry.checkAlive(command))) {
         if (worker !== originWorker || pendingExec !== execution) return
         const input = { args: req.input.args, stdin: req.input.stdin }
         execution.inputs.add(input)
         const result = await command.invoke(input)
-        if (!result || typeof result.stdout !== 'string' || typeof result.stderr !== 'string' ||
-            !Number.isInteger(result.exitCode) || result.exitCode < 0 || result.exitCode > 255) {
-          throw new TypeError('invoke must return { stdout: string, stderr: string, exitCode: 0..255 }')
+        if (
+          !result ||
+          typeof result.stdout !== 'string' ||
+          typeof result.stderr !== 'string' ||
+          !Number.isInteger(result.exitCode) ||
+          result.exitCode < 0 ||
+          result.exitCode > 255
+        ) {
+          throw new TypeError(
+            'invoke must return { stdout: string, stderr: string, exitCode: 0..255 }'
+          )
         }
         resp.result = { stdout: result.stdout, stderr: result.stderr, exitCode: result.exitCode }
       }
     } catch (error) {
-      resp.result = { stdout: '', stderr: `${req.name}: ${error instanceof Error ? error.message : String(error)}\n`, exitCode: 1 }
+      resp.result = {
+        stdout: '',
+        stderr: `${req.name}: ${error instanceof Error ? error.message : String(error)}\n`,
+        exitCode: 1,
+      }
     }
     // Plugins may honor the cancellation event; still reject every late result.
     if (worker === originWorker && pendingExec === execution) originWorker.postMessage(resp)
@@ -392,7 +426,10 @@ export function createBashWorkerClient(): BashWorkerClient {
 
   /** Lifecycle notification only; command business inputs remain args/stdin. */
   function notifyExternalCancellation(): void {
-    if (pendingExec && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('creatorweave:bash-cancel', { detail: { inputs: [...pendingExec.inputs] } }))
+    if (pendingExec && typeof window !== 'undefined')
+      window.dispatchEvent(
+        new CustomEvent('creatorweave:bash-cancel', { detail: { inputs: [...pendingExec.inputs] } })
+      )
   }
 
   function terminateWorker(): void {

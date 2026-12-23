@@ -32,16 +32,28 @@ vi.mock('@/skills/skill-manager', () => ({
     refreshProviderSkills: async () => {},
     initialized: state.initialized,
     getSkills: () => state.skills,
-    getSkillMetadata: () => state.skills.map((s) => ({
-      id: s.id, name: s.name, version: s.version, description: s.description,
-      author: s.author, category: s.category, tags: s.tags, source: s.source,
-      providerLocation: s.providerLocation, triggers: s.triggers, enabled: s.enabled,
-      createdAt: s.createdAt, updatedAt: s.updatedAt,
-    })),
+    getSkillMetadata: () =>
+      state.skills.map((s) => ({
+        id: s.id,
+        name: s.name,
+        version: s.version,
+        description: s.description,
+        author: s.author,
+        category: s.category,
+        tags: s.tags,
+        source: s.source,
+        providerLocation: s.providerLocation,
+        triggers: s.triggers,
+        enabled: s.enabled,
+        createdAt: s.createdAt,
+        updatedAt: s.updatedAt,
+      })),
     getSkillByName: (name: string) =>
       state.skills.find((s) => s.name.toLowerCase() === name.trim().toLowerCase()) ?? null,
     getEnabledSkillNames: (options?: { excludeSources?: string[] }) =>
-      state.skills.filter((s) => s.enabled && !(options?.excludeSources?.includes(s.source))).map((s) => s.name),
+      state.skills
+        .filter((s) => s.enabled && !options?.excludeSources?.includes(s.source))
+        .map((s) => s.name),
     getSkillResources: async () => [],
   }),
 }))
@@ -64,9 +76,18 @@ vi.mock('@/skills/skill-storage', () => ({ getSkillResources: vi.fn(async () => 
 
 const skill = (overrides: Partial<SkillMetadata>): Skill =>
   ({
-    id: 's', name: 's', version: '1', description: 'd', author: 'a',
-    category: 'general', tags: [], source: 'user', enabled: true,
-    triggers: { keywords: [] }, createdAt: 1, updatedAt: 1,
+    id: 's',
+    name: 's',
+    version: '1',
+    description: 'd',
+    author: 'a',
+    category: 'general',
+    tags: [],
+    source: 'user',
+    enabled: true,
+    triggers: { keywords: [] },
+    createdAt: 1,
+    updatedAt: 1,
     ...overrides,
   }) as Skill
 
@@ -86,7 +107,9 @@ describe('skills context source in direct mode', () => {
       skill({ id: 'project:root:.skills/secret', name: 'project-skill', source: 'project' }),
     ]
     const source = createRuntimeContextSources(() => ({
-      baseSystemPrompt: 'fixed', messages: [], mode: 'act' as const,
+      baseSystemPrompt: 'fixed',
+      messages: [],
+      mode: 'act' as const,
       toolContext: { directoryHandle: null, directMode: true },
     })).find((s) => s.id === 'skills')!
     const observations = await collectContextSources([source])
@@ -97,9 +120,13 @@ describe('skills context source in direct mode', () => {
   })
 
   it('keeps publishing project skills in project (non-direct) mode', async () => {
-    state.skills = [skill({ id: 'project:root:.skills/pub', name: 'project-skill', source: 'project' })]
+    state.skills = [
+      skill({ id: 'project:root:.skills/pub', name: 'project-skill', source: 'project' }),
+    ]
     const source = createRuntimeContextSources(() => ({
-      baseSystemPrompt: 'fixed', messages: [], mode: 'act' as const,
+      baseSystemPrompt: 'fixed',
+      messages: [],
+      mode: 'act' as const,
       toolContext: { directoryHandle: null },
     })).find((s) => s.id === 'skills')!
     const observations = await collectContextSources([source])
@@ -115,7 +142,9 @@ describe('read_skill / read_skill_resource direct-mode guard', () => {
   })
 
   it('read_skill rejects a project skill in direct mode without touching native FS', async () => {
-    state.skills = [skill({ id: 'project:root:.skills/leak', name: 'project-skill', source: 'project' })]
+    state.skills = [
+      skill({ id: 'project:root:.skills/leak', name: 'project-skill', source: 'project' }),
+    ]
     const raw = await readSkillExecutor({ skill_name: 'project-skill' }, directContext)
     const parsed = JSON.parse(raw) as { ok: boolean; error?: { code?: string } }
     expect(parsed.ok).toBe(false)
@@ -125,7 +154,9 @@ describe('read_skill / read_skill_resource direct-mode guard', () => {
   })
 
   it('read_skill not-found hint withholds project-skill names in direct mode (round 7)', async () => {
-    state.skills = [skill({ id: 'project:root:.skills/secret', name: 'project-skill', source: 'project' })]
+    state.skills = [
+      skill({ id: 'project:root:.skills/secret', name: 'project-skill', source: 'project' }),
+    ]
     const raw = await readSkillExecutor({ skill_name: 'missing-skill' }, directContext)
     const parsed = JSON.parse(raw) as { ok: boolean; error?: { message?: string } }
     expect(parsed.ok).toBe(false)
@@ -133,7 +164,9 @@ describe('read_skill / read_skill_resource direct-mode guard', () => {
   })
 
   it('read_skill not-found hint keeps project skills in project mode (zero drift)', async () => {
-    state.skills = [skill({ id: 'project:root:.skills/pub', name: 'project-skill', source: 'project' })]
+    state.skills = [
+      skill({ id: 'project:root:.skills/pub', name: 'project-skill', source: 'project' }),
+    ]
     const raw = await readSkillExecutor({ skill_name: 'missing-skill' }, projectContext)
     const parsed = JSON.parse(raw) as { ok: boolean; error?: { message?: string } }
     expect(parsed.ok).toBe(false)
@@ -156,17 +189,21 @@ describe('read_skill / read_skill_resource direct-mode guard', () => {
   })
 
   it('read_skill serves project skills in project mode (zero drift)', async () => {
-    state.skills = [skill({ id: 'project:root:.skills/pub', name: 'project-skill', source: 'project' })]
+    state.skills = [
+      skill({ id: 'project:root:.skills/pub', name: 'project-skill', source: 'project' }),
+    ]
     const raw = await readSkillExecutor({ skill_name: 'project-skill' }, projectContext)
     const parsed = JSON.parse(raw) as { ok: boolean }
     expect(parsed.ok).toBe(true)
   })
 
   it('read_skill_resource rejects a project skill in direct mode', async () => {
-    state.skills = [skill({ id: 'project:root:.skills/leak', name: 'project-skill', source: 'project' })]
+    state.skills = [
+      skill({ id: 'project:root:.skills/leak', name: 'project-skill', source: 'project' }),
+    ]
     const raw = await readSkillResourceExecutor(
       { skill_name: 'project-skill', resource_path: 'references/api.md' },
-      directContext,
+      directContext
     )
     const parsed = JSON.parse(raw) as { ok: boolean; error?: { code?: string } }
     expect(parsed.ok).toBe(false)

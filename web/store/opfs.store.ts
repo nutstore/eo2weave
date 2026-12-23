@@ -251,7 +251,10 @@ export const useOPFSStore = create<OPFSState>()(
 
       try {
         const { workspace } = await getWorkspaceForOperation(workspaceId)
-        const result = await workspace.readFile(path, directoryHandle, { policy: readPolicy, projectId })
+        const result = await workspace.readFile(path, directoryHandle, {
+          policy: readPolicy,
+          projectId,
+        })
 
         set({ isLoading: false })
 
@@ -267,7 +270,8 @@ export const useOPFSStore = create<OPFSState>()(
       set({ isLoading: true, error: null })
 
       try {
-        const { workspace, workspaceId: targetWorkspaceId } = await getWorkspaceForOperation(workspaceId)
+        const { workspace, workspaceId: targetWorkspaceId } =
+          await getWorkspaceForOperation(workspaceId)
         await workspace.writeFile(path, content, directoryHandle, projectId)
 
         // Update state
@@ -306,7 +310,8 @@ export const useOPFSStore = create<OPFSState>()(
       set({ isLoading: true, error: null })
 
       try {
-        const { workspace, workspaceId: targetWorkspaceId } = await getWorkspaceForOperation(workspaceId)
+        const { workspace, workspaceId: targetWorkspaceId } =
+          await getWorkspaceForOperation(workspaceId)
         await workspace.deleteFile(path, directoryHandle, projectId)
 
         // Update state
@@ -337,7 +342,8 @@ export const useOPFSStore = create<OPFSState>()(
       set({ isLoading: true, error: null })
 
       try {
-        const { workspace, workspaceId: targetWorkspaceId } = await getWorkspaceForOperation(workspaceId)
+        const { workspace, workspaceId: targetWorkspaceId } =
+          await getWorkspaceForOperation(workspaceId)
         await workspace.deleteDirPending(path, directoryHandle, projectId)
 
         // Update state (mirror deleteFile)
@@ -370,7 +376,8 @@ export const useOPFSStore = create<OPFSState>()(
       set({ isLoading: true, error: null })
 
       try {
-        const { workspace, workspaceId: targetWorkspaceId } = await getWorkspaceForOperation(workspaceId)
+        const { workspace, workspaceId: targetWorkspaceId } =
+          await getWorkspaceForOperation(workspaceId)
         const result = await workspace.syncToDisk(directoryHandle)
 
         // Update state

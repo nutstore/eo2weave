@@ -30,7 +30,12 @@ const markSnapshotAsSynced = vi.fn()
 
 vi.mock('@/store/conversation-context.store', () => {
   const storeState = {
-    pendingChanges: { changes: [{ path: 'hot.ts', type: 'modify' }, { path: 'c.txt', type: 'modify' }] },
+    pendingChanges: {
+      changes: [
+        { path: 'hot.ts', type: 'modify' },
+        { path: 'c.txt', type: 'modify' },
+      ],
+    },
     refreshPendingChanges: async () => {},
     discardPendingPaths: async () => ({ successCount: 0, failedCount: 0 }),
     showDiffPreview: vi.fn(),
@@ -41,7 +46,8 @@ vi.mock('@/store/conversation-context.store', () => {
     getActiveConversation: vi.fn(async () => ({
       conversation: {
         getNativeDirectoryHandle: async () => ({}),
-        getPendingChanges: () => ['a.ts', 'b.ts', 'c.ts', 'hot.ts', 'c.txt'].map(path => ({ path, type: 'modify' })),
+        getPendingChanges: () =>
+          ['a.ts', 'b.ts', 'c.ts', 'hot.ts', 'c.txt'].map((path) => ({ path, type: 'modify' })),
         detectSyncConflicts,
         createApprovedSnapshotForPaths,
         syncToDisk,
@@ -84,7 +90,9 @@ function buildHook() {
 describe('usePendingSync applyPaths in-flight guard', () => {
   it('rejects simultaneous calls while the first conflict preflight is unresolved', async () => {
     let releasePreflight!: () => void
-    const preflight = new Promise<[]>(resolve => { releasePreflight = () => resolve([]) })
+    const preflight = new Promise<[]>((resolve) => {
+      releasePreflight = () => resolve([])
+    })
     detectSyncConflicts.mockReturnValue(preflight)
     const first = buildHook().applyPaths(['a.ts'])
     await vi.waitFor(() => expect(detectSyncConflicts).toHaveBeenCalledTimes(1))
@@ -101,7 +109,7 @@ describe('usePendingSync applyPaths in-flight guard', () => {
       () =>
         new Promise((resolve) => {
           releaseSync = () => resolve({ success: 1, failed: 0, conflicts: [] })
-        }),
+        })
     )
     const first = buildHook()
     const second = buildHook()

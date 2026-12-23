@@ -37,7 +37,9 @@ export const useInputDraftStore = create<InputDraftState>()((set, get) => ({
 
   saveDraft: (convId, draft) => {
     const hasContent =
-      draft.text || (draft.mentionedAgentIds?.length ?? 0) > 0 || (draft.selectedFiles?.length ?? 0) > 0
+      draft.text ||
+      (draft.mentionedAgentIds?.length ?? 0) > 0 ||
+      (draft.selectedFiles?.length ?? 0) > 0
 
     if (!hasContent) {
       // Empty draft — clear any existing one

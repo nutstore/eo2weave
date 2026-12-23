@@ -72,7 +72,16 @@ function formatRelativeTime(timestamp: number): string {
   return new Date(timestamp).toLocaleDateString()
 }
 
-export function SkillCard({ skill, isReadOnly, configuredSecrets, onToggle, onView, onEdit, onDelete, onExport }: SkillCardProps) {
+export function SkillCard({
+  skill,
+  isReadOnly,
+  configuredSecrets,
+  onToggle,
+  onView,
+  onEdit,
+  onDelete,
+  onExport,
+}: SkillCardProps) {
   const t = useT()
   const catKey = CATEGORY_KEY[skill.category] ?? CATEGORY_KEY.general
   const catClass = CATEGORY_BADGE[skill.category] ?? CATEGORY_BADGE.general
@@ -102,10 +111,10 @@ export function SkillCard({ skill, isReadOnly, configuredSecrets, onToggle, onVi
         }
       }}
       className={cn(
-        'group/skill-card flex flex-col gap-1.5 rounded-md border p-3 transition-colors cursor-pointer',
+        'group/skill-card flex cursor-pointer flex-col gap-1.5 rounded-md border p-3 transition-colors',
         skill.enabled
           ? 'border-neutral-200 bg-white hover:border-neutral-300 hover:bg-neutral-50/60 dark:border-neutral-700 dark:bg-neutral-900/40 dark:hover:border-neutral-600'
-          : 'border-neutral-200 bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-900/20 opacity-70',
+          : 'border-neutral-200 bg-neutral-50 opacity-70 dark:border-neutral-700 dark:bg-neutral-900/20'
       )}
     >
       {/* Title row: name (truncate) · category badge · version · toggle */}
@@ -115,17 +124,12 @@ export function SkillCard({ skill, isReadOnly, configuredSecrets, onToggle, onVi
             'min-w-0 flex-1 truncate text-[13px] font-medium',
             skill.enabled
               ? 'text-neutral-900 dark:text-neutral-100'
-              : 'text-neutral-500 dark:text-neutral-500',
+              : 'text-neutral-500 dark:text-neutral-500'
           )}
         >
           {skill.name}
         </h3>
-        <span
-          className={cn(
-            'shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium',
-            catClass,
-          )}
-        >
+        <span className={cn('shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium', catClass)}>
           {t(catKey)}
         </span>
         {skill.version && (
@@ -150,10 +154,7 @@ export function SkillCard({ skill, isReadOnly, configuredSecrets, onToggle, onVi
       )}
 
       {/* Footer: metadata + actions */}
-      <div
-        onClick={stop}
-        className="mt-0.5 flex items-center justify-between gap-2"
-      >
+      <div onClick={stop} className="mt-0.5 flex items-center justify-between gap-2">
         <div className="flex min-w-0 flex-1 items-center gap-1.5 text-[10px] text-neutral-500 dark:text-neutral-500">
           {skill.author && skill.author !== 'Unknown' && (
             <span className="truncate">{skill.author}</span>
@@ -164,7 +165,9 @@ export function SkillCard({ skill, isReadOnly, configuredSecrets, onToggle, onVi
             </span>
           )}
           {skill.source === 'project' && (
-            <span className="text-neutral-400 dark:text-neutral-600">· {t('skillCard.project')}</span>
+            <span className="text-neutral-400 dark:text-neutral-600">
+              · {t('skillCard.project')}
+            </span>
           )}
           {hasSecrets && (
             <span
@@ -172,12 +175,20 @@ export function SkillCard({ skill, isReadOnly, configuredSecrets, onToggle, onVi
               title={
                 missingCount > 0
                   ? t('skillCard.secretsMissing', { missing: missingCount, total: totalSecrets })
-                  : t('skillCard.secretsOk', { count: totalSecrets - missingCount, total: totalSecrets })
+                  : t('skillCard.secretsOk', {
+                      count: totalSecrets - missingCount,
+                      total: totalSecrets,
+                    })
               }
             >
-              · <KeyRound className={missingCount > 0 ? 'h-3 w-3 text-amber-500' : 'h-3 w-3 text-emerald-500'} />
+              ·{' '}
+              <KeyRound
+                className={missingCount > 0 ? 'h-3 w-3 text-amber-500' : 'h-3 w-3 text-emerald-500'}
+              />
               {missingCount > 0 ? (
-                <span className="text-amber-500">{missingCount}/{totalSecrets}</span>
+                <span className="text-amber-500">
+                  {missingCount}/{totalSecrets}
+                </span>
               ) : (
                 <span className="text-neutral-400">{totalSecrets}</span>
               )}

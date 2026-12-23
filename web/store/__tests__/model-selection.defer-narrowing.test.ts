@@ -7,7 +7,9 @@
 import { describe, expect, it } from 'vitest'
 import { resolveDefaultModelSelection, type AvailableProviderLike } from '@/store/model-selection'
 
-function provider(partial: Partial<AvailableProviderLike> & { providerType: string }): AvailableProviderLike {
+function provider(
+  partial: Partial<AvailableProviderLike> & { providerType: string }
+): AvailableProviderLike {
   return {
     models: [],
     authoritativeIds: [],
@@ -23,7 +25,10 @@ describe('resolveDefaultModelSelection: defer narrowing while a catalog is loadi
       provider({ providerType: 'llm-gateway', catalogStatus: 'loading' }),
     ]
     expect(
-      resolveDefaultModelSelection(providers, { providerType: 'openai', modelName: 'removed-model' }),
+      resolveDefaultModelSelection(providers, {
+        providerType: 'openai',
+        modelName: 'removed-model',
+      })
     ).toEqual({
       action: 'switch',
       providerType: 'openai',
@@ -35,20 +40,28 @@ describe('resolveDefaultModelSelection: defer narrowing while a catalog is loadi
   it('still defers when the CURRENT selection provider catalog is loading', () => {
     const providers = [
       provider({ providerType: 'llm-gateway', catalogStatus: 'loading' }),
-      provider({ providerType: 'p2', models: [{ id: 'a-1', name: 'A' }], authoritativeIds: ['a-1'] }),
+      provider({
+        providerType: 'p2',
+        models: [{ id: 'a-1', name: 'A' }],
+        authoritativeIds: ['a-1'],
+      }),
     ]
     expect(
-      resolveDefaultModelSelection(providers, { providerType: 'llm-gateway', modelName: 'm-gw' }),
+      resolveDefaultModelSelection(providers, { providerType: 'llm-gateway', modelName: 'm-gw' })
     ).toMatchObject({ action: 'defer', reason: 'catalog-loading' })
   })
 
   it('defers an empty selection while any catalog is loading', () => {
     const providers = [
       provider({ providerType: 'llm-gateway', catalogStatus: 'loading' }),
-      provider({ providerType: 'p2', models: [{ id: 'a-1', name: 'A' }], authoritativeIds: ['a-1'] }),
+      provider({
+        providerType: 'p2',
+        models: [{ id: 'a-1', name: 'A' }],
+        authoritativeIds: ['a-1'],
+      }),
     ]
     expect(
-      resolveDefaultModelSelection(providers, { providerType: '', modelName: '' }),
+      resolveDefaultModelSelection(providers, { providerType: '', modelName: '' })
     ).toMatchObject({ action: 'defer', reason: 'catalog-loading' })
   })
 })

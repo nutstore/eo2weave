@@ -30,7 +30,10 @@ export function useFileActions({ t, activeProjectId }: UseFileActionsOptions) {
     if (!deleteFileDialogOpen) return
 
     const handleClick = (e: MouseEvent) => {
-      if (deleteFileConfirmRef.current && !deleteFileConfirmRef.current.contains(e.target as Node)) {
+      if (
+        deleteFileConfirmRef.current &&
+        !deleteFileConfirmRef.current.contains(e.target as Node)
+      ) {
         setDeleteFileDialogOpen(false)
         setPendingDeleteTarget(null)
         setDeleteFilePos(null)
@@ -57,7 +60,15 @@ export function useFileActions({ t, activeProjectId }: UseFileActionsOptions) {
   }, [deleteFileDialogOpen])
 
   const handleFileDelete = useCallback(
-    (rootName: string, path: string, node: { kind: 'file' | 'directory'; handle: FileSystemFileHandle | FileSystemDirectoryHandle | null }, pos: { x: number; y: number }) => {
+    (
+      rootName: string,
+      path: string,
+      node: {
+        kind: 'file' | 'directory'
+        handle: FileSystemFileHandle | FileSystemDirectoryHandle | null
+      },
+      pos: { x: number; y: number }
+    ) => {
       const fileName = path.split('/').pop() || path
       setPendingDeleteTarget({ rootName, path, fileName, handle: node.handle })
       setDeleteFilePos(pos)
@@ -79,7 +90,14 @@ export function useFileActions({ t, activeProjectId }: UseFileActionsOptions) {
       // Virtual OPFS root sentinel: paths are already workspace-relative.
       const fullPath = rootName === '__opfs__' ? path : `${rootName}/${path}`
       const workspaceId = useConversationContextStore.getState().activeWorkspaceId
-      await useOPFSStore.getState().deleteFile(fullPath, handle instanceof FileSystemDirectoryHandle ? handle : null, workspaceId, activeProjectId)
+      await useOPFSStore
+        .getState()
+        .deleteFile(
+          fullPath,
+          handle instanceof FileSystemDirectoryHandle ? handle : null,
+          workspaceId,
+          activeProjectId
+        )
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t('common.error'))
     }

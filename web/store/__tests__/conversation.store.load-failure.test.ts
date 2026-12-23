@@ -17,7 +17,14 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { findAllMetaMock, findByConversationMock, migrateFromJsonBlobMock, restartInitializationMock, getWorkspaceManagerMock, createWorkspaceMock } = vi.hoisted(() => ({
+const {
+  findAllMetaMock,
+  findByConversationMock,
+  migrateFromJsonBlobMock,
+  restartInitializationMock,
+  getWorkspaceManagerMock,
+  createWorkspaceMock,
+} = vi.hoisted(() => ({
   findAllMetaMock: vi.fn(),
   findByConversationMock: vi.fn(),
   migrateFromJsonBlobMock: vi.fn(),
@@ -27,11 +34,17 @@ const { findAllMetaMock, findByConversationMock, migrateFromJsonBlobMock, restar
 }))
 
 vi.mock('@/sqlite/repositories/subagent.repository', () => ({
-  getSubagentRepository: () => ({ findByWorkspaceId: async () => [], findMetadataByWorkspaceId: async () => [], deleteTask: async () => {} }),
+  getSubagentRepository: () => ({
+    findByWorkspaceId: async () => [],
+    findMetadataByWorkspaceId: async () => [],
+    deleteTask: async () => {},
+  }),
 }))
 vi.mock('@/sqlite/repositories/subagent-completion.repository', () => ({
   getSubagentCompletionRepository: () => ({
-    listRecoverable: async () => [], listProcessing: async () => [], cleanupConversation: async () => {},
+    listRecoverable: async () => [],
+    listProcessing: async () => [],
+    cleanupConversation: async () => {},
   }),
 }))
 
@@ -275,9 +288,11 @@ describe('conversation.store loadFromDB failure semantics (issue #147, PR #149)'
 
   it('keeps a newer selected conversation failure visible when an older load finishes', async () => {
     let resolveInitialRead!: (messages: unknown[]) => void
-    findByConversationMock.mockReturnValueOnce(new Promise((resolve) => {
-      resolveInitialRead = resolve
-    }))
+    findByConversationMock.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveInitialRead = resolve
+      })
+    )
     const load = useConversationStore.getState().loadFromDB()
     await vi.waitFor(() => expect(findByConversationMock).toHaveBeenCalledTimes(1))
 
@@ -294,9 +309,11 @@ describe('conversation.store loadFromDB failure semantics (issue #147, PR #149)'
   it('keeps a newer selected failure visible when a fallback transcript finishes', async () => {
     findAllMetaMock.mockRejectedValueOnce(new Error('initial metadata failed'))
     let resolveFallbackRead!: (messages: unknown[]) => void
-    findByConversationMock.mockReturnValueOnce(new Promise((resolve) => {
-      resolveFallbackRead = resolve
-    }))
+    findByConversationMock.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveFallbackRead = resolve
+      })
+    )
     const load = useConversationStore.getState().loadFromDB()
     await vi.waitFor(() => expect(findByConversationMock).toHaveBeenCalledTimes(1))
 
@@ -516,9 +533,12 @@ describe('conversation.store loadFromDB failure semantics (issue #147, PR #149)'
     findAllMetaMock.mockReturnValueOnce(new Promise(() => {}))
 
     let loadSettled = false
-    void useConversationStore.getState().loadFromDB().finally(() => {
-      loadSettled = true
-    })
+    void useConversationStore
+      .getState()
+      .loadFromDB()
+      .finally(() => {
+        loadSettled = true
+      })
 
     // The initial load failed and the fallback (300ms delay + hang) is in
     // flight — before any timeout fires the error must be visible.
@@ -599,9 +619,11 @@ describe('conversation.store loadFromDB failure semantics (issue #147, PR #149)'
 
   it('does not let a superseded transcript read overwrite a successful retry', async () => {
     let resolveOldTranscript!: (messages: unknown[]) => void
-    findByConversationMock.mockReturnValueOnce(new Promise((resolve) => {
-      resolveOldTranscript = resolve
-    }))
+    findByConversationMock.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveOldTranscript = resolve
+      })
+    )
     const oldLoad = useConversationStore.getState().loadFromDB()
     await vi.waitFor(() => expect(findByConversationMock).toHaveBeenCalledTimes(1))
 
@@ -612,17 +634,20 @@ describe('conversation.store loadFromDB failure semantics (issue #147, PR #149)'
     resolveOldTranscript([{ id: 'old-message', role: 'user', content: 'old', timestamp: 1 }])
     await oldLoad
 
-    expect(useConversationStore.getState().conversations[0].messages.map((m) => m.id))
-      .toEqual(['new-message'])
+    expect(useConversationStore.getState().conversations[0].messages.map((m) => m.id)).toEqual([
+      'new-message',
+    ])
     expect(useConversationStore.getState().loadError).toBeNull()
   })
 
   it('does not let a superseded fallback metadata read replace a successful retry', async () => {
     let resolveOldMetadata!: (conversations: unknown[]) => void
     findAllMetaMock.mockRejectedValueOnce(new Error('first metadata read failed'))
-    findAllMetaMock.mockReturnValueOnce(new Promise((resolve) => {
-      resolveOldMetadata = resolve
-    }))
+    findAllMetaMock.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveOldMetadata = resolve
+      })
+    )
     const oldLoad = useConversationStore.getState().loadFromDB()
     await vi.waitFor(() => expect(findAllMetaMock).toHaveBeenCalledTimes(2))
 
@@ -639,9 +664,11 @@ describe('conversation.store loadFromDB failure semantics (issue #147, PR #149)'
   it('does not let a superseded fallback transcript read overwrite a successful retry', async () => {
     let resolveOldTranscript!: (messages: unknown[]) => void
     findAllMetaMock.mockRejectedValueOnce(new Error('first metadata read failed'))
-    findByConversationMock.mockReturnValueOnce(new Promise((resolve) => {
-      resolveOldTranscript = resolve
-    }))
+    findByConversationMock.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveOldTranscript = resolve
+      })
+    )
     const oldLoad = useConversationStore.getState().loadFromDB()
     await vi.waitFor(() => expect(findByConversationMock).toHaveBeenCalledTimes(1))
 
@@ -652,8 +679,9 @@ describe('conversation.store loadFromDB failure semantics (issue #147, PR #149)'
     resolveOldTranscript([{ id: 'old-message', role: 'user', content: 'old', timestamp: 1 }])
     await oldLoad
 
-    expect(useConversationStore.getState().conversations[0].messages.map((m) => m.id))
-      .toEqual(['new-message'])
+    expect(useConversationStore.getState().conversations[0].messages.map((m) => m.id)).toEqual([
+      'new-message',
+    ])
     expect(useConversationStore.getState().loadError).toBeNull()
   })
 

@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  countLinesBefore,
-  findEditMatch,
-  reindentNewText,
-  type MatchOutcome,
-} from '../fuzzy-match'
+import { countLinesBefore, findEditMatch, reindentNewText, type MatchOutcome } from '../fuzzy-match'
 
 function expectOk(outcome: MatchOutcome) {
   expect(outcome.kind).toBe('ok')
@@ -13,12 +8,12 @@ function expectOk(outcome: MatchOutcome) {
 
 function expectAmbiguous(outcome: MatchOutcome) {
   expect(outcome.kind).toBe('ambiguous')
-  return (outcome as Extract<MatchOutcome, { kind: 'ambiguous' }>)
+  return outcome as Extract<MatchOutcome, { kind: 'ambiguous' }>
 }
 
 function expectNotFound(outcome: MatchOutcome) {
   expect(outcome.kind).toBe('not_found')
-  return (outcome as Extract<MatchOutcome, { kind: 'not_found' }>)
+  return outcome as Extract<MatchOutcome, { kind: 'not_found' }>
 }
 
 describe('findEditMatch tier 1: exact', () => {
@@ -91,13 +86,7 @@ describe('findEditMatch tier 3: whitespace', () => {
 })
 
 describe('findEditMatch tier 4: indent', () => {
-  const nested = [
-    'function f() {',
-    '    if (cond) {',
-    '        doWork()',
-    '    }',
-    '}',
-  ].join('\n')
+  const nested = ['function f() {', '    if (cond) {', '        doWork()', '    }', '}'].join('\n')
 
   it('matches at a different indentation and captures the delta', () => {
     const m = expectOk(findEditMatch(nested, 'if (cond) {\n    doWork()\n}'))
@@ -216,9 +205,7 @@ describe('findEditMatch: not-found reporting', () => {
     expect(nf.candidates[0]!.line).toBe(1)
     expect(nf.candidates[0]!.similarity).toBeGreaterThan(0.5)
     for (let i = 1; i < nf.candidates.length; i++) {
-      expect(nf.candidates[i]!.similarity).toBeLessThanOrEqual(
-        nf.candidates[i - 1]!.similarity
-      )
+      expect(nf.candidates[i]!.similarity).toBeLessThanOrEqual(nf.candidates[i - 1]!.similarity)
     }
   })
 })

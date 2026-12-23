@@ -53,7 +53,11 @@ export interface ToolPolicyConfig {
 }
 
 function normalizePathLike(input: string): string {
-  return input.replace(/\\/g, '/').replace(/^\.\/+/, '').trim().toLowerCase()
+  return input
+    .replace(/\\/g, '/')
+    .replace(/^\.\/+/, '')
+    .trim()
+    .toLowerCase()
 }
 
 function matchesProtectedPath(pathLike: string, protectedPatterns: string[]): boolean {
@@ -88,7 +92,10 @@ function collectPathLikeValues(args: Record<string, unknown>): string[] {
     if (typeof current !== 'object') continue
 
     for (const [key, value] of Object.entries(current as Record<string, unknown>)) {
-      if (typeof value === 'string' && (PATH_ARG_KEYS.has(key) || key.toLowerCase().includes('path'))) {
+      if (
+        typeof value === 'string' &&
+        (PATH_ARG_KEYS.has(key) || key.toLowerCase().includes('path'))
+      ) {
         found.add(value)
         continue
       }
@@ -125,7 +132,8 @@ export function createToolPolicyHooks(config?: ToolPolicyConfig): {
   const enabled = config?.enabled !== false
   const enableDangerousCommandGuard = config?.enableDangerousCommandGuard === true
   const protectedPathPatterns = config?.protectedPathPatterns || DEFAULT_PROTECTED_PATH_PATTERNS
-  const dangerousCommandPatterns = config?.dangerousCommandPatterns || DEFAULT_DANGEROUS_COMMAND_PATTERNS
+  const dangerousCommandPatterns =
+    config?.dangerousCommandPatterns || DEFAULT_DANGEROUS_COMMAND_PATTERNS
 
   return {
     beforeToolCall: (context) => {

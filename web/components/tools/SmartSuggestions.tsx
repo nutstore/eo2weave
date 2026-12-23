@@ -192,7 +192,9 @@ export function SmartSuggestions({ onExecutePrompt, className }: SmartSuggestion
         <div className="absolute inset-0 z-10 flex items-center justify-center rounded-xl border-2 border-dashed border-primary-500 bg-primary-50/70 transition-colors dark:border-primary-100/50 dark:bg-primary-50/10">
           <div className="text-center">
             <Upload className="mx-auto mb-2 h-8 w-8 text-primary-600" />
-            <p className="text-sm font-medium text-primary-700 dark:text-primary-700">{t('tools.dropFilesToAnalyze')}</p>
+            <p className="text-sm font-medium text-primary-700 dark:text-primary-700">
+              {t('tools.dropFilesToAnalyze')}
+            </p>
           </div>
         </div>
       )}
@@ -201,11 +203,13 @@ export function SmartSuggestions({ onExecutePrompt, className }: SmartSuggestion
       <div className="mb-3 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Sparkles className="h-4 w-4 text-primary-600" />
-          <h3 className="text-sm font-medium text-secondary dark:text-muted">{t('tools.smartSuggestions')}</h3>
+          <h3 className="text-sm font-medium text-secondary dark:text-muted">
+            {t('tools.smartSuggestions')}
+          </h3>
         </div>
         <button
           onClick={generateSuggestions}
-          className="rounded-lg p-1 text-tertiary transition-colors hover:bg-muted hover:text-secondary dark:text-muted dark:bg-muted dark:hover:bg-neutral-800 dark:hover:text-neutral-300"
+          className="text-tertiary rounded-lg p-1 transition-colors hover:bg-muted hover:text-secondary dark:bg-muted dark:text-muted dark:hover:bg-neutral-800 dark:hover:text-neutral-300"
           title={t('tools.refreshSuggestions')}
         >
           <TrendingUp className="h-3.5 w-3.5" />
@@ -226,14 +230,14 @@ export function SmartSuggestions({ onExecutePrompt, className }: SmartSuggestion
                 className={`rounded-lg p-2 ${
                   item.type === 'upload'
                     ? 'bg-primary-100 group-hover:bg-primary-100 dark:bg-primary-100/30 dark:group-hover:bg-primary-100/40'
-                    : 'bg-muted dark:bg-muted group-hover:bg-primary-100 dark:bg-muted dark:group-hover:bg-primary-100/30'
+                    : 'bg-muted group-hover:bg-primary-100 dark:bg-muted dark:group-hover:bg-primary-100/30'
                 } transition-colors`}
               >
                 <Icon
                   className={`h-4 w-4 ${
                     item.type === 'upload'
                       ? 'text-primary-600'
-                      : 'text-secondary dark:text-muted group-hover:text-primary-600'
+                      : 'text-secondary group-hover:text-primary-600 dark:text-muted'
                   } transition-colors`}
                 />
               </div>
@@ -241,9 +245,11 @@ export function SmartSuggestions({ onExecutePrompt, className }: SmartSuggestion
                 <p className="text-sm font-medium text-primary group-hover:text-primary-700 dark:text-primary-foreground dark:group-hover:text-primary-700">
                   {item.title}
                 </p>
-                <p className="mt-0.5 line-clamp-1 text-xs text-tertiary dark:text-muted">{item.description}</p>
+                <p className="text-tertiary mt-0.5 line-clamp-1 text-xs dark:text-muted">
+                  {item.description}
+                </p>
               </div>
-              <ChevronRight className="h-4 w-4 text-tertiary transition-colors group-hover:text-primary-600 dark:text-muted" />
+              <ChevronRight className="text-tertiary h-4 w-4 transition-colors group-hover:text-primary-600 dark:text-muted" />
             </button>
           )
         })}
@@ -251,7 +257,7 @@ export function SmartSuggestions({ onExecutePrompt, className }: SmartSuggestion
         {/* Empty state */}
         {suggestions.length === 0 && (
           <div className="rounded-xl border border-dashed border-border bg-muted/50 p-6 text-center dark:border-border dark:bg-muted/50">
-            <Lightbulb className="mx-auto mb-2 h-8 w-8 text-tertiary dark:text-muted" />
+            <Lightbulb className="text-tertiary mx-auto mb-2 h-8 w-8 dark:text-muted" />
             <p className="text-sm text-secondary dark:text-muted">
               {directoryHandle
                 ? t('tools.selectFolderForSuggestions')
@@ -319,7 +325,9 @@ export function InlineSuggestions({ userInput, onSelect, isVisible }: InlineSugg
 
   return (
     <div className="mb-2 rounded-xl border border-border bg-muted/50 p-2 dark:border-border dark:bg-muted/50">
-      <p className="mb-2 px-2 text-xs font-medium text-tertiary dark:text-muted">{t('tools.suggestions')}</p>
+      <p className="text-tertiary mb-2 px-2 text-xs font-medium dark:text-muted">
+        {t('tools.suggestions')}
+      </p>
       <div className="flex flex-wrap gap-2">
         {suggestions.map((suggestion, idx) => (
           <button

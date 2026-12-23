@@ -55,12 +55,12 @@ export const searchConversationsDefinition: ToolDefinition = {
         },
         project: {
           type: 'string',
-          description:
-            'Optional project name filter (exact match against `projects.name`).',
+          description: 'Optional project name filter (exact match against `projects.name`).',
         },
         project_id: {
           type: 'string',
-          description: 'Optional project ID filter (exact match); takes precedence over project names.',
+          description:
+            'Optional project ID filter (exact match); takes precedence over project names.',
         },
         projects: {
           type: 'array',
@@ -216,7 +216,9 @@ export const searchConversationsExecutor: ToolExecutor = async (args) => {
       ? Math.max(1, Math.min(Math.floor(args.limit), 50))
       : 20
   const updatedAfter =
-    typeof args.updated_after === 'number' && Number.isFinite(args.updated_after) ? args.updated_after : null
+    typeof args.updated_after === 'number' && Number.isFinite(args.updated_after)
+      ? args.updated_after
+      : null
   const updatedBefore =
     typeof args.updated_before === 'number' && Number.isFinite(args.updated_before)
       ? args.updated_before
@@ -224,11 +226,15 @@ export const searchConversationsExecutor: ToolExecutor = async (args) => {
   const projectFilter =
     typeof args.project === 'string' && args.project.trim().length > 0 ? args.project.trim() : ''
   const projectIdFilter =
-    typeof args.project_id === 'string' && args.project_id.trim().length > 0 ? args.project_id.trim() : ''
+    typeof args.project_id === 'string' && args.project_id.trim().length > 0
+      ? args.project_id.trim()
+      : ''
   // Multi-project filter (OR semantics). Mutually exclusive with `project` —
   // when both are given, `project` wins (single filter is the stricter intent).
   const projectsFilter: string[] = Array.isArray(args.projects)
-    ? args.projects.filter((p: unknown): p is string => typeof p === 'string' && p.trim().length > 0).map((p: string) => p.trim())
+    ? args.projects
+        .filter((p: unknown): p is string => typeof p === 'string' && p.trim().length > 0)
+        .map((p: string) => p.trim())
     : []
   const hasProjectScope = !!projectIdFilter || !!projectFilter || projectsFilter.length > 0
   const sortBy = args.sort_by === 'updated_asc' ? 'updated_asc' : 'updated_desc'
@@ -283,7 +289,8 @@ export const searchConversationsExecutor: ToolExecutor = async (args) => {
       const conversationWhere =
         conversationConditions.length > 0 ? `WHERE ${conversationConditions.join(' AND ')}` : ''
 
-      const orderBy = sortBy === 'updated_asc' ? 'ORDER BY c.updated_at ASC' : 'ORDER BY c.updated_at DESC'
+      const orderBy =
+        sortBy === 'updated_asc' ? 'ORDER BY c.updated_at ASC' : 'ORDER BY c.updated_at DESC'
 
       const sql = `
         WITH matched AS (
@@ -347,7 +354,8 @@ export const searchConversationsExecutor: ToolExecutor = async (args) => {
       }
       const where = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : ''
 
-      const orderBy = sortBy === 'updated_asc' ? 'ORDER BY c.updated_at ASC' : 'ORDER BY c.updated_at DESC'
+      const orderBy =
+        sortBy === 'updated_asc' ? 'ORDER BY c.updated_at ASC' : 'ORDER BY c.updated_at DESC'
 
       const conversationsSql = `
         SELECT

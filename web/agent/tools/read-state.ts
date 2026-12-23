@@ -1,7 +1,9 @@
 import type { ToolContext } from './tool-types'
 import type { ResolvedVfsTarget } from './vfs-resolver'
 
-export function ensureReadFileState(context: ToolContext): NonNullable<ToolContext['readFileState']> {
+export function ensureReadFileState(
+  context: ToolContext
+): NonNullable<ToolContext['readFileState']> {
   if (!context.readFileState) {
     context.readFileState = new Map()
   }

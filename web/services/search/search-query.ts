@@ -155,7 +155,9 @@ export function parseSearchQuery(raw: string): ParsedSearchQuery {
 
 /** True when the query carries no free text and no filter — nothing to search. */
 export function isEmptySearchQuery(parsed: ParsedSearchQuery): boolean {
-  return !parsed.text && !parsed.role && !parsed.scope && parsed.after === null && parsed.before === null
+  return (
+    !parsed.text && !parsed.role && !parsed.scope && parsed.after === null && parsed.before === null
+  )
 }
 
 export interface SnippetParts {

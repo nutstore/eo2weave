@@ -83,9 +83,19 @@ function summarizeErrorBody(body: string): string {
     // Prefer the human-readable message (usually names the specific limit/
     // model); fall back to the code only when it is a recognized one —
     // unknown codes (e.g. "requests") are noise.
-    const msg = typeof err?.message === 'string' ? err.message : typeof parsed.message === 'string' ? parsed.message : undefined
+    const msg =
+      typeof err?.message === 'string'
+        ? err.message
+        : typeof parsed.message === 'string'
+          ? parsed.message
+          : undefined
     if (msg) return msg.length > 300 ? `${msg.slice(0, 300)}…` : msg
-    const code = typeof err?.code === 'string' ? err.code : typeof parsed.code === 'string' ? parsed.code : undefined
+    const code =
+      typeof err?.code === 'string'
+        ? err.code
+        : typeof parsed.code === 'string'
+          ? parsed.code
+          : undefined
     if (code && KNOWN_ERROR_CODES.has(code)) return code
   } catch {
     // Not JSON — fall through to raw text.

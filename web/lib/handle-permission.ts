@@ -23,10 +23,7 @@ export const PERMISSION_REQUEST_DEADLINE_MS = 30000
 
 export type DeadlineResult<T> = T | 'timeout'
 
-function withDeadline<T>(
-  task: () => Promise<T>,
-  timeoutMs: number
-): Promise<DeadlineResult<T>> {
+function withDeadline<T>(task: () => Promise<T>, timeoutMs: number): Promise<DeadlineResult<T>> {
   return new Promise<DeadlineResult<T>>((resolve, reject) => {
     let settled = false
 

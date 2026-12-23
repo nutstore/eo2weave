@@ -30,9 +30,7 @@ import { toolOkJson, toolErrorJson } from './tool-envelope'
 const SECRET_TEMPLATE_RE = /\$\{([A-Z][A-Z0-9_]*)\}/g
 
 /** Names that match the secret-name rule but are commonly used as plain template vars. */
-const RESERVED_ENV_NAMES = new Set([
-  'PATH', 'HOME', 'USER', 'LANG', 'SHELL', 'PWD', 'TMPDIR',
-])
+const RESERVED_ENV_NAMES = new Set(['PATH', 'HOME', 'USER', 'LANG', 'SHELL', 'PWD', 'TMPDIR'])
 
 /**
  * Whether any `${NAME}` template referencing a Secret Manager entry appears in
@@ -60,7 +58,7 @@ export function referencesSecretTemplate(value: unknown): boolean {
  */
 export function collectSecretNames(
   headers: Record<string, string> | undefined,
-  body: string | undefined,
+  body: string | undefined
 ): string[] {
   const names = new Set<string>()
   const scan = (text: string) => {
@@ -82,7 +80,7 @@ export function collectSecretNames(
  */
 async function resolveSecrets(
   projectId: string | null | undefined,
-  names: string[],
+  names: string[]
 ): Promise<Map<string, string>> {
   const resolved = new Map<string, string>()
   if (names.length === 0) return resolved
@@ -95,7 +93,7 @@ async function resolveSecrets(
       names.map(async (name) => {
         const value = await loadSecret(pid, name)
         if (value) resolved.set(name, value)
-      }),
+      })
     )
   } catch (error) {
     // Secret resolution must never break an otherwise valid request. Unresolved
@@ -108,7 +106,7 @@ async function resolveSecrets(
 /** Replace every `${NAME}` with its resolved value (or leave literal if missing). Exported for unit tests. */
 export function applySecrets(
   text: string,
-  secrets: Map<string, string>,
+  secrets: Map<string, string>
 ): { text: string; resolvedValues: string[] } {
   const resolvedValues: string[] = []
   const out = text.replace(SECRET_TEMPLATE_RE, (full, name: string) => {
@@ -124,20 +122,17 @@ export function applySecrets(
 
 /** Redact known secret values from a string so they never reach the agent. Exported for unit tests. */
 export function redactSecrets(text: string, secretValues: string[]): string {
-  return secretValues.reduce(
-    (safe, s) => (s ? safe.split(s).join('[REDACTED]') : safe),
-    text,
-  )
+  return secretValues.reduce((safe, s) => (s ? safe.split(s).join('[REDACTED]') : safe), text)
 }
 
 /** Redact resolved secret values from response headers before returning them to the agent. */
 export function redactSecretHeaders(
   headers: Record<string, string>,
-  secretValues: string[],
+  secretValues: string[]
 ): Record<string, string> {
   if (secretValues.length === 0) return headers
   return Object.fromEntries(
-    Object.entries(headers).map(([name, value]) => [name, redactSecrets(value, secretValues)]),
+    Object.entries(headers).map(([name, value]) => [name, redactSecrets(value, secretValues)])
   )
 }
 
@@ -194,16 +189,26 @@ interface AgentWebFetchResponse {
 
 function getAgentWeb() {
   if (typeof window === 'undefined') return null
-  const w = window as unknown as { __agentWeb?: { ready: boolean; search: unknown; fetch: unknown } }
-  return w.__agentWeb?.ready ? w.__agentWeb as {
-    search: (query: string, options?: { count?: number; provider?: string }) => Promise<AgentWebSearchResponse>
-    fetch: (url: string, options?: {
-      method?: string
-      headers?: Record<string, string>
-      body?: string | null
-      render?: boolean
-    }) => Promise<AgentWebFetchResponse>
-  } : null
+  const w = window as unknown as {
+    __agentWeb?: { ready: boolean; search: unknown; fetch: unknown }
+  }
+  return w.__agentWeb?.ready
+    ? (w.__agentWeb as {
+        search: (
+          query: string,
+          options?: { count?: number; provider?: string }
+        ) => Promise<AgentWebSearchResponse>
+        fetch: (
+          url: string,
+          options?: {
+            method?: string
+            headers?: Record<string, string>
+            body?: string | null
+            render?: boolean
+          }
+        ) => Promise<AgentWebFetchResponse>
+      })
+    : null
 }
 
 /** Check if the Browser Extension bridge is available */
@@ -268,7 +273,9 @@ export const webSearchExecutor: ToolExecutor = async (args) => {
       'web_search',
       'BRIDGE_UNAVAILABLE',
       'Browser Extension not detected: web search is performed by the extension, so this call could not run.',
-      { hint: 'Tell the user that web search needs the browser extension and ask them to install/enable it — and if they say it is already installed, ask them to reload this page (the bridge is injected at page load). Do not retry: this error is not retryable.' },
+      {
+        hint: 'Tell the user that web search needs the browser extension and ask them to install/enable it — and if they say it is already installed, ask them to reload this page (the bridge is injected at page load). Do not retry: this error is not retryable.',
+      }
     )
   }
 
@@ -299,7 +306,12 @@ export const webSearchExecutor: ToolExecutor = async (args) => {
           }
         )
       }
-      return toolErrorJson('web_search', 'SEARCH_FAILED', result.error || 'Search returned no results', { retryable: true })
+      return toolErrorJson(
+        'web_search',
+        'SEARCH_FAILED',
+        result.error || 'Search returned no results',
+        { retryable: true }
+      )
     }
 
     return toolOkJson('web_search', {
@@ -332,7 +344,7 @@ export const webFetchDefinition: ToolDefinition = {
       '',
       'You can set render=true to force JavaScript rendering (useful when you know the page is an SPA like a React/Vue app).',
       '',
-      'Only public http(s) URLs are fetched: private, loopback, link-local and metadata addresses are refused. HTTP fetch mode does NOT follow redirects — a response that would redirect is reported as a non-retryable URL_REFUSED error instead, because Chrome hides a manual redirect\'s target until the request has already been sent, so the hop cannot be validated first. If a URL redirects, pass the final target URL instead. Render mode (render=true) does follow public redirects, because the tab navigation revalidates the landed URL before any content is read.',
+      "Only public http(s) URLs are fetched: private, loopback, link-local and metadata addresses are refused. HTTP fetch mode does NOT follow redirects — a response that would redirect is reported as a non-retryable URL_REFUSED error instead, because Chrome hides a manual redirect's target until the request has already been sent, so the hop cannot be validated first. If a URL redirects, pass the final target URL instead. Render mode (render=true) does follow public redirects, because the tab navigation revalidates the landed URL before any content is read.",
       '',
       'Returns: body (Markdown for HTML, raw for everything else), HTTP status, headers, and readability metadata (title, excerpt, byline) for HTML pages.',
       '',
@@ -358,11 +370,11 @@ export const webFetchDefinition: ToolDefinition = {
             'Request headers as key-value pairs.',
             '',
             'Secret template support: reference Secret Manager values with the `${SECRET_NAME}`',
-            'syntax and they will be resolved from the active project\'s Secret Manager at',
+            "syntax and they will be resolved from the active project's Secret Manager at",
             'execution time. The plaintext never needs to be (and never should be) typed into the',
             'conversation. Example:',
             '  headers: { Authorization: "Bearer ${WEREAD_API_KEY}" }',
-            'Unresolved names are left literal so the remote endpoint\'s error is explicit. Resolved',
+            "Unresolved names are left literal so the remote endpoint's error is explicit. Resolved",
             'secret values are redacted from the response returned to the caller.',
           ].join('\n'),
           properties: {},
@@ -395,7 +407,9 @@ export const webFetchExecutor: ToolExecutor = async (args, context) => {
       'web_fetch',
       'BRIDGE_UNAVAILABLE',
       'Browser Extension not detected: web fetch is performed by the extension, so this request could not run.',
-      { hint: 'Tell the user that web fetch needs the browser extension and ask them to install/enable it — and if they say it is already installed, ask them to reload this page (the bridge is injected at page load). Do not retry: this error is not retryable.' },
+      {
+        hint: 'Tell the user that web fetch needs the browser extension and ask them to install/enable it — and if they say it is already installed, ask them to reload this page (the bridge is injected at page load). Do not retry: this error is not retryable.',
+      }
     )
   }
 
@@ -422,10 +436,11 @@ export const webFetchExecutor: ToolExecutor = async (args, context) => {
   // --- Secret template substitution ---
   // Resolve `${SECRET_NAME}` references in headers + body against the active
   // project's Secret Manager, so callers never have to paste plaintext secrets.
-  const headers = (args.headers && typeof args.headers === 'object')
-    ? { ...(args.headers as Record<string, string>) }
-    : undefined
-  let body = (args.body !== undefined && args.body !== null) ? String(args.body) : undefined
+  const headers =
+    args.headers && typeof args.headers === 'object'
+      ? { ...(args.headers as Record<string, string>) }
+      : undefined
+  let body = args.body !== undefined && args.body !== null ? String(args.body) : undefined
 
   let resolvedSecretValues: string[] = []
   const needsSecrets =
@@ -466,13 +481,20 @@ export const webFetchExecutor: ToolExecutor = async (args, context) => {
     // into them, opaque redirects) are a policy verdict: retrying can never
     // succeed, so this must not be handed back as a retryable fetch error.
     if (!result.ok && result.refused) {
-      return toolErrorJson('web_fetch', 'URL_REFUSED', result.error || 'URL refused by the browser extension', {
-        hint: 'web_fetch fetches public http(s) URLs only; private, loopback and link-local addresses are refused.',
-      })
+      return toolErrorJson(
+        'web_fetch',
+        'URL_REFUSED',
+        result.error || 'URL refused by the browser extension',
+        {
+          hint: 'web_fetch fetches public http(s) URLs only; private, loopback and link-local addresses are refused.',
+        }
+      )
     }
 
     if (!result.ok && result.status === 0) {
-      return toolErrorJson('web_fetch', 'FETCH_ERROR', result.error || 'Failed to fetch URL', { retryable: true })
+      return toolErrorJson('web_fetch', 'FETCH_ERROR', result.error || 'Failed to fetch URL', {
+        retryable: true,
+      })
     }
 
     // Redact resolved secret values from the response so plaintext never reaches

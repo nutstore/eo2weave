@@ -134,11 +134,16 @@ const STATUS_BADGE: Record<FileStatus, string> = {
 
 function statusKey(status: FileStatus): string {
   switch (status) {
-    case 'written': return 'toolCallDisplay.syncToDisk.fileWritten'
-    case 'conflict': return 'toolCallDisplay.syncToDisk.fileConflict'
-    case 'failed': return 'toolCallDisplay.syncToDisk.fileFailed'
-    case 'unsynced': return 'toolCallDisplay.syncToDisk.filePending'
-    case 'blocked': return 'toolCallDisplay.syncToDisk.fileBlocked'
+    case 'written':
+      return 'toolCallDisplay.syncToDisk.fileWritten'
+    case 'conflict':
+      return 'toolCallDisplay.syncToDisk.fileConflict'
+    case 'failed':
+      return 'toolCallDisplay.syncToDisk.fileFailed'
+    case 'unsynced':
+      return 'toolCallDisplay.syncToDisk.filePending'
+    case 'blocked':
+      return 'toolCallDisplay.syncToDisk.fileBlocked'
   }
 }
 
@@ -177,7 +182,9 @@ registerRenderer({
 
     return (
       <>
-        <code className="shrink-0 font-medium text-neutral-700 dark:text-foreground">sync-to-disk</code>
+        <code className="shrink-0 font-medium text-neutral-700 dark:text-foreground">
+          sync-to-disk
+        </code>
         {summary && (
           <span className="truncate text-neutral-400 dark:text-neutral-500" title={summary}>
             {summary}
@@ -190,7 +197,9 @@ registerRenderer({
               {problems}
             </span>
           )}
-          <span className={written > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-neutral-400'}>
+          <span
+            className={written > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-neutral-400'}
+          >
             {t('toolCallDisplay.syncToDisk.fileCount', { count: written })}
           </span>
         </span>
@@ -212,17 +221,24 @@ registerRenderer({
 
     // Hooks must run before any early return below. The lookup is cheap and only
     // fires when the envelope actually carries an id.
-    const envelopeSnapshotId = typeof extractData(ctx)?.snapshot_id === 'string'
-      ? (extractData(ctx)!.snapshot_id as string)
-      : undefined
+    const envelopeSnapshotId =
+      typeof extractData(ctx)?.snapshot_id === 'string'
+        ? (extractData(ctx)!.snapshot_id as string)
+        : undefined
     useEffect(() => {
       if (!envelopeSnapshotId) return
       let cancelled = false
       getFSOverlayRepository()
         .snapshotExists(envelopeSnapshotId)
-        .then((alive) => { if (!cancelled) setSnapshotAlive(alive) })
-        .catch(() => { if (!cancelled) setSnapshotAlive(false) })
-      return () => { cancelled = true }
+        .then((alive) => {
+          if (!cancelled) setSnapshotAlive(alive)
+        })
+        .catch(() => {
+          if (!cancelled) setSnapshotAlive(false)
+        })
+      return () => {
+        cancelled = true
+      }
     }, [envelopeSnapshotId])
 
     if (ctx.isError) {
@@ -238,9 +254,13 @@ registerRenderer({
 
     if (ctx.isExecuting || ctx.isStreaming) {
       return (
-        <div className="px-3 py-2 space-y-1.5">
+        <div className="space-y-1.5 px-3 py-2">
           {[60, 45, 70].map((w, i) => (
-            <div key={i} className="h-3 animate-pulse rounded bg-neutral-100 dark:bg-neutral-800" style={{ width: `${w}%` }} />
+            <div
+              key={i}
+              className="h-3 animate-pulse rounded bg-neutral-100 dark:bg-neutral-800"
+              style={{ width: `${w}%` }}
+            />
           ))}
         </div>
       )
@@ -258,9 +278,10 @@ registerRenderer({
       )
     }
 
-    const visibleRows = rows.length > ROW_COLLAPSE_THRESHOLD && !showAll
-      ? rows.slice(0, ROW_COLLAPSE_THRESHOLD)
-      : rows
+    const visibleRows =
+      rows.length > ROW_COLLAPSE_THRESHOLD && !showAll
+        ? rows.slice(0, ROW_COLLAPSE_THRESHOLD)
+        : rows
     const hiddenCount = rows.length - visibleRows.length
 
     return (
@@ -283,7 +304,9 @@ registerRenderer({
               >
                 {shortPath(row.path)}
               </span>
-              <span className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] font-medium ${STATUS_BADGE[row.status]}`}>
+              <span
+                className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] font-medium ${STATUS_BADGE[row.status]}`}
+              >
                 {t(statusKey(row.status))}
               </span>
             </li>

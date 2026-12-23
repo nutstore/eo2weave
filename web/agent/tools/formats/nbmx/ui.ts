@@ -10,9 +10,7 @@ import { registerFormatUI, getFormatHandler } from '../../format-registry'
 registerFormatUI({
   extension: 'nbmx',
 
-  viewModes: [
-    { id: 'text', label: 'Outline', default: true },
-  ],
+  viewModes: [{ id: 'text', label: 'Outline', default: true }],
 
   renderTextContent: async (data, path) => {
     const handler = getFormatHandler(path)

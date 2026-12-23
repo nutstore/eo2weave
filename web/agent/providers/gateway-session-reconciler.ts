@@ -81,11 +81,7 @@ export function isGatewayReconcilerInstalled(): boolean {
 let unsubscribe: (() => void) | null = null
 
 /** Test/diagnostic hook: last terminal reconciliation outcome. */
-export type GatewayReconcileOutcome =
-  | 'adopted'
-  | 'logged-out'
-  | 'transient'
-  | 'superseded'
+export type GatewayReconcileOutcome = 'adopted' | 'logged-out' | 'transient' | 'superseded'
 let lastOutcome: GatewayReconcileOutcome | null = null
 
 export function getLastGatewayReconcileOutcome(): GatewayReconcileOutcome | null {
@@ -128,7 +124,7 @@ async function reconcileCredentialStatus(
   status: 'valid' | 'expired' | 'missing',
   options: { clearError: boolean },
   job: ReconcileJob,
-  stillCurrent: () => boolean = () => fence(job),
+  stillCurrent: () => boolean = () => fence(job)
 ): Promise<boolean> {
   // Dynamic import (same pattern the auth layer uses): keeps this module
   // loadable in tests that stub the settings store, and avoids a static
@@ -142,7 +138,10 @@ async function reconcileCredentialStatus(
   return true
 }
 
-async function reconcileLoggedIn(job: ReconcileJob, event: GatewaySessionEvent): Promise<GatewayReconcileOutcome> {
+async function reconcileLoggedIn(
+  job: ReconcileJob,
+  event: GatewaySessionEvent
+): Promise<GatewayReconcileOutcome> {
   const baseURL = getLLMGatewayBaseURL()
   const clientId = getLLMGatewayClientId()
 
@@ -217,7 +216,10 @@ async function reconcileLoggedIn(job: ReconcileJob, event: GatewaySessionEvent):
       unregisterLLMGatewayProvider()
       return 'superseded'
     }
-    console.warn('[gateway-session-reconciler] catalog discovery failed after login; keeping failed catalog:', e)
+    console.warn(
+      '[gateway-session-reconciler] catalog discovery failed after login; keeping failed catalog:',
+      e
+    )
   }
   if (!fenceAfterResolve()) return 'superseded'
 
@@ -226,7 +228,12 @@ async function reconcileLoggedIn(job: ReconcileJob, event: GatewaySessionEvent):
   const credentialStatus = getGatewayCredentialStatus()
   if (credentialStatus === 'expired' || credentialStatus === 'missing') return 'logged-out'
 
-  const statusOk = await reconcileCredentialStatus('valid', { clearError: true }, job, fenceAfterResolve)
+  const statusOk = await reconcileCredentialStatus(
+    'valid',
+    { clearError: true },
+    job,
+    fenceAfterResolve
+  )
   if (!statusOk) return 'superseded'
 
   // Invalidate the API-key availability cache for the gateway's storage key
@@ -289,9 +296,10 @@ async function runReconcile(event: GatewaySessionEvent): Promise<void> {
   const job: ReconcileJob = { generation: getGatewayAuthSessionGeneration() }
   const jobId = ++newestJobId
   try {
-    const outcome = event.type === 'access-refresh'
-      ? await reconcileAccessRefresh(job)
-      : await reconcileLoggedIn(job, event)
+    const outcome =
+      event.type === 'access-refresh'
+        ? await reconcileAccessRefresh(job)
+        : await reconcileLoggedIn(job, event)
     // Only the newest job may record its outcome; an older job that kept
     // running to a fence-stop must not clobber the newer job's verdict.
     if (jobId === newestJobId) lastOutcome = outcome
@@ -335,7 +343,15 @@ export function setupGatewaySessionReconciler(): () => void {
   // session change that landed between the auth storage listener's
   // activation and this subscription install would be missed forever —
   // inspect the CURRENT session once so late installers still converge.
-  const initialReconcile = queued.then(() => runReconcile({ type: 'identity-change', oldRefreshToken: null, newRefreshToken: null, generation: getGatewayAuthSessionGeneration() }))
+  const initialReconcile = queued
+    .then(() =>
+      runReconcile({
+        type: 'identity-change',
+        oldRefreshToken: null,
+        newRefreshToken: null,
+        generation: getGatewayAuthSessionGeneration(),
+      })
+    )
     .catch((e) => {
       console.warn('[gateway-session-reconciler] initial reconcile failed:', e)
     })

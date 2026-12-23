@@ -28,36 +28,57 @@ async function retryPendingCleanup(id: string, dir: FileSystemDirectoryHandle) {
   if (pending.size === 0) pendingCleanup.delete(id)
 }
 
-async function withUploadLock<T>(id: string, task: (crossTabLocked: boolean) => Promise<T>): Promise<T> {
+async function withUploadLock<T>(
+  id: string,
+  task: (crossTabLocked: boolean) => Promise<T>
+): Promise<T> {
   if (typeof navigator !== 'undefined' && navigator.locks) {
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), LOCK_WAIT_MS)
     try {
-      return await navigator.locks.request(`creatorweave-assets:${id}`, { signal: controller.signal }, () => {
-        clearTimeout(timer)
-        return task(true)
-      })
+      return await navigator.locks.request(
+        `creatorweave-assets:${id}`,
+        { signal: controller.signal },
+        () => {
+          clearTimeout(timer)
+          return task(true)
+        }
+      )
     } finally {
       clearTimeout(timer)
     }
   }
   const previous = uploadLocks.get(id) ?? Promise.resolve()
   let release!: () => void
-  const current = new Promise<void>((resolve) => { release = resolve })
+  const current = new Promise<void>((resolve) => {
+    release = resolve
+  })
   const queued = previous.then(() => current)
   uploadLocks.set(id, queued)
   let timer: ReturnType<typeof setTimeout> | undefined
   try {
-    await Promise.race([previous, new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('Timed out waiting for asset upload lock')), LOCK_WAIT_MS) })])
+    await Promise.race([
+      previous,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error('Timed out waiting for asset upload lock')),
+          LOCK_WAIT_MS
+        )
+      }),
+    ])
   } catch (error) {
     release()
     // Keep the prior holder in the chain until it really releases the lock.
-    void queued.then(() => { if (uploadLocks.get(id) === queued) uploadLocks.delete(id) })
+    void queued.then(() => {
+      if (uploadLocks.get(id) === queued) uploadLocks.delete(id)
+    })
     throw error
   } finally {
     if (timer) clearTimeout(timer)
   }
-  try { return await task(false) } finally {
+  try {
+    return await task(false)
+  } finally {
     release()
     if (uploadLocks.get(id) === queued) uploadLocks.delete(id)
   }
@@ -83,7 +104,7 @@ async function getAssetsDirectory(conversationId?: string) {
  */
 export async function writePendingAssetsToOPFS(
   files: Array<{ name: string; file: File }>,
-  conversationId?: string,
+  conversationId?: string
 ): Promise<AssetMeta[]> {
   if (files.length === 0) return []
 
@@ -128,21 +149,32 @@ export async function writePendingAssetsToOPFS(
 
       return results
     } catch (error) {
-      await Promise.all(createdNames.map(async (name) => {
-        if (!(await removeEntryWithRetry(assetsDir, name))) queueCleanup(id, [name])
-      }))
+      await Promise.all(
+        createdNames.map(async (name) => {
+          if (!(await removeEntryWithRetry(assetsDir, name))) queueCleanup(id, [name])
+        })
+      )
       throw error
     }
   })
 }
 
 /** Remove assets that were written for an operation which did not complete. */
-export async function removeAssetsFromOPFS(assets: AssetMeta[], conversationId?: string): Promise<void> {
+export async function removeAssetsFromOPFS(
+  assets: AssetMeta[],
+  conversationId?: string
+): Promise<void> {
   if (assets.length === 0) return
 
   let target: Awaited<ReturnType<typeof getAssetsDirectory>>
-  try { target = await getAssetsDirectory(conversationId) } catch (error) {
-    if (conversationId) queueCleanup(conversationId, assets.map((asset) => asset.name))
+  try {
+    target = await getAssetsDirectory(conversationId)
+  } catch (error) {
+    if (conversationId)
+      queueCleanup(
+        conversationId,
+        assets.map((asset) => asset.name)
+      )
     console.warn('[asset.service] Failed to locate assets for cleanup:', error)
     return
   }
@@ -156,12 +188,18 @@ export async function removeAssetsFromOPFS(assets: AssetMeta[], conversationId?:
       )
     })
   } catch (error) {
-    queueCleanup(id, assets.map((asset) => asset.name))
+    queueCleanup(
+      id,
+      assets.map((asset) => asset.name)
+    )
     console.warn('[asset.service] Failed to acquire asset cleanup lock:', error)
   }
 }
 
-async function removeEntryWithRetry(dir: FileSystemDirectoryHandle, name: string): Promise<boolean> {
+async function removeEntryWithRetry(
+  dir: FileSystemDirectoryHandle,
+  name: string
+): Promise<boolean> {
   try {
     await dir.removeEntry(name)
     return true
@@ -172,7 +210,11 @@ async function removeEntryWithRetry(dir: FileSystemDirectoryHandle, name: string
       return true
     } catch (retryError) {
       if (retryError instanceof Error && retryError.name === 'NotFoundError') return true
-      console.warn('[asset.service] Failed to remove incomplete upload after retry:', name, retryError)
+      console.warn(
+        '[asset.service] Failed to remove incomplete upload after retry:',
+        name,
+        retryError
+      )
       return false
     }
   }

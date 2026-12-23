@@ -52,167 +52,167 @@
    ========================================================================== */
 
 /* === Card Variants === */
-  .card {
-    @apply rounded-lg border border-gray-200 bg-white shadow-sm;
-  }
+.card {
+  @apply rounded-lg border border-gray-200 bg-white shadow-sm;
+}
 
-  .card-elevated {
-    @apply rounded-lg border border-gray-200 bg-white shadow-md;
-  }
+.card-elevated {
+  @apply rounded-lg border border-gray-200 bg-white shadow-md;
+}
 
-  .card-interactive {
-    @apply rounded-lg border border-gray-200 bg-white shadow-sm transition-shadow hover:shadow-md;
-  }
+.card-interactive {
+  @apply rounded-lg border border-gray-200 bg-white shadow-sm transition-shadow hover:shadow-md;
+}
 
-  /* === Button Base === */
-  .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-md text-sm font-medium transition-all duration-200;
-    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 focus-visible:ring-offset-2;
-    @apply disabled:pointer-events-none disabled:opacity-50;
-  }
+/* === Button Base === */
+.btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-md text-sm font-medium transition-all duration-200;
+  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 focus-visible:ring-offset-2;
+  @apply disabled:pointer-events-none disabled:opacity-50;
+}
 
-  /* === Button Variants === */
-  .btn-primary {
-    @apply btn bg-primary-600 text-white hover:bg-primary-700 active:bg-primary-800;
-  }
+/* === Button Variants === */
+.btn-primary {
+  @apply btn bg-primary-600 text-white hover:bg-primary-700 active:bg-primary-800;
+}
 
-  .btn-secondary {
-    @apply btn bg-gray-100 text-gray-700 hover:bg-gray-200 active:bg-gray-300;
-  }
+.btn-secondary {
+  @apply btn bg-gray-100 text-gray-700 hover:bg-gray-200 active:bg-gray-300;
+}
 
-  .btn-outline {
-    @apply btn border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 active:bg-gray-100;
-  }
+.btn-outline {
+  @apply btn border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 active:bg-gray-100;
+}
 
-  .btn-ghost {
-    @apply btn text-gray-600 hover:bg-gray-100 active:bg-gray-200;
-  }
+.btn-ghost {
+  @apply btn text-gray-600 hover:bg-gray-100 active:bg-gray-200;
+}
 
-  .btn-danger {
-    @apply btn bg-danger text-white hover:opacity-90 active:opacity-80;
-  }
+.btn-danger {
+  @apply btn bg-danger text-white hover:opacity-90 active:opacity-80;
+}
 
-  .btn-success {
-    @apply btn bg-success text-white hover:opacity-90 active:opacity-80;
-  }
+.btn-success {
+  @apply btn bg-success text-white hover:opacity-90 active:opacity-80;
+}
 
-  /* === Button Sizes === */
-  .btn-sm {
-    @apply h-8 px-3 text-xs;
-  }
+/* === Button Sizes === */
+.btn-sm {
+  @apply h-8 px-3 text-xs;
+}
 
-  .btn-md {
-    @apply h-10 px-4 text-sm;
-  }
+.btn-md {
+  @apply h-10 px-4 text-sm;
+}
 
-  .btn-lg {
-    @apply h-12 px-6 text-base;
-  }
+.btn-lg {
+  @apply h-12 px-6 text-base;
+}
 
-  .btn-icon {
-    @apply h-10 w-10 p-0;
-  }
+.btn-icon {
+  @apply h-10 w-10 p-0;
+}
 
-  /* === Badge Variants === */
-  .badge {
-    @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium;
-  }
+/* === Badge Variants === */
+.badge {
+  @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium;
+}
 
-  .badge-primary {
-    @apply badge bg-primary-100 text-primary-700;
-  }
+.badge-primary {
+  @apply badge bg-primary-100 text-primary-700;
+}
 
-  .badge-success {
-    @apply badge bg-success-bg text-success-text;
-  }
+.badge-success {
+  @apply badge bg-success-bg text-success-text;
+}
 
-  .badge-warning {
-    @apply badge bg-warning-bg text-warning;
-  }
+.badge-warning {
+  @apply badge bg-warning-bg text-warning;
+}
 
-  .badge-danger {
-    @apply badge bg-danger-bg text-danger;
-  }
+.badge-danger {
+  @apply badge bg-danger-bg text-danger;
+}
 
-  .badge-neutral {
-    @apply badge bg-gray-100 text-gray-700;
-  }
+.badge-neutral {
+  @apply badge bg-gray-100 text-gray-700;
+}
 
-  /* === Input === */
-  .input {
-    @apply flex h-10 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm;
-    @apply placeholder:text-gray-400;
-    @apply focus:outline-none focus:ring-2 focus:ring-primary-600 focus:ring-offset-2;
-    @apply disabled:cursor-not-allowed disabled:opacity-50;
-  }
+/* === Input === */
+.input {
+  @apply flex h-10 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm;
+  @apply placeholder:text-gray-400;
+  @apply focus:outline-none focus:ring-2 focus:ring-primary-600 focus:ring-offset-2;
+  @apply disabled:cursor-not-allowed disabled:opacity-50;
+}
 
-  /* === Text === */
-  .text-display {
-    @apply text-3xl font-bold tracking-tight text-gray-900;
-  }
+/* === Text === */
+.text-display {
+  @apply text-3xl font-bold tracking-tight text-gray-900;
+}
 
-  .text-headline {
-    @apply text-2xl font-semibold tracking-tight text-gray-900;
-  }
+.text-headline {
+  @apply text-2xl font-semibold tracking-tight text-gray-900;
+}
 
-  .text-title {
-    @apply text-xl font-semibold text-gray-900;
-  }
+.text-title {
+  @apply text-xl font-semibold text-gray-900;
+}
 
-  .text-body {
-    @apply text-base text-gray-600;
-  }
+.text-body {
+  @apply text-base text-gray-600;
+}
 
-  .text-caption {
-    @apply text-sm text-gray-500;
-  }
+.text-caption {
+  @apply text-sm text-gray-500;
+}
 
-  .text-label {
-    @apply text-sm font-medium text-gray-700;
-  }
+.text-label {
+  @apply text-sm font-medium text-gray-700;
+}
 
 /* ==========================================================================
    COMPONENT-SPECIFIC STYLES
    ========================================================================== */
 
 /* === Navigation === */
-  .nav-item {
-    @apply rounded-lg px-3 py-1.5 text-sm font-medium transition-colors;
-  }
+.nav-item {
+  @apply rounded-lg px-3 py-1.5 text-sm font-medium transition-colors;
+}
 
-  .nav-item-active {
-    @apply bg-primary-50 text-primary-700;
-  }
+.nav-item-active {
+  @apply bg-primary-50 text-primary-700;
+}
 
-  .nav-item-inactive {
-    @apply text-gray-600 hover:bg-gray-100;
-  }
+.nav-item-inactive {
+  @apply text-gray-600 hover:bg-gray-100;
+}
 
-  /* === Status Indicators === */
-  .status-dot {
-    @apply h-2 w-2 rounded-full;
-  }
+/* === Status Indicators === */
+.status-dot {
+  @apply h-2 w-2 rounded-full;
+}
 
-  .status-dot-active {
-    @apply status-dot bg-success;
-  }
+.status-dot-active {
+  @apply status-dot bg-success;
+}
 
-  .status-dot-warning {
-    @apply status-dot bg-warning;
-  }
+.status-dot-warning {
+  @apply status-dot bg-warning;
+}
 
-  .status-dot-error {
-    @apply status-dot bg-danger;
-  }
+.status-dot-error {
+  @apply status-dot bg-danger;
+}
 
-  /* === Progress Bar === */
-  .progress-track {
-    @apply h-2 w-full overflow-hidden rounded-full bg-gray-200;
-  }
+/* === Progress Bar === */
+.progress-track {
+  @apply h-2 w-full overflow-hidden rounded-full bg-gray-200;
+}
 
-  .progress-fill {
-    @apply h-full bg-primary-600 transition-all duration-300;
-  }
+.progress-fill {
+  @apply h-full bg-primary-600 transition-all duration-300;
+}
 
 /* ==========================================================================
    PLUGIN HTML STYLES (application teal theme)

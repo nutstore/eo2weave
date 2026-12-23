@@ -12,18 +12,27 @@ vi.mock('just-bash', async () => import('just-bash/browser'))
 function command(name = 'extension-echo', output?: string): ExternalBashCommand {
   return {
     isAlive: async () => true,
-    manifest: { name, description: 'Echo input', manual: `${name} [args]: echoes stdin as UTF-8 text.` },
+    manifest: {
+      name,
+      description: 'Echo input',
+      manual: `${name} [args]: echoes stdin as UTF-8 text.`,
+    },
     async invoke({ args, stdin }) {
       return { stdout: output ?? `${args.join(' ')}${stdin}`, stderr: '', exitCode: 0 }
     },
   }
 }
 
-afterEach(() => { delete window.creatorWeave; vi.restoreAllMocks() })
+afterEach(() => {
+  delete window.creatorWeave
+  vi.restoreAllMocks()
+})
 
 describe('open bash command registration', () => {
   it('exposes a page API and announces readiness once', () => {
-    vi.spyOn(window, 'setInterval').mockReturnValue(0 as unknown as ReturnType<typeof window.setInterval>)
+    vi.spyOn(window, 'setInterval').mockReturnValue(
+      0 as unknown as ReturnType<typeof window.setInterval>
+    )
     const ready = vi.fn()
     window.addEventListener('creatorweave:bash-ready', ready)
     installBashCommandAPI()
@@ -44,7 +53,8 @@ describe('open bash command registration', () => {
       installBashCommandAPI()
       let alive = true
       unregister = window.creatorWeave!.bash!.registerCommand({
-        ...command('monitored'), isAlive: async () => alive,
+        ...command('monitored'),
+        isAlive: async () => alive,
       })
       await vi.advanceTimersByTimeAsync(15000)
       expect(bashCommandRegistry.snapshot().has('monitored')).toBe(true)
@@ -65,10 +75,12 @@ describe('open bash command registration', () => {
     const second = registry.registerCommand(command('same', 'second'))
     first()
     expect(registry.snapshot().size).toBe(1)
-    await expect(registry.snapshot().get('same')!.invoke({ args: [], stdin: '' }))
-      .resolves.toMatchObject({ stdout: 'second' })
-    await expect(snapshot.get('same')!.invoke({ args: [], stdin: '' }))
-      .resolves.toMatchObject({ stdout: 'first' })
+    await expect(
+      registry.snapshot().get('same')!.invoke({ args: [], stdin: '' })
+    ).resolves.toMatchObject({ stdout: 'second' })
+    await expect(snapshot.get('same')!.invoke({ args: [], stdin: '' })).resolves.toMatchObject({
+      stdout: 'first',
+    })
     second()
     expect(registry.snapshot().size).toBe(0)
   })
@@ -97,15 +109,17 @@ describe('open bash command registration', () => {
     registry.registerCommand(original)
     original.manifest.name = 'changed'
     expect(registry.snapshot().has('extension-echo')).toBe(true)
-    expect(await registry.snapshot().get('extension-echo')!.invoke({ args: [], stdin: '' }))
-      .toMatchObject({ stdout: original.manifest.manual })
+    expect(
+      await registry.snapshot().get('extension-echo')!.invoke({ args: [], stdin: '' })
+    ).toMatchObject({ stdout: original.manifest.manual })
   })
 
   it('rejects malformed declarations', () => {
     const registry = new BashCommandRegistry()
     expect(() => registry.registerCommand(command('bad name'))).toThrow('Invalid bash command')
-    expect(() => registry.registerCommand({ manifest: command().manifest } as ExternalBashCommand))
-      .toThrow('Invalid bash command')
+    expect(() =>
+      registry.registerCommand({ manifest: command().manifest } as ExternalBashCommand)
+    ).toThrow('Invalid bash command')
   })
 
   it('removes commands after disconnection without requiring unregister', async () => {
@@ -127,7 +141,13 @@ describe('open bash command registration', () => {
     try {
       const registry = new BashCommandRegistry(100)
       let resolve!: (alive: boolean) => void
-      registry.registerCommand({ ...command(), isAlive: () => new Promise(r => { resolve = r }) })
+      registry.registerCommand({
+        ...command(),
+        isAlive: () =>
+          new Promise((r) => {
+            resolve = r
+          }),
+      })
       const refreshing = registry.refresh()
       await vi.advanceTimersByTimeAsync(100)
       await refreshing
@@ -135,13 +155,21 @@ describe('open bash command registration', () => {
       resolve(true)
       await Promise.resolve()
       expect(registry.snapshot().size).toBe(0)
-    } finally { vi.useRealTimers() }
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('an old failed probe cannot remove a newer same-name registration', async () => {
     const registry = new BashCommandRegistry()
     let resolve!: (alive: boolean) => void
-    registry.registerCommand({ ...command(), isAlive: () => new Promise(r => { resolve = r }) })
+    registry.registerCommand({
+      ...command(),
+      isAlive: () =>
+        new Promise((r) => {
+          resolve = r
+        }),
+    })
     const refreshing = registry.refresh()
     await Promise.resolve()
     registry.registerCommand(command())
@@ -152,7 +180,12 @@ describe('open bash command registration', () => {
 
   it('removes rejected probes and probes different commands independently', async () => {
     const registry = new BashCommandRegistry()
-    registry.registerCommand({ ...command('broken'), isAlive: async () => { throw new Error('extension unloaded') } })
+    registry.registerCommand({
+      ...command('broken'),
+      isAlive: async () => {
+        throw new Error('extension unloaded')
+      },
+    })
     registry.registerCommand(command('healthy'))
     await registry.refresh()
     expect(Array.from(registry.snapshot().keys())).toEqual(['healthy'])
@@ -163,10 +196,16 @@ describe('open bash command registration', () => {
     tools.register(bashDefinition, bashToolExecutor)
     const unregister = bashCommandRegistry.registerCommand(command())
     try {
-      expect(tools.getToolDefinitionsForMode('act')[0].function.description).toContain('echoes stdin as UTF-8')
-      expect(tools.getToolDefinitionsForMode('plan')[0].function.description).not.toContain('extension-echo')
+      expect(tools.getToolDefinitionsForMode('act')[0].function.description).toContain(
+        'echoes stdin as UTF-8'
+      )
+      expect(tools.getToolDefinitionsForMode('plan')[0].function.description).not.toContain(
+        'extension-echo'
+      )
       expect(bashDefinition.function.description).not.toContain('extension-echo')
-    } finally { unregister() }
+    } finally {
+      unregister()
+    }
     expect(tools.getToolDefinitions()[0].function.description).not.toContain('extension-echo')
   })
 })
@@ -175,24 +214,47 @@ describe('external command Bash proxy', () => {
   it('supports quoting, UTF-8 pipes, redirection and downstream commands', async () => {
     const invoke = vi.fn(async (_name, input) => command().invoke(input))
     const bash = new Bash({ customCommands: [createProxyCommand('extension-echo', invoke)] })
-    const result = await bash.exec(`printf '你好' | extension-echo 'hello world' > /result; cat /result | wc -c`)
+    const result = await bash.exec(
+      `printf '你好' | extension-echo 'hello world' > /result; cat /result | wc -c`
+    )
     expect(result.exitCode).toBe(0)
     expect(result.stdout.trim()).toBe('17')
     expect(invoke).toHaveBeenCalledWith('extension-echo', { args: ['hello world'], stdin: '你好' })
   })
 
   it('preserves exit status and stderr in shell conditionals', async () => {
-    const bash = new Bash({ customCommands: [createProxyCommand('extension-fail', async () => ({
-      stdout: '', stderr: 'failed\n', exitCode: 7,
-    }))] })
-    expect(await bash.exec('extension-fail && echo wrong')).toMatchObject({ exitCode: 7, stderr: 'failed\n', stdout: '' })
-    expect(await bash.exec('extension-fail || echo recovered')).toMatchObject({ exitCode: 0, stdout: 'recovered\n' })
+    const bash = new Bash({
+      customCommands: [
+        createProxyCommand('extension-fail', async () => ({
+          stdout: '',
+          stderr: 'failed\n',
+          exitCode: 7,
+        })),
+      ],
+    })
+    expect(await bash.exec('extension-fail && echo wrong')).toMatchObject({
+      exitCode: 7,
+      stderr: 'failed\n',
+      stdout: '',
+    })
+    expect(await bash.exec('extension-fail || echo recovered')).toMatchObject({
+      exitCode: 0,
+      stdout: 'recovered\n',
+    })
   })
 
   it('returns a shell error when invoke throws or stdin is not UTF-8', async () => {
-    const invoke = vi.fn(async () => { throw new Error('disconnected') })
-    const bash = new Bash({ files: { '/binary': new Uint8Array([255]) }, customCommands: [createProxyCommand('extension-echo', invoke)] })
-    expect(await bash.exec('extension-echo')).toMatchObject({ exitCode: 1, stderr: 'extension-echo: disconnected\n' })
+    const invoke = vi.fn(async () => {
+      throw new Error('disconnected')
+    })
+    const bash = new Bash({
+      files: { '/binary': new Uint8Array([255]) },
+      customCommands: [createProxyCommand('extension-echo', invoke)],
+    })
+    expect(await bash.exec('extension-echo')).toMatchObject({
+      exitCode: 1,
+      stderr: 'extension-echo: disconnected\n',
+    })
     invoke.mockClear()
     expect((await bash.exec('cat /binary | extension-echo')).exitCode).toBe(1)
     expect(invoke).not.toHaveBeenCalled()

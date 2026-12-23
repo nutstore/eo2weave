@@ -59,17 +59,20 @@ describe('AgentProfileDrawer i18n', () => {
     warnSpy.mockRestore()
   })
 
-  it.each(LOCALES)('renders localized copy for $locale', async ({ locale, title, edit, preview }) => {
-    useI18nStore.setState({ locale })
+  it.each(LOCALES)(
+    'renders localized copy for $locale',
+    async ({ locale, title, edit, preview }) => {
+      useI18nStore.setState({ locale })
 
-    render(<AgentProfileDrawer />)
+      render(<AgentProfileDrawer />)
 
-    await waitFor(() => {
-      expect(screen.getByText(title)).toBeTruthy()
-    })
-    expect(screen.getByText(edit)).toBeTruthy()
-    expect(screen.getByText(preview)).toBeTruthy()
-    // No key should fall back to its raw identifier.
-    expect(warnSpy).not.toHaveBeenCalled()
-  })
+      await waitFor(() => {
+        expect(screen.getByText(title)).toBeTruthy()
+      })
+      expect(screen.getByText(edit)).toBeTruthy()
+      expect(screen.getByText(preview)).toBeTruthy()
+      // No key should fall back to its raw identifier.
+      expect(warnSpy).not.toHaveBeenCalled()
+    }
+  )
 })

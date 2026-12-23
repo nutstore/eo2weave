@@ -64,9 +64,7 @@ async function resolveFilePath(
 /**
  * Navigate to a directory at the given relative path (or return root if empty).
  */
-async function resolveDirPath(
-  relativePath: string
-): Promise<FileSystemDirectoryHandle> {
+async function resolveDirPath(relativePath: string): Promise<FileSystemDirectoryHandle> {
   let dir = await getSkillsRoot()
   for (const part of relativePath.split('/').filter(Boolean)) {
     dir = await dir.getDirectoryHandle(part)
@@ -121,7 +119,11 @@ export class SkillsBackend implements VfsBackend {
     const deletedDirs: string[] = []
 
     // Collect all entries recursively
-    const collectAndDelete = async (dirPath: string, parentDir: FileSystemDirectoryHandle, dirName: string) => {
+    const collectAndDelete = async (
+      dirPath: string,
+      parentDir: FileSystemDirectoryHandle,
+      dirName: string
+    ) => {
       let dirHandle: FileSystemDirectoryHandle
       try {
         dirHandle = await parentDir.getDirectoryHandle(dirName)

@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const keys = vi.hoisted(() => new Map<string, string>())
-const deleteApiKey = vi.hoisted(() => vi.fn(async (provider: string) => {
-  keys.delete(provider)
-}))
+const deleteApiKey = vi.hoisted(() =>
+  vi.fn(async (provider: string) => {
+    keys.delete(provider)
+  })
+)
 
 vi.mock('@/security/api-key-store', () => ({
   loadApiKey: vi.fn(async (provider: string) => keys.get(provider) ?? null),
@@ -26,7 +28,10 @@ describe('legacy gateway credential cleanup (#283)', () => {
     keys.set(LEGACY_KEY, 'old-access-token')
     keys.set(REFRESH_KEY, 'current-refresh-record')
     keys.set('openai', 'current-api-key')
-    const tokens = JSON.stringify({ access_token: 'current-access', refresh_token: 'current-refresh' })
+    const tokens = JSON.stringify({
+      access_token: 'current-access',
+      refresh_token: 'current-refresh',
+    })
     localStorage.setItem('llm-gateway-tokens', tokens)
     const auth = await import('@/agent/providers/llm-gateway-auth')
     const { credentialRegistry } = await import('@/agent/providers/credential-state')

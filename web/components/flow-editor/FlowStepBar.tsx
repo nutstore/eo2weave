@@ -10,8 +10,17 @@
 
 import { useMemo } from 'react'
 import {
-  FileInput, Wrench, Sparkles, ShieldCheck, CornerDownRight,
-  CheckCircle2, XCircle, Loader2, Zap, RotateCcw, GitBranch,
+  FileInput,
+  Wrench,
+  Sparkles,
+  ShieldCheck,
+  CornerDownRight,
+  CheckCircle2,
+  XCircle,
+  Loader2,
+  Zap,
+  RotateCcw,
+  GitBranch,
 } from 'lucide-react'
 import { cn } from '@creatorweave/ui'
 import { useFlowStore } from '@/store/flow.store'
@@ -53,15 +62,16 @@ export function FlowStepBar({ selectedId, onSelectNode }: FlowStepBarProps) {
       {layers.map((layer, layerIdx) => (
         <div key={layerIdx} className="flex shrink-0 items-center gap-1">
           {/* Arrow between layers */}
-          {layerIdx > 0 && (
-            <span className="text-neutral-300 dark:text-neutral-600">→</span>
-          )}
+          {layerIdx > 0 && <span className="text-neutral-300 dark:text-neutral-600">→</span>}
 
           {/* Layer nodes */}
-          <div className={cn('flex items-center gap-1', layer.length > 1 && 'rounded-md bg-neutral-50 px-1 py-0.5 dark:bg-neutral-800/50')}>
-            {layer.length > 1 && (
-              <Zap className="h-2.5 w-2.5 shrink-0 text-neutral-400" />
+          <div
+            className={cn(
+              'flex items-center gap-1',
+              layer.length > 1 && 'rounded-md bg-neutral-50 px-1 py-0.5 dark:bg-neutral-800/50'
             )}
+          >
+            {layer.length > 1 && <Zap className="h-2.5 w-2.5 shrink-0 text-neutral-400" />}
             {layer.map((node) => {
               const Icon = KIND_ICONS[node.kind]
               const status = nodeStatuses[node.id]
@@ -91,9 +101,7 @@ export function FlowStepBar({ selectedId, onSelectNode }: FlowStepBarProps) {
                   )}
                   <span className="max-w-[80px] truncate">{node.label}</span>
                   {/* Loop badge */}
-                  {hasLoop && (
-                    <RotateCcw className="h-2 w-2 shrink-0 text-neutral-400" />
-                  )}
+                  {hasLoop && <RotateCcw className="h-2 w-2 shrink-0 text-neutral-400" />}
                 </button>
               )
             })}
@@ -126,17 +134,13 @@ function computeLayers(nodes: FlowNode[], edges: FlowEdge[]): FlowNode[][] {
 
   const layers: FlowNode[][] = []
   const nodeMap = new Map(nodes.map((n) => [n.id, n]))
-  let currentIds = nodes
-    .filter((n) => (inDegree.get(n.id) ?? 0) === 0)
-    .map((n) => n.id)
+  let currentIds = nodes.filter((n) => (inDegree.get(n.id) ?? 0) === 0).map((n) => n.id)
 
   if (currentIds.length === 0) currentIds = nodes.map((n) => n.id)
 
   const placed = new Set<string>()
   while (currentIds.length > 0) {
-    const layer = currentIds
-      .map((id) => nodeMap.get(id))
-      .filter((n): n is FlowNode => !!n)
+    const layer = currentIds.map((id) => nodeMap.get(id)).filter((n): n is FlowNode => !!n)
     layers.push(layer)
 
     for (const id of currentIds) placed.add(id)

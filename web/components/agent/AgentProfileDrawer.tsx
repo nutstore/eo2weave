@@ -11,7 +11,14 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Eye, FileText, Pencil, RotateCw, Save, X } from 'lucide-react'
 import { toast } from 'sonner'
-import { BrandButton, BrandSelect, BrandSelectContent, BrandSelectItem, BrandSelectTrigger, BrandSelectValue } from '@creatorweave/ui'
+import {
+  BrandButton,
+  BrandSelect,
+  BrandSelectContent,
+  BrandSelectItem,
+  BrandSelectTrigger,
+  BrandSelectValue,
+} from '@creatorweave/ui'
 import { TextareaWithLines } from '@/components/ui/TextareaWithLines'
 import { MarkdownContent } from './MarkdownContent'
 import { useAgentsStore, type AgentFiles } from '@/store/agents.store'
@@ -118,16 +125,7 @@ export function AgentProfileDrawer() {
     } finally {
       setIsSaving(false)
     }
-  }, [
-    agentId,
-    isSaving,
-    selected,
-    selectedDiary,
-    draft,
-    updateAgentFile,
-    updateAgentDiary,
-    t,
-  ])
+  }, [agentId, isSaving, selected, selectedDiary, draft, updateAgentFile, updateAgentDiary, t])
 
   if (!agentId) return null
 
@@ -135,7 +133,9 @@ export function AgentProfileDrawer() {
     <div className="flex h-full min-h-0 flex-col" data-testid="agent-profile-drawer">
       {/* Header — title + agent switcher */}
       <header className="flex shrink-0 items-center justify-between gap-2 border-b border-neutral-200 px-4 py-3 dark:border-neutral-700">
-        <h2 className="truncate text-sm font-semibold text-foreground">{t('agentProfile.title')}</h2>
+        <h2 className="truncate text-sm font-semibold text-foreground">
+          {t('agentProfile.title')}
+        </h2>
         <div className="flex items-center gap-1">
           <BrandSelect
             value={agentId}
@@ -199,7 +199,7 @@ export function AgentProfileDrawer() {
                   'flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-xs',
                   selected === f.key && !selectedDiary
                     ? 'bg-primary/10 text-primary'
-                    : 'hover:bg-neutral-100 dark:hover:bg-neutral-800',
+                    : 'hover:bg-neutral-100 dark:hover:bg-neutral-800'
                 )}
               >
                 <FileText className="h-3 w-3 shrink-0" />
@@ -223,7 +223,7 @@ export function AgentProfileDrawer() {
                     'block w-full rounded-md px-2 py-1.5 text-left text-xs',
                     selectedDiary === d
                       ? 'bg-primary/10 text-primary'
-                      : 'hover:bg-neutral-100 dark:hover:bg-neutral-800',
+                      : 'hover:bg-neutral-100 dark:hover:bg-neutral-800'
                   )}
                 >
                   {d}
@@ -250,7 +250,7 @@ export function AgentProfileDrawer() {
                   onClick={() => setMode('edit')}
                   className={cn(
                     'rounded px-2 py-1 text-xs',
-                    mode === 'edit' && 'bg-neutral-100 dark:bg-neutral-800',
+                    mode === 'edit' && 'bg-neutral-100 dark:bg-neutral-800'
                   )}
                 >
                   <Pencil className="mr-1 inline h-3 w-3" />
@@ -261,7 +261,7 @@ export function AgentProfileDrawer() {
                   onClick={() => setMode('preview')}
                   className={cn(
                     'rounded px-2 py-1 text-xs',
-                    mode === 'preview' && 'bg-neutral-100 dark:bg-neutral-800',
+                    mode === 'preview' && 'bg-neutral-100 dark:bg-neutral-800'
                   )}
                 >
                   <Eye className="mr-1 inline h-3 w-3" />

@@ -1,7 +1,11 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { makeOpfsRoot } from '@/opfs/git/__tests__/opfs-mock'
 import { makeOpfsFs } from '@/opfs/git/fs-adapter'
-import { clearRootPendingState, countRootPendingChanges, removeRootMirrorDirs } from '../root-mirror-cleanup'
+import {
+  clearRootPendingState,
+  countRootPendingChanges,
+  removeRootMirrorDirs,
+} from '../root-mirror-cleanup'
 
 /** Ledger stub shared with the dynamic import inside root-mirror-cleanup. */
 const overlayRepo = vi.hoisted(() => ({
@@ -21,7 +25,10 @@ async function names(dir: FileSystemDirectoryHandle): Promise<string[]> {
   return out.sort()
 }
 
-async function dirAt(root: FileSystemDirectoryHandle, ...segments: string[]): Promise<FileSystemDirectoryHandle> {
+async function dirAt(
+  root: FileSystemDirectoryHandle,
+  ...segments: string[]
+): Promise<FileSystemDirectoryHandle> {
   let current = root
   for (const segment of segments) {
     current = await current.getDirectoryHandle(segment, { create: true })
@@ -141,7 +148,11 @@ describe('removeRootMirrorDirs', () => {
     }
     Object.defineProperty(navigator, 'storage', {
       value: {
-        getDirectory: vi.fn(async () => ({ kind: 'directory', name: '', getDirectoryHandle: async () => projectsHandle })),
+        getDirectory: vi.fn(async () => ({
+          kind: 'directory',
+          name: '',
+          getDirectoryHandle: async () => projectsHandle,
+        })),
       },
       configurable: true,
     })

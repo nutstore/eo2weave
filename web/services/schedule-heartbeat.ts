@@ -40,10 +40,10 @@ export function startHeartbeat(): void {
   // startup (legacy rows saved before stricter parsing can hold invalid cron).
   import('@/services/schedule-storage')
     .then(({ reconcileStoredSchedules }) => reconcileStoredSchedules())
-    .catch(err => console.warn('[ScheduleHeartbeat] Schedule reconcile failed:', err))
+    .catch((err) => console.warn('[ScheduleHeartbeat] Schedule reconcile failed:', err))
 
   // Run immediately on start
-  tick().catch(err => console.error('[ScheduleHeartbeat] Initial tick failed:', err))
+  tick().catch((err) => console.error('[ScheduleHeartbeat] Initial tick failed:', err))
 }
 
 /**
@@ -66,7 +66,7 @@ function handleExtensionTrigger(event: Event): void {
   const scheduleId = customEvent.detail?.scheduleId
   if (!scheduleId) return
   console.info(`[ScheduleHeartbeat] Received extension trigger for schedule ${scheduleId}`)
-  triggerSchedule(scheduleId).catch(err =>
+  triggerSchedule(scheduleId).catch((err) =>
     console.error(`[ScheduleHeartbeat] Extension-triggered run failed for ${scheduleId}:`, err)
   )
 }
@@ -83,7 +83,9 @@ async function tick(): Promise<void> {
 
   // Step 2: Find due schedules and enqueue runs
   const enabled = await getEnabledSchedules()
-  console.info(`[ScheduleHeartbeat] tick: ${enabled.length} enabled schedule(s), now=${new Date(now).toISOString()}`)
+  console.info(
+    `[ScheduleHeartbeat] tick: ${enabled.length} enabled schedule(s), now=${new Date(now).toISOString()}`
+  )
 
   for (const schedule of enabled) {
     // Skip if already running
@@ -92,13 +94,18 @@ async function tick(): Promise<void> {
       continue
     }
 
-    const nextRun = getNextRunTime(schedule.schedule.expression, schedule.lastRunAt ?? schedule.createdAt)
-    console.info(`[ScheduleHeartbeat] tick: "${schedule.name}" cron="${schedule.schedule.expression}" lastRun=${schedule.lastRunAt ? new Date(schedule.lastRunAt).toISOString() : 'null'} nextRun=${nextRun ? new Date(nextRun).toISOString() : 'null'} due=${nextRun !== null && nextRun <= now}`)
+    const nextRun = getNextRunTime(
+      schedule.schedule.expression,
+      schedule.lastRunAt ?? schedule.createdAt
+    )
+    console.info(
+      `[ScheduleHeartbeat] tick: "${schedule.name}" cron="${schedule.schedule.expression}" lastRun=${schedule.lastRunAt ? new Date(schedule.lastRunAt).toISOString() : 'null'} nextRun=${nextRun ? new Date(nextRun).toISOString() : 'null'} due=${nextRun !== null && nextRun <= now}`
+    )
 
     if (nextRun === null) {
       console.warn(
         `[ScheduleHeartbeat] Schedule "${schedule.name}" (${schedule.id}) has no computable ` +
-        `next run (cron="${schedule.schedule.expression}") — skipping until it is fixed`
+          `next run (cron="${schedule.schedule.expression}") — skipping until it is fixed`
       )
       continue
     }
@@ -144,7 +151,8 @@ async function tick(): Promise<void> {
         updatedAt: now,
       }
       try {
-        const { saveSchedule, showScheduleNotification } = await import('@/services/schedule-storage')
+        const { saveSchedule, showScheduleNotification } =
+          await import('@/services/schedule-storage')
         await saveSchedule(updated)
         showScheduleNotification(
           `⏰ 定时任务错过执行：${schedule.name}`,
@@ -157,7 +165,9 @@ async function tick(): Promise<void> {
     }
 
     // Genuinely due (tick caught it within one interval) — enqueue a run
-    console.info(`[ScheduleHeartbeat] Schedule "${schedule.name}" (${schedule.id}) is due, enqueuing run`)
+    console.info(
+      `[ScheduleHeartbeat] Schedule "${schedule.name}" (${schedule.id}) is due, enqueuing run`
+    )
     runningSchedules.add(schedule.id)
 
     // Fire and forget — don't await, let it run in background
@@ -212,7 +222,10 @@ async function runScheduleAsync(scheduleId: string): Promise<void> {
  * Trigger a specific schedule immediately (used by Browser Extension
  * cw_schedule_run message or user "Run Now" button).
  */
-export async function triggerSchedule(scheduleId: string, options?: { force?: boolean }): Promise<void> {
+export async function triggerSchedule(
+  scheduleId: string,
+  options?: { force?: boolean }
+): Promise<void> {
   if (runningSchedules.has(scheduleId)) {
     console.warn(`[ScheduleHeartbeat] Schedule ${scheduleId} is already running, skipping`)
     return

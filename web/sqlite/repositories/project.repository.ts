@@ -48,7 +48,7 @@ export class ProjectRepository {
 
   async findAllProjects(): Promise<Project[]> {
     const db = getSQLiteDB()
-    const rows = await db.queryAll<ProjectRow>("SELECT * FROM projects ORDER BY updated_at DESC")
+    const rows = await db.queryAll<ProjectRow>('SELECT * FROM projects ORDER BY updated_at DESC')
     return rows.map((row) => this.rowToProject(row))
   }
 
@@ -164,7 +164,7 @@ export class ProjectRepository {
       // already removed. An empty successor here re-reads fresh state; the
       // '' fallback covers the last-project case (every consumer treats a
       // falsy projectId as "no project").
-      const successor = nextProjectId || await this.pickSuccessorInTx(tx, projectId)
+      const successor = nextProjectId || (await this.pickSuccessorInTx(tx, projectId))
       // Single keyed UPDATE — no per-row round-trips, and the affected set is
       // exactly the rows hosted by the deleted project at commit time (rows
       // created after a caller's snapshot are covered too).
@@ -187,10 +187,10 @@ export class ProjectRepository {
     tx: { queryFirst: (sql: string, params?: unknown[]) => Promise<unknown> },
     deletedProjectId: string
   ): Promise<string> {
-    const row = await tx.queryFirst(
+    const row = (await tx.queryFirst(
       "SELECT * FROM projects WHERE id != ? AND status != 'archived' ORDER BY updated_at DESC LIMIT 1",
       [deletedProjectId]
-    ) as ProjectRow | null
+    )) as ProjectRow | null
     return row ? row.id : ''
   }
 
@@ -200,10 +200,10 @@ export class ProjectRepository {
     await db.transaction(async (tx) => {
       // Secrets are encrypted API-key records scoped with this exact prefix.
       // substr avoids SQL LIKE wildcard handling for encoded project IDs.
-      await tx.execute(
-        'DELETE FROM api_keys WHERE substr(provider, 1, ?) = ?',
-        [secretPrefix.length, secretPrefix]
-      )
+      await tx.execute('DELETE FROM api_keys WHERE substr(provider, 1, ?) = ?', [
+        secretPrefix.length,
+        secretPrefix,
+      ])
       await tx.execute('DELETE FROM projects WHERE id = ?', [id])
     })
   }
@@ -236,10 +236,10 @@ export class ProjectRepository {
       ])
       // Secrets are encrypted API-key records scoped with this exact prefix.
       // substr avoids SQL LIKE wildcard handling for encoded project IDs.
-      await tx.execute(
-        'DELETE FROM api_keys WHERE substr(provider, 1, ?) = ?',
-        [secretPrefix.length, secretPrefix]
-      )
+      await tx.execute('DELETE FROM api_keys WHERE substr(provider, 1, ?) = ?', [
+        secretPrefix.length,
+        secretPrefix,
+      ])
       await tx.execute('DELETE FROM projects WHERE id = ?', [projectId])
     })
   }

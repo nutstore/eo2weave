@@ -330,10 +330,14 @@ describe('CredentialRegistry — abandonment and snapshots (#286 review round 3)
   it('aborts the resolver signal when an attempt is abandoned', async () => {
     const registry = new CredentialRegistry(10, 20)
     const signals: AbortSignal[] = []
-    registry.registerResolver(KEY, ({ signal }) => {
-      signals.push(signal)
-      return new Promise<CredentialVerdict>(() => {})
-    }, { restartable: true })
+    registry.registerResolver(
+      KEY,
+      ({ signal }) => {
+        signals.push(signal)
+        return new Promise<CredentialVerdict>(() => {})
+      },
+      { restartable: true }
+    )
 
     await registry.resolve(KEY)
     const abandoned = signals[0]
@@ -350,7 +354,10 @@ describe('CredentialRegistry — abandonment and snapshots (#286 review round 3)
     const resolver = vi
       .fn<() => Promise<CredentialVerdict>>()
       .mockImplementationOnce(
-        () => new Promise<CredentialVerdict>((resolve) => setTimeout(() => resolve({ kind: 'expired' }), 20)),
+        () =>
+          new Promise<CredentialVerdict>((resolve) =>
+            setTimeout(() => resolve({ kind: 'expired' }), 20)
+          )
       )
       .mockImplementationOnce(() => new Promise<CredentialVerdict>(() => {}))
     registry.registerResolver(KEY, resolver)
@@ -383,16 +390,19 @@ describe('CredentialRegistry — abandonment and snapshots (#286 review round 3)
   })
 })
 
-
 describe('CredentialRegistry — safe retry and consistent snapshots', () => {
   it('does not overlap an unsafe resolver even after its deadline and abandon horizon', async () => {
     const registry = new CredentialRegistry(5, 10)
     const gate = deferred<CredentialVerdict>()
     const resolver = vi.fn(() => gate.promise)
     registry.registerResolver(KEY, resolver)
-    await expect(registry.resolve(KEY, { refresh: true })).resolves.toMatchObject({ kind: 'temporary' })
+    await expect(registry.resolve(KEY, { refresh: true })).resolves.toMatchObject({
+      kind: 'temporary',
+    })
     await new Promise((resolve) => setTimeout(resolve, 15))
-    await expect(registry.resolve(KEY, { refresh: true })).resolves.toMatchObject({ kind: 'temporary' })
+    await expect(registry.resolve(KEY, { refresh: true })).resolves.toMatchObject({
+      kind: 'temporary',
+    })
     expect(resolver).toHaveBeenCalledTimes(1)
     gate.resolve({ kind: 'valid' })
   })
@@ -402,7 +412,7 @@ describe('CredentialRegistry — safe retry and consistent snapshots', () => {
     const gate = deferred<CredentialVerdict>()
     const credentialOperation = vi.fn(() => gate.promise)
     let shared: Promise<CredentialVerdict> | undefined
-    const resolver = vi.fn(() => shared ??= credentialOperation())
+    const resolver = vi.fn(() => (shared ??= credentialOperation()))
     registry.registerResolver(KEY, resolver, { restartable: true })
 
     await registry.resolve(KEY, { refresh: true })
@@ -418,7 +428,8 @@ describe('CredentialRegistry — safe retry and consistent snapshots', () => {
   it('retries a non-restartable resolver after its original operation settles', async () => {
     const registry = new CredentialRegistry(5, 10)
     const gate = deferred<CredentialVerdict>()
-    const resolver = vi.fn<() => Promise<CredentialVerdict>>()
+    const resolver = vi
+      .fn<() => Promise<CredentialVerdict>>()
       .mockReturnValueOnce(gate.promise)
       .mockResolvedValueOnce({ kind: 'valid' })
     registry.registerResolver(KEY, resolver)
@@ -433,7 +444,9 @@ describe('CredentialRegistry — safe retry and consistent snapshots', () => {
 
   it('joins an in-flight attempt when a synchronous failure subscriber retries', async () => {
     const registry = new CredentialRegistry()
-    const resolver = vi.fn((): Promise<CredentialVerdict> => { throw new Error('offline') })
+    const resolver = vi.fn((): Promise<CredentialVerdict> => {
+      throw new Error('offline')
+    })
     let retried = false
     registry.registerResolver(KEY, resolver)
     registry.subscribe(KEY, () => {

@@ -262,7 +262,8 @@ export class SubagentRepository {
 
   private rowToTask(row: SubagentTaskRow): StoredSubagentTask {
     return {
-      execution: parseJSON<SubagentExecutionMetadata | null>(row.execution_json || '', null) || undefined,
+      execution:
+        parseJSON<SubagentExecutionMetadata | null>(row.execution_json || '', null) || undefined,
       agentId: row.agent_id,
       workspaceId: row.workspace_id,
       name: row.name || undefined,
@@ -279,7 +280,9 @@ export class SubagentRepository {
       messages: parseJSON<Message[]>(row.messages_json, []),
       queue: parseJSON<Array<{ message: string; enqueued_at: number }>>(row.queue_json, []),
       usage: parseJSON<SubagentTaskUsage | null>(row.usage_json || '', null) || undefined,
-      error: parseJSON<{ code: string; message: string } | null>(row.error_json || '', null) || undefined,
+      error:
+        parseJSON<{ code: string; message: string } | null>(row.error_json || '', null) ||
+        undefined,
       stopped: intToBool(row.stopped),
       created_at: row.created_at,
       updated_at: row.updated_at,
@@ -289,7 +292,11 @@ export class SubagentRepository {
 }
 
 /** Shared transaction primitive for terminal task + completion atomicity. */
-export async function saveSubagentTask(tx: SQLiteTransaction, workspaceId: string, task: StoredSubagentTask): Promise<void> {
+export async function saveSubagentTask(
+  tx: SQLiteTransaction,
+  workspaceId: string,
+  task: StoredSubagentTask
+): Promise<void> {
   await tx.execute(
     `INSERT INTO subagent_tasks (
         agent_id, workspace_id, name, description, status, mode, subagent_type, parent_tool_call_id, timeout_ms,

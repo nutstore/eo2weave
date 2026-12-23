@@ -15,7 +15,9 @@ import { AGENT_ABORT_PREFIX, registerAgentAbortError } from '@/lib/agent-abort'
 
 interface AgentWebBridge {
   ready: boolean
-  codexProxyFetchStream(body: Record<string, unknown>): AsyncIterable<string> & { cancel: () => void }
+  codexProxyFetchStream(
+    body: Record<string, unknown>
+  ): AsyncIterable<string> & { cancel: () => void }
   codexProxyFetch(body: Record<string, unknown>): Promise<{
     ok: boolean
     status?: number
@@ -46,13 +48,10 @@ export function installCodexBridgeFetch(): void {
 
   globalThis.fetch = async function codexBridgeFetch(
     input: RequestInfo | URL,
-    init?: RequestInit,
+    init?: RequestInit
   ): Promise<Response> {
-    const url = typeof input === 'string'
-      ? input
-      : input instanceof URL
-        ? input.toString()
-        : input.url
+    const url =
+      typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url
 
     // Only intercept Codex API requests when bridge is available
     if (url.includes(CODEX_HOST)) {
@@ -70,7 +69,7 @@ export function installCodexBridgeFetch(): void {
 async function handleCodexRequest(
   bridge: AgentWebBridge,
   _input: RequestInfo | URL,
-  init?: RequestInit,
+  init?: RequestInit
 ): Promise<Response> {
   const body = init?.body ? JSON.parse(init.body as string) : {}
 
@@ -89,7 +88,7 @@ async function handleCodexRequest(
           // fallback is registered so the filter still recognizes it.
           controller.error(
             requestSignal.reason ??
-              registerAgentAbortError(new DOMException(AGENT_ABORT_PREFIX, 'AbortError')),
+              registerAgentAbortError(new DOMException(AGENT_ABORT_PREFIX, 'AbortError'))
           )
           return
         }
@@ -106,7 +105,7 @@ async function handleCodexRequest(
           if (requestSignal?.aborted) {
             controller.error(
               requestSignal.reason ??
-                registerAgentAbortError(new DOMException(AGENT_ABORT_PREFIX, 'AbortError')),
+                registerAgentAbortError(new DOMException(AGENT_ABORT_PREFIX, 'AbortError'))
             )
           } else {
             controller.error(err)
@@ -130,7 +129,7 @@ async function handleCodexRequest(
   // Fallback: non-streaming
   const resp = await bridge.codexProxyFetch(body)
   return new Response(resp.text || '', {
-    status: resp.ok ? (resp.status || 200) : (resp.status || 500),
+    status: resp.ok ? resp.status || 200 : resp.status || 500,
     statusText: resp.ok ? 'OK' : 'Error',
     headers: { 'Content-Type': 'application/json' },
   })

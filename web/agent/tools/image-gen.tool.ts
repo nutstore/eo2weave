@@ -43,9 +43,7 @@ export function isImageGenAvailable(): boolean {
   // because the same suffix can exist in non-OpenRouter providers
   // (e.g. Codex returns "gpt-image-2" as a text model, not an image gen model).
   const providerType = effectiveConfig.apiKeyProviderKey as LLMProviderType
-  const cached =
-    getCachedModels(providerType, providerType) ||
-    getCachedModels(providerType)
+  const cached = getCachedModels(providerType, providerType) || getCachedModels(providerType)
   if (!cached) return false
 
   return cached.some((m) => m.id === imageGenModel)
@@ -137,11 +135,15 @@ function dateStamp(): string {
 
 export const imageGenExecutor: ToolExecutor = async (
   args: Record<string, unknown>,
-  context: ToolContext,
+  context: ToolContext
 ): Promise<string> => {
   const prompt = args.prompt as string | undefined
   if (!prompt || typeof prompt !== 'string' || !prompt.trim()) {
-    return toolErrorJson('generate_image', 'invalid_arguments', 'prompt is required and must be a non-empty string')
+    return toolErrorJson(
+      'generate_image',
+      'invalid_arguments',
+      'prompt is required and must be a non-empty string'
+    )
   }
 
   const aspectRatio = (args.aspect_ratio as string | undefined) || undefined
@@ -152,7 +154,7 @@ export const imageGenExecutor: ToolExecutor = async (
     return toolErrorJson(
       'generate_image',
       'invalid_arguments',
-      `Invalid aspect_ratio "${aspectRatio}". Must be one of: ${VALID_RATIOS.join(', ')}`,
+      `Invalid aspect_ratio "${aspectRatio}". Must be one of: ${VALID_RATIOS.join(', ')}`
     )
   }
 
@@ -163,27 +165,26 @@ export const imageGenExecutor: ToolExecutor = async (
     return toolErrorJson(
       'generate_image',
       'no_provider',
-      'No provider configured. Please configure a provider in settings first.',
+      'No provider configured. Please configure a provider in settings first.'
     )
   }
 
-  const imageModelId = effectiveConfig.apiKeyProviderKey === 'codex-oauth' ? CODEX_IMAGE_MODEL_ID : settingsState.imageGenModel
+  const imageModelId =
+    effectiveConfig.apiKeyProviderKey === 'codex-oauth'
+      ? CODEX_IMAGE_MODEL_ID
+      : settingsState.imageGenModel
 
   try {
     const { getApiKeyRepository } = await import('@/sqlite')
     const { resolveDispatchApiKey } = await import('@/agent/providers/gateway-dispatch-key')
-    const credential = await resolveDispatchApiKey(
-      effectiveConfig.apiKeyProviderKey,
-      () => getApiKeyRepository().load(effectiveConfig.apiKeyProviderKey),
-    ).catch(() => ({ ok: false, kind: 'temporary' } as const))
+    const credential = await resolveDispatchApiKey(effectiveConfig.apiKeyProviderKey, () =>
+      getApiKeyRepository().load(effectiveConfig.apiKeyProviderKey)
+    ).catch(() => ({ ok: false, kind: 'temporary' }) as const)
     if (!credential.ok) {
       const failure = describeCredentialFailure(credential, effectiveConfig.apiKeyProviderKey)
-      return toolErrorJson(
-        'generate_image',
-        failure.code,
-        failure.message,
-        { retryable: failure.retryable },
-      )
+      return toolErrorJson('generate_image', failure.code, failure.message, {
+        retryable: failure.retryable,
+      })
     }
     const apiKey = credential.apiKey
 
@@ -198,7 +199,7 @@ export const imageGenExecutor: ToolExecutor = async (
         providerKey: effectiveConfig.apiKeyProviderKey,
         aspectRatio: resolvedAspectRatio,
       },
-      context.abortSignal,
+      context.abortSignal
     )
 
     if (result.stopReason === 'aborted') {
@@ -211,7 +212,7 @@ export const imageGenExecutor: ToolExecutor = async (
         'generate_image',
         'image_gen_failed',
         `Image generation failed: ${result.errorMessage || 'Unknown error'}`,
-        { retryable: true },
+        { retryable: true }
       )
     }
 
@@ -233,7 +234,7 @@ export const imageGenExecutor: ToolExecutor = async (
         {
           retryable: true,
           details: { textOutput: textParts.join('') || '(none)' },
-        },
+        }
       )
     }
 
@@ -265,7 +266,7 @@ export const imageGenExecutor: ToolExecutor = async (
         'generate_image',
         'save_failed',
         'Image was generated but could not be saved to storage.',
-        { retryable: true },
+        { retryable: true }
       )
     }
 
@@ -285,11 +286,15 @@ export const imageGenExecutor: ToolExecutor = async (
     const message = error instanceof Error ? error.message : String(error)
 
     // Detect common error patterns for better error messages
-    if (message.includes('content_policy') || message.includes('safety') || message.includes('blocked')) {
+    if (
+      message.includes('content_policy') ||
+      message.includes('safety') ||
+      message.includes('blocked')
+    ) {
       return toolErrorJson(
         'generate_image',
         'content_filtered',
-        `Image generation was blocked by content safety filters. Try rephrasing your prompt. Details: ${message}`,
+        `Image generation was blocked by content safety filters. Try rephrasing your prompt. Details: ${message}`
       )
     }
 
@@ -298,21 +303,30 @@ export const imageGenExecutor: ToolExecutor = async (
         'generate_image',
         'rate_limited',
         'Image generation rate limit exceeded. Please wait a moment and try again.',
-        { retryable: true },
+        { retryable: true }
       )
     }
 
-    if (message.includes('model_not_found') || message.includes('does not exist') || message.includes('not_found')) {
+    if (
+      message.includes('model_not_found') ||
+      message.includes('does not exist') ||
+      message.includes('not_found')
+    ) {
       return toolErrorJson(
         'generate_image',
         'model_unavailable',
-        `Image generation model "${imageModelId}" is not available. It may not be supported by your current provider.`,
+        `Image generation model "${imageModelId}" is not available. It may not be supported by your current provider.`
       )
     }
 
-    return toolErrorJson('generate_image', 'image_gen_failed', `Image generation failed: ${message}`, {
-      retryable: true,
-    })
+    return toolErrorJson(
+      'generate_image',
+      'image_gen_failed',
+      `Image generation failed: ${message}`,
+      {
+        retryable: true,
+      }
+    )
   }
 }
 

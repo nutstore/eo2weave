@@ -51,7 +51,7 @@ function SubagentStreamingContent({
             <div className="max-w-prose whitespace-pre-wrap break-words">
               {content}
               {isStreamingContent && (
-                <span className="ml-0.5 inline-block h-3 w-[2px] animate-pulse motion-reduce:animate-none bg-neutral-400 align-text-bottom" />
+                <span className="ml-0.5 inline-block h-3 w-[2px] animate-pulse bg-neutral-400 align-text-bottom motion-reduce:animate-none" />
               )}
             </div>
           )}
@@ -66,7 +66,7 @@ function SubagentCompressionCard({ text, streaming }: { text: string; streaming:
     <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 py-2 text-xs text-slate-600 dark:border-slate-700 dark:bg-slate-900/50 dark:text-slate-300">
       <span>{text}</span>
       {streaming && (
-        <span className="ml-1 inline-block h-3 w-3 animate-spin motion-reduce:animate-none rounded-full border-2 border-slate-400 border-t-transparent align-text-bottom" />
+        <span className="ml-1 inline-block h-3 w-3 animate-spin rounded-full border-2 border-slate-400 border-t-transparent align-text-bottom motion-reduce:animate-none" />
       )}
     </div>
   )
@@ -77,7 +77,7 @@ function renderSubagentStep(
   toolResults: Map<string, string>,
   conversationId?: string,
   depth = 0,
-  bare = false,
+  bare = false
 ): React.ReactNode {
   if (step.type === 'reasoning') {
     if (!step.content) return null
@@ -190,9 +190,7 @@ export const SubagentDetailPanel = memo(function SubagentDetailPanel({
   const t = useT()
   const task = useSubagentTaskStore(selectSubagentTask(agentId))
   const projection = task?.conversationId === conversationId ? task : undefined
-  const draft = useConversationRuntimeStore(
-    (state) => state.subagentDrafts.get(agentId)
-  )
+  const draft = useConversationRuntimeStore((state) => state.subagentDrafts.get(agentId))
   const [persistedMessages, setPersistedMessages] = useState<Message[] | null>(null)
   const [isLoadingPersisted, setIsLoadingPersisted] = useState(false)
 
@@ -219,23 +217,20 @@ export const SubagentDetailPanel = memo(function SubagentDetailPanel({
         if (!cancelled) setIsLoadingPersisted(false)
       })
 
-    return () => { cancelled = true }
+    return () => {
+      cancelled = true
+    }
   }, [agentId, conversationId, draft, projection])
 
-  const persisted = useMemo(
-    () => {
-      // `[]` is truthy, so the live transcript has to be checked by length: an
-      // empty projection means the transcript lives in SQLite, not in memory.
-      const live = projection?.messages
-      return buildPersistedSteps(live?.length ? live : persistedMessages ?? [])
-    },
-    [projection?.messages, persistedMessages]
-  )
+  const persisted = useMemo(() => {
+    // `[]` is truthy, so the live transcript has to be checked by length: an
+    // empty projection means the transcript lives in SQLite, not in memory.
+    const live = projection?.messages
+    return buildPersistedSteps(live?.length ? live : (persistedMessages ?? []))
+  }, [projection?.messages, persistedMessages])
 
   const steps = draft?.steps ?? persisted.steps
-  const toolResults = draft
-    ? new Map(Object.entries(draft.toolResults))
-    : persisted.toolResults
+  const toolResults = draft ? new Map(Object.entries(draft.toolResults)) : persisted.toolResults
 
   if (!draft && !projection && isLoadingPersisted) {
     return (
@@ -254,7 +249,12 @@ export const SubagentDetailPanel = memo(function SubagentDetailPanel({
     )
   }
 
-  if (!draft && projection?.status !== 'running' && projection?.status !== 'pending' && steps.length === 0) {
+  if (
+    !draft &&
+    projection?.status !== 'running' &&
+    projection?.status !== 'pending' &&
+    steps.length === 0
+  ) {
     return (
       <div className="px-3 py-2 text-xs text-neutral-400">
         {t('conversation.backgroundTasks.noTrace')}

@@ -62,8 +62,9 @@ vi.mock('@/agent/message-types', () => ({
 
 vi.mock('@/store/asset.store', () => ({
   useAssetStore: Object.assign(
-    (selector?: (s: unknown) => unknown) => selector?.({ pendingAssets: [] }) ?? { pendingAssets: [] },
-    { getState: () => ({ pendingAssets: [], clearAll: vi.fn(), addFiles: vi.fn() }) },
+    (selector?: (s: unknown) => unknown) =>
+      selector?.({ pendingAssets: [] }) ?? { pendingAssets: [] },
+    { getState: () => ({ pendingAssets: [], clearAll: vi.fn(), addFiles: vi.fn() }) }
   ),
 }))
 
@@ -104,14 +105,20 @@ vi.mock('@/store/conversation-runtime.store', () => {
   }
   const useConversationRuntimeStore = (selector?: (s: typeof state) => unknown) =>
     selector ? selector(state) : state
-  ;(useConversationRuntimeStore as unknown as { getState: () => typeof state }).getState = () => state
+  ;(useConversationRuntimeStore as unknown as { getState: () => typeof state }).getState = () =>
+    state
   return { useConversationRuntimeStore }
 })
 
 vi.mock('@/store/settings.store', () => ({
   useSettingsStore: Object.assign(
     (selector?: (s: Record<string, unknown>) => unknown) =>
-      selector?.({ hasApiKey: true, hasApiKeyLoaded: true, enableThinking: false, thinkingLevel: 'medium' }) ?? {},
+      selector?.({
+        hasApiKey: true,
+        hasApiKeyLoaded: true,
+        enableThinking: false,
+        thinkingLevel: 'medium',
+      }) ?? {},
     {
       getState: () => ({
         hasApiKey: true,
@@ -124,7 +131,7 @@ vi.mock('@/store/settings.store', () => ({
         setThinkingLevel: vi.fn(),
       }),
       subscribe: vi.fn(),
-    },
+    }
   ),
 }))
 
@@ -132,7 +139,7 @@ vi.mock('@/store/workspace-preferences.store', () => ({
   useWorkspacePreferencesStore: Object.assign(
     (selector?: (s: Record<string, unknown>) => unknown) =>
       selector?.({ agentMode: 'act', setAgentMode: vi.fn() }) ?? {},
-    { getState: () => ({ agentMode: 'act', setAgentMode: vi.fn() }) },
+    { getState: () => ({ agentMode: 'act', setAgentMode: vi.fn() }) }
   ),
 }))
 
@@ -165,9 +172,7 @@ function seedActiveConversation() {
     }
   }
   store.getState().activeConversationId = CONV_ID
-  store.getState().conversations = [
-    { id: CONV_ID, messages: [], lastContextWindowUsage: null },
-  ]
+  store.getState().conversations = [{ id: CONV_ID, messages: [], lastContextWindowUsage: null }]
 }
 
 /** Fresh draft store per test (module state is shared across tests in a file). */
@@ -186,9 +191,11 @@ describe('useConversationLogic initial scroll', () => {
     ;(result.current.scrollContainerRef as { current: HTMLDivElement | null }).current = container
     result.current.isUserAtBottomRef.current = false
 
-    const conversation = (conversationStoreModule as unknown as {
-      getState: () => { conversations: Array<{ messages: unknown[] }> }
-    }).getState().conversations[0]
+    const conversation = (
+      conversationStoreModule as unknown as {
+        getState: () => { conversations: Array<{ messages: unknown[] }> }
+      }
+    ).getState().conversations[0]
     act(() => {
       conversation.messages = [{ id: 'first', role: 'user', content: 'hello', timestamp: 1 }]
       rerender()
@@ -198,7 +205,10 @@ describe('useConversationLogic initial scroll', () => {
     scrollTo.mockClear()
     result.current.isUserAtBottomRef.current = false
     act(() => {
-      conversation.messages = [...conversation.messages, { id: 'second', role: 'user', content: 'more', timestamp: 2 }]
+      conversation.messages = [
+        ...conversation.messages,
+        { id: 'second', role: 'user', content: 'more', timestamp: 2 },
+      ]
       rerender()
     })
     expect(scrollTo).not.toHaveBeenCalled()
@@ -221,9 +231,11 @@ describe('useConversationLogic initial scroll', () => {
     ;(result.current.scrollContainerRef as { current: HTMLDivElement | null }).current = container
     result.current.isUserAtBottomRef.current = false
 
-    const conversation = (conversationStoreModule as unknown as {
-      getState: () => { conversations: Array<{ messages: unknown[] }> }
-    }).getState().conversations[0]
+    const conversation = (
+      conversationStoreModule as unknown as {
+        getState: () => { conversations: Array<{ messages: unknown[] }> }
+      }
+    ).getState().conversations[0]
     act(() => {
       conversation.messages = [{ id: 'first', role: 'user', content: 'hello', timestamp: 1 }]
       rerender()
@@ -235,7 +247,9 @@ describe('useConversationLogic initial scroll', () => {
     // The settle loop must correct that growth instead of bailing out.
     result.current.isUserAtBottomRef.current = false
     height = 1400
-    act(() => { frames.shift()?.(performance.now()) })
+    act(() => {
+      frames.shift()?.(performance.now())
+    })
     expect(container.scrollTop).toBe(1400)
     raf.mockRestore()
   })
@@ -249,10 +263,17 @@ describe('useConversationLogic initial scroll', () => {
     Object.defineProperty(container, 'scrollHeight', { value: 5000, configurable: true })
     ;(result.current.scrollContainerRef as { current: HTMLDivElement | null }).current = container
 
-    const conversation = (conversationStoreModule as unknown as {
-      getState: () => { conversations: Array<{ messages: unknown[] }> }
-    }).getState().conversations[0]
-    const makeMessage = (index: number) => ({ id: `m${index}`, role: 'user', content: `hi ${index}`, timestamp: index })
+    const conversation = (
+      conversationStoreModule as unknown as {
+        getState: () => { conversations: Array<{ messages: unknown[] }> }
+      }
+    ).getState().conversations[0]
+    const makeMessage = (index: number) => ({
+      id: `m${index}`,
+      role: 'user',
+      content: `hi ${index}`,
+      timestamp: index,
+    })
     act(() => {
       conversation.messages = Array.from({ length: 150 }, (_, index) => makeMessage(index))
       rerender()

@@ -1,9 +1,18 @@
 import { TOOL_BINDINGS_SETUP } from '@creatorweave/shared/code-tool-bindings'
 import {
-  CODE_OUTPUT_SETUP, CODE_OUTPUT_MAX_BYTES, CODE_OUTPUT_MAX_ITEMS,
-  isOutputPart, type OutputPart, type CodeRunResult,
+  CODE_OUTPUT_SETUP,
+  CODE_OUTPUT_MAX_BYTES,
+  CODE_OUTPUT_MAX_ITEMS,
+  isOutputPart,
+  type OutputPart,
+  type CodeRunResult,
 } from '@creatorweave/shared/code-output'
-import { DEFAULT_LIMITS, jsonText, type JsonValue, type RuntimeBindings } from '@creatorweave/quickjs-runtime'
+import {
+  DEFAULT_LIMITS,
+  jsonText,
+  type JsonValue,
+  type RuntimeBindings,
+} from '@creatorweave/quickjs-runtime'
 import { executeCode } from '@/runtime/quickjs/client'
 import { isToolEnvelopeV2 } from '@/agent/tools/tool-envelope'
 import type { InvocationOutcome } from '@/services/tool-invocation'
@@ -19,7 +28,10 @@ export interface CodeToolTrace {
 export interface CodeToolCapabilities {
   names: string[]
   invoke(call: {
-    toolName: string; toolCallId: string; args: Record<string, unknown>; signal: AbortSignal
+    toolName: string
+    toolCallId: string
+    args: Record<string, unknown>
+    signal: AbortSignal
   }): Promise<InvocationOutcome>
 }
 
@@ -91,8 +103,13 @@ const AGENT_STEP_TIMEOUT_MS = 10 * 60_000
 
 /** Executes tools and constructs JSON output without owning any conversation. */
 export async function executeToolCode(
-  code: string, tools: CodeToolCapabilities, signal: AbortSignal, callId: string,
-  agentHost?: CodeAgentHost, replay?: boolean, inputs?: JsonValue,
+  code: string,
+  tools: CodeToolCapabilities,
+  signal: AbortSignal,
+  callId: string,
+  agentHost?: CodeAgentHost,
+  replay?: boolean,
+  inputs?: JsonValue
 ): Promise<{ result: CodeRunResult; calls: CodeToolTrace[] }> {
   const calls: CodeToolTrace[] = []
   const output: OutputPart[] = []
@@ -105,15 +122,18 @@ export async function executeToolCode(
     // `inputs` carries caller-supplied data (dates, seeds, ids) into the guest
     // so a replayable script never has to derive them itself.
     globals: { toolNames: tools.names, inputs: inputs ?? null },
-    onEvent: value => {
+    onEvent: (value) => {
       if (closed) return
       if (!isOutputPart(value)) throw new Error('Invalid execution output')
-      const part: OutputPart = value.type === 'text'
-        ? { type: 'text', text: value.text }
-        : { type: 'image', data: value.data, mimeType: value.mimeType }
+      const part: OutputPart =
+        value.type === 'text'
+          ? { type: 'text', text: value.text }
+          : { type: 'image', data: value.data, mimeType: value.mimeType }
       const bytes = new TextEncoder().encode(jsonText(part, CODE_OUTPUT_MAX_BYTES)).byteLength
       if (output.length >= CODE_OUTPUT_MAX_ITEMS || outputBytes + bytes > CODE_OUTPUT_MAX_BYTES)
-        throw Object.assign(new Error('Execution output limit exceeded'), { code: 'JS_OUTPUT_LIMIT' })
+        throw Object.assign(new Error('Execution output limit exceeded'), {
+          code: 'JS_OUTPUT_LIMIT',
+        })
       outputBytes += bytes
       output.push(part)
     },
@@ -126,30 +146,48 @@ export async function executeToolCode(
         if (!value || typeof value !== 'object' || Array.isArray(value))
           throw new Error('Tool arguments must be an object')
         const trace: CodeToolTrace = {
-          id: `${callId}:${calls.length + 1}`, name, args: value,
-          status: 'running', result: '',
+          id: `${callId}:${calls.length + 1}`,
+          name,
+          args: value,
+          status: 'running',
+          result: '',
         }
         calls.push(trace)
         try {
-          const outcome = await tools.invoke({ toolName: name, toolCallId: trace.id, args: value, signal: callSignal })
+          const outcome = await tools.invoke({
+            toolName: name,
+            toolCallId: trace.id,
+            args: value,
+            signal: callSignal,
+          })
           if (closed) throw new Error('Execution already ended')
           const remaining = Math.max(0, 2 * 1024 * 1024 - traceChars)
-          trace.result = outcome.raw.length <= remaining ? outcome.raw : outcome.raw.slice(0, remaining) + '\n[Execution trace truncated]'
+          trace.result =
+            outcome.raw.length <= remaining
+              ? outcome.raw
+              : outcome.raw.slice(0, remaining) + '\n[Execution trace truncated]'
           traceChars += outcome.raw.length
           trace.status = outcome.isError ? 'failed' : 'completed'
           if (outcome.isError) {
             const parsed = outcome.presentation.details.parsed
-            const detail = isToolEnvelopeV2(parsed) && !parsed.ok
-              ? parsed.error : { code: 'TOOL_FAILED', message: outcome.presentation.content }
+            const detail =
+              isToolEnvelopeV2(parsed) && !parsed.ok
+                ? parsed.error
+                : { code: 'TOOL_FAILED', message: outcome.presentation.content }
             throw Object.assign(new Error(detail.message), detail, { toolName: name })
           }
           return outcome.value as JsonValue
         } catch (error) {
           if (!closed) {
             trace.status = 'failed'
-            if (!trace.result) trace.result = JSON.stringify({ error: error instanceof Error ? error.message : String(error) })
+            if (!trace.result)
+              trace.result = JSON.stringify({
+                error: error instanceof Error ? error.message : String(error),
+              })
           }
-          throw Object.assign(error instanceof Error ? error : new Error(String(error)), { toolName: name })
+          throw Object.assign(error instanceof Error ? error : new Error(String(error)), {
+            toolName: name,
+          })
         }
       },
       ...(agentHost
@@ -161,8 +199,13 @@ export async function executeToolCode(
               // this into a moving deadline (CPU/host-call budgets unchanged).
               bindings.extendTimeout?.(AGENT_STEP_TIMEOUT_MS)
               const [prompt, options] = args
-              if (typeof prompt !== 'string') throw new Error('agent(prompt, options?) — prompt must be a string')
-              return await agentHost.run(prompt, options === undefined ? undefined : options, callSignal) as JsonValue
+              if (typeof prompt !== 'string')
+                throw new Error('agent(prompt, options?) — prompt must be a string')
+              return (await agentHost.run(
+                prompt,
+                options === undefined ? undefined : options,
+                callSignal
+              )) as JsonValue
             },
           }
         : {}),
@@ -173,26 +216,32 @@ export async function executeToolCode(
       code,
       filename: 'run_code.js',
       setup:
-        TOOL_BINDINGS_SETUP + CODE_OUTPUT_SETUP +
+        TOOL_BINDINGS_SETUP +
+        CODE_OUTPUT_SETUP +
         (agentHost ? AGENT_BINDING_SETUP : '') +
         (agentHost && replay ? REPLAY_GUARD_SETUP : ''),
       limits: agentHost ? AGENT_LIMITS : DEFAULT_LIMITS,
     },
     bindings,
-    signal,
+    signal
   )
   closed = true
-  for (const call of calls) if (call.status === 'running') {
-    call.status = 'canceled'
-    call.result = 'Execution ended before completion; side effects may have occurred'
-  }
+  for (const call of calls)
+    if (call.status === 'running') {
+      call.status = 'canceled'
+      call.result = 'Execution ended before completion; side effects may have occurred'
+    }
   let result: CodeRunResult = execution.ok
     ? { ok: true, value: execution.value, output }
     : { ok: false, error: execution.error, output }
   try {
     jsonText(result, DEFAULT_LIMITS.maxTransferBytes)
   } catch {
-    result = { ok: false, error: { code: 'JS_RESULT_LIMIT', message: 'Execution result exceeds JSON transfer limit' }, output }
+    result = {
+      ok: false,
+      error: { code: 'JS_RESULT_LIMIT', message: 'Execution result exceeds JSON transfer limit' },
+      output,
+    }
   }
   return { result, calls }
 }

@@ -1,14 +1,21 @@
 import { describe, expect, it, vi } from 'vitest'
-import { scanDiskTreeImpl, type WorkspaceRuntimeInternals } from '@/opfs/workspace/workspace-multiroot'
+import {
+  scanDiskTreeImpl,
+  type WorkspaceRuntimeInternals,
+} from '@/opfs/workspace/workspace-multiroot'
 
 const disk = {
   listDir: vi.fn(async (_root: string, path: string) => {
-    if (!path) return [
-      { name: '.gitignore', kind: 'file' },
-      { name: 'debug.log', kind: 'file' },
-      { name: 'src', kind: 'directory' },
+    if (!path)
+      return [
+        { name: '.gitignore', kind: 'file' },
+        { name: 'debug.log', kind: 'file' },
+        { name: 'src', kind: 'directory' },
+      ]
+    return [
+      { name: 'ok.ts', kind: 'file' },
+      { name: 'nested.log', kind: 'file' },
     ]
-    return [{ name: 'ok.ts', kind: 'file' }, { name: 'nested.log', kind: 'file' }]
   }),
   read: vi.fn(async () => ({ content: '*.log\n' })),
 }

@@ -34,11 +34,7 @@ function detectChunkLoadFailure(err: unknown): boolean {
 
 // ── Component ─────────────────────────────────────────────────────────────
 
-export function DocxPreview({ blob }: {
-  blob: Blob
-  fileName: string
-  fileSize: number
-}) {
+export function DocxPreview({ blob }: { blob: Blob; fileName: string; fileSize: number }) {
   const [state, setState] = useState<PreviewState>({ status: 'rendering' })
   const containerRef = useRef<HTMLDivElement>(null)
 
@@ -48,27 +44,30 @@ export function DocxPreview({ blob }: {
     let cancelled = false
     const container = containerRef.current
 
-    import('docx-preview').then(({ renderAsync }) => {
-      if (cancelled) return
-      return renderAsync(blob, container, undefined, {
-        className: 'docx-preview',
-        inWrapper: true,
-        ignoreWidth: false,
-        ignoreHeight: false,
-        ignoreFonts: false,
-        breakPages: true,
+    import('docx-preview')
+      .then(({ renderAsync }) => {
+        if (cancelled) return
+        return renderAsync(blob, container, undefined, {
+          className: 'docx-preview',
+          inWrapper: true,
+          ignoreWidth: false,
+          ignoreHeight: false,
+          ignoreFonts: false,
+          breakPages: true,
+        })
       })
-    }).then(() => {
-      if (!cancelled) setState({ status: 'ready' })
-    }).catch((err: unknown) => {
-      if (cancelled) return
-      const isChunkMissing = detectChunkLoadFailure(err)
-      setState({
-        status: 'error',
-        kind: isChunkMissing ? 'chunk-missing' : 'generic',
-        message: err instanceof Error ? err.message : String(err),
+      .then(() => {
+        if (!cancelled) setState({ status: 'ready' })
       })
-    })
+      .catch((err: unknown) => {
+        if (cancelled) return
+        const isChunkMissing = detectChunkLoadFailure(err)
+        setState({
+          status: 'error',
+          kind: isChunkMissing ? 'chunk-missing' : 'generic',
+          message: err instanceof Error ? err.message : String(err),
+        })
+      })
 
     return () => {
       cancelled = true

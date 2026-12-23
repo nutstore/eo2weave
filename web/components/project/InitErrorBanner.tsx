@@ -65,19 +65,11 @@ export function InitErrorBanner() {
         role="alert"
         className="w-full max-w-md rounded-xl border border-destructive/40 bg-destructive/5 p-6 text-center"
       >
-        <h1 className="mb-2 text-base font-semibold text-foreground">
-          {t('app.initFailed')}
-        </h1>
-        <p className="mb-1 break-words text-sm text-muted-foreground">
-          {initError}
-        </p>
+        <h1 className="mb-2 text-base font-semibold text-foreground">{t('app.initFailed')}</h1>
+        <p className="mb-1 break-words text-sm text-muted-foreground">{initError}</p>
         <p className="mb-5 text-sm text-muted-foreground">{t(hintKey)}</p>
         <div className="flex flex-col items-center gap-2">
-          <BrandButton
-            variant="primary"
-            onClick={() => void handleRetry()}
-            disabled={busy}
-          >
+          <BrandButton variant="primary" onClick={() => void handleRetry()} disabled={busy}>
             {busy ? t('app.projectsInitRetrying') : t('app.retry')}
           </BrandButton>
         </div>

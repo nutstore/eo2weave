@@ -101,10 +101,7 @@ export class ContextManager {
   trimMessages(messages: ChatMessage[], options?: SummarizationOptions): TrimResult {
     // The selected context budget bounds the working budget too: a model with a
     // 1M window must not send 1M tokens just because the provider allows it.
-    const budget = Math.min(
-      this.maxTokens - this.reserveTokens,
-      this.getCompressionTriggerTokens(),
-    )
+    const budget = Math.min(this.maxTokens - this.reserveTokens, this.getCompressionTriggerTokens())
 
     // System message always included
     const systemMessage: ChatMessage | null = this.systemPrompt
@@ -161,9 +158,10 @@ export class ContextManager {
       const proactiveTrigger = this.getCompressionTriggerTokens()
       const proactiveTarget = Math.floor(budget * ContextManager.PROACTIVE_COMPRESSION_TARGET)
       // Use real tokens when available; otherwise fall back to heuristic
-      const triggerTokens = options.usedRealTokens != null && options.usedRealTokens > 0
-        ? options.usedRealTokens
-        : usedTokens + systemTokens
+      const triggerTokens =
+        options.usedRealTokens != null && options.usedRealTokens > 0
+          ? options.usedRealTokens
+          : usedTokens + systemTokens
       if (triggerTokens >= proactiveTrigger) {
         // Recompute current token count each iteration so the loop can exit
         // early once the target is reached — avoids over-trimming to the
@@ -172,7 +170,10 @@ export class ContextManager {
         while (selectedGroups.length > 1 && currentTokens > proactiveTarget) {
           const droppedGroup = selectedGroups.shift()
           if (!droppedGroup) break
-          const droppedTokens = droppedGroup.reduce((sum, msg) => sum + estimateMessageTokens(msg), 0)
+          const droppedTokens = droppedGroup.reduce(
+            (sum, msg) => sum + estimateMessageTokens(msg),
+            0
+          )
           usedTokens -= droppedTokens
           currentTokens -= droppedTokens
           droppedGroups++
@@ -192,18 +193,23 @@ export class ContextManager {
       const proactiveTrigger = this.getCompressionTriggerTokens()
       const proactiveTarget = Math.floor(budget * ContextManager.PROACTIVE_COMPRESSION_TARGET)
       // Use real tokens when available; otherwise recompute from selected groups
-      const triggerTokens = options.usedRealTokens != null && options.usedRealTokens > 0
-        ? options.usedRealTokens
-        : selectedGroups.flat().reduce((sum, msg) => sum + estimateMessageTokens(msg), 0) + systemTokens
+      const triggerTokens =
+        options.usedRealTokens != null && options.usedRealTokens > 0
+          ? options.usedRealTokens
+          : selectedGroups.flat().reduce((sum, msg) => sum + estimateMessageTokens(msg), 0) +
+            systemTokens
       if (triggerTokens >= proactiveTrigger) {
         // Recompute current tokens each iteration for early exit.
-        let currentTokens = selectedGroups
-          .flat()
-          .reduce((sum, msg) => sum + estimateMessageTokens(msg), 0) + systemTokens
+        let currentTokens =
+          selectedGroups.flat().reduce((sum, msg) => sum + estimateMessageTokens(msg), 0) +
+          systemTokens
         while (selectedGroups.length > 1 && currentTokens > proactiveTarget) {
           const droppedGroup = selectedGroups.shift()
           if (!droppedGroup) break
-          const droppedTokens = droppedGroup.reduce((sum, msg) => sum + estimateMessageTokens(msg), 0)
+          const droppedTokens = droppedGroup.reduce(
+            (sum, msg) => sum + estimateMessageTokens(msg),
+            0
+          )
           usedTokens -= droppedTokens
           currentTokens -= droppedTokens
           droppedGroups++
@@ -403,8 +409,7 @@ export class ContextManager {
    */
   trimMessagesToTarget(messages: ChatMessage[], targetTokens: number): ChatMessage[] {
     // Separate system message
-    const systemMessage: ChatMessage | null =
-      messages[0]?.role === 'system' ? messages[0] : null
+    const systemMessage: ChatMessage | null = messages[0]?.role === 'system' ? messages[0] : null
     const rest = systemMessage ? messages.slice(1) : messages
     const systemTokens = systemMessage ? estimateMessageTokens(systemMessage) : 0
     const available = targetTokens - systemTokens

@@ -74,7 +74,11 @@ function maskCodeRegions(source: string): { masked: string; tokens: string[] } {
       // "<" anywhere in the masked string, so a literal tag inside the fence
       // would still be seen unless the whole line becomes a sentinel.
       const fenceClose = line.match(/^[ \t]{0,3}(```+|~~~+)/)
-      if (fenceClose && fenceClose[1][0] === fenceMarker[0] && fenceClose[1].length >= fenceMarker.length) {
+      if (
+        fenceClose &&
+        fenceClose[1][0] === fenceMarker[0] &&
+        fenceClose[1].length >= fenceMarker.length
+      ) {
         fenceMarker = null
         maskedLines.push(line)
         continue
@@ -84,11 +88,13 @@ function maskCodeRegions(source: string): { masked: string; tokens: string[] } {
       maskedLines.push(token)
       continue
     }
-    maskedLines.push(line.replace(/(`+)[^`\n]*\1/g, (span) => {
-      const token = `${STX}${tokens.length}${ETX}`
-      tokens.push(span)
-      return token
-    }))
+    maskedLines.push(
+      line.replace(/(`+)[^`\n]*\1/g, (span) => {
+        const token = `${STX}${tokens.length}${ETX}`
+        tokens.push(span)
+        return token
+      })
+    )
   }
   return { masked: maskedLines.join('\n'), tokens }
 }
@@ -103,11 +109,15 @@ function restoreCodeRegions(text: string, tokens: string[]): string {
   // characters: `maskCodeRegions` writes `\u0002<index>\u0003` in place of each
   // code span and this call swaps them back. `no-control-regex` cannot know
   // that.
-  return text
-    // eslint-disable-next-line no-control-regex
-    .replace(/\u0002(\d+)\u0003/g, (_m, i) => tokens[Number(i)] ?? '')
-    .split(LITERAL_STX).join('\u0002')
-    .split(LITERAL_ETX).join('\u0003')
+  return (
+    text
+      // eslint-disable-next-line no-control-regex
+      .replace(/\u0002(\d+)\u0003/g, (_m, i) => tokens[Number(i)] ?? '')
+      .split(LITERAL_STX)
+      .join('\u0002')
+      .split(LITERAL_ETX)
+      .join('\u0003')
+  )
 }
 
 /**
@@ -167,11 +177,15 @@ export function parseThinkTags(text: string): ThinkTagParseResult {
 
   const joined = visibleParts.join('')
   return {
-    content: restoreCodeRegions(joined, tokens).replace(/\n{3,}/g, '\n\n').trim(),
+    content: restoreCodeRegions(joined, tokens)
+      .replace(/\n{3,}/g, '\n\n')
+      .trim(),
     // Reasoning may quote code too (a real think block discussing a code
     // span): restore its masked regions so persisted reasoning never leaks
     // raw control-character sentinels into the UI.
-    reasoning: restoreCodeRegions(reasoningParts.join('\n\n'), tokens).replace(/\n{3,}/g, '\n\n').trim(),
+    reasoning: restoreCodeRegions(reasoningParts.join('\n\n'), tokens)
+      .replace(/\n{3,}/g, '\n\n')
+      .trim(),
     hasThinkTag,
   }
 }

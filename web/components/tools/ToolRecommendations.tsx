@@ -96,16 +96,16 @@ export function ToolRecommendations({
             <Lightbulb className="h-4 w-4 text-warning" />
           </div>
           <div>
-            <h3 className="text-sm font-medium text-secondary dark:text-foreground">{t('tools.recommendedTools')}</h3>
-            <p className="text-xs text-tertiary dark:text-muted">
-              {t('tools.basedOnMessage')}
-            </p>
+            <h3 className="text-sm font-medium text-secondary dark:text-foreground">
+              {t('tools.recommendedTools')}
+            </h3>
+            <p className="text-tertiary text-xs dark:text-muted">{t('tools.basedOnMessage')}</p>
           </div>
         </div>
         {compact && (
           <button
             onClick={() => setIsExpanded(false)}
-            className="rounded-lg p-1.5 text-tertiary transition-colors hover:bg-muted hover:text-secondary dark:text-muted dark:hover:bg-muted dark:hover:text-muted"
+            className="text-tertiary rounded-lg p-1.5 transition-colors hover:bg-muted hover:text-secondary dark:text-muted dark:hover:bg-muted dark:hover:text-muted"
           >
             <ChevronUp className="h-4 w-4" />
           </button>
@@ -146,7 +146,7 @@ export function ToolRecommendations({
                   {/* Copy button */}
                   <button
                     onClick={() => copyExample(rec.example, rec.toolName)}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-tertiary opacity-0 transition-opacity hover:bg-muted hover:text-secondary group-hover:opacity-100 dark:text-muted dark:hover:bg-muted dark:hover:text-muted"
+                    className="text-tertiary absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 opacity-0 transition-opacity hover:bg-muted hover:text-secondary group-hover:opacity-100 dark:text-muted dark:hover:bg-muted dark:hover:text-muted"
                   >
                     {copiedTool === rec.toolName ? (
                       <Check className="h-4 w-4 text-green-500" />
@@ -168,7 +168,7 @@ export function ToolRecommendations({
 
       {/* Footer hint */}
       <div className="border-t border-warning/50 bg-warning-bg/30 px-4 py-2">
-        <p className="text-center text-xs text-tertiary dark:text-muted">
+        <p className="text-tertiary text-center text-xs dark:text-muted">
           {t('tools.autoSuggestedHint')}
         </p>
       </div>
@@ -204,7 +204,7 @@ export function InlineToolSuggestion({ userMessage, onSelectExample }: InlineToo
 
   return (
     <div className="flex items-center gap-2 px-2 py-1">
-      <span className="text-xs text-tertiary dark:text-muted">{t('tools.tryLabel')}</span>
+      <span className="text-tertiary text-xs dark:text-muted">{t('tools.tryLabel')}</span>
       {suggestions.map((rec) => (
         <button
           key={rec.toolName}

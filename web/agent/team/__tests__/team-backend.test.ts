@@ -26,9 +26,12 @@ function directory(tree: Tree, name = 'root'): FileSystemDirectoryHandle {
     kind: 'directory',
     async *entries() {
       for (const [entryName, entry] of Object.entries(tree)) {
-        yield [entryName, typeof entry === 'string'
-          ? { name: entryName, kind: 'file' }
-          : directory(entry, entryName)]
+        yield [
+          entryName,
+          typeof entry === 'string'
+            ? { name: entryName, kind: 'file' }
+            : directory(entry, entryName),
+        ]
       }
     },
     async getDirectoryHandle(entryName: string) {
@@ -85,13 +88,21 @@ describe('TeamBackend directory operations', () => {
   })
 
   it('recursively deletes nested files and directories through the delete executor', async () => {
-    const result = JSON.parse(await deleteExecutor({
-      path: `vfs://team/${runKey}/by/member-a/drafts`,
-      recursive: true,
-    }, context))
+    const result = JSON.parse(
+      await deleteExecutor(
+        {
+          path: `vfs://team/${runKey}/by/member-a/drafts`,
+          recursive: true,
+        },
+        context
+      )
+    )
 
     expect(result.success).toBe(true)
-    expect(result.deleted).toEqual(['by/member-a/drafts/outline.md', 'by/member-a/drafts/nested/notes.md'])
+    expect(result.deleted).toEqual([
+      'by/member-a/drafts/outline.md',
+      'by/member-a/drafts/nested/notes.md',
+    ])
     expect(result.deletedDirs).toEqual([
       'by/member-a/drafts/nested/empty',
       'by/member-a/drafts/nested',
@@ -104,36 +115,54 @@ describe('TeamBackend directory operations', () => {
   })
 
   it('expands all nested dry-run targets without deleting them', async () => {
-    const result = JSON.parse(await deleteExecutor({
-      path: `vfs://team/${runKey}/by/member-a/drafts`,
-      recursive: true,
-      dry_run: true,
-    }, context))
+    const result = JSON.parse(
+      await deleteExecutor(
+        {
+          path: `vfs://team/${runKey}/by/member-a/drafts`,
+          recursive: true,
+          dry_run: true,
+        },
+        context
+      )
+    )
 
-    expect(result.targets).toEqual(expect.arrayContaining([
-      'by/member-a/drafts/outline.md',
-      'by/member-a/drafts/nested/notes.md',
-      'by/member-a/drafts/nested/empty',
-      'by/member-a/drafts/nested',
-      `vfs://team/${runKey}/by/member-a/drafts`,
-    ]))
-    await expect(backend.readFile('by/member-a/drafts/nested/notes.md')).resolves.toMatchObject({ content: 'notes' })
+    expect(result.targets).toEqual(
+      expect.arrayContaining([
+        'by/member-a/drafts/outline.md',
+        'by/member-a/drafts/nested/notes.md',
+        'by/member-a/drafts/nested/empty',
+        'by/member-a/drafts/nested',
+        `vfs://team/${runKey}/by/member-a/drafts`,
+      ])
+    )
+    await expect(backend.readFile('by/member-a/drafts/nested/notes.md')).resolves.toMatchObject({
+      content: 'notes',
+    })
   })
 
   it('keeps shallow listings shallow and respects recursive maximum depth', async () => {
     const path = 'by/member-a/drafts'
-    expect((await backend.listDir(path)).map(entry => entry.path)).toEqual([
-      `${path}/outline.md`, `${path}/nested`,
+    expect((await backend.listDir(path)).map((entry) => entry.path)).toEqual([
+      `${path}/outline.md`,
+      `${path}/nested`,
     ])
-    expect((await backend.listDir(path, { recursive: true, maxDepth: 1 })).map(entry => entry.path))
-      .toEqual([`${path}/outline.md`, `${path}/nested`])
-    expect((await backend.listDir(path, { recursive: true, maxDepth: 2 })).map(entry => entry.path))
-      .toEqual([`${path}/outline.md`, `${path}/nested`, `${path}/nested/notes.md`, `${path}/nested/empty`])
+    expect(
+      (await backend.listDir(path, { recursive: true, maxDepth: 1 })).map((entry) => entry.path)
+    ).toEqual([`${path}/outline.md`, `${path}/nested`])
+    expect(
+      (await backend.listDir(path, { recursive: true, maxDepth: 2 })).map((entry) => entry.path)
+    ).toEqual([
+      `${path}/outline.md`,
+      `${path}/nested`,
+      `${path}/nested/notes.md`,
+      `${path}/nested/empty`,
+    ])
   })
 
   it('supports deleting a file through the deleteDir contract', async () => {
     await expect((backend as VfsBackend).deleteDir!('by/member-a/keep.md')).resolves.toEqual({
-      deletedFiles: ['by/member-a/keep.md'], deletedDirs: [],
+      deletedFiles: ['by/member-a/keep.md'],
+      deletedDirs: [],
     })
     await expect(backend.readFile('by/member-a/keep.md')).rejects.toThrow('Missing entry')
   })
@@ -147,9 +176,15 @@ describe('TeamBackend directory operations', () => {
 
   it('rejects recursive deletion outside a member slot before touching storage', async () => {
     getTeamDir.mockClear()
-    const result = JSON.parse(await deleteExecutor({
-      path: `vfs://team/${runKey}/by/member-b`, recursive: true,
-    }, context))
+    const result = JSON.parse(
+      await deleteExecutor(
+        {
+          path: `vfs://team/${runKey}/by/member-b`,
+          recursive: true,
+        },
+        context
+      )
+    )
 
     expect(result.success).toBe(false)
     expect(result.failed[0].error).toContain('PERMISSION_DENIED')
@@ -158,9 +193,11 @@ describe('TeamBackend directory operations', () => {
 
   it('rejects deleting a run root even when empty paths are explicitly allowed', async () => {
     getTeamDir.mockClear()
-    await expect(resolveVfsTarget(`vfs://team/${runKey}`, { ...context, isSubagent: false }, 'delete', {
-      allowEmptyPath: true,
-    })).rejects.toThrow('PERMISSION_DENIED')
+    await expect(
+      resolveVfsTarget(`vfs://team/${runKey}`, { ...context, isSubagent: false }, 'delete', {
+        allowEmptyPath: true,
+      })
+    ).rejects.toThrow('PERMISSION_DENIED')
     expect(getTeamDir).not.toHaveBeenCalled()
   })
 })

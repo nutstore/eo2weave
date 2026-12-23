@@ -25,7 +25,9 @@ describe('subagent validation', () => {
 
     it('rejects non-string', () => {
       expect(() => validateDescription(123)).toThrow()
-      try { validateDescription(123) } catch (e) {
+      try {
+        validateDescription(123)
+      } catch (e) {
         expect((e as { code: string }).code).toBe(SubagentErrorCode.INVALID_INPUT)
       }
     })
@@ -127,7 +129,9 @@ describe('subagent validation', () => {
     })
 
     it('rejects invalid type', () => {
-      try { validateSubagentType('super-agent') } catch (e) {
+      try {
+        validateSubagentType('super-agent')
+      } catch (e) {
         expect((e as { code: string }).code).toBe(SubagentErrorCode.INVALID_AGENT_TYPE)
       }
     })
@@ -169,7 +173,9 @@ describe('subagent validation', () => {
 
     it('rejects exceeding max', () => {
       expect(() => validateTimeoutMs(3_600_001)).toThrow()
-      try { validateTimeoutMs(3_600_001) } catch (e) {
+      try {
+        validateTimeoutMs(3_600_001)
+      } catch (e) {
         expect((e as { code: string }).code).toBe(SubagentErrorCode.TIMEOUT_EXCEEDS_MAX)
       }
     })
@@ -226,7 +232,9 @@ describe('subagent validation', () => {
     })
 
     it('sets correct error code', () => {
-      try { validateMessage('') } catch (e) {
+      try {
+        validateMessage('')
+      } catch (e) {
         expect((e as { code: string }).code).toBe(SubagentErrorCode.INVALID_MESSAGE)
       }
     })

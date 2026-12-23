@@ -41,7 +41,11 @@ import {
   isCustomProviderType,
 } from '@/agent/providers/types'
 import { supportsImageInput } from '@/agent/llm/pi-ai-model-resolver'
-import { DEEPSEEK_PROVIDER_TYPE, fetchDeepSeekBalance, type DeepSeekBalanceResponse } from '@/agent/providers/deepseek-provider'
+import {
+  DEEPSEEK_PROVIDER_TYPE,
+  fetchDeepSeekBalance,
+  type DeepSeekBalanceResponse,
+} from '@/agent/providers/deepseek-provider'
 import type {
   LLMProviderType,
   ModelInfo,
@@ -50,19 +54,58 @@ import type {
 } from '@/agent/providers/types'
 import { useDynamicModels } from '@/agent/providers/use-dynamic-models'
 import { canFetchModels } from '@/agent/providers/model-fetcher'
-import { getCachedModels, getCachedModelsResult, getModelContextWindow, mergeModelLists } from '@/agent/providers/model-store'
+import {
+  getCachedModels,
+  getCachedModelsResult,
+  getModelContextWindow,
+  mergeModelLists,
+} from '@/agent/providers/model-store'
 import { getDefaultPinnedModels } from '@/agent/providers/default-models'
 import { useT } from '@/i18n'
 import { useI18nStore } from '@/i18n/store'
 import { getNutstoreAIConsoleJumpURL, getNutstoreAIConsoleURL } from '@/lib/jianguoyun-ai-console'
 import { buildAuthorizationUrl } from '@/agent/providers/llm-gateway-auth'
-import { BrandInput, BrandButton, BrandDialog, BrandDialogContent, BrandDialogHeader, BrandDialogBody, BrandDialogFooter, BrandDialogTitle, BrandDialogClose } from '@creatorweave/ui'
-import { LLM_GATEWAY_PROVIDER_TYPE, getLLMGatewayBaseURL, getLLMGatewayClientId, isLLMGatewayConfigured, submitMonthlyClaim, type RateLimitsResponse, type MonthlyClaimResponse } from '@/agent/providers/llm-gateway-provider'
-import { getGatewayRateLimits, invalidateGatewayRateLimits } from '@/agent/providers/gateway-rate-limits-cache'
-import { performDeviceCodeFlow, persistDeviceLoginTokens, logoutGateway as logoutGatewayAuth, getValidAccessToken, getGatewayAuthSessionGeneration, hasStoredTokens, hasStoredSession, LLM_GATEWAY_REFRESH_TOKEN_KEY_ID } from '@/agent/providers/llm-gateway-auth'
+import {
+  BrandInput,
+  BrandButton,
+  BrandDialog,
+  BrandDialogContent,
+  BrandDialogHeader,
+  BrandDialogBody,
+  BrandDialogFooter,
+  BrandDialogTitle,
+  BrandDialogClose,
+} from '@creatorweave/ui'
+import {
+  LLM_GATEWAY_PROVIDER_TYPE,
+  getLLMGatewayBaseURL,
+  getLLMGatewayClientId,
+  isLLMGatewayConfigured,
+  submitMonthlyClaim,
+  type RateLimitsResponse,
+  type MonthlyClaimResponse,
+} from '@/agent/providers/llm-gateway-provider'
+import {
+  getGatewayRateLimits,
+  invalidateGatewayRateLimits,
+} from '@/agent/providers/gateway-rate-limits-cache'
+import {
+  performDeviceCodeFlow,
+  persistDeviceLoginTokens,
+  logoutGateway as logoutGatewayAuth,
+  getValidAccessToken,
+  getGatewayAuthSessionGeneration,
+  hasStoredTokens,
+  hasStoredSession,
+  LLM_GATEWAY_REFRESH_TOKEN_KEY_ID,
+} from '@/agent/providers/llm-gateway-auth'
 import { withGatewayCredentialLock } from '@/agent/providers/gateway-credential-lock'
 import { applyGatewayLoginTokens, MODEL_DISCOVERY_TIMEOUT_MS } from '@/lib/gateway-login'
-import type { AuthState, CreditPackage, GatewayMonthlyClaim } from '@/agent/providers/llm-gateway-auth'
+import type {
+  AuthState,
+  CreditPackage,
+  GatewayMonthlyClaim,
+} from '@/agent/providers/llm-gateway-auth'
 
 // =============================================================================
 // Constants
@@ -95,7 +138,11 @@ const PROVIDER_NAME_I18N_KEYS: Partial<Record<LLMProviderType, string>> = {
 }
 
 /** Resolve a provider display name; falls back to the static meta name. */
-function localizedProviderName(t: (key: string) => string, type: LLMProviderType, fallback: string): string {
+function localizedProviderName(
+  t: (key: string) => string,
+  type: LLMProviderType,
+  fallback: string
+): string {
   const key = PROVIDER_NAME_I18N_KEYS[type]
   if (!key) return fallback
   const translated = t(key)
@@ -147,9 +194,7 @@ export function ProviderCard({
   const providerKey = providerType
   const supportsModelRefresh = canFetchModels(providerType)
   const config = getProviderConfig(providerType)
-  const baseUrl = isCustom
-    ? customProvider?.baseUrl || ''
-    : config?.baseURL || ''
+  const baseUrl = isCustom ? customProvider?.baseUrl || '' : config?.baseURL || ''
 
   // API Key state
   const [apiKey, setApiKey] = useState('')
@@ -194,9 +239,7 @@ export function ProviderCard({
     setBalanceLoading(true)
     setBalanceError(null)
     try {
-      const url = isCustom
-        ? customProvider?.baseUrl || ''
-        : config?.baseURL || ''
+      const url = isCustom ? customProvider?.baseUrl || '' : config?.baseURL || ''
       const result = await fetchDeepSeekBalance(trimmedKey, url || undefined)
       setBalanceResult(result)
     } catch (e) {
@@ -221,10 +264,11 @@ export function ProviderCard({
   // Merge model lists: dynamic (API) + static skeleton + custom provider models.
   // Precedence rules live in mergeModelLists (unit-tested).
   const allModels = useMemo<ModelInfo[]>(
-    () => mergeModelLists(providerType, dynamicModels, {
-      isCustom,
-      customModelIds: isCustom ? customProvider?.models : undefined,
-    }),
+    () =>
+      mergeModelLists(providerType, dynamicModels, {
+        isCustom,
+        customModelIds: isCustom ? customProvider?.models : undefined,
+      }),
     [isCustom, customProvider, providerType, dynamicModels]
   )
 
@@ -233,7 +277,10 @@ export function ProviderCard({
   // seen here at least once, then missing from a later list, gets flagged.
   useEffect(() => {
     if (allModels.length === 0) return
-    markPinnedModelsSeen(providerType, allModels.map((m) => m.id))
+    markPinnedModelsSeen(
+      providerType,
+      allModels.map((m) => m.id)
+    )
   }, [allModels, markPinnedModelsSeen, providerType])
 
   // Catalog status for THIS card's merged list:
@@ -288,7 +335,11 @@ export function ProviderCard({
     // A FAILED catalog is unknown → never flag. An authoritative empty
     // catalog DOES flag: the provider positively reported it serves nothing.
     const staleIds = new Set(
-      getStalePinnedModels(providerType, allModels.map((m) => m.id), catalogStatus)
+      getStalePinnedModels(
+        providerType,
+        allModels.map((m) => m.id),
+        catalogStatus
+      )
     )
     return pinnedIds
       .map((id) => {
@@ -297,12 +348,14 @@ export function ProviderCard({
         // (dynamic cache → OpenRouter snapshot → static registry → default).
         // This ensures pinned models always show accurate context info
         // even when they're not in the current dynamic/static model list.
-        return found || {
-          id,
-          name: id,
-          capabilities: [] as const,
-          contextWindow: getModelContextWindow(providerType, id),
-        }
+        return (
+          found || {
+            id,
+            name: id,
+            capabilities: [] as const,
+            contextWindow: getModelContextWindow(providerType, id),
+          }
+        )
       })
       .map((m) => ({ ...m, stale: staleIds.has(m.id) }))
   }, [pinnedModelsByProvider, providerType, allModels, getStalePinnedModels, catalogStatus])
@@ -313,8 +366,8 @@ export function ProviderCard({
     const remaining = allModels.filter((m) => !pinnedIds.has(m.id))
     if (!addModelSearch.trim()) return remaining
     const q = addModelSearch.toLowerCase()
-    return remaining.filter((m) =>
-      m.id.toLowerCase().includes(q) || m.name.toLowerCase().includes(q)
+    return remaining.filter(
+      (m) => m.id.toLowerCase().includes(q) || m.name.toLowerCase().includes(q)
     )
   }, [allModels, pinnedModelsByProvider, providerType, addModelSearch])
 
@@ -359,7 +412,11 @@ export function ProviderCard({
 
   // Remove all stale pinned models for this provider ("clean up delisted" button).
   const handleClearStalePinned = useCallback(() => {
-    const staleIds = getStalePinnedModels(providerType, allModels.map((m) => m.id), catalogStatus)
+    const staleIds = getStalePinnedModels(
+      providerType,
+      allModels.map((m) => m.id),
+      catalogStatus
+    )
     if (staleIds.length === 0) return
     const removed = removePinnedModels(providerType, staleIds)
     if (removed.length > 0) {
@@ -411,9 +468,7 @@ export function ProviderCard({
     }
 
     // Auto-refresh model list after saving API key so users don't need a manual refresh click.
-    const url = isCustom
-      ? customProvider?.baseUrl || ''
-      : config?.baseURL || ''
+    const url = isCustom ? customProvider?.baseUrl || '' : config?.baseURL || ''
     await refreshModels(trimmedKey, url)
 
     // Seed default pinned models on first save: providers curated in
@@ -422,11 +477,15 @@ export function ProviderCard({
     // this provider. The curated list is always intersected with a catalog —
     // the freshly fetched one when available, otherwise the static list — so
     // a not-yet-served default is skipped instead of becoming a stale pin.
-    if (!isCustom && (useSettingsStore.getState().pinnedModelsByProvider[providerKey]?.length ?? 0) === 0) {
+    if (
+      !isCustom &&
+      (useSettingsStore.getState().pinnedModelsByProvider[providerKey]?.length ?? 0) === 0
+    ) {
       const cached = getCachedModels(providerType, providerKey)
-      const availableIds = cached && cached.length > 0
-        ? cached.map((m) => m.id)
-        : getModelsForProvider(providerType).map((m) => m.id)
+      const availableIds =
+        cached && cached.length > 0
+          ? cached.map((m) => m.id)
+          : getModelsForProvider(providerType).map((m) => m.id)
       const defaults = getDefaultPinnedModels(providerKey, availableIds)
       if (defaults.length > 0) {
         useSettingsStore.getState().setPinnedModels(providerKey, defaults)
@@ -481,12 +540,10 @@ export function ProviderCard({
     // modalities). Vision badges and context labels in the UI read from this
     // snapshot — without this, a newly released model (e.g. gpt-6-sol/luna)
     // stays "unknown" until the next app boot's throttled auto-refresh.
-    void import('@/agent/providers/openrouter-pricing').then(
-      ({ refreshOpenRouterModelsNow }) => refreshOpenRouterModelsNow()
+    void import('@/agent/providers/openrouter-pricing').then(({ refreshOpenRouterModelsNow }) =>
+      refreshOpenRouterModelsNow()
     )
-    const url = isCustom
-      ? customProvider?.baseUrl || ''
-      : config?.baseURL || ''
+    const url = isCustom ? customProvider?.baseUrl || '' : config?.baseURL || ''
     await refreshModels(key || undefined, url)
 
     // For custom providers, sync fetched models to customProvider.models
@@ -509,7 +566,17 @@ export function ProviderCard({
     } else if (modelsSource === 'dynamic') {
       toast.success(t('settings.toast.modelsRefreshed'))
     }
-  }, [providerKey, isCustom, customProvider, config, refreshModels, modelsSource, t, providerType, addCustomProviderModel])
+  }, [
+    providerKey,
+    isCustom,
+    customProvider,
+    config,
+    refreshModels,
+    modelsSource,
+    t,
+    providerType,
+    addCustomProviderModel,
+  ])
 
   const handleSaveCustom = useCallback(() => {
     if (!customProvider) return
@@ -526,25 +593,23 @@ export function ProviderCard({
   }, [customProvider, editName, editBaseUrl, updateCustomProvider, t])
 
   return (
-    <div className="rounded-lg border border-border/60 overflow-hidden">
+    <div className="overflow-hidden rounded-lg border border-border/60">
       {/* Header */}
       <button
         type="button"
         onClick={onToggle}
-        className="flex w-full items-center justify-between px-3.5 py-2.5 text-left hover:bg-muted/30 transition-colors"
+        className="flex w-full items-center justify-between px-3.5 py-2.5 text-left transition-colors hover:bg-muted/30"
       >
         <div className="flex items-center gap-2">
           {isExpanded ? (
-            <ChevronDown className="h-4 w-4 text-tertiary" />
+            <ChevronDown className="text-tertiary h-4 w-4" />
           ) : (
-            <ChevronRight className="h-4 w-4 text-tertiary" />
+            <ChevronRight className="text-tertiary h-4 w-4" />
           )}
           <div
             className="h-2 w-2 shrink-0 rounded-full"
             style={{
-              background: hasKey
-                ? 'var(--brand,#0d9488)'
-                : 'var(--border,#2a2a2a)',
+              background: hasKey ? 'var(--brand,#0d9488)' : 'var(--border,#2a2a2a)',
               boxShadow: hasKey ? '0 0 6px var(--brand,#0d9488)' : 'none',
             }}
           />
@@ -561,11 +626,11 @@ export function ProviderCard({
         </div>
         <div className="flex items-center gap-2">
           {hasKey ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-[var(--brand,#0d9488)]/10 px-2 py-0.5 text-[10px] font-medium text-[var(--brand,#0d9488)]">
+            <span className="bg-[var(--brand,#0d9488)]/10 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium text-[var(--brand,#0d9488)]">
               ✓ Key
             </span>
           ) : (
-            <span className="text-[10px] text-tertiary/60">—</span>
+            <span className="text-tertiary/60 text-[10px]">—</span>
           )}
           {website && (
             <a
@@ -583,11 +648,13 @@ export function ProviderCard({
 
       {/* Expanded Content */}
       {isExpanded && (
-        <div className="border-t border-border/60 px-3.5 py-3 space-y-4">
+        <div className="space-y-4 border-t border-border/60 px-3.5 py-3">
           {/* Base URL (read-only for built-in) */}
           <div>
-            <p className="text-[11px] font-medium text-secondary">{t('settings.customBaseUrl.label')}</p>
-            <p className="mt-0.5 break-all font-mono text-[11px] text-tertiary">
+            <p className="text-[11px] font-medium text-secondary">
+              {t('settings.customBaseUrl.label')}
+            </p>
+            <p className="text-tertiary mt-0.5 break-all font-mono text-[11px]">
               {baseUrl || t('settings.notConfigured')}
             </p>
           </div>
@@ -602,8 +669,10 @@ export function ProviderCard({
           {/* API Mode indicator for custom providers (non-edit mode) */}
           {isCustom && customProvider && !isEditing && (
             <div>
-              <p className="text-[11px] font-medium text-secondary">{t('settings.apiMode.label')}</p>
-              <p className="mt-0.5 text-[11px] text-tertiary">
+              <p className="text-[11px] font-medium text-secondary">
+                {t('settings.apiMode.label')}
+              </p>
+              <p className="text-tertiary mt-0.5 text-[11px]">
                 {(customProvider.apiMode || 'chat-completions') === 'chat-completions'
                   ? 'Chat Completions (/chat/completions)'
                   : 'Responses API (/responses)'}
@@ -615,9 +684,14 @@ export function ProviderCard({
           {isCustom && customProvider && (
             <div>
               {isEditing ? (
-                <div className="space-y-2.5 rounded-md border border-[var(--brand-border,rgba(13,148,136,0.25))] p-3" style={{ background: 'var(--brand-bg, rgba(13,148,136,0.04))' }}>
+                <div
+                  className="space-y-2.5 rounded-md border border-[var(--brand-border,rgba(13,148,136,0.25))] p-3"
+                  style={{ background: 'var(--brand-bg, rgba(13,148,136,0.04))' }}
+                >
                   <div>
-                    <label className="mb-1 block text-[11px] font-medium text-secondary">{t('settings.modelManagement.providerName')}</label>
+                    <label className="mb-1 block text-[11px] font-medium text-secondary">
+                      {t('settings.modelManagement.providerName')}
+                    </label>
                     <BrandInput
                       value={editName}
                       onChange={(e) => setEditName(e.target.value)}
@@ -625,7 +699,9 @@ export function ProviderCard({
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[11px] font-medium text-secondary">{t('settings.customBaseUrl.label')}</label>
+                    <label className="mb-1 block text-[11px] font-medium text-secondary">
+                      {t('settings.customBaseUrl.label')}
+                    </label>
                     <BrandInput
                       value={editBaseUrl}
                       onChange={(e) => setEditBaseUrl(e.target.value)}
@@ -633,7 +709,9 @@ export function ProviderCard({
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[11px] font-medium text-secondary">{t('settings.apiMode.label')}</label>
+                    <label className="mb-1 block text-[11px] font-medium text-secondary">
+                      {t('settings.apiMode.label')}
+                    </label>
                     <div className="flex gap-2">
                       <button
                         type="button"
@@ -647,7 +725,9 @@ export function ProviderCard({
                             ? { background: 'var(--brand, #0d9488)' }
                             : undefined
                         }
-                        onClick={() => setCustomProviderApiMode(customProvider.id, 'chat-completions')}
+                        onClick={() =>
+                          setCustomProviderApiMode(customProvider.id, 'chat-completions')
+                        }
                       >
                         Chat Completions
                       </button>
@@ -668,15 +748,19 @@ export function ProviderCard({
                         Responses API
                       </button>
                     </div>
-                    <p className="mt-1 text-[10px] text-tertiary">{t('settings.apiMode.hint')}</p>
+                    <p className="text-tertiary mt-1 text-[10px]">{t('settings.apiMode.hint')}</p>
                   </div>
                   <div className="flex justify-end gap-2 pt-1">
-                    <BrandButton variant="outline" className="h-8 text-[12px]" onClick={() => setIsEditing(false)}>
+                    <BrandButton
+                      variant="outline"
+                      className="h-8 text-[12px]"
+                      onClick={() => setIsEditing(false)}
+                    >
                       {t('settings.modelManagement.cancel')}
                     </BrandButton>
                     <button
                       type="button"
-                      className="inline-flex items-center justify-center rounded-md px-3 h-8 text-[12px] font-medium text-white transition-colors"
+                      className="inline-flex h-8 items-center justify-center rounded-md px-3 text-[12px] font-medium text-white transition-colors"
                       style={{ background: 'var(--brand, #0d9488)' }}
                       onClick={handleSaveCustom}
                     >
@@ -685,17 +769,17 @@ export function ProviderCard({
                   </div>
                 </div>
               ) : (
-                <div className="flex gap-1 mb-2">
+                <div className="mb-2 flex gap-1">
                   <button
                     type="button"
-                    className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-[11px] text-tertiary hover:bg-muted hover:text-primary transition-colors"
+                    className="text-tertiary inline-flex h-7 items-center gap-1 rounded-md px-2 text-[11px] transition-colors hover:bg-muted hover:text-primary"
                     onClick={() => setIsEditing(true)}
                   >
                     ✏️ {t('settings.modelManagement.editProvider')}
                   </button>
                   <button
                     type="button"
-                    className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-[11px] text-tertiary hover:bg-[rgba(239,68,68,0.08)] hover:text-[#ef4444] transition-colors"
+                    className="text-tertiary inline-flex h-7 items-center gap-1 rounded-md px-2 text-[11px] transition-colors hover:bg-[rgba(239,68,68,0.08)] hover:text-[#ef4444]"
                     onClick={() => setDeletingProviderId(customProvider.id)}
                   >
                     🗑 {t('settings.modelManagement.deleteProvider')}
@@ -709,7 +793,9 @@ export function ProviderCard({
           <div className="space-y-1.5">
             <label className="text-[12px] font-medium text-secondary">
               {t('settings.apiKey')}
-              {isCustom && <span className="ml-1 font-normal text-tertiary">({t('settings.optional')})</span>}
+              {isCustom && (
+                <span className="text-tertiary ml-1 font-normal">({t('settings.optional')})</span>
+              )}
             </label>
             <div className="flex gap-2">
               <div className="relative flex-1">
@@ -763,7 +849,9 @@ export function ProviderCard({
               </a>
             )}
             {isCustom && (
-              <p className="text-[10px] leading-relaxed text-tertiary">{t('settings.apiKeyOptionalHint')}</p>
+              <p className="text-tertiary text-[10px] leading-relaxed">
+                {t('settings.apiKeyOptionalHint')}
+              </p>
             )}
           </div>
 
@@ -786,22 +874,26 @@ export function ProviderCard({
               </div>
 
               {balanceLoading && (
-                <p className="text-[11px] text-tertiary">{t('settings.deepseekBalance.refreshing')}</p>
+                <p className="text-tertiary text-[11px]">
+                  {t('settings.deepseekBalance.refreshing')}
+                </p>
               )}
 
               {!balanceLoading && balanceError && (
-                <p className="text-[11px] text-red-500 break-all">{balanceError}</p>
+                <p className="break-all text-[11px] text-red-500">{balanceError}</p>
               )}
 
               {!balanceLoading && balanceResult && !balanceError && (
-                <div className="rounded-md border border-border/60 bg-muted/20 p-2.5 space-y-1.5">
+                <div className="space-y-1.5 rounded-md border border-border/60 bg-muted/20 p-2.5">
                   {balanceResult.is_available === false && (
                     <p className="text-[11px] text-amber-500">
                       {t('settings.deepseekBalance.unavailable')}
                     </p>
                   )}
                   {balanceResult.balance_infos.length === 0 ? (
-                    <p className="text-[11px] text-tertiary">{t('settings.deepseekBalance.empty')}</p>
+                    <p className="text-tertiary text-[11px]">
+                      {t('settings.deepseekBalance.empty')}
+                    </p>
                   ) : (
                     balanceResult.balance_infos.map((info) => (
                       <div key={info.currency} className="space-y-1">
@@ -809,13 +901,15 @@ export function ProviderCard({
                           <span className="font-medium text-secondary">
                             {t('settings.deepseekBalance.total', { currency: info.currency })}
                           </span>
-                          <span className="font-mono font-semibold text-primary">{info.total_balance}</span>
+                          <span className="font-mono font-semibold text-primary">
+                            {info.total_balance}
+                          </span>
                         </div>
-                        <div className="flex items-center justify-between text-[10px] text-tertiary">
+                        <div className="text-tertiary flex items-center justify-between text-[10px]">
                           <span>{t('settings.deepseekBalance.granted')}</span>
                           <span className="font-mono">{info.granted_balance}</span>
                         </div>
-                        <div className="flex items-center justify-between text-[10px] text-tertiary">
+                        <div className="text-tertiary flex items-center justify-between text-[10px]">
                           <span>{t('settings.deepseekBalance.toppedUp')}</span>
                           <span className="font-mono">{info.topped_up_balance}</span>
                         </div>
@@ -826,9 +920,7 @@ export function ProviderCard({
               )}
 
               {!balanceLoading && !balanceResult && !balanceError && (
-                <p className="text-[11px] text-tertiary/60">
-                  {t('settings.deepseekBalance.hint')}
-                </p>
+                <p className="text-tertiary/60 text-[11px]">{t('settings.deepseekBalance.hint')}</p>
               )}
             </div>
           )}
@@ -840,7 +932,7 @@ export function ProviderCard({
                 {t('settings.pinnedModels.title')}
               </label>
               <div className="flex items-center gap-2">
-                <span className="text-[10px] font-medium text-tertiary">
+                <span className="text-tertiary text-[10px] font-medium">
                   {t('settings.pinnedModels.count', { count: pinnedModels.length })}
                 </span>
                 {supportsModelRefresh && (
@@ -866,24 +958,22 @@ export function ProviderCard({
                     title={model.stale ? t('settings.pinnedModels.staleTooltip') : undefined}
                     className={
                       model.stale
-                        ? 'group inline-flex items-center gap-1 rounded-full border border-dashed border-amber-500/50 bg-amber-500/10 px-2 py-[3px] text-[11px] text-amber-500 transition-colors cursor-default'
-                        : 'group inline-flex items-center gap-1 rounded-full border border-[var(--brand-border,rgba(13,148,136,0.12))] bg-[var(--brand-bg,rgba(13,148,136,0.05))] px-2 py-[3px] text-[11px] text-[var(--brand-light,#14b8a6)]/80 transition-colors cursor-default'
+                        ? 'group inline-flex cursor-default items-center gap-1 rounded-full border border-dashed border-amber-500/50 bg-amber-500/10 px-2 py-[3px] text-[11px] text-amber-500 transition-colors'
+                        : 'text-[var(--brand-light,#14b8a6)]/80 group inline-flex cursor-default items-center gap-1 rounded-full border border-[var(--brand-border,rgba(13,148,136,0.12))] bg-[var(--brand-bg,rgba(13,148,136,0.05))] px-2 py-[3px] text-[11px] transition-colors'
                     }
                   >
                     {model.stale ? <AlertTriangle className="h-3 w-3 shrink-0" /> : null}
                     {model.name}
-                    <span className="text-[9px] text-tertiary">
-                      {model.contextWindow != null &&
-                        model.contextWindow >= 1000000
+                    <span className="text-tertiary text-[9px]">
+                      {model.contextWindow != null && model.contextWindow >= 1000000
                         ? `${(model.contextWindow / 1000000).toFixed(0)}M`
-                        : model.contextWindow != null &&
-                          model.contextWindow >= 1000
+                        : model.contextWindow != null && model.contextWindow >= 1000
                           ? `${(model.contextWindow / 1000).toFixed(0)}K`
                           : ''}
                     </span>
                     <button
                       type="button"
-                      className="invisible text-tertiary hover:text-[#ef4444] group-hover:visible"
+                      className="text-tertiary invisible hover:text-[#ef4444] group-hover:visible"
                       onClick={() => unpinModel(providerType, model.id)}
                     >
                       <X className="h-3 w-3" />
@@ -904,9 +994,7 @@ export function ProviderCard({
                 ) : null}
               </div>
             ) : (
-              <p className="text-[11px] text-tertiary/60">
-                {t('settings.pinnedModels.empty')}
-              </p>
+              <p className="text-tertiary/60 text-[11px]">{t('settings.pinnedModels.empty')}</p>
             )}
 
             {/* Add model button + manual input */}
@@ -914,7 +1002,7 @@ export function ProviderCard({
               {hasKey && (
                 <button
                   type="button"
-                  className="inline-flex items-center gap-1 rounded-full border border-dashed border-[var(--border,#2a2a2a)] px-2 py-[3px] text-[11px] text-tertiary transition-colors hover:border-[var(--brand-border,rgba(13,148,136,0.25))] hover:bg-[var(--brand-bg,rgba(13,148,136,0.06))] hover:text-[var(--brand-light,#14b8a6)]"
+                  className="text-tertiary inline-flex items-center gap-1 rounded-full border border-dashed border-[var(--border,#2a2a2a)] px-2 py-[3px] text-[11px] transition-colors hover:border-[var(--brand-border,rgba(13,148,136,0.25))] hover:bg-[var(--brand-bg,rgba(13,148,136,0.06))] hover:text-[var(--brand-light,#14b8a6)]"
                   onClick={() => {
                     setShowAddModelDialog(true)
                     setAddModelSearch('')
@@ -926,7 +1014,7 @@ export function ProviderCard({
               )}
               <button
                 type="button"
-                className="inline-flex items-center gap-1 rounded-full border border-dashed border-[var(--border,#2a2a2a)] px-2 py-[3px] text-[11px] text-tertiary transition-colors hover:border-[var(--brand-border,rgba(13,148,136,0.25))] hover:bg-[var(--brand-bg,rgba(13,148,136,0.06))] hover:text-[var(--brand-light,#14b8a6)]"
+                className="text-tertiary inline-flex items-center gap-1 rounded-full border border-dashed border-[var(--border,#2a2a2a)] px-2 py-[3px] text-[11px] transition-colors hover:border-[var(--brand-border,rgba(13,148,136,0.25))] hover:bg-[var(--brand-bg,rgba(13,148,136,0.06))] hover:text-[var(--brand-light,#14b8a6)]"
                 onClick={() => {
                   setAddingModel(!addingModel)
                   setNewModelDraft('')
@@ -939,7 +1027,7 @@ export function ProviderCard({
 
             {/* Manual model input */}
             {addingModel && (
-              <div className="flex gap-1.5 animate-in fade-in slide-in-from-top-1 duration-150">
+              <div className="flex gap-1.5 duration-150 animate-in fade-in slide-in-from-top-1">
                 <BrandInput
                   value={newModelDraft}
                   onChange={(e) => setNewModelDraft(e.target.value)}
@@ -958,12 +1046,16 @@ export function ProviderCard({
                     if (e.key === 'Escape') setAddingModel(false)
                   }}
                 />
-                <BrandButton variant="outline" className="h-8 px-2 text-[11px]" onClick={() => setAddingModel(false)}>
+                <BrandButton
+                  variant="outline"
+                  className="h-8 px-2 text-[11px]"
+                  onClick={() => setAddingModel(false)}
+                >
                   {t('settings.modelManagement.cancel')}
                 </BrandButton>
                 <button
                   type="button"
-                  className="inline-flex items-center gap-1 rounded-md px-2.5 h-8 text-[11px] font-medium text-white"
+                  className="inline-flex h-8 items-center gap-1 rounded-md px-2.5 text-[11px] font-medium text-white"
                   style={{ background: 'var(--brand, #0d9488)' }}
                   onClick={() => {
                     const trimmed = newModelDraft.trim()
@@ -984,7 +1076,7 @@ export function ProviderCard({
 
           {/* Add Model from API Dialog */}
           <BrandDialog open={showAddModelDialog} onOpenChange={setShowAddModelDialog}>
-            <BrandDialogContent className="!max-w-[420px] !w-[420px] !max-h-[70vh] !flex !flex-col !p-0">
+            <BrandDialogContent className="!flex !max-h-[70vh] !w-[420px] !max-w-[420px] !flex-col !p-0">
               <BrandDialogHeader>
                 <BrandDialogTitle className="!text-[13px]">
                   {t('settings.pinnedModels.dialogTitle')}
@@ -995,15 +1087,15 @@ export function ProviderCard({
               </BrandDialogHeader>
 
               {/* Search */}
-              <div className="px-4 py-2 border-b border-border">
+              <div className="border-b border-border px-4 py-2">
                 <div className="relative">
-                  <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-tertiary" />
+                  <Search className="text-tertiary absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2" />
                   <input
                     type="text"
                     value={addModelSearch}
                     onChange={(e) => setAddModelSearch(e.target.value)}
                     placeholder={t('settings.pinnedModels.searchPlaceholder')}
-                    className="flex w-full rounded-md border border-border bg-transparent py-1.5 pl-8 pr-3 text-[12px] focus-visible:outline-none focus-visible:border-[var(--brand-border,rgba(13,148,136,0.25))]"
+                    className="flex w-full rounded-md border border-border bg-transparent py-1.5 pl-8 pr-3 text-[12px] focus-visible:border-[var(--brand-border,rgba(13,148,136,0.25))] focus-visible:outline-none"
                     autoFocus
                   />
                 </div>
@@ -1012,7 +1104,7 @@ export function ProviderCard({
               {/* Model list */}
               <div className="flex-1 overflow-auto px-2 py-2">
                 {filteredModels.length === 0 ? (
-                  <div className="px-3 py-6 text-center text-[12px] text-tertiary">
+                  <div className="text-tertiary px-3 py-6 text-center text-[12px]">
                     {allModels.length === 0
                       ? t('settings.pinnedModels.noApiModels')
                       : t('settings.pinnedModels.noMatch')}
@@ -1023,7 +1115,7 @@ export function ProviderCard({
                       <button
                         key={model.id}
                         type="button"
-                        className="flex w-full items-center justify-between rounded-md px-2.5 py-2 text-left hover:bg-muted transition-colors"
+                        className="flex w-full items-center justify-between rounded-md px-2.5 py-2 text-left transition-colors hover:bg-muted"
                         onClick={() => {
                           pinModel(providerType, model.id)
                           setAddModelSearch('')
@@ -1041,13 +1133,13 @@ export function ProviderCard({
                               />
                             ) : null}
                           </div>
-                          <div className="truncate text-[10px] text-tertiary font-mono">
+                          <div className="text-tertiary truncate font-mono text-[10px]">
                             {model.id}
                           </div>
                         </div>
-                        <div className="flex items-center gap-1.5 shrink-0 ml-2">
+                        <div className="ml-2 flex shrink-0 items-center gap-1.5">
                           {model.contextWindow != null && model.contextWindow > 0 && (
-                            <span className="text-[9px] text-tertiary">
+                            <span className="text-tertiary text-[9px]">
                               {model.contextWindow >= 1000000
                                 ? `${(model.contextWindow / 1000000).toFixed(0)}M`
                                 : model.contextWindow >= 1000
@@ -1055,7 +1147,7 @@ export function ProviderCard({
                                   : ''}
                             </span>
                           )}
-                          <Plus className="h-3.5 w-3.5 text-tertiary" />
+                          <Plus className="text-tertiary h-3.5 w-3.5" />
                         </div>
                       </button>
                     ))}
@@ -1064,8 +1156,8 @@ export function ProviderCard({
               </div>
 
               {/* Footer hint */}
-              <BrandDialogFooter className="!min-h-0 !py-2 !px-4">
-                <p className="text-[10px] text-tertiary">
+              <BrandDialogFooter className="!min-h-0 !px-4 !py-2">
+                <p className="text-tertiary text-[10px]">
                   {t('settings.pinnedModels.dialogHint', { count: filteredModels.length })}
                 </p>
               </BrandDialogFooter>
@@ -1073,8 +1165,13 @@ export function ProviderCard({
           </BrandDialog>
 
           {/* Delete Confirm Dialog */}
-          <BrandDialog open={!!deletingProviderId} onOpenChange={(open) => { if (!open) setDeletingProviderId(null) }}>
-            <BrandDialogContent className="!max-w-[340px] !w-[340px] !p-0">
+          <BrandDialog
+            open={!!deletingProviderId}
+            onOpenChange={(open) => {
+              if (!open) setDeletingProviderId(null)
+            }}
+          >
+            <BrandDialogContent className="!w-[340px] !max-w-[340px] !p-0">
               <BrandDialogBody className="!pt-5">
                 <BrandDialogTitle className="!text-[14px]">
                   {t('settings.modelManagement.confirmDeleteTitle')}
@@ -1086,13 +1183,20 @@ export function ProviderCard({
                 </p>
               </BrandDialogBody>
               <BrandDialogFooter>
-                <BrandButton variant="outline" className="h-8 text-[12px]" onClick={() => setDeletingProviderId(null)}>
+                <BrandButton
+                  variant="outline"
+                  className="h-8 text-[12px]"
+                  onClick={() => setDeletingProviderId(null)}
+                >
                   {t('settings.modelManagement.cancel')}
                 </BrandButton>
-                <BrandButton variant="danger" onClick={() => {
-                  removeCustomProvider(deletingProviderId!)
-                  setDeletingProviderId(null)
-                }}>
+                <BrandButton
+                  variant="danger"
+                  onClick={() => {
+                    removeCustomProvider(deletingProviderId!)
+                    setDeletingProviderId(null)
+                  }}
+                >
                   {t('settings.modelManagement.confirmDelete')}
                 </BrandButton>
               </BrandDialogFooter>
@@ -1113,7 +1217,8 @@ function NewProviderForm({ onClose }: { onClose: () => void }) {
   const { createCustomProvider } = useSettingsStore()
   const [name, setName] = useState('')
   const [baseUrl, setBaseUrl] = useState('')
-  const [apiMode, setApiMode] = useState<import('@/store/settings.store').CustomApiMode>('chat-completions')
+  const [apiMode, setApiMode] =
+    useState<import('@/store/settings.store').CustomApiMode>('chat-completions')
 
   const handleCreate = useCallback(() => {
     const ok = createCustomProvider({ name, baseUrl, apiMode })
@@ -1127,16 +1232,24 @@ function NewProviderForm({ onClose }: { onClose: () => void }) {
 
   return (
     <div
-      className="rounded-lg border p-3.5 space-y-3 animate-in fade-in slide-in-from-top-1 duration-200"
-      style={{ borderColor: 'var(--brand-border, rgba(13,148,136,0.25))', background: 'var(--brand-bg, rgba(13,148,136,0.06))' }}
+      className="space-y-3 rounded-lg border p-3.5 duration-200 animate-in fade-in slide-in-from-top-1"
+      style={{
+        borderColor: 'var(--brand-border, rgba(13,148,136,0.25))',
+        background: 'var(--brand-bg, rgba(13,148,136,0.06))',
+      }}
     >
-      <div className="flex items-center gap-1.5 text-[12px] font-semibold" style={{ color: 'var(--brand-light, #14b8a6)' }}>
+      <div
+        className="flex items-center gap-1.5 text-[12px] font-semibold"
+        style={{ color: 'var(--brand-light, #14b8a6)' }}
+      >
         <Plus className="h-3.5 w-3.5" />
         {t('settings.modelManagement.newProvider')}
       </div>
       <div className="space-y-2.5">
         <div>
-          <label className="mb-1 block text-[11px] font-medium text-secondary">{t('settings.modelManagement.providerName')}</label>
+          <label className="mb-1 block text-[11px] font-medium text-secondary">
+            {t('settings.modelManagement.providerName')}
+          </label>
           <BrandInput
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -1146,7 +1259,9 @@ function NewProviderForm({ onClose }: { onClose: () => void }) {
           />
         </div>
         <div>
-          <label className="mb-1 block text-[11px] font-medium text-secondary">{t('settings.customBaseUrl.label')}</label>
+          <label className="mb-1 block text-[11px] font-medium text-secondary">
+            {t('settings.customBaseUrl.label')}
+          </label>
           <BrandInput
             value={baseUrl}
             onChange={(e) => setBaseUrl(e.target.value)}
@@ -1155,7 +1270,9 @@ function NewProviderForm({ onClose }: { onClose: () => void }) {
           />
         </div>
         <div>
-          <label className="mb-1 block text-[11px] font-medium text-secondary">{t('settings.apiMode.label')}</label>
+          <label className="mb-1 block text-[11px] font-medium text-secondary">
+            {t('settings.apiMode.label')}
+          </label>
           <div className="flex gap-2">
             <button
               type="button"
@@ -1165,9 +1282,7 @@ function NewProviderForm({ onClose }: { onClose: () => void }) {
                   : 'text-tertiary border border-border hover:bg-muted'
               }`}
               style={
-                apiMode === 'chat-completions'
-                  ? { background: 'var(--brand, #0d9488)' }
-                  : undefined
+                apiMode === 'chat-completions' ? { background: 'var(--brand, #0d9488)' } : undefined
               }
               onClick={() => setApiMode('chat-completions')}
             >
@@ -1180,26 +1295,22 @@ function NewProviderForm({ onClose }: { onClose: () => void }) {
                   ? 'text-white'
                   : 'text-tertiary border border-border hover:bg-muted'
               }`}
-              style={
-                apiMode === 'responses'
-                  ? { background: 'var(--brand, #0d9488)' }
-                  : undefined
-              }
+              style={apiMode === 'responses' ? { background: 'var(--brand, #0d9488)' } : undefined}
               onClick={() => setApiMode('responses')}
             >
               Responses API
             </button>
           </div>
-          <p className="mt-1 text-[10px] text-tertiary">{t('settings.apiMode.hint')}</p>
+          <p className="text-tertiary mt-1 text-[10px]">{t('settings.apiMode.hint')}</p>
         </div>
       </div>
-      <div className="flex justify-end gap-2 border-t border-t pt-3 dark:border-t">
+      <div className="flex justify-end gap-2 border-t pt-3 dark:border-t">
         <BrandButton variant="outline" className="h-8 text-[12px]" onClick={onClose}>
           {t('settings.modelManagement.cancel')}
         </BrandButton>
         <button
           type="button"
-          className="inline-flex items-center gap-1 rounded-md px-3 h-8 text-[12px] font-medium text-white transition-colors"
+          className="inline-flex h-8 items-center gap-1 rounded-md px-3 text-[12px] font-medium text-white transition-colors"
           style={{ background: 'var(--brand, #0d9488)' }}
           onClick={handleCreate}
         >
@@ -1232,7 +1343,7 @@ function activeCreditPackages(packages: CreditPackage[] | undefined): CreditPack
       !!pkg &&
       pkg.status !== 'expired' &&
       typeof pkg.remaining_credit === 'number' &&
-      pkg.remaining_credit > 0,
+      pkg.remaining_credit > 0
   )
 }
 
@@ -1263,7 +1374,14 @@ function formatExpiryDate(epoch: number, locale: string): string {
 
 /** One source row (label left, amount right): used for the rare rows
  *  (legacy monthly pool, unknown-source catch-all) under the columns. */
-function CreditSourceRow({ label, amount, emptyText, expiryEpoch, locale, t }: {
+function CreditSourceRow({
+  label,
+  amount,
+  emptyText,
+  expiryEpoch,
+  locale,
+  t,
+}: {
   label: string
   amount: number | null
   emptyText: string | null
@@ -1276,14 +1394,16 @@ function CreditSourceRow({ label, amount, emptyText, expiryEpoch, locale, t }: {
       <div className="flex items-center justify-between text-[11px]">
         <span className="text-secondary">{label}</span>
         {amount !== null ? (
-          <span className="font-mono text-tertiary">{formatCreditNumber(amount, locale)}</span>
+          <span className="text-tertiary font-mono">{formatCreditNumber(amount, locale)}</span>
         ) : (
           <span className="text-tertiary">{emptyText}</span>
         )}
       </div>
       {expiryEpoch !== null ? (
-        <div className="text-[10px] text-tertiary/70 mt-0.5">
-          {t('settings.gatewayRateLimits.earliestExpiry', { date: formatExpiryDate(expiryEpoch, locale) })}
+        <div className="text-tertiary/70 mt-0.5 text-[10px]">
+          {t('settings.gatewayRateLimits.earliestExpiry', {
+            date: formatExpiryDate(expiryEpoch, locale),
+          })}
         </div>
       ) : null}
     </div>
@@ -1293,7 +1413,14 @@ function CreditSourceRow({ label, amount, emptyText, expiryEpoch, locale, t }: {
 /** One source column (the console's stacked variant): label on top, the
  *  summed amount beneath, earliest expiry date last — the left/right
  *  split renders purchased | bonus with a divider between. */
-function CreditSourceColumn({ label, amount, emptyText, expiryEpoch, locale, t }: {
+function CreditSourceColumn({
+  label,
+  amount,
+  emptyText,
+  expiryEpoch,
+  locale,
+  t,
+}: {
   label: string
   amount: number | null
   emptyText: string | null
@@ -1309,11 +1436,13 @@ function CreditSourceColumn({ label, amount, emptyText, expiryEpoch, locale, t }
           {formatCreditNumber(amount, locale)}
         </div>
       ) : (
-        <div className="mt-0.5 truncate text-[11px] text-tertiary">{emptyText}</div>
+        <div className="text-tertiary mt-0.5 truncate text-[11px]">{emptyText}</div>
       )}
       {expiryEpoch !== null ? (
-        <div className="text-[10px] text-tertiary/70 mt-0.5">
-          {t('settings.gatewayRateLimits.earliestExpiry', { date: formatExpiryDate(expiryEpoch, locale) })}
+        <div className="text-tertiary/70 mt-0.5 text-[10px]">
+          {t('settings.gatewayRateLimits.earliestExpiry', {
+            date: formatExpiryDate(expiryEpoch, locale),
+          })}
         </div>
       ) : null}
     </div>
@@ -1345,7 +1474,10 @@ function CreditSourceColumn({ label, amount, emptyText, expiryEpoch, locale, t }
  *    does not expose) are intentionally not rendered — quoting a negative
  *    "other" row would read as a balance error.
  */
-function GatewayCreditPanel({ result, t }: {
+function GatewayCreditPanel({
+  result,
+  t,
+}: {
   result: RateLimitsResponse
   t: (key: string, params?: Record<string, string | number>) => string
 }) {
@@ -1378,9 +1510,11 @@ function GatewayCreditPanel({ result, t }: {
   const showUnaccounted = unaccounted !== null && unaccounted >= 0.01
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between pb-1.5 border-b border-border/40">
-        <span className="text-[11px] text-secondary font-medium">{t('settings.gatewayRateLimits.availableCredit')}</span>
-        <span className="font-mono text-[12px] text-secondary font-semibold">
+      <div className="flex items-center justify-between border-b border-border/40 pb-1.5">
+        <span className="text-[11px] font-medium text-secondary">
+          {t('settings.gatewayRateLimits.availableCredit')}
+        </span>
+        <span className="font-mono text-[12px] font-semibold text-secondary">
           {formatCreditNumber(result.available_credit, locale)}
         </span>
       </div>
@@ -1433,13 +1567,17 @@ function GatewayCreditPanel({ result, t }: {
 }
 
 /** A claimable month exists: show the claim prompt (product copy). */
-function isClaimPromptVisible(claim: GatewayMonthlyClaim | undefined): claim is GatewayMonthlyClaim {
+function isClaimPromptVisible(
+  claim: GatewayMonthlyClaim | undefined
+): claim is GatewayMonthlyClaim {
   return !!claim && claim.status === 'not_claimed'
 }
 
 /** Claim amount shown only for a positive-integer estimate; null renders without a number. */
 function claimableAmount(claim: GatewayMonthlyClaim): number | null {
-  return typeof claim.claimable_credit === 'number' && Number.isInteger(claim.claimable_credit) && claim.claimable_credit > 0
+  return typeof claim.claimable_credit === 'number' &&
+    Number.isInteger(claim.claimable_credit) &&
+    claim.claimable_credit > 0
     ? claim.claimable_credit
     : null
 }
@@ -1468,7 +1606,11 @@ function claimableAmount(claim: GatewayMonthlyClaim): number | null {
  *  - retriable billing_unavailable / unknown errors → inline error, the
  *    user can retry manually (no high-frequency auto polling).
  */
-function MonthlyClaimPrompt({ claim, onClaimed, t }: {
+function MonthlyClaimPrompt({
+  claim,
+  onClaimed,
+  t,
+}: {
   claim: GatewayMonthlyClaim | undefined
   onClaimed: () => void
   t: (key: string, params?: Record<string, string | number>) => string
@@ -1495,7 +1637,9 @@ function MonthlyClaimPrompt({ claim, onClaimed, t }: {
         onClaimed()
         return
       }
-      const failure = result as Exclude<MonthlyClaimResponse, MonthlyClaimResponse> | { kind: string; error?: { message?: string } }
+      const failure = result as
+        | Exclude<MonthlyClaimResponse, MonthlyClaimResponse>
+        | { kind: string; error?: { message?: string } }
       if ('kind' in failure && failure.kind === 'expired') {
         // Month rolled over between render and click: re-read the hint and
         // submit with the fresh claim_month — exactly once, silently.
@@ -1513,7 +1657,9 @@ function MonthlyClaimPrompt({ claim, onClaimed, t }: {
           }
         }
       }
-      const message = ('error' in failure && failure.error?.message) || t('settings.gatewayRateLimits.claimFailed')
+      const message =
+        ('error' in failure && failure.error?.message) ||
+        t('settings.gatewayRateLimits.claimFailed')
       setError(message)
     } catch (e) {
       // Thrown paths: not-logged-in / session-expired (credential resolution).
@@ -1533,7 +1679,9 @@ function MonthlyClaimPrompt({ claim, onClaimed, t }: {
         <span className="font-medium text-secondary">
           {t('settings.gatewayRateLimits.claimedTitle', { count: credited })}
         </span>
-        <span className="ml-1 text-tertiary">{t('settings.gatewayRateLimits.claimedCredited')}</span>
+        <span className="text-tertiary ml-1">
+          {t('settings.gatewayRateLimits.claimedCredited')}
+        </span>
       </div>
     )
   }
@@ -1542,23 +1690,25 @@ function MonthlyClaimPrompt({ claim, onClaimed, t }: {
 
   const amount = claimableAmount(claim)
   return (
-    <div className="rounded-md border border-[var(--brand-border,rgba(13,148,136,0.25))] bg-[var(--brand-bg,rgba(13,148,136,0.06))] p-2.5 space-y-1.5">
-      <p className="text-[11px] text-secondary font-medium">
+    <div className="space-y-1.5 rounded-md border border-[var(--brand-border,rgba(13,148,136,0.25))] bg-[var(--brand-bg,rgba(13,148,136,0.06))] p-2.5">
+      <p className="text-[11px] font-medium text-secondary">
         {t('settings.gatewayRateLimits.claimTitle')}
       </p>
-      <p className="text-[11px] text-tertiary">
+      <p className="text-tertiary text-[11px]">
         {amount !== null
           ? t('settings.gatewayRateLimits.claimAmount', { count: amount })
           : t('settings.gatewayRateLimits.claimAmountUnknown')}
       </p>
-      {error && <p className="text-[11px] text-red-500 break-all">{error}</p>}
+      {error && <p className="break-all text-[11px] text-red-500">{error}</p>}
       <BrandButton
         variant="primary"
         className="h-7 text-[11px]"
         onClick={handleSubmit}
         disabled={claiming}
       >
-        {claiming ? t('settings.gatewayRateLimits.claiming') : t('settings.gatewayRateLimits.claimNow')}
+        {claiming
+          ? t('settings.gatewayRateLimits.claiming')
+          : t('settings.gatewayRateLimits.claimNow')}
       </BrandButton>
     </div>
   )
@@ -1572,7 +1722,18 @@ export function LLMGatewayCard({
   onToggle: () => void
 }) {
   const t = useT()
-  const { triggerProviderRefresh, pinModel, unpinModel, removePinnedModels, markPinnedModelsSeen, getStalePinnedModels, pinnedModelsByProvider, modelCredentialStatus, modelCredentialStatusError, setModelCredentialStatusError } = useSettingsStore()
+  const {
+    triggerProviderRefresh,
+    pinModel,
+    unpinModel,
+    removePinnedModels,
+    markPinnedModelsSeen,
+    getStalePinnedModels,
+    pinnedModelsByProvider,
+    modelCredentialStatus,
+    modelCredentialStatusError,
+    setModelCredentialStatusError,
+  } = useSettingsStore()
   // Seed from the synchronous pair so a logged-in user never renders the
   // logged-out card for a frame; the effect below upgrades this to the
   // session-aware answer (which also counts the durable refresh record).
@@ -1596,7 +1757,9 @@ export function LLMGatewayCard({
   const [rateLimitsError, setRateLimitsError] = useState<string | null>(null)
 
   // Inline auth flow state
-  const [authState, setAuthState] = useState<AuthState & { userCode?: string; verificationUri?: string }>({
+  const [authState, setAuthState] = useState<
+    AuthState & { userCode?: string; verificationUri?: string }
+  >({
     status: 'idle',
   })
   // Set when a LOGOUT's purge fails (not a login failure): the error state
@@ -1606,7 +1769,10 @@ export function LLMGatewayCard({
   const [logoutPurgeFailed, setLogoutPurgeFailed] = useState(false)
   const [copied, setCopied] = useState(false)
 
-  const isAuthRunning = authState.status === 'requesting' || authState.status === 'waiting' || authState.status === 'polling'
+  const isAuthRunning =
+    authState.status === 'requesting' ||
+    authState.status === 'waiting' ||
+    authState.status === 'polling'
 
   // The "logged in" badge alone is not the truth: the api-key row survives
   // long enough to look logged-in even after the gateway session died. The
@@ -1618,8 +1784,7 @@ export function LLMGatewayCard({
   // That is a dead session whose credentials were purged (the key may even
   // have been deleted when the session expired), so treat it as expired too.
   const sessionExpired =
-    modelCredentialStatus === 'expired' ||
-    (modelCredentialStatus === 'missing' && isLoggedIn)
+    modelCredentialStatus === 'expired' || (modelCredentialStatus === 'missing' && isLoggedIn)
 
   // While the Device Code Flow is running (or just finished / failed) the
   // auth panel takes over the card body — this is also how a re-login for an
@@ -1632,15 +1797,19 @@ export function LLMGatewayCard({
   // body; a purge-error error state keeps the logged-in panel visible (the
   // toast + the modelCredentialStatusError banner surface the failure).
   const isDeviceFlowError = authState.status === 'error' && !logoutPurgeFailed
-  const isDeviceFlowActive =
-    isAuthRunning || authState.status === 'success' || isDeviceFlowError
+  const isDeviceFlowActive = isAuthRunning || authState.status === 'success' || isDeviceFlowError
 
   const pinnedIds = pinnedModelsByProvider[LLM_GATEWAY_PROVIDER_TYPE] || []
   // A failed or empty gateway catalog cannot prove a pin was delisted.
   const staleIds = useMemo(
-    () => new Set(
-      getStalePinnedModels(LLM_GATEWAY_PROVIDER_TYPE, allModels.map((m) => m.id), catalogStatus)
-    ),
+    () =>
+      new Set(
+        getStalePinnedModels(
+          LLM_GATEWAY_PROVIDER_TYPE,
+          allModels.map((m) => m.id),
+          catalogStatus
+        )
+      ),
     [getStalePinnedModels, allModels, catalogStatus]
   )
   const pinned = pinnedIds.map((id) => {
@@ -1660,20 +1829,24 @@ export function LLMGatewayCard({
   const unpinned = allModels.filter((m) => !pinnedIds.includes(m.id))
   const filteredUnpinned = !modelSearch.trim()
     ? unpinned
-    : unpinned.filter((m) =>
-        m.id.toLowerCase().includes(modelSearch.toLowerCase()) ||
-        m.name.toLowerCase().includes(modelSearch.toLowerCase())
+    : unpinned.filter(
+        (m) =>
+          m.id.toLowerCase().includes(modelSearch.toLowerCase()) ||
+          m.name.toLowerCase().includes(modelSearch.toLowerCase())
       )
 
   // Enrich with vision capability for the "add model" picker (LLM Gateway).
   // supportsImageInput is a sync snapshot lookup that never throws.
   const filteredUnpinnedWithVision = useMemo(() => {
-    return filteredUnpinned.map((m) => ({ ...m, hasVision: supportsImageInput(m.id, LLM_GATEWAY_PROVIDER_TYPE) }))
+    return filteredUnpinned.map((m) => ({
+      ...m,
+      hasVision: supportsImageInput(m.id, LLM_GATEWAY_PROVIDER_TYPE),
+    }))
   }, [filteredUnpinned])
 
   // Check login status.  Errors here previously left `isLoggedIn = false`
-// silently — the same "key disappeared" symptom users reported for built-in
-// providers.  Surface a toast so users know it's a transient DB init issue.
+  // silently — the same "key disappeared" symptom users reported for built-in
+  // providers.  Surface a toast so users know it's a transient DB init issue.
   useEffect(() => {
     let cancelled = false
     ;(async () => {
@@ -1690,7 +1863,9 @@ export function LLMGatewayCard({
         setIsLoggedIn(false)
       }
     })()
-    return () => { cancelled = true }
+    return () => {
+      cancelled = true
+    }
   }, [isExpanded, t])
 
   // Fetch models when logged in
@@ -1705,14 +1880,21 @@ export function LLMGatewayCard({
         const clientId = getLLMGatewayClientId()
         const generationBeforeToken = getGatewayAuthSessionGeneration()
         const token = await getValidAccessToken(baseURL, clientId)
-        if (!token && !cancelled && hasStoredTokens() && generationBeforeToken === getGatewayAuthSessionGeneration()) {
+        if (
+          !token &&
+          !cancelled &&
+          hasStoredTokens() &&
+          generationBeforeToken === getGatewayAuthSessionGeneration()
+        ) {
           // A transient refresh failure leaves the credential pair in place,
           // but the previous catalog can no longer be treated as verified.
           const gateway = await import('@/agent/providers/llm-gateway-provider')
           if (cancelled || generationBeforeToken !== getGatewayAuthSessionGeneration()) return
           refreshVersion = gateway.beginGatewayCatalogRefresh()
           gateway.registerGatewayModels([], 'failed', refreshVersion)
-          setAllModels(getModelsForProvider(LLM_GATEWAY_PROVIDER_TYPE).map((m) => ({ id: m.id, name: m.name })))
+          setAllModels(
+            getModelsForProvider(LLM_GATEWAY_PROVIDER_TYPE).map((m) => ({ id: m.id, name: m.name }))
+          )
           setCatalogStatus('failed')
           return
         }
@@ -1731,13 +1913,16 @@ export function LLMGatewayCard({
           // reconciliation and the stale-pin sweep defer instead of serving
           // the outdated model IDs as authoritative during the outage, and
           // commits the same unknown to the card-local status.
-          const { models, status, authGeneration, reauthRequired } = await gateway.prepareGatewayModels(
-            token,
-            AbortSignal.timeout(MODEL_DISCOVERY_TIMEOUT_MS),
-            true,
-            (generation) => { authGenerationAtStart = generation },
-            authGenerationAtStart,
-          )
+          const { models, status, authGeneration, reauthRequired } =
+            await gateway.prepareGatewayModels(
+              token,
+              AbortSignal.timeout(MODEL_DISCOVERY_TIMEOUT_MS),
+              true,
+              (generation) => {
+                authGenerationAtStart = generation
+              },
+              authGenerationAtStart
+            )
           if (reauthRequired) {
             if (cancelled || !gateway.isGatewayCatalogRefreshCurrent(refreshVersion)) return
             gateway.clearGatewayCatalogForReauth(refreshVersion)
@@ -1750,9 +1935,17 @@ export function LLMGatewayCard({
           // await — the token fetch above, the /models fetch here, and the
           // dynamic imports below. A superseded run that returns late would
           // otherwise overwrite the newer session's registration.
-          if (cancelled || (authGeneration !== undefined && authGeneration !== getGatewayAuthSessionGeneration())) return
+          if (
+            cancelled ||
+            (authGeneration !== undefined && authGeneration !== getGatewayAuthSessionGeneration())
+          )
+            return
           if (!gateway.isGatewayCatalogRefreshCurrent(refreshVersion)) {
-            if (status === 'ready') gateway.retainSupersededGatewayModels(models, authGeneration ?? authGenerationAtStart!)
+            if (status === 'ready')
+              gateway.retainSupersededGatewayModels(
+                models,
+                authGeneration ?? authGenerationAtStart!
+              )
             return
           }
           // Register the fetched catalog with the gateway provider, not
@@ -1766,20 +1959,40 @@ export function LLMGatewayCard({
           //
           // Register every result so a failed refresh downgrades the catalog
           // status while the registry retains its last successful model list.
-          if (cancelled || (authGeneration !== undefined && authGeneration !== getGatewayAuthSessionGeneration()) || !gateway.isGatewayCatalogRefreshCurrent(refreshVersion)) return
+          if (
+            cancelled ||
+            (authGeneration !== undefined &&
+              authGeneration !== getGatewayAuthSessionGeneration()) ||
+            !gateway.isGatewayCatalogRefreshCurrent(refreshVersion)
+          )
+            return
           gateway.registerGatewayModels(models, status, refreshVersion)
           // Same staleness gate before the card-local state writes: a run
           // whose session was superseded must not touch setAllModels or the
           // pin-seen marks of the newer session either.
-          if (cancelled || (authGeneration !== undefined && authGeneration !== getGatewayAuthSessionGeneration()) || !gateway.isGatewayCatalogRefreshCurrent(refreshVersion)) return
-          setAllModels(status === 'failed' || status === 'empty'
-            ? getModelsForProvider(LLM_GATEWAY_PROVIDER_TYPE).map((m) => ({ id: m.id, name: m.name }))
-            : models.map((m) => ({ id: m.id, name: m.name })))
+          if (
+            cancelled ||
+            (authGeneration !== undefined &&
+              authGeneration !== getGatewayAuthSessionGeneration()) ||
+            !gateway.isGatewayCatalogRefreshCurrent(refreshVersion)
+          )
+            return
+          setAllModels(
+            status === 'failed' || status === 'empty'
+              ? getModelsForProvider(LLM_GATEWAY_PROVIDER_TYPE).map((m) => ({
+                  id: m.id,
+                  name: m.name,
+                }))
+              : models.map((m) => ({ id: m.id, name: m.name }))
+          )
           setCatalogStatus(status)
           // Gateway /models response is authoritative — record confirmed pins
           // so pins absent from a later fetch get flagged as stale.
           if (models.length > 0) {
-            markPinnedModelsSeen(LLM_GATEWAY_PROVIDER_TYPE, models.map((m) => m.id))
+            markPinnedModelsSeen(
+              LLM_GATEWAY_PROVIDER_TYPE,
+              models.map((m) => m.id)
+            )
           }
         }
       } catch {
@@ -1793,13 +2006,26 @@ export function LLMGatewayCard({
         // next refresh succeeds, and mirror that unknown in the card-local
         // status so the settings UI defers in step. A superseded run
         // (logout/relogin cancelled this effect) must not touch either.
-        if (cancelled || refreshVersion === null || authGenerationAtStart !== getGatewayAuthSessionGeneration()) return
+        if (
+          cancelled ||
+          refreshVersion === null ||
+          authGenerationAtStart !== getGatewayAuthSessionGeneration()
+        )
+          return
         try {
-          const [{ registerGatewayModels, isGatewayCatalogRefreshCurrent }, { getProviderCatalogStatus }] = await Promise.all([
+          const [
+            { registerGatewayModels, isGatewayCatalogRefreshCurrent },
+            { getProviderCatalogStatus },
+          ] = await Promise.all([
             import('@/agent/providers/llm-gateway-provider'),
             import('@/agent/providers/types'),
           ])
-          if (cancelled || authGenerationAtStart !== getGatewayAuthSessionGeneration() || !isGatewayCatalogRefreshCurrent(refreshVersion)) return
+          if (
+            cancelled ||
+            authGenerationAtStart !== getGatewayAuthSessionGeneration() ||
+            !isGatewayCatalogRefreshCurrent(refreshVersion)
+          )
+            return
           // Downgrade ANY authoritative registration ('ready' AND 'empty' —
           // Sourcery round 9, 🟠 "Gateway outage keeps stale empty status"):
           // a prior successful EMPTY catalog that stays 'empty' through the
@@ -1817,17 +2043,29 @@ export function LLMGatewayCard({
                 contextWindow: getModelContextWindow(LLM_GATEWAY_PROVIDER_TYPE, m.id),
               })),
               'failed',
-              refreshVersion,
+              refreshVersion
             )
           }
-        } catch { /* registry not initialised — nothing to downgrade */ }
-        const { isGatewayCatalogRefreshCurrent } = await import('@/agent/providers/llm-gateway-provider')
-        if (cancelled || authGenerationAtStart !== getGatewayAuthSessionGeneration() || !isGatewayCatalogRefreshCurrent(refreshVersion)) return
-        setAllModels(getModelsForProvider(LLM_GATEWAY_PROVIDER_TYPE).map((m) => ({ id: m.id, name: m.name })))
+        } catch {
+          /* registry not initialised — nothing to downgrade */
+        }
+        const { isGatewayCatalogRefreshCurrent } =
+          await import('@/agent/providers/llm-gateway-provider')
+        if (
+          cancelled ||
+          authGenerationAtStart !== getGatewayAuthSessionGeneration() ||
+          !isGatewayCatalogRefreshCurrent(refreshVersion)
+        )
+          return
+        setAllModels(
+          getModelsForProvider(LLM_GATEWAY_PROVIDER_TYPE).map((m) => ({ id: m.id, name: m.name }))
+        )
         setCatalogStatus('failed')
       }
     })()
-    return () => { cancelled = true }
+    return () => {
+      cancelled = true
+    }
   }, [isLoggedIn, isExpanded, markPinnedModelsSeen])
 
   // Direct Device Code Flow — triggered by the login button, no extra dialog
@@ -1957,9 +2195,7 @@ export function LLMGatewayCard({
     } catch (e) {
       console.error('[LLMGatewayCard] logout purge failed:', e)
       const message =
-        e instanceof Error && e.message
-          ? e.message
-          : t('settings.gateway.logoutFailed')
+        e instanceof Error && e.message ? e.message : t('settings.gateway.logoutFailed')
       // The error state must not hand the card body to the device-flow auth
       // panel: the logout retry lives in the normal logged-in panel (the
       // badge re-derivation below keeps it visible when a credential
@@ -2079,34 +2315,37 @@ export function LLMGatewayCard({
    * Refresh button and the post-claim re-read DO force, because both are
    * asking for data newer than whatever is already on screen.
    */
-  const handleFetchRateLimits = useCallback(async (force = false) => {
-    // Fence the result against an account swap. The cache drops its entry on a
-    // session change, but a request that was ALREADY in flight still resolves
-    // with the previous account's balance — and storing it would show one
-    // account's credit under another's login.
-    const generationAtStart = getGatewayAuthSessionGeneration()
-    setRateLimitsLoading(true)
-    setRateLimitsError(null)
-    try {
-      const result = force
-        ? await getGatewayRateLimits({ refresh: true })
-        : await getGatewayRateLimits()
-      if (generationAtStart !== getGatewayAuthSessionGeneration()) return
-      setRateLimitsResult(result)
-      if (process.env.NODE_ENV !== 'production') {
-        console.log('[llm-gateway] GET /v1/rate-limits response:', result)
+  const handleFetchRateLimits = useCallback(
+    async (force = false) => {
+      // Fence the result against an account swap. The cache drops its entry on a
+      // session change, but a request that was ALREADY in flight still resolves
+      // with the previous account's balance — and storing it would show one
+      // account's credit under another's login.
+      const generationAtStart = getGatewayAuthSessionGeneration()
+      setRateLimitsLoading(true)
+      setRateLimitsError(null)
+      try {
+        const result = force
+          ? await getGatewayRateLimits({ refresh: true })
+          : await getGatewayRateLimits()
+        if (generationAtStart !== getGatewayAuthSessionGeneration()) return
+        setRateLimitsResult(result)
+        if (process.env.NODE_ENV !== 'production') {
+          console.log('[llm-gateway] GET /v1/rate-limits response:', result)
+        }
+      } catch (e) {
+        if (generationAtStart !== getGatewayAuthSessionGeneration()) return
+        const msg = (e as Error).message || t('settings.gatewayRateLimits.queryFailed')
+        setRateLimitsError(msg)
+        if (process.env.NODE_ENV !== 'production') {
+          console.error('[llm-gateway] GET /v1/rate-limits error:', e)
+        }
+      } finally {
+        setRateLimitsLoading(false)
       }
-    } catch (e) {
-      if (generationAtStart !== getGatewayAuthSessionGeneration()) return
-      const msg = (e as Error).message || t('settings.gatewayRateLimits.queryFailed')
-      setRateLimitsError(msg)
-      if (process.env.NODE_ENV !== 'production') {
-        console.error('[llm-gateway] GET /v1/rate-limits error:', e)
-      }
-    } finally {
-      setRateLimitsLoading(false)
-    }
-  }, [t])
+    },
+    [t]
+  )
 
   // Auto-fetch rate limits when the card is expanded and logged in
   useEffect(() => {
@@ -2128,20 +2367,21 @@ export function LLMGatewayCard({
   }, [setModelCredentialStatusError])
 
   return (
-    <div className="rounded-lg border border-[var(--brand-border,rgba(13,148,136,0.25))] overflow-hidden"
+    <div
+      className="overflow-hidden rounded-lg border border-[var(--brand-border,rgba(13,148,136,0.25))]"
       style={{ background: isExpanded ? 'var(--brand-bg, rgba(13,148,136,0.04))' : undefined }}
     >
       {/* Header */}
       <button
         type="button"
         onClick={onToggle}
-        className="flex w-full items-center justify-between px-3.5 py-2.5 text-left hover:bg-muted/30 transition-colors"
+        className="flex w-full items-center justify-between px-3.5 py-2.5 text-left transition-colors hover:bg-muted/30"
       >
         <div className="flex items-center gap-2">
           {isExpanded ? (
-            <ChevronDown className="h-4 w-4 text-tertiary" />
+            <ChevronDown className="text-tertiary h-4 w-4" />
           ) : (
-            <ChevronRight className="h-4 w-4 text-tertiary" />
+            <ChevronRight className="text-tertiary h-4 w-4" />
           )}
           <div
             className="h-2 w-2 shrink-0 rounded-full"
@@ -2154,8 +2394,9 @@ export function LLMGatewayCard({
               boxShadow: isLoggedIn && !sessionExpired ? '0 0 6px var(--brand,#0d9488)' : 'none',
             }}
           />
-          <span className="text-[13px] font-semibold text-secondary">{t('settings.gateway.name')}</span>
-
+          <span className="text-[13px] font-semibold text-secondary">
+            {t('settings.gateway.name')}
+          </span>
         </div>
         <div className="flex items-center gap-2">
           {sessionExpired ? (
@@ -2164,23 +2405,23 @@ export function LLMGatewayCard({
               {t('settings.gateway.loginExpired')}
             </span>
           ) : isLoggedIn ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-[var(--brand,#0d9488)]/10 px-2 py-0.5 text-[10px] font-medium text-[var(--brand,#0d9488)]">
+            <span className="bg-[var(--brand,#0d9488)]/10 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium text-[var(--brand,#0d9488)]">
               {t('settings.gateway.loggedIn')}
             </span>
           ) : isAuthRunning ? (
-            <span className="inline-flex items-center gap-1 text-[10px] text-tertiary">
+            <span className="text-tertiary inline-flex items-center gap-1 text-[10px]">
               <Loader2 className="h-3 w-3 animate-spin" />
               {t('settings.gateway.loggingIn')}
             </span>
           ) : (
-            <span className="text-[10px] text-tertiary/60">{t('settings.gateway.loggedOut')}</span>
+            <span className="text-tertiary/60 text-[10px]">{t('settings.gateway.loggedOut')}</span>
           )}
         </div>
       </button>
 
       {/* Expanded Content */}
       {isExpanded && (
-        <div className="border-t border-border/60 px-3.5 py-3 space-y-3">
+        <div className="space-y-3 border-t border-border/60 px-3.5 py-3">
           {/* Auth layer's persisted credential-state write failure: the
               stored status may not reflect the actual stores (a purge that
               failed can resurrect the session, a timed-out write may still
@@ -2188,13 +2429,13 @@ export function LLMGatewayCard({
               the flag if the failure persists. */}
           {modelCredentialStatusError && (
             <div className="flex items-start justify-between gap-2 rounded-md border border-red-200 bg-red-50 px-2.5 py-2 dark:border-red-900 dark:bg-red-950/40">
-              <p className="text-[11px] text-red-600 dark:text-red-400 break-all">
+              <p className="break-all text-[11px] text-red-600 dark:text-red-400">
                 {modelCredentialStatusError}
               </p>
               <button
                 type="button"
                 onClick={handleDismissCredentialStatusError}
-                className="text-[11px] text-red-600 dark:text-red-400 underline shrink-0"
+                className="shrink-0 text-[11px] text-red-600 underline dark:text-red-400"
               >
                 {t('common.dismiss')}
               </button>
@@ -2202,7 +2443,9 @@ export function LLMGatewayCard({
           )}
           <div>
             <div className="flex items-center justify-between gap-2">
-              <p className="text-[11px] font-medium text-secondary">{t('settings.gateway.serviceUrl')}</p>
+              <p className="text-[11px] font-medium text-secondary">
+                {t('settings.gateway.serviceUrl')}
+              </p>
               {/* Recharge entry: opens the Nutstore AI console, where the
                   credit balance is managed (and where login lives too).
                   Always visible — a user who is out of credit may well be
@@ -2210,13 +2453,15 @@ export function LLMGatewayCard({
                   that handles both. */}
               <button
                 type="button"
-                onClick={() => window.open(getNutstoreAIConsoleJumpURL(), '_blank', 'noopener,noreferrer')}
+                onClick={() =>
+                  window.open(getNutstoreAIConsoleJumpURL(), '_blank', 'noopener,noreferrer')
+                }
                 className="shrink-0 rounded-md border border-[var(--brand-border,rgba(13,148,136,0.25))] px-2 py-1 text-[11px] font-medium text-[var(--brand-light,#14b8a6)] transition-colors hover:bg-[var(--brand-bg,rgba(13,148,136,0.06))]"
               >
                 {t('settings.gateway.recharge')} →
               </button>
             </div>
-            <p className="mt-0.5 font-mono text-[11px] text-tertiary">
+            <p className="text-tertiary mt-0.5 font-mono text-[11px]">
               {getNutstoreAIConsoleURL()}
             </p>
           </div>
@@ -2229,7 +2474,7 @@ export function LLMGatewayCard({
                   <label className="text-[12px] font-medium text-secondary">
                     {t('settings.pinnedModels.title')}
                   </label>
-                  <span className="text-[10px] font-medium text-tertiary">
+                  <span className="text-tertiary text-[10px] font-medium">
                     {t('settings.pinnedModels.count', { count: pinned.length })}
                   </span>
                 </div>
@@ -2242,15 +2487,15 @@ export function LLMGatewayCard({
                         title={m.stale ? t('settings.pinnedModels.staleTooltip') : undefined}
                         className={
                           m.stale
-                            ? 'group inline-flex items-center gap-1 rounded-full border border-dashed border-amber-500/50 bg-amber-500/10 px-2 py-[3px] text-[11px] text-amber-500 transition-colors cursor-default'
-                            : 'group inline-flex items-center gap-1 rounded-full border border-[var(--brand-border,rgba(13,148,136,0.12))] bg-[var(--brand-bg,rgba(13,148,136,0.05))] px-2 py-[3px] text-[11px] text-[var(--brand-light,#14b8a6)]/80 transition-colors cursor-default'
+                            ? 'group inline-flex cursor-default items-center gap-1 rounded-full border border-dashed border-amber-500/50 bg-amber-500/10 px-2 py-[3px] text-[11px] text-amber-500 transition-colors'
+                            : 'text-[var(--brand-light,#14b8a6)]/80 group inline-flex cursor-default items-center gap-1 rounded-full border border-[var(--brand-border,rgba(13,148,136,0.12))] bg-[var(--brand-bg,rgba(13,148,136,0.05))] px-2 py-[3px] text-[11px] transition-colors'
                         }
                       >
                         {m.stale ? <AlertTriangle className="h-3 w-3 shrink-0" /> : null}
                         {m.name}
                         <button
                           type="button"
-                          className="invisible text-tertiary hover:text-[#ef4444] group-hover:visible"
+                          className="text-tertiary invisible hover:text-[#ef4444] group-hover:visible"
                           onClick={() => unpinModel(LLM_GATEWAY_PROVIDER_TYPE, m.id)}
                         >
                           <X className="h-3 w-3" />
@@ -2271,9 +2516,7 @@ export function LLMGatewayCard({
                     ) : null}
                   </div>
                 ) : (
-                  <p className="text-[11px] text-tertiary/60">
-                    {t('settings.pinnedModels.empty')}
-                  </p>
+                  <p className="text-tertiary/60 text-[11px]">{t('settings.pinnedModels.empty')}</p>
                 )}
 
                 {/* Add model buttons */}
@@ -2281,9 +2524,12 @@ export function LLMGatewayCard({
                   {allModels.length > 0 && (
                     <button
                       type="button"
-                      className="inline-flex items-center gap-1 rounded-full border border-dashed border-[var(--border,#2a2a2a)] px-2 py-[3px] text-[11px] text-tertiary transition-colors hover:border-[var(--brand-border,rgba(13,148,136,0.25))] hover:bg-[var(--brand-bg,rgba(13,148,136,0.06))] hover:text-[var(--brand-light,#14b8a6)] disabled:cursor-not-allowed disabled:opacity-50"
+                      className="text-tertiary inline-flex items-center gap-1 rounded-full border border-dashed border-[var(--border,#2a2a2a)] px-2 py-[3px] text-[11px] transition-colors hover:border-[var(--brand-border,rgba(13,148,136,0.25))] hover:bg-[var(--brand-bg,rgba(13,148,136,0.06))] hover:text-[var(--brand-light,#14b8a6)] disabled:cursor-not-allowed disabled:opacity-50"
                       disabled={catalogStatus !== 'ready'}
-                      onClick={() => { setShowModelPicker(true); setModelSearch('') }}
+                      onClick={() => {
+                        setShowModelPicker(true)
+                        setModelSearch('')
+                      }}
                     >
                       <Plus className="h-3 w-3" />
                       {t('settings.pinnedModels.addFromApi')}
@@ -2291,8 +2537,11 @@ export function LLMGatewayCard({
                   )}
                   <button
                     type="button"
-                    className="inline-flex items-center gap-1 rounded-full border border-dashed border-[var(--border,#2a2a2a)] px-2 py-[3px] text-[11px] text-tertiary transition-colors hover:border-[var(--brand-border,rgba(13,148,136,0.25))] hover:bg-[var(--brand-bg,rgba(13,148,136,0.06))] hover:text-[var(--brand-light,#14b8a6)]"
-                    onClick={() => { setAddingManual(!addingManual); setManualDraft('') }}
+                    className="text-tertiary inline-flex items-center gap-1 rounded-full border border-dashed border-[var(--border,#2a2a2a)] px-2 py-[3px] text-[11px] transition-colors hover:border-[var(--brand-border,rgba(13,148,136,0.25))] hover:bg-[var(--brand-bg,rgba(13,148,136,0.06))] hover:text-[var(--brand-light,#14b8a6)]"
+                    onClick={() => {
+                      setAddingManual(!addingManual)
+                      setManualDraft('')
+                    }}
                   >
                     <Plus className="h-3 w-3" />
                     {t('settings.pinnedModels.addManual')}
@@ -2301,7 +2550,7 @@ export function LLMGatewayCard({
 
                 {/* Manual model input */}
                 {addingManual && (
-                  <div className="flex gap-1.5 animate-in fade-in slide-in-from-top-1 duration-150">
+                  <div className="flex gap-1.5 duration-150 animate-in fade-in slide-in-from-top-1">
                     <BrandInput
                       value={manualDraft}
                       onChange={(e) => setManualDraft(e.target.value)}
@@ -2313,12 +2562,16 @@ export function LLMGatewayCard({
                         if (e.key === 'Escape') setAddingManual(false)
                       }}
                     />
-                    <BrandButton variant="outline" className="h-8 px-2 text-[11px]" onClick={() => setAddingManual(false)}>
+                    <BrandButton
+                      variant="outline"
+                      className="h-8 px-2 text-[11px]"
+                      onClick={() => setAddingManual(false)}
+                    >
                       {t('settings.modelManagement.cancel')}
                     </BrandButton>
                     <button
                       type="button"
-                      className="inline-flex items-center gap-1 rounded-md px-2.5 h-8 text-[11px] font-medium text-white"
+                      className="inline-flex h-8 items-center gap-1 rounded-md px-2.5 text-[11px] font-medium text-white"
                       style={{ background: 'var(--brand, #0d9488)' }}
                       onClick={handleAddManual}
                     >
@@ -2329,8 +2582,11 @@ export function LLMGatewayCard({
               </div>
 
               {/* Model Picker Dialog */}
-              <BrandDialog open={showModelPicker && catalogStatus === 'ready'} onOpenChange={setShowModelPicker}>
-                <BrandDialogContent className="!max-w-[420px] !w-[420px] !max-h-[70vh] !flex !flex-col !p-0">
+              <BrandDialog
+                open={showModelPicker && catalogStatus === 'ready'}
+                onOpenChange={setShowModelPicker}
+              >
+                <BrandDialogContent className="!flex !max-h-[70vh] !w-[420px] !max-w-[420px] !flex-col !p-0">
                   <BrandDialogHeader>
                     <BrandDialogTitle className="!text-[13px]">
                       {t('settings.pinnedModels.dialogTitle')}
@@ -2340,15 +2596,15 @@ export function LLMGatewayCard({
                     </BrandDialogClose>
                   </BrandDialogHeader>
 
-                  <div className="px-4 py-2 border-b border-border">
+                  <div className="border-b border-border px-4 py-2">
                     <div className="relative">
-                      <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-tertiary" />
+                      <Search className="text-tertiary absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2" />
                       <input
                         type="text"
                         value={modelSearch}
                         onChange={(e) => setModelSearch(e.target.value)}
                         placeholder={t('settings.pinnedModels.searchPlaceholder')}
-                        className="flex w-full rounded-md border border-border bg-transparent py-1.5 pl-8 pr-3 text-[12px] focus-visible:outline-none focus-visible:border-[var(--brand-border,rgba(13,148,136,0.25))]"
+                        className="flex w-full rounded-md border border-border bg-transparent py-1.5 pl-8 pr-3 text-[12px] focus-visible:border-[var(--brand-border,rgba(13,148,136,0.25))] focus-visible:outline-none"
                         autoFocus
                       />
                     </div>
@@ -2356,7 +2612,7 @@ export function LLMGatewayCard({
 
                   <div className="flex-1 overflow-auto px-2 py-2">
                     {filteredUnpinned.length === 0 ? (
-                      <div className="px-3 py-6 text-center text-[12px] text-tertiary">
+                      <div className="text-tertiary px-3 py-6 text-center text-[12px]">
                         {allModels.length === 0
                           ? t('settings.pinnedModels.noApiModels')
                           : t('settings.pinnedModels.noMatch')}
@@ -2367,7 +2623,7 @@ export function LLMGatewayCard({
                           <button
                             key={m.id}
                             type="button"
-                            className="flex w-full items-center justify-between rounded-md px-2.5 py-2 text-left hover:bg-muted transition-colors"
+                            className="flex w-full items-center justify-between rounded-md px-2.5 py-2 text-left transition-colors hover:bg-muted"
                             onClick={() => {
                               if (catalogStatus !== 'ready') return
                               pinModel(LLM_GATEWAY_PROVIDER_TYPE, m.id)
@@ -2376,7 +2632,9 @@ export function LLMGatewayCard({
                           >
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center gap-1.5">
-                                <span className="truncate text-[12px] text-secondary">{m.name}</span>
+                                <span className="truncate text-[12px] text-secondary">
+                                  {m.name}
+                                </span>
                                 {m.hasVision ? (
                                   <Eye
                                     className="h-3 w-3 shrink-0 text-[var(--brand,#0d9488)]"
@@ -2384,17 +2642,19 @@ export function LLMGatewayCard({
                                   />
                                 ) : null}
                               </div>
-                              <div className="truncate text-[10px] text-tertiary font-mono">{m.id}</div>
+                              <div className="text-tertiary truncate font-mono text-[10px]">
+                                {m.id}
+                              </div>
                             </div>
-                            <Plus className="h-3.5 w-3.5 text-tertiary shrink-0 ml-2" />
+                            <Plus className="text-tertiary ml-2 h-3.5 w-3.5 shrink-0" />
                           </button>
                         ))}
                       </div>
                     )}
                   </div>
 
-                  <BrandDialogFooter className="!min-h-0 !py-2 !px-4">
-                    <p className="text-[10px] text-tertiary">
+                  <BrandDialogFooter className="!min-h-0 !px-4 !py-2">
+                    <p className="text-tertiary text-[10px]">
                       {t('settings.pinnedModels.dialogHint', { count: filteredUnpinned.length })}
                     </p>
                   </BrandDialogFooter>
@@ -2403,9 +2663,9 @@ export function LLMGatewayCard({
 
               {/* Rate-limits status (credit-based quota) */}
               {(rateLimitsResult || rateLimitsError) && (
-                <div className="rounded-md border border-border/60 bg-muted/20 p-2.5 space-y-2">
+                <div className="space-y-2 rounded-md border border-border/60 bg-muted/20 p-2.5">
                   {rateLimitsError ? (
-                    <p className="text-[11px] text-red-500 break-all">{rateLimitsError}</p>
+                    <p className="break-all text-[11px] text-red-500">{rateLimitsError}</p>
                   ) : rateLimitsResult ? (
                     <>
                       {/* Console-style grouped summary: headline + per-source
@@ -2436,7 +2696,7 @@ export function LLMGatewayCard({
                   // restore by logging in again, so no logout button here.
                   <BrandButton
                     variant="primary"
-                    className="flex-1 h-8 text-[11px]"
+                    className="h-8 flex-1 text-[11px]"
                     onClick={handleLogin}
                     disabled={isAuthRunning}
                   >
@@ -2446,7 +2706,7 @@ export function LLMGatewayCard({
                   <>
                     <BrandButton
                       variant="outline"
-                      className="flex-1 h-8 text-[11px]"
+                      className="h-8 flex-1 text-[11px]"
                       // Wrapped: as a raw `onClick` handler this would receive
                       // the click event as `force`, which happens to be truthy
                       // but only by accident. The Refresh button always wants
@@ -2454,11 +2714,13 @@ export function LLMGatewayCard({
                       onClick={() => void handleFetchRateLimits(true)}
                       disabled={rateLimitsLoading}
                     >
-                      {rateLimitsLoading ? t('settings.gatewayRateLimits.refreshing') : t('settings.gatewayRateLimits.refresh')}
+                      {rateLimitsLoading
+                        ? t('settings.gatewayRateLimits.refreshing')
+                        : t('settings.gatewayRateLimits.refresh')}
                     </BrandButton>
                     <BrandButton
                       variant="outline"
-                      className="flex-1 h-8 text-[11px]"
+                      className="h-8 flex-1 text-[11px]"
                       onClick={handleLogout}
                     >
                       {t('settings.gateway.logout')}
@@ -2474,7 +2736,7 @@ export function LLMGatewayCard({
               {authState.status === 'idle' && (
                 <button
                   type="button"
-                  className="w-full inline-flex items-center justify-center gap-2 rounded-md px-3 py-2 text-[12px] font-medium text-white"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-md px-3 py-2 text-[12px] font-medium text-white"
                   style={{ background: 'var(--brand, #0d9488)' }}
                   onClick={handleLogin}
                 >
@@ -2491,55 +2753,62 @@ export function LLMGatewayCard({
               )}
 
               {/* waiting / polling: show user_code */}
-              {(authState.status === 'waiting' || authState.status === 'polling') && authState.userCode && (
-                <div className="space-y-3">
-                  {/* User code */}
-                  <div
-                    className="rounded-lg border border-[var(--brand-border,rgba(13,148,136,0.25))] p-3 text-center"
-                    style={{ background: 'var(--brand-bg, rgba(13,148,136,0.06))' }}
-                  >
-                    <p className="text-[10px] text-tertiary mb-1.5">{t('settings.gateway.enterCodeHint')}</p>
-                    <div className="flex items-center justify-center gap-2">
-                      <span className="text-xl font-mono font-bold tracking-[0.15em] text-primary">
-                        {authState.userCode}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={handleCopyCode}
-                        className="text-tertiary hover:text-primary transition-colors"
-                        title={t('settings.gateway.copy')}
-                      >
-                        {copied ? <Check className="h-3.5 w-3.5 text-green-500" /> : <Copy className="h-3.5 w-3.5" />}
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Verification link (re-open if user missed it) */}
-                  {authState.verificationUri && (
-                    <a
-                      href={buildAuthorizationUrl(
-                        authState.verificationUri,
-                        authState.userCode || undefined,
-                      )}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-[11px] font-medium text-white"
-                      style={{ background: 'var(--brand, #0d9488)' }}
+              {(authState.status === 'waiting' || authState.status === 'polling') &&
+                authState.userCode && (
+                  <div className="space-y-3">
+                    {/* User code */}
+                    <div
+                      className="rounded-lg border border-[var(--brand-border,rgba(13,148,136,0.25))] p-3 text-center"
+                      style={{ background: 'var(--brand-bg, rgba(13,148,136,0.06))' }}
                     >
-                      <ExternalLink className="h-3 w-3" />
-                      {t('settings.gateway.openAuthPage')}
-                    </a>
-                  )}
-
-                  {/* Polling status */}
-                  {authState.status === 'polling' && (
-                    <div className="flex items-center justify-center gap-1.5 text-[11px] text-tertiary">
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      {t('settings.gateway.waitingForAuth')}
+                      <p className="text-tertiary mb-1.5 text-[10px]">
+                        {t('settings.gateway.enterCodeHint')}
+                      </p>
+                      <div className="flex items-center justify-center gap-2">
+                        <span className="font-mono text-xl font-bold tracking-[0.15em] text-primary">
+                          {authState.userCode}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={handleCopyCode}
+                          className="text-tertiary transition-colors hover:text-primary"
+                          title={t('settings.gateway.copy')}
+                        >
+                          {copied ? (
+                            <Check className="h-3.5 w-3.5 text-green-500" />
+                          ) : (
+                            <Copy className="h-3.5 w-3.5" />
+                          )}
+                        </button>
+                      </div>
                     </div>
-                  )}
-                </div>
-              )}
+
+                    {/* Verification link (re-open if user missed it) */}
+                    {authState.verificationUri && (
+                      <a
+                        href={buildAuthorizationUrl(
+                          authState.verificationUri,
+                          authState.userCode || undefined
+                        )}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-[11px] font-medium text-white"
+                        style={{ background: 'var(--brand, #0d9488)' }}
+                      >
+                        <ExternalLink className="h-3 w-3" />
+                        {t('settings.gateway.openAuthPage')}
+                      </a>
+                    )}
+
+                    {/* Polling status */}
+                    {authState.status === 'polling' && (
+                      <div className="text-tertiary flex items-center justify-center gap-1.5 text-[11px]">
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        {t('settings.gateway.waitingForAuth')}
+                      </div>
+                    )}
+                  </div>
+                )}
 
               {/* success */}
               {authState.status === 'success' && (
@@ -2553,26 +2822,29 @@ export function LLMGatewayCard({
               {authState.status === 'error' && (
                 <div className="space-y-2">
                   <div className="flex items-start gap-2 py-1">
-                    <XCircle className="h-4 w-4 text-red-500 shrink-0 mt-0.5" />
+                    <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-500" />
                     <div>
-                      <p className="text-[12px] font-medium text-secondary">{t('settings.gateway.loginFailed')}</p>
+                      <p className="text-[12px] font-medium text-secondary">
+                        {t('settings.gateway.loginFailed')}
+                      </p>
                       <p className="text-[11px] text-secondary">{authState.error}</p>
                     </div>
                   </div>
                   <button
                     type="button"
-                    className="w-full inline-flex items-center justify-center gap-2 rounded-md px-3 py-2 text-[12px] font-medium text-white"
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-md px-3 py-2 text-[12px] font-medium text-white"
                     style={{ background: 'var(--brand, #0d9488)' }}
-                    onClick={() => { setAuthState({ status: 'idle' }); handleLogin() }}
+                    onClick={() => {
+                      setAuthState({ status: 'idle' })
+                      handleLogin()
+                    }}
                   >
                     {t('settings.gateway.retry')}
                   </button>
                 </div>
               )}
 
-              <p className="text-[10px] text-tertiary">
-                {t('settings.gateway.authHint')}
-              </p>
+              <p className="text-tertiary text-[10px]">{t('settings.gateway.authHint')}</p>
             </>
           )}
         </div>
@@ -2595,23 +2867,20 @@ export function ProviderManager() {
   const locale = useI18nStore((s) => s.locale)
 
   // `customProviders` is intentionally listed as a dep even though
-// getProvidersByCategory() doesn't reference it directly — it reads from
-// the module-level DYNAMIC_PROVIDER_METAS map, which is updated whenever
-// the customProviders store slice changes.  Without this dep, the memo
-// would return a stale provider list and the UI wouldn't refresh when
-// users add/remove custom providers.
-const groupedProviders = useMemo(
-  () => getProvidersByCategory(),
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  [customProviders]
-)
-
-  const toggleProvider = useCallback(
-    (type: LLMProviderType) => {
-      setExpandedProvider((prev) => (prev === type ? null : type))
-    },
-    [],
+  // getProvidersByCategory() doesn't reference it directly — it reads from
+  // the module-level DYNAMIC_PROVIDER_METAS map, which is updated whenever
+  // the customProviders store slice changes.  Without this dep, the memo
+  // would return a stale provider list and the UI wouldn't refresh when
+  // users add/remove custom providers.
+  const groupedProviders = useMemo(
+    () => getProvidersByCategory(),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [customProviders]
   )
+
+  const toggleProvider = useCallback((type: LLMProviderType) => {
+    setExpandedProvider((prev) => (prev === type ? null : type))
+  }, [])
 
   return (
     <div className="space-y-4">
@@ -2621,7 +2890,7 @@ const groupedProviders = useMemo(
         </label>
         <button
           type="button"
-          className="inline-flex items-center gap-1 rounded-md px-2.5 h-7 text-[11px] font-medium text-white"
+          className="inline-flex h-7 items-center gap-1 rounded-md px-2.5 text-[11px] font-medium text-white"
           style={{ background: 'var(--brand, #0d9488)' }}
           onClick={() => setShowNewProvider(true)}
         >
@@ -2631,9 +2900,7 @@ const groupedProviders = useMemo(
       </div>
 
       {/* New Provider Form */}
-      {showNewProvider && (
-        <NewProviderForm onClose={() => setShowNewProvider(false)} />
-      )}
+      {showNewProvider && <NewProviderForm onClose={() => setShowNewProvider(false)} />}
 
       {/* LLM Gateway Card (坚果云 AI) */}
       {isLLMGatewayConfigured() && (
@@ -2648,15 +2915,16 @@ const groupedProviders = useMemo(
           Subscribing to locale (not getState) so switching language
           re-renders the list immediately. */}
       {categoryOrderForLocale(locale).map((category) => {
-        const providers = groupedProviders[category]
-          .filter(({ type }) => type !== LLM_GATEWAY_PROVIDER_TYPE)
+        const providers = groupedProviders[category].filter(
+          ({ type }) => type !== LLM_GATEWAY_PROVIDER_TYPE
+        )
         // Hide empty groups entirely — including custom. Previously custom
         // was exempted, which rendered a lone "Custom" header with no cards
         // when the user hadn't added any custom provider yet.
         if (providers.length === 0) return null
         return (
           <div key={category} className="space-y-1">
-            <div className="px-1 text-[11px] font-semibold text-tertiary uppercase tracking-wider">
+            <div className="text-tertiary px-1 text-[11px] font-semibold uppercase tracking-wider">
               {t(`settings.categories.${category}` as const)}
             </div>
             {providers.map(({ type, meta }) => (
@@ -2683,7 +2951,6 @@ const groupedProviders = useMemo(
           </div>
         )
       })}
-
     </div>
   )
 }

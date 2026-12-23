@@ -52,10 +52,9 @@ export class FlowTemplateRepository {
    */
   async findById(id: string): Promise<FlowTemplate | null> {
     const db = getSQLiteDB()
-    const row = await db.queryFirst<FlowTemplateRow>(
-      `SELECT * FROM flow_templates WHERE id = ?`,
-      [id]
-    )
+    const row = await db.queryFirst<FlowTemplateRow>(`SELECT * FROM flow_templates WHERE id = ?`, [
+      id,
+    ])
     return row ? this.rowToTemplate(row) : null
   }
 
@@ -99,10 +98,11 @@ export class FlowTemplateRepository {
    */
   async rename(id: string, name: string): Promise<void> {
     const db = getSQLiteDB()
-    await db.execute(
-      `UPDATE flow_templates SET name = ?, updated_at = ? WHERE id = ?`,
-      [name, Date.now(), id]
-    )
+    await db.execute(`UPDATE flow_templates SET name = ?, updated_at = ? WHERE id = ?`, [
+      name,
+      Date.now(),
+      id,
+    ])
   }
 
   /**

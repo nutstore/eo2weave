@@ -153,11 +153,7 @@ export class FSAccessExecutor implements DiskExecutor {
     }
   }
 
-  async write(
-    rootId: string,
-    relativePath: string,
-    content: DiskWriteContent
-  ): Promise<DiskStat> {
+  async write(rootId: string, relativePath: string, content: DiskWriteContent): Promise<DiskStat> {
     assertRelativePath(relativePath)
     const handle = this.requireHandle(rootId)
     const parts = relativePath.split('/').filter(Boolean)
@@ -292,7 +288,9 @@ export class FSAccessExecutor implements DiskExecutor {
     const { projectId, rootName } = parseCompoundKey(rootId)
     const handle = getRuntimeDirectoryHandle(projectId, rootName)
     if (!handle) {
-      throw new Error(`[FSAccessExecutor] No runtime handle for root "${rootId}" (permission may have expired)`)
+      throw new Error(
+        `[FSAccessExecutor] No runtime handle for root "${rootId}" (permission may have expired)`
+      )
     }
     return handle
   }

@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
-import { isSameGitBranch, parseGitHead, readGitBranch, readGitBranchViaExecutor } from '@/lib/git-branch'
+import {
+  isSameGitBranch,
+  parseGitHead,
+  readGitBranch,
+  readGitBranchViaExecutor,
+} from '@/lib/git-branch'
 import type { GitHeadReader } from '@/lib/git-branch'
 
 /** 40-char and 64-char object ids, as git writes them into `.git/HEAD`. */

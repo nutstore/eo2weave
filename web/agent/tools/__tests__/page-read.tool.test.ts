@@ -23,7 +23,9 @@ describe('page_snapshot', () => {
       truncated: false,
     })
 
-    const result = JSON.parse(await pageSnapshotExecutor({ maxNodes: 50 }, { directoryHandle: null }))
+    const result = JSON.parse(
+      await pageSnapshotExecutor({ maxNodes: 50 }, { directoryHandle: null })
+    )
 
     expect(result).toMatchObject({
       ok: true,

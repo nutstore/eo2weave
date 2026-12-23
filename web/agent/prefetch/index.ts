@@ -76,4 +76,3 @@ export async function triggerPrefetch(context: {
 
   return relevantPredictions
 }
-

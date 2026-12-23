@@ -9,7 +9,10 @@
  * @see https://gitea.jianguoyun.net.cn/huangqingming/llm_gateway_service
  */
 
-import { getGatewayDispatchCredentialKey, LLM_GATEWAY_REFRESH_TOKEN_KEY_ID } from '@/agent/providers/gateway-credential-alias'
+import {
+  getGatewayDispatchCredentialKey,
+  LLM_GATEWAY_REFRESH_TOKEN_KEY_ID,
+} from '@/agent/providers/gateway-credential-alias'
 import { credentialRegistry } from '@/agent/providers/credential-state'
 import { t as translate } from '@creatorweave/i18n'
 import {
@@ -189,9 +192,7 @@ const gatewaySessionListeners = new Set<GatewaySessionListener>()
  * function. Emitted from this module's `storage` listener only — local
  * (same-tab) commits already reconcile their own state.
  */
-export function subscribeToGatewaySessionEvents(
-  listener: GatewaySessionListener,
-): () => void {
+export function subscribeToGatewaySessionEvents(listener: GatewaySessionListener): () => void {
   gatewaySessionListeners.add(listener)
   return () => {
     gatewaySessionListeners.delete(listener)
@@ -257,7 +258,7 @@ if (typeof window !== 'undefined') {
         .then(({ isGatewayReconcilerInstalled }) => {
           if (isGatewayReconcilerInstalled()) return
           return import('@/agent/providers/llm-gateway-provider').then(
-            ({ registerGatewayModels }) => registerGatewayModels([], 'loading'),
+            ({ registerGatewayModels }) => registerGatewayModels([], 'loading')
           )
         })
         .catch(() => {})
@@ -401,7 +402,7 @@ export async function isGatewayAccessTokenCurrent(accessToken: string): Promise<
 /** Keep the settings UI's credential state aligned with background auth checks. */
 function setCredentialStatus(
   status: 'valid' | 'expired' | 'missing',
-  expectedGeneration?: number,
+  expectedGeneration?: number
 ): void {
   // Ignore verdicts produced for a session superseded by login or logout.
   if (expectedGeneration !== undefined && !isCredentialStatusCurrent(expectedGeneration)) return
@@ -417,9 +418,7 @@ function setCredentialStatus(
  * commit new credentials — and the stale status write would then report
  * "logged out"/"expired" over fresh valid credentials.
  */
-async function setCredentialStatusLocked(
-  status: 'valid' | 'expired' | 'missing',
-): Promise<void> {
+async function setCredentialStatusLocked(status: 'valid' | 'expired' | 'missing'): Promise<void> {
   credentialRegistry.commit('llm-gateway', { kind: status })
 }
 
@@ -484,8 +483,11 @@ export async function seedGatewayCredentialState(): Promise<void> {
   const generation = getGatewayAuthSessionGeneration()
   const revision = credentialRegistry.getRevision('llm-gateway')
   const commit = (kind: 'valid' | 'expired' | 'missing' | 'temporary', error?: unknown) => {
-    if (generation !== getGatewayAuthSessionGeneration() ||
-        credentialRegistry.getRevision('llm-gateway') !== revision) return
+    if (
+      generation !== getGatewayAuthSessionGeneration() ||
+      credentialRegistry.getRevision('llm-gateway') !== revision
+    )
+      return
     if (kind === 'temporary') {
       credentialRegistry.commit('llm-gateway', { kind, error })
     } else {
@@ -497,10 +499,17 @@ export async function seedGatewayCredentialState(): Promise<void> {
     const raw = localStorage.getItem(TOKEN_STORAGE_KEY)
     if (raw) {
       const stored = JSON.parse(raw) as Partial<StoredTokens>
-      if (typeof stored.access_token === 'string' && stored.access_token.trim() &&
-          typeof stored.access_expires_at === 'number' && stored.access_expires_at > Date.now() + 60_000) {
+      if (
+        typeof stored.access_token === 'string' &&
+        stored.access_token.trim() &&
+        typeof stored.access_expires_at === 'number' &&
+        stored.access_expires_at > Date.now() + 60_000
+      ) {
         commit('valid')
-      } else if (typeof stored.refresh_expires_at === 'number' && stored.refresh_expires_at <= Date.now()) {
+      } else if (
+        typeof stored.refresh_expires_at === 'number' &&
+        stored.refresh_expires_at <= Date.now()
+      ) {
         commit('expired')
       } else {
         // Access token expired, refresh token still live: the session is very
@@ -530,8 +539,12 @@ export async function seedGatewayCredentialState(): Promise<void> {
         return
       }
       const stored = JSON.parse(backup) as Partial<StoredTokens>
-      if (typeof stored.refresh_token !== 'string' || !stored.refresh_token ||
-          typeof stored.refresh_expires_at !== 'number' || !Number.isFinite(stored.refresh_expires_at)) {
+      if (
+        typeof stored.refresh_token !== 'string' ||
+        !stored.refresh_token ||
+        typeof stored.refresh_expires_at !== 'number' ||
+        !Number.isFinite(stored.refresh_expires_at)
+      ) {
         throw new Error('invalid gateway refresh record')
       }
       if (stored.refresh_expires_at <= Date.now()) commit('expired')
@@ -568,7 +581,11 @@ async function loadStoredTokensWithFallback(): Promise<StoredTokens | null> {
   try {
     const raw = localStorage.getItem(TOKEN_STORAGE_KEY)
     if (raw) {
-      try { cached = JSON.parse(raw) as StoredTokens } catch { /* malformed record */ }
+      try {
+        cached = JSON.parse(raw) as StoredTokens
+      } catch {
+        /* malformed record */
+      }
     }
   } catch (error) {
     localReadError = error
@@ -623,7 +640,7 @@ async function loadStoredTokensWithFallback(): Promise<StoredTokens | null> {
       // SQLite row after our pre-lock read captured it.
       const { loadApiKey } = await import('@/security/api-key-store')
       const { result: freshResult, settled: freshSettled } = withKeyStoreDeadline(
-        loadApiKey(REFRESH_TOKEN_DB_KEY),
+        loadApiKey(REFRESH_TOKEN_DB_KEY)
       )
       let fresh: string | null
       try {
@@ -643,7 +660,8 @@ async function loadStoredTokensWithFallback(): Promise<StoredTokens | null> {
       } catch {
         return absentOrUnavailable()
       }
-      if (!freshRecovered.refresh_token || !freshRecovered.refresh_expires_at) return absentOrUnavailable()
+      if (!freshRecovered.refresh_token || !freshRecovered.refresh_expires_at)
+        return absentOrUnavailable()
       if (
         typeof freshRecovered.refresh_expires_at !== 'number' ||
         !Number.isFinite(freshRecovered.refresh_expires_at) ||
@@ -716,7 +734,9 @@ function saveStoredTokens(tokens: StoredTokens): void {
         // commit that interleaves mid-await inside saveApiKey (round-21).
         const { saveApiKey } = await import('@/security/api-key-store')
         if (pendingKeyStoreOpIsFenced(opId)) {
-          throw new Error('key-store op fenced: a newer credential commit landed while this op was pending')
+          throw new Error(
+            'key-store op fenced: a newer credential commit landed while this op was pending'
+          )
         }
         const blob = buildRefreshTokenBackupBlob(tokens)
         await saveApiKey(REFRESH_TOKEN_DB_KEY, blob)
@@ -787,21 +807,20 @@ async function runBoundedKeyStoreOp<T>(p: Promise<T>): Promise<T> {
  * escalated instead of silently damaging a newer session.
  */
 async function runBoundedFencedKeyStoreMutation<T>(
-  factory: (opId: string) => Promise<T>,
+  factory: (opId: string) => Promise<T>
 ): Promise<T> {
   // Deferred gate: the effectful write starts only after the op is
   // registered and the fence checked (see withKeyStoreDeadlineFactory).
   let release!: () => void
-  const gate = new Promise<void>((resolve) => { release = resolve })
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
   const registeredOpIdHolder: { opId?: string } = {}
-  const { result, settled, opId, underlying } = withKeyStoreDeadlineFactory(
-    gate,
-    () => {
-      // `factory` runs only after registration completes below, so the id
-      // is always set by the time the effectful body reads it.
-      return factory(registeredOpIdHolder.opId as string)
-    },
-  )
+  const { result, settled, opId, underlying } = withKeyStoreDeadlineFactory(gate, () => {
+    // `factory` runs only after registration completes below, so the id
+    // is always set by the time the effectful body reads it.
+    return factory(registeredOpIdHolder.opId as string)
+  })
   registeredOpIdHolder.opId = opId
   // Dispatch-time fence check: a commit that already landed between the
   // caller's snapshot and this registration fences the op before it ever
@@ -811,7 +830,9 @@ async function runBoundedFencedKeyStoreMutation<T>(
     // dispatched. The underlying promise settles immediately (the factory
     // is not called), so `settled` below resolves and no lock is held.
     release()
-    throw new Error('key-store op fenced: a newer credential commit landed while this op was pending')
+    throw new Error(
+      'key-store op fenced: a newer credential commit landed while this op was pending'
+    )
   }
   release()
   try {
@@ -821,7 +842,9 @@ async function runBoundedFencedKeyStoreMutation<T>(
       // the write/deletion HAS landed on top of a newer credential — the
       // stored state is untrustworthy. Escalate, then throw.
       escalateFencedKeyStoreWrite(opId)
-      throw new Error('key-store op fenced: a newer credential commit landed while this op was pending')
+      throw new Error(
+        'key-store op fenced: a newer credential commit landed while this op was pending'
+      )
     }
     return value
   } finally {
@@ -837,7 +860,7 @@ async function runBoundedFencedKeyStoreMutation<T>(
       },
       () => {
         if (pendingKeyStoreOpIsFenced(opId)) escalateFencedKeyStoreWrite(opId)
-      },
+      }
     )
   }
 }
@@ -855,7 +878,7 @@ async function runBoundedFencedKeyStoreMutation<T>(
  */
 function escalateFencedKeyStoreWrite(opId: string): void {
   console.warn(
-    `[llm-gateway] fenced key-store mutation ${opId} landed after a newer credential commit — stored credentials are untrustworthy, forcing re-login`,
+    `[llm-gateway] fenced key-store mutation ${opId} landed after a newer credential commit — stored credentials are untrustworthy, forcing re-login`
   )
   escalateFencedKeyStoreMutation()
 }
@@ -878,10 +901,7 @@ export function escalateFencedKeyStoreMutation(): void {
     .then(({ useSettingsStore }) => {
       const state = useSettingsStore.getState()
       state.setModelCredentialStatusError(
-        translate(
-          useI18nStore.getState().locale,
-          'conversation.error.gatewayCredentialStaleWrite',
-        ),
+        translate(useI18nStore.getState().locale, 'conversation.error.gatewayCredentialStaleWrite')
       )
     })
     .catch(() => {
@@ -896,7 +916,7 @@ export function escalateFencedKeyStoreMutation(): void {
  * the module-private `runBoundedFencedKeyStoreMutation`).
  */
 export function runBoundedFencedKeyStoreMutationForTests<T>(
-  factory: (opId: string) => Promise<T>,
+  factory: (opId: string) => Promise<T>
 ): Promise<T> {
   return runBoundedFencedKeyStoreMutation(factory)
 }
@@ -919,12 +939,13 @@ function isTokenInvalidError(e: unknown): boolean {
 async function clearStoredTokens(
   expectedRefreshToken?: string,
   finalStatus?: 'expired' | 'missing',
-  expectedAccessToken?: string,
+  expectedAccessToken?: string
 ): Promise<boolean> {
   const cleared = await withGatewayCredentialLock(async function purgeGatewayTokensLocked() {
     const current = loadStoredTokens()
     if (expectedRefreshToken && current?.refresh_token !== expectedRefreshToken) return false
-    if (expectedAccessToken !== undefined && current?.access_token !== expectedAccessToken) return false
+    if (expectedAccessToken !== undefined && current?.access_token !== expectedAccessToken)
+      return false
     bumpAuthSessionGeneration()
     // An explicit logout removes the provider: a signed-out user must not keep
     // a dead entry in the switcher. An EXPIRED session is NOT a logout — the
@@ -1088,20 +1109,22 @@ type PriorSessionInspection = 'had-session' | 'none' | 'error'
 
 async function inspectPriorSession(): Promise<PriorSessionInspection> {
   try {
-    return await withGatewayCredentialLock(async function inspectPriorGatewaySessionLocked(): Promise<PriorSessionInspection> {
-      if (loadStoredTokens()) return 'none'
-      // The refresh-token record is DELETED by the expired purge itself, so
-      // its absence no longer proves "never logged in": a session that died
-      // (invalid_grant) leaves the expired marker behind, and every later
-      // read must keep reporting 'had-session' → 'expired' (#282).
-      if (hasExpiredSessionMarker()) return 'had-session'
-      const { loadApiKey } = await import('@/security/api-key-store')
-      // Bounded read only: a stalled read must not hold the credential lock.
-      const record = await runBoundedKeyStoreOp(loadApiKey(REFRESH_TOKEN_DB_KEY))
-      // A new session can appear during the read; then it is not a tombstone.
-      if (!record || loadStoredTokens()) return 'none'
-      return 'had-session'
-    })
+    return await withGatewayCredentialLock(
+      async function inspectPriorGatewaySessionLocked(): Promise<PriorSessionInspection> {
+        if (loadStoredTokens()) return 'none'
+        // The refresh-token record is DELETED by the expired purge itself, so
+        // its absence no longer proves "never logged in": a session that died
+        // (invalid_grant) leaves the expired marker behind, and every later
+        // read must keep reporting 'had-session' → 'expired' (#282).
+        if (hasExpiredSessionMarker()) return 'had-session'
+        const { loadApiKey } = await import('@/security/api-key-store')
+        // Bounded read only: a stalled read must not hold the credential lock.
+        const record = await runBoundedKeyStoreOp(loadApiKey(REFRESH_TOKEN_DB_KEY))
+        // A new session can appear during the read; then it is not a tombstone.
+        if (!record || loadStoredTokens()) return 'none'
+        return 'had-session'
+      }
+    )
   } catch (e) {
     console.warn('[llm-gateway] failed to inspect the refresh-token record:', e)
     return 'error'
@@ -1153,7 +1176,7 @@ async function gatewayFetch<T>(
 export async function createDeviceSession(
   baseURL: string,
   clientId: string,
-  signal?: AbortSignal,
+  signal?: AbortSignal
 ): Promise<DeviceCodeResponse> {
   return gatewayFetch<DeviceCodeResponse>(baseURL, '/v1/auth/device/code', {
     method: 'POST',
@@ -1196,9 +1219,10 @@ export function buildAuthorizationUrl(verificationUri: string, userCode?: string
     // Non-parseable URI: best-effort legacy append (checks are substring
     // based, same as the pre-#520081 inline code).
     const alreadyHasUserCode = verificationUri.includes('user_code=')
-    let url = userCode && !alreadyHasUserCode
-      ? appendQueryParam(verificationUri, 'user_code', userCode)
-      : verificationUri
+    let url =
+      userCode && !alreadyHasUserCode
+        ? appendQueryParam(verificationUri, 'user_code', userCode)
+        : verificationUri
     if (!url.includes('utm_source=')) {
       url = appendQueryParam(url, 'utm_source', AI_CONSOLE_UTM_SOURCE)
     }
@@ -1221,7 +1245,7 @@ export async function pollDeviceToken(
   baseURL: string,
   deviceCode: string,
   userCode: string,
-  signal?: AbortSignal,
+  signal?: AbortSignal
 ): Promise<TokenResponse | null> {
   try {
     const res = await llmFetch(`${baseURL}/v1/auth/device/token`, {
@@ -1255,9 +1279,10 @@ export async function pollDeviceToken(
     }
 
     // Terminal errors (access_denied, expired_token, invalid_grant, etc.)
-    const err = new Error(
-      body.message || `Device auth failed: ${res.status}`
-    ) as Error & { code: string; retriable: boolean }
+    const err = new Error(body.message || `Device auth failed: ${res.status}`) as Error & {
+      code: string
+      retriable: boolean
+    }
     err.code = body.code || 'unknown'
     err.retriable = body.retriable ?? false
     throw err
@@ -1271,9 +1296,10 @@ export async function pollDeviceToken(
     // otherwise masquerade as one of our own coded errors and end the login)
     // (Sourcery: "Timed-out login cannot retry").
     if (e instanceof DOMException && (e.name === 'TimeoutError' || e.name === 'AbortError')) {
-      const err = new Error(
-        `Network error: gateway poll timed out (${e.name})`
-      ) as Error & { code: string; retriable: boolean }
+      const err = new Error(`Network error: gateway poll timed out (${e.name})`) as Error & {
+        code: string
+        retriable: boolean
+      }
       err.code = 'network_error'
       err.retriable = true
       throw err
@@ -1281,9 +1307,10 @@ export async function pollDeviceToken(
     // Re-throw our own errors
     if (e && typeof e === 'object' && 'code' in e) throw e
     // Network errors
-    const err = new Error(
-      `Network error: ${(e as Error).message}`
-    ) as Error & { code: string; retriable: boolean }
+    const err = new Error(`Network error: ${(e as Error).message}`) as Error & {
+      code: string
+      retriable: boolean
+    }
     err.code = 'network_error'
     err.retriable = true
     throw err
@@ -1293,10 +1320,7 @@ export async function pollDeviceToken(
 /**
  * Step 4: Cancel a device authorization session
  */
-export async function cancelDeviceSession(
-  baseURL: string,
-  deviceCode: string
-): Promise<void> {
+export async function cancelDeviceSession(baseURL: string, deviceCode: string): Promise<void> {
   await gatewayFetch(baseURL, '/v1/auth/device/cancel', {
     method: 'POST',
     body: JSON.stringify({ device_code: deviceCode }),
@@ -1313,11 +1337,14 @@ export async function refreshAccessToken(
   refreshToken: string
 ): Promise<TokenResponse> {
   const signal = AbortSignal.timeout(15_000)
-  return abortableRequest(gatewayFetch<TokenResponse>(baseURL, '/v1/auth/refresh', {
-    method: 'POST',
-    body: JSON.stringify({ refresh_token: refreshToken }),
-    signal,
-  }), signal)
+  return abortableRequest(
+    gatewayFetch<TokenResponse>(baseURL, '/v1/auth/refresh', {
+      method: 'POST',
+      body: JSON.stringify({ refresh_token: refreshToken }),
+      signal,
+    }),
+    signal
+  )
 }
 
 /**
@@ -1335,9 +1362,11 @@ export async function refreshAccessToken(
  * would otherwise modify the shared credential state after a newer
  * login/logout has committed under the lock.
  */
-export function withKeyStoreDeadline<T>(
-  p: Promise<T>,
-): { result: Promise<T>; settled: Promise<void>; opId: string } {
+export function withKeyStoreDeadline<T>(p: Promise<T>): {
+  result: Promise<T>
+  settled: Promise<void>
+  opId: string
+} {
   let timer: ReturnType<typeof setTimeout> | undefined
   const deadline = new Promise<never>((_, reject) => {
     timer = setTimeout(() => reject(new Error('key store write timed out')), 10_000)
@@ -1390,7 +1419,7 @@ export function withKeyStoreDeadline<T>(
  */
 export function withKeyStoreDeadlineFactory<T>(
   gate: Promise<void>,
-  factory: () => Promise<T>,
+  factory: () => Promise<T>
 ): {
   result: Promise<T>
   settled: Promise<void>
@@ -1423,7 +1452,7 @@ type AuthStateListener = (state: AuthState) => void
 export function persistDeviceLoginTokens(
   tokens: TokenResponse,
   clientId: string,
-  baseURL: string,
+  baseURL: string
 ): void {
   if (!tokens.refresh_token || typeof tokens.refresh_expires_in !== 'number') {
     throw new Error('Device login returned an incomplete token pair.')
@@ -1458,7 +1487,7 @@ export async function performDeviceCodeFlow(
   baseURL: string,
   clientId: string,
   onStateChange?: AuthStateListener,
-  signal?: AbortSignal,
+  signal?: AbortSignal
 ): Promise<TokenResponse> {
   const emit = (state: AuthState) => onStateChange?.(state)
 
@@ -1477,7 +1506,11 @@ export async function performDeviceCodeFlow(
   openAuthorizationPage(session.verification_uri, session.user_code)
 
   // Step 3: Poll
-  emit({ status: 'polling', userCode: session.user_code, verificationUri: session.verification_uri })
+  emit({
+    status: 'polling',
+    userCode: session.user_code,
+    verificationUri: session.verification_uri,
+  })
 
   const startTime = Date.now()
   const expiresMs = session.expires_in * 1000
@@ -1570,7 +1603,7 @@ export async function performDeviceCodeFlow(
 export function refreshAccessTokenWithStatus(
   baseURL: string,
   clientId: string,
-  signal?: AbortSignal,
+  signal?: AbortSignal
 ): Promise<RefreshResult> {
   const generation = authSessionGeneration
   // Reuse the in-flight refresh only within the same credential session — a
@@ -1584,12 +1617,19 @@ export function refreshAccessTokenWithStatus(
     // the same session; a replacement account must not receive this request.
     const current = loadStoredTokens()
     if (beforeLock && current && current.refresh_token !== beforeLock.refresh_token) {
-      return { status: 'temporary_error', error: new Error('session changed while waiting for refresh') }
+      return {
+        status: 'temporary_error',
+        error: new Error('session changed while waiting for refresh'),
+      }
     }
     if (
-      beforeLock && current && current.refresh_token === beforeLock.refresh_token &&
-      typeof current.access_token === 'string' && current.access_token.trim() &&
-      current.access_token !== beforeLock.access_token && current.access_expires_at > Date.now() + 60_000
+      beforeLock &&
+      current &&
+      current.refresh_token === beforeLock.refresh_token &&
+      typeof current.access_token === 'string' &&
+      current.access_token.trim() &&
+      current.access_token !== beforeLock.access_token &&
+      current.access_expires_at > Date.now() + 60_000
     ) {
       setCredentialStatus('valid', generation)
       return { status: 'success', accessToken: current.access_token }
@@ -1606,14 +1646,14 @@ export function refreshAccessTokenWithStatus(
     },
     () => {
       if (refreshInFlight === tracked) refreshInFlight = null
-    },
+    }
   )
   return abortableRefreshResult(tracked, signal)
 }
 
 function abortableRefreshResult(
   refresh: Promise<RefreshResult>,
-  signal?: AbortSignal,
+  signal?: AbortSignal
 ): Promise<RefreshResult> {
   return abortableRequest(refresh, signal)
 }
@@ -1664,9 +1704,17 @@ let refreshInFlight: Promise<RefreshResult> | null = null
  */
 const GATEWAY_REFRESH_LOCK = 'eo2weave-gateway-refresh'
 
-function getWebLocksForRefresh(): { request<T>(name: string, cb: () => T | Promise<T>): Promise<T> } | null {
+function getWebLocksForRefresh(): {
+  request<T>(name: string, cb: () => T | Promise<T>): Promise<T>
+} | null {
   if (typeof navigator === 'undefined') return null
-  return (navigator as Navigator & { locks?: { request<T>(name: string, cb: () => T | Promise<T>): Promise<T> } }).locks ?? null
+  return (
+    (
+      navigator as Navigator & {
+        locks?: { request<T>(name: string, cb: () => T | Promise<T>): Promise<T> }
+      }
+    ).locks ?? null
+  )
 }
 
 async function withGatewayRefreshLock<T>(refresh: () => Promise<T>): Promise<T> {
@@ -1682,7 +1730,10 @@ async function withGatewayRefreshLock<T>(refresh: () => Promise<T>): Promise<T> 
     if (acquired) throw e
     // A failed lock acquisition (SecurityError etc.) must not break refresh:
     // degrade to the unlocked path (pre-lock behavior).
-    console.warn('[llm-gateway] refresh lock unavailable, refreshing without cross-tab serialization:', e)
+    console.warn(
+      '[llm-gateway] refresh lock unavailable, refreshing without cross-tab serialization:',
+      e
+    )
     return refresh()
   }
 }
@@ -1766,7 +1817,10 @@ async function refreshAccessTokenWithStatusImpl(
     // (storage unreachable — retryable, NOT absence; #175 review).
     const inspection = await inspectPriorSession()
     if (inspection === 'error') {
-      return { status: 'temporary_error', error: new Error('gateway credential storage unavailable') }
+      return {
+        status: 'temporary_error',
+        error: new Error('gateway credential storage unavailable'),
+      }
     }
     setCredentialStatus(inspection === 'had-session' ? 'expired' : 'missing', generation)
     return inspection === 'had-session' ? { status: 'expired' } : { status: 'missing' }
@@ -1783,7 +1837,7 @@ async function refreshAccessTokenWithStatusImpl(
       refresh_expires_at: new Date(stored.refresh_expires_at).toISOString(),
       now: new Date(now).toISOString(),
     })
-    if (!await clearStoredTokens(requestRefreshToken, 'expired')) {
+    if (!(await clearStoredTokens(requestRefreshToken, 'expired'))) {
       return { status: 'temporary_error', error: new Error('session changed during refresh') }
     }
     return { status: 'expired' }
@@ -1807,10 +1861,13 @@ async function refreshAccessTokenWithStatusImpl(
       !Number.isFinite(expiresIn) ||
       expiresIn <= 0
     ) {
-      console.warn('[llm-gateway] forceRefresh: malformed refresh response — treating as temporary error', {
-        hasAccessToken: !!tokens.access_token,
-        expires_in: expiresIn,
-      })
+      console.warn(
+        '[llm-gateway] forceRefresh: malformed refresh response — treating as temporary error',
+        {
+          hasAccessToken: !!tokens.access_token,
+          expires_in: expiresIn,
+        }
+      )
       return { status: 'temporary_error', error: new Error('malformed refresh response') }
     }
 
@@ -1828,51 +1885,56 @@ async function refreshAccessTokenWithStatusImpl(
     // the 7-day clock keeps ticking from LOGIN, not from this refresh. Honor
     // a refresh_token in the response only if the backend ever starts
     // rotating (defensive forward-compatibility).
-    const responseRefreshToken = typeof tokens.refresh_token === 'string' && tokens.refresh_token
-      ? tokens.refresh_token
-      : null
+    const responseRefreshToken =
+      typeof tokens.refresh_token === 'string' && tokens.refresh_token ? tokens.refresh_token : null
     const responseRefreshExpiresIn =
       typeof tokens.refresh_expires_in === 'number' &&
       Number.isFinite(tokens.refresh_expires_in) &&
       tokens.refresh_expires_in > 0
         ? tokens.refresh_expires_in
         : null
-    return await withGatewayCredentialLock(async function commitRefreshedGatewayTokensLocked(): Promise<RefreshResult> {
-      // The generation is tab-local; compare the shared refresh-token identity
-      // under the same lock used by every device-login commit.
-      const current = loadStoredTokens()
-      if (authSessionGeneration !== generation || current?.refresh_token !== requestRefreshToken) {
-        return { status: 'temporary_error', error: new Error('session changed during refresh') }
+    return await withGatewayCredentialLock(
+      async function commitRefreshedGatewayTokensLocked(): Promise<RefreshResult> {
+        // The generation is tab-local; compare the shared refresh-token identity
+        // under the same lock used by every device-login commit.
+        const current = loadStoredTokens()
+        if (
+          authSessionGeneration !== generation ||
+          current?.refresh_token !== requestRefreshToken
+        ) {
+          return { status: 'temporary_error', error: new Error('session changed during refresh') }
+        }
+        saveStoredTokens({
+          access_token: tokens.access_token,
+          refresh_token: responseRefreshToken ?? stored.refresh_token,
+          access_expires_at: completedAt + expiresIn * 1000,
+          refresh_expires_at:
+            responseRefreshExpiresIn !== null
+              ? completedAt + responseRefreshExpiresIn * 1000
+              : stored.refresh_expires_at,
+          client_id: clientId,
+          base_url: baseURL,
+        })
+        // Keep the access shadow write within the same cross-tab commit, but
+        // bound it: a stalled key-store write must not hold the credential
+        // lock forever (later commits/logout queue behind it indefinitely).
+        // The shadow is a display/cache convenience — localStorage and the
+        // SQLite refresh-token backup remain authoritative. The write is ALSO
+        // fenced at its landing point: an op that stayed pending past a newer
+        // credential commit must not overwrite that commit's shadow with this
+        // refresh's (older) token (round-20). A fenced write is swallowed by
+        // the catch below — same best-effort degradation as a write failure.
+        // The helper awaits `settled` in its finally, so the lock is held
+        // until the write SETTLES: a late write cannot land after a newer
+        // credential committed by another tab.
+        // The verdict belongs to the session this refresh just committed, and
+        // that commit advanced the generation itself — declaring it under the
+        // pre-commit snapshot would fence it out and leave the mirror stale
+        // (#180 review round 2).
+        setCredentialStatus('valid', getGatewayAuthSessionGeneration())
+        return { status: 'success', accessToken: tokens.access_token }
       }
-      saveStoredTokens({
-        access_token: tokens.access_token,
-        refresh_token: responseRefreshToken ?? stored.refresh_token,
-        access_expires_at: completedAt + expiresIn * 1000,
-        refresh_expires_at: responseRefreshExpiresIn !== null
-          ? completedAt + responseRefreshExpiresIn * 1000
-          : stored.refresh_expires_at,
-        client_id: clientId,
-        base_url: baseURL,
-      })
-      // Keep the access shadow write within the same cross-tab commit, but
-      // bound it: a stalled key-store write must not hold the credential
-      // lock forever (later commits/logout queue behind it indefinitely).
-      // The shadow is a display/cache convenience — localStorage and the
-      // SQLite refresh-token backup remain authoritative. The write is ALSO
-      // fenced at its landing point: an op that stayed pending past a newer
-      // credential commit must not overwrite that commit's shadow with this
-      // refresh's (older) token (round-20). A fenced write is swallowed by
-      // the catch below — same best-effort degradation as a write failure.
-      // The helper awaits `settled` in its finally, so the lock is held
-      // until the write SETTLES: a late write cannot land after a newer
-      // credential committed by another tab.
-      // The verdict belongs to the session this refresh just committed, and
-      // that commit advanced the generation itself — declaring it under the
-      // pre-commit snapshot would fence it out and leave the mirror stale
-      // (#180 review round 2).
-      setCredentialStatus('valid', getGatewayAuthSessionGeneration())
-      return { status: 'success', accessToken: tokens.access_token }
-    })
+    )
   } catch (e) {
     // Only clear tokens if the refresh_token is definitively invalid.
     // Network errors (TypeError), 5xx, etc. should NOT wipe tokens —
@@ -1899,7 +1961,7 @@ async function refreshAccessTokenWithStatusImpl(
       // clearStoredTokens() also purges the api-key-store access_token
       // shadow (the key the settings card's logged-in badge derives from),
       // so the UI falls back to the logged-out state with a login button.
-      if (!await clearStoredTokens(requestRefreshToken, 'expired')) {
+      if (!(await clearStoredTokens(requestRefreshToken, 'expired'))) {
         return { status: 'temporary_error', error: new Error('session changed during refresh') }
       }
       return { status: 'expired', error: e }
@@ -1972,7 +2034,11 @@ export async function resolveGatewayDispatchCredential(
     // retryable instead of falsely declaring the user logged out.
     const inspection = await inspectPriorSession()
     if (inspection === 'error') {
-      return { ok: false, kind: 'temporary', error: new Error('gateway credential storage unavailable') }
+      return {
+        ok: false,
+        kind: 'temporary',
+        error: new Error('gateway credential storage unavailable'),
+      }
     }
     if (inspection === 'had-session') {
       setCredentialStatus('expired', dispatchGeneration)
@@ -2150,8 +2216,12 @@ export async function invalidateGatewayAccessToken(accessToken: string): Promise
 export async function fetchGatewayModels(
   baseURL: string,
   accessToken: string,
-  signal?: AbortSignal,
-): Promise<{ models: Array<{ id: string; name: string }>; status: ProviderCatalogStatus; authRejected?: boolean }> {
+  signal?: AbortSignal
+): Promise<{
+  models: Array<{ id: string; name: string }>
+  status: ProviderCatalogStatus
+  authRejected?: boolean
+}> {
   let res: Response
   try {
     res = await llmFetch(`${baseURL}/v1/models`, {
@@ -2234,9 +2304,9 @@ export async function fetchRateLimits(
   })
 
   if (!res.ok) {
-    const err = new Error(
-      `fetchRateLimits failed: ${res.status} ${res.statusText}`
-    ) as Error & { status?: number }
+    const err = new Error(`fetchRateLimits failed: ${res.status} ${res.statusText}`) as Error & {
+      status?: number
+    }
     err.status = res.status
     // Attach response body for easier debugging
     try {
@@ -2282,7 +2352,19 @@ export interface MonthlyClaimResponse {
 /** Normalized claim outcome for callers (see classifyMonthlyClaimError). */
 export type MonthlyClaimOutcome =
   | { ok: true; kind: 'success'; response: MonthlyClaimResponse }
-  | { ok: false; kind: 'unauthorized' | 'reauth_required' | 'expired' | 'denied' | 'billing_unavailable' | 'invalid_request' | 'unknown'; retriable: boolean; error: Error & { code?: string; status?: number } }
+  | {
+      ok: false
+      kind:
+        | 'unauthorized'
+        | 'reauth_required'
+        | 'expired'
+        | 'denied'
+        | 'billing_unavailable'
+        | 'invalid_request'
+        | 'unknown'
+      retriable: boolean
+      error: Error & { code?: string; status?: number }
+    }
 
 /**
  * POST /v1/monthly-claim with Authorization: Bearer <access_token>.

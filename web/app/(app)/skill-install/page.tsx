@@ -32,7 +32,12 @@ import { useBundleUpdateConsent } from '@/components/skills/BundleUpdateConsent'
 import { useProjectStore } from '@/store/project.store'
 import { useConversationStore } from '@/store/conversation.store'
 import { useConversationContextStore } from '@/store/conversation-context.store'
-import { checkAiReadiness, buildPrefillText, pickConversationTarget, waitForCondition } from '@/lib/skill-install-flow'
+import {
+  checkAiReadiness,
+  buildPrefillText,
+  pickConversationTarget,
+  waitForCondition,
+} from '@/lib/skill-install-flow'
 import { ENABLE_LLM_GATEWAY } from '@/lib/deploy-region'
 import { projectWorkspacePath } from '@/lib/route-paths'
 import { useWorkspacePreferencesStore } from '@/store/workspace-preferences.store'
@@ -64,13 +69,7 @@ import { useGatewayLogin } from '@/hooks/useGatewayLogin'
  *      through AgentRichInput's initialText pipeline.
  */
 
-type Phase =
-  | 'loading'
-  | 'error'
-  | 'details'
-  | 'installing'
-  | 'login'
-  | 'starting'
+type Phase = 'loading' | 'error' | 'details' | 'installing' | 'login' | 'starting'
 
 type ErrorKind = 'missing-param' | 'not-found' | 'load-failed'
 
@@ -163,7 +162,7 @@ function SkillInstallView() {
     () => () => {
       if (loginTimeoutRef.current !== null) clearTimeout(loginTimeoutRef.current)
     },
-    [],
+    []
   )
 
   // Monotonic request generation: when the `skill` query param changes
@@ -237,8 +236,8 @@ function SkillInstallView() {
       // the page offers a second install that would overwrite it.
       const installedDirNames = new Set(
         [...installed].map((idOrDir) =>
-          idOrDir.startsWith('user:') ? idOrDir.slice('user:'.length) : idOrDir,
-        ),
+          idOrDir.startsWith('user:') ? idOrDir.slice('user:'.length) : idOrDir
+        )
       )
       setAlreadyInstalled(installedDirNames.has(found.dirName))
       // Version-aware check: the store may ship a newer version than the
@@ -334,7 +333,7 @@ function SkillInstallView() {
       // workspace list may be incomplete: abort to the details view with
       // an error rather than navigating to a possibly blank conversation.
       const contextReady = await waitForCondition(
-        () => useConversationContextStore.getState().initialized,
+        () => useConversationContextStore.getState().initialized
       )
       if (isStale()) return
       if (!contextReady) {
@@ -346,9 +345,8 @@ function SkillInstallView() {
       // Navigation target: most recent workspace, else a fresh conversation.
       // conversationId === workspaceId in this app, so createNew()'s id is
       // directly usable as the URL's workspaceId.
-      const target = pickConversationTarget(
-        useConversationContextStore.getState().workspaces,
-        () => createConversationForVisitor(),
+      const target = pickConversationTarget(useConversationContextStore.getState().workspaces, () =>
+        createConversationForVisitor()
       )
 
       // Prefill: write the draft BEFORE navigating so ConversationView's
@@ -366,11 +364,9 @@ function SkillInstallView() {
       // Final staleness gate immediately before navigation: a query change
       // during the awaits above must cancel the OLD skill's navigation.
       if (isStale()) return
-      router.replace(
-        projectWorkspacePath(useProjectStore.getState().activeProjectId, target.id),
-      )
+      router.replace(projectWorkspacePath(useProjectStore.getState().activeProjectId, target.id))
     },
-    [promptParam, router, t],
+    [promptParam, router, t]
   )
 
   // Set once a readiness check has completed — a follow-up Start click
@@ -474,7 +470,7 @@ function SkillInstallView() {
         notices.push(
           t('skills.discover.bundleUpdatesSkipped', {
             names: result.bundleUpdates!.skipped.join(', '),
-          }),
+          })
         )
       }
       setInstallNotice(notices.length > 0 ? notices.join(' ') : null)
@@ -564,9 +560,7 @@ function SkillInstallView() {
     async (dirName: string, isStale: () => boolean): Promise<boolean | 'disabled'> => {
       const manager = getSkillManager()
       const findRegistered = () =>
-        manager
-          .getSkills()
-          .find((s) => s.source === 'user' && s.id === `user:${dirName}`)
+        manager.getSkills().find((s) => s.source === 'user' && s.id === `user:${dirName}`)
       if (findRegistered()) {
         return findRegistered()!.enabled ? true : 'disabled'
       }
@@ -576,7 +570,7 @@ function SkillInstallView() {
       if (!found) return false
       return found.enabled ? true : 'disabled'
     },
-    [],
+    []
   )
 
   // "Already installed" path skips straight past install + login checks
@@ -599,7 +593,7 @@ function SkillInstallView() {
       const installGeneration = installGenerationRef.current
       const registration = await ensureRegistered(
         entry.dirName,
-        () => currentGeneration() !== installGeneration,
+        () => currentGeneration() !== installGeneration
       )
       if (registration === 'disabled') {
         // The skill is installed but the visitor disabled it earlier: the
@@ -661,14 +655,14 @@ function SkillInstallView() {
       if ((result.droppedMembers?.length ?? 0) > 0) {
         notices.push(
           t('skillInstall.memberRemovedDuringInstall') ||
-            'Install finished, but a skill removed during the install was not re-created.',
+            'Install finished, but a skill removed during the install was not re-created.'
         )
       }
       if ((result.bundleUpdates?.skipped.length ?? 0) > 0) {
         notices.push(
           t('skills.discover.bundleUpdatesSkipped', {
             names: result.bundleUpdates!.skipped.join(', '),
-          }),
+          })
         )
       }
       setInstallNotice(notices.length > 0 ? notices.join(' ') : null)
@@ -727,7 +721,13 @@ function SkillInstallView() {
   // settles AFTER the visitor retried or skipped.
   const authStatus = authState?.status ?? 'idle'
   useEffect(() => {
-    if (authStatus !== 'waiting' && authStatus !== 'polling' && authStatus !== 'success' && authStatus !== 'error') return
+    if (
+      authStatus !== 'waiting' &&
+      authStatus !== 'polling' &&
+      authStatus !== 'success' &&
+      authStatus !== 'error'
+    )
+      return
     if (loginTimeoutRef.current !== null) {
       clearTimeout(loginTimeoutRef.current)
       loginTimeoutRef.current = null
@@ -793,8 +793,7 @@ function SkillInstallView() {
               // store models "no active project" as the EMPTY STRING (not
               // null/undefined), so the fallback must use `||` — `??`
               // never fires on '' and silently drops the fallback.
-              const { activeProjectId, projects, setActiveProject } =
-                useProjectStore.getState()
+              const { activeProjectId, projects, setActiveProject } = useProjectStore.getState()
               const targetProjectId = activeProjectId || projects[0]?.id || ''
               if (targetProjectId && !activeProjectId) {
                 void setActiveProject(targetProjectId)
@@ -828,7 +827,9 @@ function SkillInstallView() {
             )}
           </div>
           {entry.description && (
-            <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">{selectLocalizedDescription(entry, locale)}</p>
+            <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
+              {selectLocalizedDescription(entry, locale)}
+            </p>
           )}
           <p className="mt-2 text-xs text-muted-foreground">
             {t('skillInstall.versionLabel')} {entry.version || '—'}
@@ -859,7 +860,9 @@ function SkillInstallView() {
               <button
                 type="button"
                 className="mt-1 font-medium underline underline-offset-2"
-                onClick={() => window.open(getNutstoreAIConsoleJumpURL(), '_blank', 'noopener,noreferrer')}
+                onClick={() =>
+                  window.open(getNutstoreAIConsoleJumpURL(), '_blank', 'noopener,noreferrer')
+                }
               >
                 {t('skillInstall.recharge')}
               </button>
@@ -872,7 +875,7 @@ function SkillInstallView() {
               <Loader2 className="h-4 w-4 animate-spin text-primary-600" />
               {installProgress?.phase === 'error'
                 ? `${t('skillInstall.installFailed')}: ${installProgress.message}`
-                : (installProgress?.message || t('skillInstall.installing'))}
+                : installProgress?.message || t('skillInstall.installing')}
             </div>
           </div>
         ) : (
@@ -940,8 +943,7 @@ function SkillInstallView() {
             <button
               type="button"
               onClick={() => {
-                const { activeProjectId, projects, setActiveProject } =
-                  useProjectStore.getState()
+                const { activeProjectId, projects, setActiveProject } = useProjectStore.getState()
                 // Same empty-string sentinel as the error view: the store
                 // models "no active project" as '' — `||`, never `??`.
                 const targetProjectId = activeProjectId || projects[0]?.id || ''
@@ -1045,7 +1047,7 @@ function InlineGatewayLogin(props: {
             <a
               href={buildAuthorizationUrl(
                 authState.verificationUri,
-                authState.userCode || undefined,
+                authState.userCode || undefined
               )}
               target="_blank"
               rel="noopener noreferrer"
@@ -1081,8 +1083,12 @@ function InlineGatewayLogin(props: {
           <div className="flex items-start gap-2">
             <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-500" />
             <div>
-              <p className="text-sm font-medium text-secondary">{t('settings.gateway.loginFailed')}</p>
-              {authState?.error && <p className="text-xs text-muted-foreground">{authState.error}</p>}
+              <p className="text-sm font-medium text-secondary">
+                {t('settings.gateway.loginFailed')}
+              </p>
+              {authState?.error && (
+                <p className="text-xs text-muted-foreground">{authState.error}</p>
+              )}
             </div>
           </div>
           <button

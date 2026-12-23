@@ -25,7 +25,9 @@ describe('context budget tiers', () => {
       // No budget choice: the whole window is the budget, even if a tier ratio
       // was persisted while a large-window model was selected.
       expect(resolveContextBudgetTokens({ maxContextTokens: window })).toBe(window)
-      expect(resolveContextBudgetRatio({ maxContextTokens: window, contextBudgetRatio: 0.3 })).toBe(1)
+      expect(resolveContextBudgetRatio({ maxContextTokens: window, contextBudgetRatio: 0.3 })).toBe(
+        1
+      )
     }
   })
 
@@ -37,19 +39,27 @@ describe('context budget tiers', () => {
   })
 
   it('honours an explicit tier and falls back for anything else', () => {
-    expect(resolveContextBudgetRatio({ maxContextTokens: 1_000_000, contextBudgetRatio: 0.6 })).toBe(0.6)
-    expect(resolveContextBudgetRatio({ maxContextTokens: 1_000_000, contextBudgetRatio: 0.42 })).toBe(0.3)
-    expect(resolveContextBudgetRatio({ maxContextTokens: 1_000_000, contextBudgetRatio: null })).toBe(0.3)
+    expect(
+      resolveContextBudgetRatio({ maxContextTokens: 1_000_000, contextBudgetRatio: 0.6 })
+    ).toBe(0.6)
+    expect(
+      resolveContextBudgetRatio({ maxContextTokens: 1_000_000, contextBudgetRatio: 0.42 })
+    ).toBe(0.3)
+    expect(
+      resolveContextBudgetRatio({ maxContextTokens: 1_000_000, contextBudgetRatio: null })
+    ).toBe(0.3)
   })
 })
 
 describe('resolveCompressionTriggerTokens', () => {
   it('triggers at the ratio of the selected budget, not of the window', () => {
     // 300K budget → 270K trigger on a 1M window.
-    expect(resolveCompressionTriggerTokens({ maxContextTokens: 1_000_000, contextBudgetRatio: 0.3 }))
-      .toBe(270_000)
-    expect(resolveCompressionTriggerTokens({ maxContextTokens: 1_000_000, contextBudgetRatio: 0.9 }))
-      .toBe(810_000)
+    expect(
+      resolveCompressionTriggerTokens({ maxContextTokens: 1_000_000, contextBudgetRatio: 0.3 })
+    ).toBe(270_000)
+    expect(
+      resolveCompressionTriggerTokens({ maxContextTokens: 1_000_000, contextBudgetRatio: 0.9 })
+    ).toBe(810_000)
   })
 
   it('uses the default tier when the user has not chosen one', () => {
@@ -64,10 +74,12 @@ describe('resolveCompressionTriggerTokens', () => {
   it('reserves response capacity and a safety margin', () => {
     // 128K window, 32K reserved: the request limit (89.6K) is below the 115.2K
     // budget gate, so the request limit wins.
-    expect(resolveCompressionTriggerTokens({
-      maxContextTokens: 128_000,
-      reserveTokens: 32_000,
-    })).toBe(89_600)
+    expect(
+      resolveCompressionTriggerTokens({
+        maxContextTokens: 128_000,
+        reserveTokens: 32_000,
+      })
+    ).toBe(89_600)
   })
 
   it('floors the threshold so it is an integer', () => {

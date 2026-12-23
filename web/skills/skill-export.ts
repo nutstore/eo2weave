@@ -19,7 +19,6 @@ import { zip, type AsyncZippable } from 'fflate'
 import { parseProjectSkillId } from './project-skill-live-reader'
 import { getRuntimeDirectoryHandle } from '@/native-fs'
 
-
 const DEV = process.env.NODE_ENV !== 'production'
 
 /** OPFS root directory name for all skills */
@@ -29,7 +28,14 @@ const USER_SKILLS_DIR = 'user'
 
 /** Ignored directories when zipping a skill folder */
 const IGNORED_DIRS = new Set([
-  '.git', '.svn', '.hg', 'node_modules', '__pycache__', '.pytest_cache', '.venv', 'venv',
+  '.git',
+  '.svn',
+  '.hg',
+  'node_modules',
+  '__pycache__',
+  '.pytest_cache',
+  '.venv',
+  'venv',
 ])
 
 /**
@@ -45,7 +51,7 @@ async function collectDirFiles(
   dir: FileSystemDirectoryHandle,
   prefix: string,
   out: Record<string, Uint8Array>,
-  rootPrefix: string,
+  rootPrefix: string
 ): Promise<void> {
   for await (const [name, handle] of dir.entries()) {
     if (handle.kind === 'directory') {
@@ -127,10 +133,7 @@ function getDirNameFromSkillId(skillId: string, skillName: string): string {
  * @returns the downloaded filename
  * @throws if OPFS is unavailable or the skill directory doesn't exist
  */
-export async function exportUserSkillAsZip(
-  skillId: string,
-  skillName: string,
-): Promise<string> {
+export async function exportUserSkillAsZip(skillId: string, skillName: string): Promise<string> {
   const dirName = getDirNameFromSkillId(skillId, skillName)
 
   // Resolve OPFS directory: .skills/user/<dirName>/
@@ -155,9 +158,9 @@ export async function exportUserSkillAsZip(
   triggerDownload(blob, filename)
 
   if (DEV) {
-  console.log(
-    `[SkillExport] Exported user skill "${dirName}": ${Object.keys(files).length} files, ${zipped.byteLength} bytes → ${filename}`
-  )
+    console.log(
+      `[SkillExport] Exported user skill "${dirName}": ${Object.keys(files).length} files, ${zipped.byteLength} bytes → ${filename}`
+    )
   }
 
   return filename
@@ -175,7 +178,7 @@ export async function exportUserSkillAsZip(
 export async function exportProjectSkillAsZip(
   skillId: string,
   skillName: string,
-  projectId: string | null | undefined,
+  projectId: string | null | undefined
 ): Promise<string> {
   const parsed = parseProjectSkillId(skillId)
   if (!parsed) {
@@ -185,14 +188,11 @@ export async function exportProjectSkillAsZip(
   const dirName = getDirNameFromSkillId(skillId, skillName)
 
   // Resolve native root handle
-  const rootHandle = getRuntimeDirectoryHandle(
-    projectId ?? '',
-    parsed.rootName,
-  )
+  const rootHandle = getRuntimeDirectoryHandle(projectId ?? '', parsed.rootName)
   if (!rootHandle) {
     throw new Error(
       `Project directory handle not available for root "${parsed.rootName}". ` +
-      `Make sure the project is active and the directory is mounted.`
+        `Make sure the project is active and the directory is mounted.`
     )
   }
 
@@ -222,9 +222,9 @@ export async function exportProjectSkillAsZip(
   triggerDownload(blob, filename)
 
   if (DEV) {
-  console.log(
-    `[SkillExport] Exported project skill "${dirName}": ${Object.keys(files).length} files, ${zipped.byteLength} bytes → ${filename}`
-  )
+    console.log(
+      `[SkillExport] Exported project skill "${dirName}": ${Object.keys(files).length} files, ${zipped.byteLength} bytes → ${filename}`
+    )
   }
 
   return filename
@@ -243,7 +243,7 @@ export async function exportProjectSkillAsZip(
 export async function exportSkillAsZip(
   skillId: string,
   skillName: string,
-  projectId?: string | null,
+  projectId?: string | null
 ): Promise<string> {
   if (skillId.startsWith('user:')) {
     return exportUserSkillAsZip(skillId, skillName)

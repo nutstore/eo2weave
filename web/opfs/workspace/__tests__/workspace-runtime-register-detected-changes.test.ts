@@ -14,7 +14,7 @@ describe('WorkspaceRuntime.registerDetectedChanges', () => {
     // A mounted root owns this path. registerDetectedChanges now asks per path
     // whether a disk landing exists instead of trusting the session handle the
     // caller passed, so the path has to resolve to a root here.
-    runtime.getNativeDirectoryHandleForPath = vi.fn(async () => ({} as FileSystemDirectoryHandle))
+    runtime.getNativeDirectoryHandleForPath = vi.fn(async () => ({}) as FileSystemDirectoryHandle)
     runtime.getFileHandle = vi.fn(async () => ({
       getFile: async () => ({
         lastModified: 111,
@@ -67,7 +67,11 @@ describe('WorkspaceRuntime.registerDetectedChanges', () => {
     })
     runtime.resolvePath = vi.fn(async (p: string) => {
       if (p.startsWith('creatorweave/')) {
-        return { rootName: 'creatorweave', relativePath: p.slice('creatorweave/'.length), readOnly: false }
+        return {
+          rootName: 'creatorweave',
+          relativePath: p.slice('creatorweave/'.length),
+          readOnly: false,
+        }
       }
       return { rootName: '_default', relativePath: p, readOnly: false }
     })
@@ -92,12 +96,17 @@ describe('WorkspaceRuntime.registerDetectedChanges', () => {
     )
 
     // Must use the per-root native handle
-    expect(runtime.getNativeDirectoryHandleForPath).toHaveBeenCalledWith('creatorweave/CHANGELOG.md')
+    expect(runtime.getNativeDirectoryHandleForPath).toHaveBeenCalledWith(
+      'creatorweave/CHANGELOG.md'
+    )
     // Must strip the rootName prefix before reading the native file
     expect(runtime.getFileHandle).toHaveBeenCalledWith(creatorweaveHandle, 'CHANGELOG.md')
     // nativeFsMtime must come from the native file's lastModified (disk mtime),
     // NOT the OPFS mtime from the change. This is what prevents false conflicts.
-    expect(runtime.pendingManager.add).toHaveBeenCalledWith('creatorweave/CHANGELOG.md', 1780394111797)
+    expect(runtime.pendingManager.add).toHaveBeenCalledWith(
+      'creatorweave/CHANGELOG.md',
+      1780394111797
+    )
   })
 
   it('records no disk baseline when native file does not exist (new file)', async () => {
@@ -131,9 +140,6 @@ describe('WorkspaceRuntime.registerDetectedChanges', () => {
 
     // Without a native file there is no common disk timestamp. Recording the
     // OPFS mtime here would create a fake baseline and false conflicts later.
-    expect(runtime.pendingManager.markAsCreated).toHaveBeenCalledWith(
-      'creatorweave/new-file.md',
-      0
-    )
+    expect(runtime.pendingManager.markAsCreated).toHaveBeenCalledWith('creatorweave/new-file.md', 0)
   })
 })

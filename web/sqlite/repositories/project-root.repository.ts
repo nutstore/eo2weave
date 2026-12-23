@@ -51,10 +51,9 @@ export class ProjectRootRepository {
    */
   async findById(id: string): Promise<ProjectRoot | null> {
     const db = getSQLiteDB()
-    const row = await db.queryFirst<ProjectRootRow>(
-      'SELECT * FROM project_roots WHERE id = ?',
-      [id]
-    )
+    const row = await db.queryFirst<ProjectRootRow>('SELECT * FROM project_roots WHERE id = ?', [
+      id,
+    ])
     return row ? this.rowToRoot(row) : null
   }
 
@@ -99,7 +98,7 @@ export class ProjectRootRepository {
     const existing = await this.findByProject(input.projectId)
 
     // First root is always default
-    const isDefault = input.isDefault ?? (existing.length === 0)
+    const isDefault = input.isDefault ?? existing.length === 0
     const sortOrder = input.sortOrder ?? existing.length
 
     const root: ProjectRoot = {
@@ -142,7 +141,15 @@ export class ProjectRootRepository {
       `UPDATE project_roots
        SET name = ?, is_default = ?, read_only = ?, backend = ?, scope_id = ?, sort_order = ?
        WHERE id = ?`,
-      [root.name, root.isDefault ? 1 : 0, root.readOnly ? 1 : 0, root.backend, root.scopeId, root.sortOrder, root.id]
+      [
+        root.name,
+        root.isDefault ? 1 : 0,
+        root.readOnly ? 1 : 0,
+        root.backend,
+        root.scopeId,
+        root.sortOrder,
+        root.id,
+      ]
     )
   }
 
@@ -152,14 +159,11 @@ export class ProjectRootRepository {
   async setDefaultRoot(projectId: string, rootId: string): Promise<void> {
     const db = getSQLiteDB()
     await db.transaction(async (tx) => {
-      await tx.execute(
-        'UPDATE project_roots SET is_default = 0 WHERE project_id = ?',
-        [projectId]
-      )
-      await tx.execute(
-        'UPDATE project_roots SET is_default = 1 WHERE id = ? AND project_id = ?',
-        [rootId, projectId]
-      )
+      await tx.execute('UPDATE project_roots SET is_default = 0 WHERE project_id = ?', [projectId])
+      await tx.execute('UPDATE project_roots SET is_default = 1 WHERE id = ? AND project_id = ?', [
+        rootId,
+        projectId,
+      ])
     })
   }
 

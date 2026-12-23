@@ -53,15 +53,20 @@ export function WorkspaceSettingsDialog({ open, onOpenChange }: WorkspaceSetting
   const [activeTab, setActiveTab] = useState<SettingsTab>('layout')
   const [showShortcutsHelp, setShowShortcutsHelp] = useState(false)
   const [isTabTransitioning, setIsTabTransitioning] = useState(false)
-  const [confirm, setConfirm] = useState<{ kind: 'layout' | 'all'; anchor: HTMLElement } | null>(null)
+  const [confirm, setConfirm] = useState<{ kind: 'layout' | 'all'; anchor: HTMLElement } | null>(
+    null
+  )
 
-  const handleTabChange = useCallback((tabId: SettingsTab) => {
-    if (tabId !== activeTab) {
-      setIsTabTransitioning(true)
-      setActiveTab(tabId)
-      setTimeout(() => setIsTabTransitioning(false), 150)
-    }
-  }, [activeTab])
+  const handleTabChange = useCallback(
+    (tabId: SettingsTab) => {
+      if (tabId !== activeTab) {
+        setIsTabTransitioning(true)
+        setActiveTab(tabId)
+        setTimeout(() => setIsTabTransitioning(false), 150)
+      }
+    },
+    [activeTab]
+  )
 
   const {
     panelSizes,
@@ -80,30 +85,44 @@ export function WorkspaceSettingsDialog({ open, onOpenChange }: WorkspaceSetting
   const { setTheme, mode } = useTheme()
 
   const tabs: { id: SettingsTab; label: string; icon: React.ReactNode }[] = [
-    { id: 'layout', label: t('workspaceSettings.tabs.layout'), icon: <LayoutDashboard className="h-4 w-4" /> },
-    { id: 'display', label: t('workspaceSettings.tabs.display'), icon: <Palette className="h-4 w-4" /> },
-    { id: 'shortcuts', label: t('workspaceSettings.tabs.shortcuts'), icon: <Keyboard className="h-4 w-4" /> },
+    {
+      id: 'layout',
+      label: t('workspaceSettings.tabs.layout'),
+      icon: <LayoutDashboard className="h-4 w-4" />,
+    },
+    {
+      id: 'display',
+      label: t('workspaceSettings.tabs.display'),
+      icon: <Palette className="h-4 w-4" />,
+    },
+    {
+      id: 'shortcuts',
+      label: t('workspaceSettings.tabs.shortcuts'),
+      icon: <Keyboard className="h-4 w-4" />,
+    },
     { id: 'data', label: t('workspaceSettings.tabs.data'), icon: <Database className="h-4 w-4" /> },
   ]
 
   return (
     <>
       <BrandDialog open={open} onOpenChange={onOpenChange}>
-        <BrandDialogContent className="max-w-3xl dark:border-border dark:bg-card overflow-hidden">
+        <BrandDialogContent className="max-w-3xl overflow-hidden dark:border-border dark:bg-card">
           <BrandDialogHeader>
-            <BrandDialogTitle className="text-base font-semibold">{t('workspaceSettings.title')}</BrandDialogTitle>
-            <BrandDialogClose className="text-neutral-400 hover:text-neutral-600 text-neutral-500 text-neutral-500 dark:text-neutral-500 dark:hover:text-neutral-300">
+            <BrandDialogTitle className="text-base font-semibold">
+              {t('workspaceSettings.title')}
+            </BrandDialogTitle>
+            <BrandDialogClose className="text-neutral-400 text-neutral-500 hover:text-neutral-600 dark:text-neutral-500 dark:hover:text-neutral-300">
               <X className="h-5 w-5" />
             </BrandDialogClose>
           </BrandDialogHeader>
 
-          <div className="flex min-h-[560px] max-h-[720px] flex-col sm:flex-row">
+          <div className="flex max-h-[720px] min-h-[560px] flex-col sm:flex-row">
             {/* Sidebar tabs */}
-            <div className="flex border-r border-subtle bg-neutral-50 sm:w-[180px] sm:flex-col dark:bg-muted">
+            <div className="border-subtle flex border-r bg-neutral-50 dark:bg-muted sm:w-[180px] sm:flex-col">
               <nav
                 role="tablist"
                 aria-label={t('workspaceSettings.tabs.ariaLabel')}
-                className="flex space-x-1 p-2 sm:space-x-0 sm:space-y-0.5 sm:flex-col"
+                className="flex space-x-1 p-2 sm:flex-col sm:space-x-0 sm:space-y-0.5"
                 onKeyDown={(e) => {
                   const tabIds = tabs.map((t) => t.id)
                   const currentIndex = tabIds.indexOf(activeTab)
@@ -137,7 +156,9 @@ export function WorkspaceSettingsDialog({ open, onOpenChange }: WorkspaceSetting
                         : 'text-secondary hover:text-foreground dark:text-muted dark:hover:text-foreground'
                     }`}
                   >
-                    <span className={`transition-colors duration-150 ${activeTab === tab.id ? 'text-primary-600 dark:text-primary-500' : 'text-secondary dark:text-muted group-hover:text-primary-600 dark:group-hover:text-primary-500'}`}>
+                    <span
+                      className={`transition-colors duration-150 ${activeTab === tab.id ? 'text-primary-600 dark:text-primary-500' : 'text-secondary group-hover:text-primary-600 dark:text-muted dark:group-hover:text-primary-500'}`}
+                    >
                       {tab.icon}
                     </span>
                     <span className="truncate">{tab.label}</span>
@@ -147,15 +168,24 @@ export function WorkspaceSettingsDialog({ open, onOpenChange }: WorkspaceSetting
             </div>
 
             {/* Tab content */}
-            <div className={`flex-1 overflow-y-auto p-5 sm:p-6 transition-opacity duration-150 ${isTabTransitioning ? 'opacity-50' : 'opacity-100'}`} role="tabpanel" aria-label="Settings content">
+            <div
+              className={`flex-1 overflow-y-auto p-5 transition-opacity duration-150 sm:p-6 ${isTabTransitioning ? 'opacity-50' : 'opacity-100'}`}
+              role="tabpanel"
+              aria-label="Settings content"
+            >
               {/* Layout Tab */}
               {activeTab === 'layout' && (
-                <div id="tabpanel-layout" role="tabpanel" aria-labelledby="tab-layout" className="space-y-6">
+                <div
+                  id="tabpanel-layout"
+                  role="tabpanel"
+                  aria-labelledby="tab-layout"
+                  className="space-y-6"
+                >
                   <div>
                     <h3 className="text-lg font-semibold text-secondary dark:text-foreground">
                       {t('workspaceSettings.layout.title')}
                     </h3>
-                    <p className="mt-1 text-sm text-tertiary dark:text-muted">
+                    <p className="text-tertiary mt-1 text-sm dark:text-muted">
                       {t('workspaceSettings.layout.description')}
                     </p>
                   </div>
@@ -166,7 +196,9 @@ export function WorkspaceSettingsDialog({ open, onOpenChange }: WorkspaceSetting
                         htmlFor="sidebar-width-slider"
                         className="mb-2 block text-sm font-medium text-secondary dark:text-muted"
                       >
-                        {t('workspaceSettings.layout.sidebarWidth', { value: panelSizes.sidebarWidth })}
+                        {t('workspaceSettings.layout.sidebarWidth', {
+                          value: panelSizes.sidebarWidth,
+                        })}
                       </label>
                       <BrandSlider
                         id="sidebar-width-slider"
@@ -175,7 +207,9 @@ export function WorkspaceSettingsDialog({ open, onOpenChange }: WorkspaceSetting
                         step={1}
                         value={[panelSizes.sidebarWidth]}
                         onValueChange={(value) => setSidebarWidth(value[0])}
-                        aria-label={t('workspaceSettings.layout.sidebarWidth', { value: panelSizes.sidebarWidth })}
+                        aria-label={t('workspaceSettings.layout.sidebarWidth', {
+                          value: panelSizes.sidebarWidth,
+                        })}
                       />
                     </div>
 
@@ -195,7 +229,9 @@ export function WorkspaceSettingsDialog({ open, onOpenChange }: WorkspaceSetting
                         step={1}
                         value={[panelSizes.conversationRatio]}
                         onValueChange={(value) => setConversationRatio(value[0])}
-                        aria-label={t('workspaceSettings.layout.conversationArea', { value: panelSizes.conversationRatio })}
+                        aria-label={t('workspaceSettings.layout.conversationArea', {
+                          value: panelSizes.conversationRatio,
+                        })}
                       />
                     </div>
 
@@ -204,7 +240,9 @@ export function WorkspaceSettingsDialog({ open, onOpenChange }: WorkspaceSetting
                         htmlFor="preview-ratio-slider"
                         className="mb-2 block text-sm font-medium text-secondary dark:text-muted"
                       >
-                        {t('workspaceSettings.layout.previewPanel', { value: panelSizes.previewRatio })}
+                        {t('workspaceSettings.layout.previewPanel', {
+                          value: panelSizes.previewRatio,
+                        })}
                       </label>
                       <BrandSlider
                         id="preview-ratio-slider"
@@ -213,7 +251,9 @@ export function WorkspaceSettingsDialog({ open, onOpenChange }: WorkspaceSetting
                         step={1}
                         value={[panelSizes.previewRatio]}
                         onValueChange={(value) => setPreviewRatio(value[0])}
-                        aria-label={t('workspaceSettings.layout.previewPanel', { value: panelSizes.previewRatio })}
+                        aria-label={t('workspaceSettings.layout.previewPanel', {
+                          value: panelSizes.previewRatio,
+                        })}
                       />
                     </div>
                   </div>
@@ -232,12 +272,17 @@ export function WorkspaceSettingsDialog({ open, onOpenChange }: WorkspaceSetting
 
               {/* Display Tab */}
               {activeTab === 'display' && (
-                <div id="tabpanel-display" role="tabpanel" aria-labelledby="tab-display" className="space-y-6">
+                <div
+                  id="tabpanel-display"
+                  role="tabpanel"
+                  aria-labelledby="tab-display"
+                  className="space-y-6"
+                >
                   <div>
                     <h3 className="text-lg font-semibold text-secondary dark:text-foreground">
                       {t('workspaceSettings.display.themeTitle')}
                     </h3>
-                    <p className="mt-1 text-sm text-tertiary dark:text-muted">
+                    <p className="text-tertiary mt-1 text-sm dark:text-muted">
                       {t('workspaceSettings.display.themeDescription')}
                     </p>
                   </div>
@@ -249,8 +294,8 @@ export function WorkspaceSettingsDialog({ open, onOpenChange }: WorkspaceSetting
                         onClick={() => setTheme(themeMode)}
                         className={`rounded-lg border-2 p-4 text-center capitalize transition-all duration-200 ${
                           mode === themeMode
-                            ? 'dark:bg-primary-100/30 dark:text-primary-700 border-primary-500 bg-primary-50 text-primary-700'
-                            : 'border-subtle hover:border-primary-100 hover:scale-[1.02] dark:hover:border-border'
+                            ? 'border-primary-500 bg-primary-50 text-primary-700 dark:bg-primary-100/30 dark:text-primary-700'
+                            : 'border-subtle hover:scale-[1.02] hover:border-primary-100 dark:hover:border-border'
                         }`}
                       >
                         {t(`workspaceSettings.display.theme.${themeMode}`)}
@@ -262,7 +307,7 @@ export function WorkspaceSettingsDialog({ open, onOpenChange }: WorkspaceSetting
                     <h3 className="text-lg font-semibold text-secondary dark:text-foreground">
                       {t('workspaceSettings.display.editorTitle')}
                     </h3>
-                    <p className="mt-1 text-sm text-tertiary dark:text-muted">
+                    <p className="text-tertiary mt-1 text-sm dark:text-muted">
                       {t('workspaceSettings.display.editorDescription')}
                     </p>
                   </div>
@@ -282,15 +327,24 @@ export function WorkspaceSettingsDialog({ open, onOpenChange }: WorkspaceSetting
                           <BrandSelectValue />
                         </BrandSelectTrigger>
                         <BrandSelectContent>
-                          <BrandSelectItem value="small">{t('workspaceSettings.display.font.small')}</BrandSelectItem>
-                          <BrandSelectItem value="medium">{t('workspaceSettings.display.font.medium')}</BrandSelectItem>
-                          <BrandSelectItem value="large">{t('workspaceSettings.display.font.large')}</BrandSelectItem>
+                          <BrandSelectItem value="small">
+                            {t('workspaceSettings.display.font.small')}
+                          </BrandSelectItem>
+                          <BrandSelectItem value="medium">
+                            {t('workspaceSettings.display.font.medium')}
+                          </BrandSelectItem>
+                          <BrandSelectItem value="large">
+                            {t('workspaceSettings.display.font.large')}
+                          </BrandSelectItem>
                         </BrandSelectContent>
                       </BrandSelect>
                     </div>
 
                     <div className="flex items-center justify-between">
-                      <label htmlFor="show-line-numbers" className="text-sm font-medium text-secondary dark:text-muted cursor-pointer">
+                      <label
+                        htmlFor="show-line-numbers"
+                        className="cursor-pointer text-sm font-medium text-secondary dark:text-muted"
+                      >
                         {t('workspaceSettings.display.showLineNumbers')}
                       </label>
                       <BrandSwitch
@@ -301,7 +355,10 @@ export function WorkspaceSettingsDialog({ open, onOpenChange }: WorkspaceSetting
                     </div>
 
                     <div className="flex items-center justify-between">
-                      <label htmlFor="word-wrap" className="text-sm font-medium text-secondary dark:text-muted cursor-pointer">
+                      <label
+                        htmlFor="word-wrap"
+                        className="cursor-pointer text-sm font-medium text-secondary dark:text-muted"
+                      >
                         {t('workspaceSettings.display.wordWrap')}
                       </label>
                       <BrandSwitch
@@ -312,7 +369,10 @@ export function WorkspaceSettingsDialog({ open, onOpenChange }: WorkspaceSetting
                     </div>
 
                     <div className="flex items-center justify-between">
-                      <label htmlFor="show-minimap" className="text-sm font-medium text-secondary dark:text-muted cursor-pointer">
+                      <label
+                        htmlFor="show-minimap"
+                        className="cursor-pointer text-sm font-medium text-secondary dark:text-muted"
+                      >
                         {t('workspaceSettings.display.showMiniMap')}
                       </label>
                       <BrandSwitch
@@ -327,12 +387,17 @@ export function WorkspaceSettingsDialog({ open, onOpenChange }: WorkspaceSetting
 
               {/* Shortcuts Tab */}
               {activeTab === 'shortcuts' && (
-                <div id="tabpanel-shortcuts" role="tabpanel" aria-labelledby="tab-shortcuts" className="space-y-6">
+                <div
+                  id="tabpanel-shortcuts"
+                  role="tabpanel"
+                  aria-labelledby="tab-shortcuts"
+                  className="space-y-6"
+                >
                   <div>
                     <h3 className="text-lg font-semibold text-secondary dark:text-foreground">
                       {t('workspaceSettings.shortcuts.title')}
                     </h3>
-                    <p className="mt-1 text-sm text-tertiary dark:text-muted">
+                    <p className="text-tertiary mt-1 text-sm dark:text-muted">
                       {t('workspaceSettings.shortcuts.description')}
                     </p>
                   </div>
@@ -343,7 +408,7 @@ export function WorkspaceSettingsDialog({ open, onOpenChange }: WorkspaceSetting
                         <div className="text-sm font-medium text-secondary dark:text-foreground">
                           {t('workspaceSettings.shortcuts.showAllTitle')}
                         </div>
-                        <div className="text-xs text-tertiary dark:text-muted">
+                        <div className="text-tertiary text-xs dark:text-muted">
                           {t('workspaceSettings.shortcuts.showAllDescription')}
                         </div>
                       </div>
@@ -354,7 +419,7 @@ export function WorkspaceSettingsDialog({ open, onOpenChange }: WorkspaceSetting
                     </div>
                   </div>
 
-                  <div className="flex items-start gap-3 border-subtle rounded-md border bg-muted p-4 dark:bg-muted">
+                  <div className="border-subtle flex items-start gap-3 rounded-md border bg-muted p-4 dark:bg-muted">
                     <Info className="mt-0.5 h-5 w-5 shrink-0 text-primary-500 dark:text-primary-500" />
                     <p className="text-sm text-secondary dark:text-muted">
                       <strong>{t('workspaceSettings.shortcuts.tipLabel')}</strong>{' '}
@@ -369,12 +434,17 @@ export function WorkspaceSettingsDialog({ open, onOpenChange }: WorkspaceSetting
 
               {/* Data Tab */}
               {activeTab === 'data' && (
-                <div id="tabpanel-data" role="tabpanel" aria-labelledby="tab-data" className="space-y-6">
+                <div
+                  id="tabpanel-data"
+                  role="tabpanel"
+                  aria-labelledby="tab-data"
+                  className="space-y-6"
+                >
                   <div>
                     <h3 className="text-lg font-semibold text-secondary dark:text-foreground">
                       {t('workspaceSettings.data.title')}
                     </h3>
-                    <p className="mt-1 text-sm text-tertiary dark:text-muted">
+                    <p className="text-tertiary mt-1 text-sm dark:text-muted">
                       {t('workspaceSettings.data.description')}
                     </p>
                   </div>
@@ -396,7 +466,7 @@ export function WorkspaceSettingsDialog({ open, onOpenChange }: WorkspaceSetting
                       <h4 className="mb-2 text-sm font-medium text-secondary dark:text-foreground">
                         {t('workspaceSettings.data.resetAllTitle')}
                       </h4>
-                      <p className="mb-3 text-xs text-tertiary dark:text-muted">
+                      <p className="text-tertiary mb-3 text-xs dark:text-muted">
                         {t('workspaceSettings.data.resetAllDescription')}
                       </p>
                       <BrandButton
@@ -415,11 +485,14 @@ export function WorkspaceSettingsDialog({ open, onOpenChange }: WorkspaceSetting
 
           {/* Footer */}
           <div className="border-subtle flex items-center justify-between border-t px-6 py-3">
-            <p className="text-xs text-tertiary dark:text-muted">
-              <kbd className="border-subtle rounded border bg-muted px-1.5 py-0.5 font-mono text-[10px] dark:bg-muted">⌘</kbd>
-              {' '}
-              <kbd className="border-subtle rounded border bg-muted px-1.5 py-0.5 font-mono text-[10px] dark:bg-muted">,</kbd>
-              {' '}打开设置
+            <p className="text-tertiary text-xs dark:text-muted">
+              <kbd className="border-subtle rounded border bg-muted px-1.5 py-0.5 font-mono text-[10px] dark:bg-muted">
+                ⌘
+              </kbd>{' '}
+              <kbd className="border-subtle rounded border bg-muted px-1.5 py-0.5 font-mono text-[10px] dark:bg-muted">
+                ,
+              </kbd>{' '}
+              打开设置
             </p>
             <BrandButton variant="primary" onClick={() => onOpenChange(false)}>
               {t('workspaceSettings.done')}

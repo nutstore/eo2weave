@@ -127,7 +127,13 @@ describe('RunChangesCard size labels (rendered component, issue #124)', () => {
 
   it('delete: after side is none — only the before label, no arrow', async () => {
     mockFiles = [
-      meta({ path: 'e.txt', opType: 'delete', beforeContentSize: 300, afterContentKind: 'none', afterContentSize: 0 }),
+      meta({
+        path: 'e.txt',
+        opType: 'delete',
+        beforeContentSize: 300,
+        afterContentKind: 'none',
+        afterContentSize: 0,
+      }),
     ]
     const { container } = renderOpen()
     await vi.waitFor(() => expect(screen.getByTitle('e.txt')).toBeTruthy())

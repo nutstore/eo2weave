@@ -81,14 +81,16 @@ const metadataByRegion: Metadata = IS_CN_BUILD
         type: 'website',
         siteName: BRAND_CN,
         title: `${BRAND_CN} — AI 原生创作工作台`,
-        description: '本地优先的文件、知识工作流与多智能体编排。文件保存在用户本机，PWA 离线可用；发起任务时请求内容会发送至模型服务方（账号内置模型或您自行配置的服务商）处理。',
+        description:
+          '本地优先的文件、知识工作流与多智能体编排。文件保存在用户本机，PWA 离线可用；发起任务时请求内容会发送至模型服务方（账号内置模型或您自行配置的服务商）处理。',
         url: SITE_URL,
         locale: 'zh_CN',
       },
     }
   : {
       title: BRAND_EN,
-      description: 'AI-native creator workspace with local-first files, knowledge workflows, and multi-agent orchestration',
+      description:
+        'AI-native creator workspace with local-first files, knowledge workflows, and multi-agent orchestration',
       alternates: { canonical: SITE_URL },
       openGraph: {
         type: 'website',
@@ -107,7 +109,9 @@ export const metadata: Metadata = {
   // file convention (region-aware via NEXT_PUBLIC_DEPLOY_REGION).
   twitter: {
     card: 'summary_large_image',
-    title: IS_CN_BUILD ? `${BRAND_CN} — AI 原生创作工作台` : `${BRAND_EN} — AI-native creator workspace`,
+    title: IS_CN_BUILD
+      ? `${BRAND_CN} — AI 原生创作工作台`
+      : `${BRAND_EN} — AI-native creator workspace`,
     description: IS_CN_BUILD
       ? '本地优先的文件、知识工作流与多智能体编排。文件保存在用户本机，PWA 离线可用；发起任务时请求内容会发送至模型服务方（账号内置模型或您自行配置的服务商）处理。'
       : 'Local-first files, knowledge workflows, and multi-agent orchestration. Your files stay on your machine; task content is sent to the model provider you configure. PWA offline-ready.',
@@ -190,7 +194,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                     description:
                       'AI-native creator workspace with local-first files, knowledge workflows, and multi-agent orchestration',
                     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-                  },
+                  }
             ),
           }}
         />

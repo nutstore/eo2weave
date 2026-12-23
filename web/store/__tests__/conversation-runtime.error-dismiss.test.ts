@@ -45,7 +45,9 @@ describe('dismissConversationError (#370)', () => {
     const store = useConversationRuntimeStore.getState()
     store.setConversationError(convId, 'first failure')
     store.dismissConversationError(convId, 'first failure')
-    expect(useConversationRuntimeStore.getState().runtimes.get(convId)?.dismissedError).toBe('first failure')
+    expect(useConversationRuntimeStore.getState().runtimes.get(convId)?.dismissedError).toBe(
+      'first failure'
+    )
 
     store.setConversationError(convId, 'second failure')
     const rt = useConversationRuntimeStore.getState().runtimes.get(convId)

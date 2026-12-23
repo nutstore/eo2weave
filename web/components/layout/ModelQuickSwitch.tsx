@@ -2,7 +2,13 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'reac
 import { Icon } from '@/components/icons/hgi'
 import { useSettingsStore } from '@/store/settings.store'
 import { useWorkspacePreferencesStore } from '@/store/workspace-preferences.store'
-import { isPotentiallyDynamicProviderType, getProviderConfig, getProviderCatalogStatus, subscribeToProviderRegistry, getProviderRegistryVersion } from '@/agent/providers/types'
+import {
+  isPotentiallyDynamicProviderType,
+  getProviderConfig,
+  getProviderCatalogStatus,
+  subscribeToProviderRegistry,
+  getProviderRegistryVersion,
+} from '@/agent/providers/types'
 import type { LLMProviderType } from '@/agent/providers/types'
 import type { ExtendedThinkingLevel } from '@/agent/llm/pi-ai-custom-openai-fetch'
 import { supportsImageInput } from '@/agent/llm/pi-ai-model-resolver'
@@ -41,8 +47,10 @@ function hasRefreshableCatalog(provider: AvailableProvider): boolean {
 function isCatalogUnavailable(provider: AvailableProvider): boolean {
   // 'loading' is excluded: a catalog still restoring is not an outage — only
   // positively-negative outcomes ('empty' / 'failed') offer a retry.
-  return hasRefreshableCatalog(provider) &&
+  return (
+    hasRefreshableCatalog(provider) &&
     (provider.catalogStatus === 'empty' || provider.catalogStatus === 'failed')
+  )
 }
 
 /** The resolved credential is gone and only signing in can help. */
@@ -60,16 +68,15 @@ const CATALOG_REFRESHERS: Record<string, () => Promise<void>> = {
     const gateway = await import('@/agent/providers/llm-gateway-provider')
     const auth = await import('@/agent/providers/llm-gateway-auth')
     const resolved = await auth.resolveGatewayDispatchCredential(
-      gateway.getLLMGatewayBaseURL(), gateway.getLLMGatewayClientId(),
+      gateway.getLLMGatewayBaseURL(),
+      gateway.getLLMGatewayClientId()
     )
     if (!resolved.ok) {
       // A temporary outage is retryable; missing/expired needs sign-in.
       if (resolved.kind === 'temporary') throw new CatalogRefreshFailedError()
       throw new MissingCatalogCredentialError()
     }
-    await gateway.updateGatewayModels(
-      resolved.accessToken, auth.getGatewayAuthSessionGeneration(),
-    )
+    await gateway.updateGatewayModels(resolved.accessToken, auth.getGatewayAuthSessionGeneration())
     // A rejected token unregisters the provider — re-auth is the only fix.
     if (!getProviderConfig('llm-gateway')) throw new MissingCatalogCredentialError()
     // Authoritative outcome: 'empty' is a successful refresh that found no
@@ -96,7 +103,7 @@ const CATALOG_REFRESHERS: Record<string, () => Promise<void>> = {
  */
 export function shouldApplyProviderSnapshot(
   result: { length: number; runCurrent?: boolean },
-  hasAcceptedSnapshot: boolean,
+  hasAcceptedSnapshot: boolean
 ): boolean {
   if (!hasAcceptedSnapshot) return true
   return result.runCurrent !== false
@@ -214,7 +221,10 @@ export function ModelQuickSwitch({
         // read-only catalog, so soft-land it when nothing is rendered yet
         // and otherwise keep the last accepted snapshot until the CURRENT
         // run replaces it.
-        if (!cancelled && shouldApplyProviderSnapshot(result, acceptedSnapshotRef.current !== null)) {
+        if (
+          !cancelled &&
+          shouldApplyProviderSnapshot(result, acceptedSnapshotRef.current !== null)
+        ) {
           acceptedSnapshotRef.current = result
           setProviders(result)
         }
@@ -248,8 +258,8 @@ export function ModelQuickSwitch({
   // catalog is unavailable ('empty' / 'failed'): with zero models it would
   // otherwise be dropped entirely and its per-provider notice + Retry could
   // never render.
-  const visibleProviders = useMemo(() =>
-    providers.filter((p) => p.models.length > 0 || isCatalogUnavailable(p)),
+  const visibleProviders = useMemo(
+    () => providers.filter((p) => p.models.length > 0 || isCatalogUnavailable(p)),
     [providers]
   )
   const unavailableCatalogProviders = useMemo(
@@ -275,7 +285,7 @@ export function ModelQuickSwitch({
         getStalePinnedModels(
           p.providerType,
           p.authoritativeIds ?? p.models.map((m) => m.id),
-          p.catalogStatus,
+          p.catalogStatus
         )
       )
       return {
@@ -313,9 +323,7 @@ export function ModelQuickSwitch({
     if (!currentProvider) return
 
     setCollapsedProviders((prev) =>
-      prev[currentProvider.providerKey]
-        ? { ...prev, [currentProvider.providerKey]: false }
-        : prev
+      prev[currentProvider.providerKey] ? { ...prev, [currentProvider.providerKey]: false } : prev
     )
   }, [open, providerType, visibleProviders])
 
@@ -411,7 +419,8 @@ export function ModelQuickSwitch({
 
   const currentModelLabel = useMemo(() => {
     // Keep the selected model visible during background provider refreshes.
-    if (loading && selectedProviderRestoring) return `${modelName} · ${t('topbar.modelSwitcher.sessionRestoring')}`
+    if (loading && selectedProviderRestoring)
+      return `${modelName} · ${t('topbar.modelSwitcher.sessionRestoring')}`
     if (loading && !hasLoadedOnce) return t('topbar.modelSwitcher.loading')
     if (modelCredentialStatus === 'expired' && modelName && !selectedProviderUnregistered) {
       return `${modelName} · ${t('topbar.modelSwitcher.credentialExpired')}`
@@ -430,10 +439,19 @@ export function ModelQuickSwitch({
     const model = currentProvider?.models.find((m) => m.id === modelName)
     const base = model?.name || modelName
     if (selectedProviderRestoring) return `${base} · ${t('topbar.modelSwitcher.sessionRestoring')}`
-    return selectedProviderUnregistered
-      ? `${base} · ${t(unregisteredWarningKey)}`
-      : base
-  }, [loading, hasLoadedOnce, selectedProviderUnregistered, selectedProviderRestoring, modelCredentialStatus, providerType, providers, modelName, t, unregisteredWarningKey])
+    return selectedProviderUnregistered ? `${base} · ${t(unregisteredWarningKey)}` : base
+  }, [
+    loading,
+    hasLoadedOnce,
+    selectedProviderUnregistered,
+    selectedProviderRestoring,
+    modelCredentialStatus,
+    providerType,
+    providers,
+    modelName,
+    t,
+    unregisteredWarningKey,
+  ])
 
   // No usable model (#82): nothing selectable — the composer's input is
   // disabled and this chip carries the amber warning state pointing at
@@ -486,7 +504,12 @@ export function ModelQuickSwitch({
   useEffect(() => () => cancelThinkingClose(), [])
 
   const handleSelect = (provider: AvailableProvider, nextModelName: string) => {
-    if (isCatalogUnavailable(provider) || (isPotentiallyDynamicProviderType(provider.providerType) && !getProviderConfig(provider.providerType))) return
+    if (
+      isCatalogUnavailable(provider) ||
+      (isPotentiallyDynamicProviderType(provider.providerType) &&
+        !getProviderConfig(provider.providerType))
+    )
+      return
     switchProviderAndModel(provider.providerType, nextModelName)
     setOpen(false)
   }
@@ -555,7 +578,8 @@ export function ModelQuickSwitch({
   const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter' && isSearching && filteredFlatModels.length > 0) {
       e.preventDefault()
-      const { provider, model } = filteredFlatModels[Math.min(searchResultIdx, filteredFlatModels.length - 1)]
+      const { provider, model } =
+        filteredFlatModels[Math.min(searchResultIdx, filteredFlatModels.length - 1)]
       handleSelect(provider, model.id)
     } else if (e.key === 'Escape') {
       if (isSearching) {
@@ -618,7 +642,10 @@ export function ModelQuickSwitch({
               </span>
             )}
             {enableThinking && compact && (
-              <span className="shrink-0 truncate text-secondary max-[400px]:hidden" title={t(`conversation.thinkingLevels.${thinkingLevel}`)}>
+              <span
+                className="shrink-0 truncate text-secondary max-[400px]:hidden"
+                title={t(`conversation.thinkingLevels.${thinkingLevel}`)}
+              >
                 {t(`conversation.thinkingLevels.${thinkingLevel}`)}
               </span>
             )}
@@ -627,7 +654,7 @@ export function ModelQuickSwitch({
                 role="img"
                 aria-label={t('agent.vision.supported')}
                 title={t('agent.vision.supported')}
-                className="inline-flex shrink-0 items-center text-[#6a9c8e] max-[400px]:hidden dark:text-primary-400"
+                className="inline-flex shrink-0 items-center text-[#6a9c8e] dark:text-primary-400 max-[400px]:hidden"
               >
                 <Icon name="scanEye" className="h-[15px] w-[15px]" />
               </span>
@@ -643,13 +670,10 @@ export function ModelQuickSwitch({
               </span>
             ) : null}
             {noUsableModel ? (
-              <Icon
-                name="warning"
-                className="h-3 w-3 shrink-0 text-amber-500"
-              />
+              <Icon name="warning" className="h-3 w-3 shrink-0 text-amber-500" />
             ) : null}
           </span>
-          <Icon name="chevronDown" className="h-3.5 w-3.5 shrink-0 text-tertiary" />
+          <Icon name="chevronDown" className="text-tertiary h-3.5 w-3.5 shrink-0" />
         </BrandButton>
       </PopoverTrigger>
       <PopoverContent
@@ -661,34 +685,37 @@ export function ModelQuickSwitch({
         {(!loading || refreshingExistingList) && enrichedProviders.length > 0 && (
           <div className="border-b border-border/70 px-3 py-2">
             <div className="flex items-center gap-1.5">
-            <div className="relative flex-1">
-              <Icon name="search" className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-tertiary" />
-              <input
-                ref={searchInputRef}
-                type="text"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                onKeyDown={handleSearchKeyDown}
-                placeholder={t('topbar.modelSwitcher.searchPlaceholder')}
-                className="h-8 w-full rounded-md border border-border/60 bg-transparent py-1 pl-8 pr-2 text-xs outline-none placeholder:text-tertiary focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-                aria-label={t('topbar.modelSwitcher.searchPlaceholder')}
-              />
-            </div>
-            <button
-              type="button"
-              onClick={() => setVisionOnly((v) => !v)}
-              title={t('topbar.modelSwitcher.visionOnlyTooltip')}
-              aria-label={t('topbar.modelSwitcher.visionOnlyTooltip')}
-              aria-pressed={visionOnly}
-              className={`flex h-8 shrink-0 items-center gap-1 rounded-md border px-2 py-1 text-[11px] transition-colors ${
-                visionOnly
-                  ? 'border-primary bg-primary/10 text-primary'
-                  : 'border-border/60 text-tertiary hover:bg-muted'
-              }`}
-            >
-              <Icon name="view" className="h-3.5 w-3.5" />
-              <span>{t('topbar.modelSwitcher.visionOnly')}</span>
-            </button>
+              <div className="relative flex-1">
+                <Icon
+                  name="search"
+                  className="text-tertiary pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2"
+                />
+                <input
+                  ref={searchInputRef}
+                  type="text"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  onKeyDown={handleSearchKeyDown}
+                  placeholder={t('topbar.modelSwitcher.searchPlaceholder')}
+                  className="placeholder:text-tertiary h-8 w-full rounded-md border border-border/60 bg-transparent py-1 pl-8 pr-2 text-xs outline-none focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                  aria-label={t('topbar.modelSwitcher.searchPlaceholder')}
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => setVisionOnly((v) => !v)}
+                title={t('topbar.modelSwitcher.visionOnlyTooltip')}
+                aria-label={t('topbar.modelSwitcher.visionOnlyTooltip')}
+                aria-pressed={visionOnly}
+                className={`flex h-8 shrink-0 items-center gap-1 rounded-md border px-2 py-1 text-[11px] transition-colors ${
+                  visionOnly
+                    ? 'border-primary bg-primary/10 text-primary'
+                    : 'text-tertiary border-border/60 hover:bg-muted'
+                }`}
+              >
+                <Icon name="view" className="h-3.5 w-3.5" />
+                <span>{t('topbar.modelSwitcher.visionOnly')}</span>
+              </button>
             </div>
           </div>
         )}
@@ -696,12 +723,21 @@ export function ModelQuickSwitch({
         {unavailableCatalogProviders.length > 0 ? (
           <div className="border-b border-border/70">
             {unavailableCatalogProviders.map((provider) => (
-              <div key={provider.providerKey} className="flex items-center justify-between gap-2 bg-amber-500/5 px-3 py-1.5 text-[11px] text-tertiary">
+              <div
+                key={provider.providerKey}
+                className="text-tertiary flex items-center justify-between gap-2 bg-amber-500/5 px-3 py-1.5 text-[11px]"
+              >
                 <span className="min-w-0 truncate">
-                  {t('topbar.modelSwitcher.catalogUnavailableFor', { provider: provider.displayName })}
+                  {t('topbar.modelSwitcher.catalogUnavailableFor', {
+                    provider: provider.displayName,
+                  })}
                 </span>
                 <span className="flex shrink-0 items-center gap-2">
-                  <button type="button" onClick={openProviderSettings} className="text-primary hover:underline">
+                  <button
+                    type="button"
+                    onClick={openProviderSettings}
+                    className="text-primary hover:underline"
+                  >
                     {t('topbar.modelSwitcher.configureProviders')}
                   </button>
                   <button
@@ -718,38 +754,43 @@ export function ModelQuickSwitch({
               </div>
             ))}
             {[...catalogRetryFailedKeys].length > 0 ? (
-              <p className="px-3 pb-1.5 text-[11px] text-danger">{t('topbar.modelSwitcher.retryFailed')}</p>
+              <p className="px-3 pb-1.5 text-[11px] text-danger">
+                {t('topbar.modelSwitcher.retryFailed')}
+              </p>
             ) : null}
           </div>
         ) : null}
 
         {refreshingExistingList && (
-          <div className="flex items-center gap-2 border-b border-border/70 px-3 py-1.5 text-xs text-tertiary">
+          <div className="text-tertiary flex items-center gap-2 border-b border-border/70 px-3 py-1.5 text-xs">
             <Icon name="loading" className="h-3 w-3 shrink-0 animate-spin" />
             <span>{t('topbar.modelSwitcher.refreshing')}</span>
           </div>
         )}
 
         {!refreshingExistingList && loading ? (
-                      <div className="space-y-1.5 py-1.5">
+          <div className="space-y-1.5 py-1.5">
             <div className="h-9 animate-pulse rounded-lg border border-border/60 bg-muted/40" />
             <div className="h-7 animate-pulse rounded-md bg-muted/30" />
             <div className="h-7 animate-pulse rounded-md bg-muted/30" />
           </div>
         ) : !refreshingExistingList && enrichedProviders.length === 0 ? (
-                      <div className="flex flex-col items-center gap-2 px-2 py-4 text-center">
-            <span className="text-xs text-tertiary">{loadError ? t('topbar.modelSwitcher.temporarilyUnavailable') : t('topbar.modelSwitcher.noModels')}</span>
+          <div className="flex flex-col items-center gap-2 px-2 py-4 text-center">
+            <span className="text-tertiary text-xs">
+              {loadError
+                ? t('topbar.modelSwitcher.temporarilyUnavailable')
+                : t('topbar.modelSwitcher.noModels')}
+            </span>
           </div>
         ) : isSearching ? (
           filteredFlatModels.length === 0 ? (
-            <div className="px-2 py-3 text-center text-xs text-tertiary">
+            <div className="text-tertiary px-2 py-3 text-center text-xs">
               {t('topbar.modelSwitcher.noResults')}
             </div>
           ) : (
-            <div className="min-h-0 max-h-[240px] flex-1 space-y-0.5 overflow-auto px-1.5 py-1.5">
+            <div className="max-h-[240px] min-h-0 flex-1 space-y-0.5 overflow-auto px-1.5 py-1.5">
               {filteredFlatModels.map(({ provider, model }, idx) => {
-                const selected =
-                  provider.providerType === providerType && model.id === modelName
+                const selected = provider.providerType === providerType && model.id === modelName
                 const isActive = idx === searchResultIdx
                 const unverifiedGateway = isCatalogUnavailable(provider)
                 return (
@@ -757,13 +798,24 @@ export function ModelQuickSwitch({
                     key={`${provider.providerKey}:${model.id}`}
                     type="button"
                     onClick={() => handleSelect(provider, model.id)}
-                    disabled={unverifiedGateway || (isPotentiallyDynamicProviderType(provider.providerType) && !getProviderConfig(provider.providerType))}
+                    disabled={
+                      unverifiedGateway ||
+                      (isPotentiallyDynamicProviderType(provider.providerType) &&
+                        !getProviderConfig(provider.providerType))
+                    }
                     aria-selected={selected}
                     className={`flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50 ${
-                      selected ? 'bg-primary/15 text-primary-800 dark:text-primary-200' : isActive ? 'bg-primary/10 text-primary-800 dark:text-primary-200' : 'hover:bg-primary/10 hover:text-primary-800 dark:hover:text-primary-200'
-                    }`}>
+                      selected
+                        ? 'bg-primary/15 text-primary-800 dark:text-primary-200'
+                        : isActive
+                          ? 'bg-primary/10 text-primary-800 dark:text-primary-200'
+                          : 'hover:bg-primary/10 hover:text-primary-800 dark:hover:text-primary-200'
+                    }`}
+                  >
                     <span className="flex min-w-0 items-baseline gap-2">
-                      <span className="truncate" title={model.name}>{model.name}</span>
+                      <span className="truncate" title={model.name}>
+                        {model.name}
+                      </span>
                       {model.stale ? (
                         <span
                           className="inline-flex shrink-0 items-center gap-0.5 rounded border border-amber-500/40 bg-amber-500/10 px-1 text-[10px] font-medium text-amber-500"
@@ -779,11 +831,11 @@ export function ModelQuickSwitch({
                           label={t('topbar.modelSwitcher.visionCapable')}
                         />
                       ) : null}
-                      <span className="shrink-0 text-xs text-tertiary">
-                        {provider.displayName}
-                      </span>
+                      <span className="text-tertiary shrink-0 text-xs">{provider.displayName}</span>
                     </span>
-                    {selected ? <Icon name="check" className="h-4 w-4 shrink-0 text-primary" /> : null}
+                    {selected ? (
+                      <Icon name="check" className="h-4 w-4 shrink-0 text-primary" />
+                    ) : null}
                   </button>
                 )
               })}
@@ -791,7 +843,7 @@ export function ModelQuickSwitch({
           )
         ) : (
           <div
-            className={`min-h-0 max-h-[240px] flex-1 space-y-0.5 overflow-auto px-1.5 py-1.5 transition-opacity ${refreshingExistingList ? 'opacity-60' : ''}`}
+            className={`max-h-[240px] min-h-0 flex-1 space-y-0.5 overflow-auto px-1.5 py-1.5 transition-opacity ${refreshingExistingList ? 'opacity-60' : ''}`}
             aria-label={t('topbar.modelSwitcher.title')}
           >
             {enrichedProviders
@@ -805,64 +857,78 @@ export function ModelQuickSwitch({
 
                 return (
                   <div key={provider.providerKey} className="overflow-hidden rounded-lg">
-                  <button
-                    type="button"
-                    onClick={() => toggleProviderCollapsed(provider.providerKey)}
-                    className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-xs outline-none transition-colors hover:bg-primary/10 focus-visible:ring-2 focus-visible:ring-primary"
-                    aria-expanded={!isCollapsed}
-                  >
-                    <span className="flex min-w-0 items-center gap-2">
-                      {isCollapsed ? (
-                        <Icon name="chevronRight" className="h-3.5 w-3.5 shrink-0 text-tertiary" />
-                      ) : (
-                        <Icon name="chevronDown" className="h-3.5 w-3.5 shrink-0 text-tertiary" />
-                      )}
-                      <span className="truncate text-sm font-semibold text-secondary" title={provider.displayName}>
-                        {provider.displayName}
+                    <button
+                      type="button"
+                      onClick={() => toggleProviderCollapsed(provider.providerKey)}
+                      className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-xs outline-none transition-colors hover:bg-primary/10 focus-visible:ring-2 focus-visible:ring-primary"
+                      aria-expanded={!isCollapsed}
+                    >
+                      <span className="flex min-w-0 items-center gap-2">
+                        {isCollapsed ? (
+                          <Icon
+                            name="chevronRight"
+                            className="text-tertiary h-3.5 w-3.5 shrink-0"
+                          />
+                        ) : (
+                          <Icon name="chevronDown" className="text-tertiary h-3.5 w-3.5 shrink-0" />
+                        )}
+                        <span
+                          className="truncate text-sm font-semibold text-secondary"
+                          title={provider.displayName}
+                        >
+                          {provider.displayName}
+                        </span>
                       </span>
-                    </span>
-                  </button>
-                  {!isCollapsed ? (
-                    <div className="space-y-0.5 border-t border-border/40 px-1.5 py-1.5">
-                      {visibleModels.map((model) => {
-                        const selected = isCurrentProvider && model.id === modelName
-                        const unverifiedGateway = isCatalogUnavailable(provider)
-                        return (
-                          <button
-                            key={`${provider.providerKey}:${model.id}`}
-                            type="button"
-                            onClick={() => handleSelect(provider, model.id)}
-                            disabled={unverifiedGateway || (isPotentiallyDynamicProviderType(provider.providerType) && !getProviderConfig(provider.providerType))}
-                            aria-selected={selected}
-                            className={`flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50 ${selected ? 'bg-primary/15 text-primary-800 dark:text-primary-200' : 'hover:bg-primary/10 hover:text-primary-800 dark:hover:text-primary-200'}`}
-                          >
-                            <span className="flex min-w-0 items-center gap-2">
-                              <span className="truncate" title={model.name}>{model.name}</span>
-                              {model.stale ? (
-                                <span
-                                  className="inline-flex shrink-0 items-center gap-0.5 rounded border border-amber-500/40 bg-amber-500/10 px-1 text-[10px] font-medium text-amber-500"
-                                  title={t('topbar.modelSwitcher.delistedTooltip')}
-                                >
-                                  <Icon name="warning" className="h-2.5 w-2.5" />
-                                  {t('topbar.modelSwitcher.delisted')}
+                    </button>
+                    {!isCollapsed ? (
+                      <div className="space-y-0.5 border-t border-border/40 px-1.5 py-1.5">
+                        {visibleModels.map((model) => {
+                          const selected = isCurrentProvider && model.id === modelName
+                          const unverifiedGateway = isCatalogUnavailable(provider)
+                          return (
+                            <button
+                              key={`${provider.providerKey}:${model.id}`}
+                              type="button"
+                              onClick={() => handleSelect(provider, model.id)}
+                              disabled={
+                                unverifiedGateway ||
+                                (isPotentiallyDynamicProviderType(provider.providerType) &&
+                                  !getProviderConfig(provider.providerType))
+                              }
+                              aria-selected={selected}
+                              className={`flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50 ${selected ? 'bg-primary/15 text-primary-800 dark:text-primary-200' : 'hover:bg-primary/10 hover:text-primary-800 dark:hover:text-primary-200'}`}
+                            >
+                              <span className="flex min-w-0 items-center gap-2">
+                                <span className="truncate" title={model.name}>
+                                  {model.name}
                                 </span>
-                              ) : model.hasVision ? (
-                                <Icon
-                                  name="view"
-                                  className="h-3.5 w-3.5 shrink-0 text-primary"
-                                  label={t('topbar.modelSwitcher.visionCapable')}
-                                />
+                                {model.stale ? (
+                                  <span
+                                    className="inline-flex shrink-0 items-center gap-0.5 rounded border border-amber-500/40 bg-amber-500/10 px-1 text-[10px] font-medium text-amber-500"
+                                    title={t('topbar.modelSwitcher.delistedTooltip')}
+                                  >
+                                    <Icon name="warning" className="h-2.5 w-2.5" />
+                                    {t('topbar.modelSwitcher.delisted')}
+                                  </span>
+                                ) : model.hasVision ? (
+                                  <Icon
+                                    name="view"
+                                    className="h-3.5 w-3.5 shrink-0 text-primary"
+                                    label={t('topbar.modelSwitcher.visionCapable')}
+                                  />
+                                ) : null}
+                              </span>
+                              {selected ? (
+                                <Icon name="check" className="h-4 w-4 text-primary" />
                               ) : null}
-                            </span>
-                            {selected ? <Icon name="check" className="h-4 w-4 text-primary" /> : null}
-                          </button>
-                        )
-                      })}
-                    </div>
-                  ) : null}
-                </div>
-              )
-            })}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    ) : null}
+                  </div>
+                )
+              })}
           </div>
         )}
 
@@ -874,17 +940,21 @@ export function ModelQuickSwitch({
                   type="button"
                   onMouseEnter={openThinkingPopover}
                   onMouseLeave={scheduleThinkingClose}
-                  className="flex w-full items-center justify-between rounded-md px-1.5 py-1 text-left outline-none transition-colors hover:bg-primary/10 hover:text-primary-800 dark:hover:text-primary-200 focus-visible:ring-2 focus-visible:ring-primary"
+                  className="flex w-full items-center justify-between rounded-md px-1.5 py-1 text-left outline-none transition-colors hover:bg-primary/10 hover:text-primary-800 focus-visible:ring-2 focus-visible:ring-primary dark:hover:text-primary-200"
                   aria-label={t('conversation.thinkingMode')}
                 >
                   <span className="flex min-w-0 items-center gap-1.5">
                     <Icon name="brain" className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                    <span className="text-xs font-semibold text-secondary">{t('conversation.thinkingMode')}</span>
+                    <span className="text-xs font-semibold text-secondary">
+                      {t('conversation.thinkingMode')}
+                    </span>
                     <span className="truncate text-[11px] text-muted-foreground">
-                      {enableThinking ? t(`conversation.thinkingLevels.${thinkingLevel}`) : t('conversation.thinking')}
+                      {enableThinking
+                        ? t(`conversation.thinkingLevels.${thinkingLevel}`)
+                        : t('conversation.thinking')}
                     </span>
                   </span>
-                  <Icon name="chevronRight" className="h-3.5 w-3.5 shrink-0 text-tertiary" />
+                  <Icon name="chevronRight" className="text-tertiary h-3.5 w-3.5 shrink-0" />
                 </button>
               </PopoverTrigger>
               <PopoverContent
@@ -896,8 +966,12 @@ export function ModelQuickSwitch({
                 className="w-[190px] rounded-lg border-border/80 bg-white p-2 shadow-md shadow-black/5 dark:bg-neutral-900"
               >
                 <div className="flex items-center justify-between px-1.5 pb-1.5">
-                  <span className="text-xs font-semibold text-secondary">{t('conversation.thinkingMode')}</span>
-                  {setEnableThinking && <BrandSwitch checked={enableThinking} onCheckedChange={setEnableThinking} />}
+                  <span className="text-xs font-semibold text-secondary">
+                    {t('conversation.thinkingMode')}
+                  </span>
+                  {setEnableThinking && (
+                    <BrandSwitch checked={enableThinking} onCheckedChange={setEnableThinking} />
+                  )}
                 </div>
                 <div className="space-y-0.5 border-t border-border/60 pt-1.5">
                   {thinkingLevels.map(({ value, label }) => (
@@ -906,10 +980,12 @@ export function ModelQuickSwitch({
                       type="button"
                       onClick={() => setThinkingLevel(value)}
                       aria-pressed={enableThinking && thinkingLevel === value}
-                      className={`flex h-7 w-full items-center justify-between rounded-md px-2 text-xs transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary ${enableThinking && thinkingLevel === value ? 'bg-primary/15 font-medium text-primary-800 dark:text-primary-200' : 'text-secondary hover:bg-primary/10 hover:text-primary-800 dark:hover:text-primary-200'}`}
+                      className={`flex h-7 w-full items-center justify-between rounded-md px-2 text-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary ${enableThinking && thinkingLevel === value ? 'bg-primary/15 font-medium text-primary-800 dark:text-primary-200' : 'text-secondary hover:bg-primary/10 hover:text-primary-800 dark:hover:text-primary-200'}`}
                     >
                       {label}
-                      {enableThinking && thinkingLevel === value ? <Icon name="check" className="h-3.5 w-3.5" /> : null}
+                      {enableThinking && thinkingLevel === value ? (
+                        <Icon name="check" className="h-3.5 w-3.5" />
+                      ) : null}
                     </button>
                   ))}
                 </div>
@@ -942,11 +1018,10 @@ export function ModelQuickSwitch({
               <span className="flex-1 truncate text-xs font-semibold text-secondary">
                 {t('topbar.modelSwitcher.manageProviders')}
               </span>
-              <Icon name="chevronRight" className="h-3.5 w-3.5 shrink-0 text-tertiary" />
+              <Icon name="chevronRight" className="text-tertiary h-3.5 w-3.5 shrink-0" />
             </button>
           )}
         </section>
-
       </PopoverContent>
     </Popover>
   )

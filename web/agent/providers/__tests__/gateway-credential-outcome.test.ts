@@ -36,7 +36,12 @@ import {
   unregisterLLMGatewayProvider,
   LLM_GATEWAY_PROVIDER_TYPE,
 } from '@/agent/providers/llm-gateway-provider'
-import { getModelsForProvider, getProviderCatalogStatus, getProviderConfig, registerDynamicProvider } from '@/agent/providers/types'
+import {
+  getModelsForProvider,
+  getProviderCatalogStatus,
+  getProviderConfig,
+  registerDynamicProvider,
+} from '@/agent/providers/types'
 import type { ModelInfo } from '@/agent/providers/types'
 
 const model: ModelInfo = {
@@ -49,8 +54,13 @@ const model: ModelInfo = {
 function seedCatalog(models: ModelInfo[], catalogStatus: 'ready' | 'empty'): void {
   registerDynamicProvider(
     LLM_GATEWAY_PROVIDER_TYPE,
-    { baseURL: 'https://gw.example/v1', modelName: models[0]?.id || '', headers: {}, apiMode: 'chat-completions' },
-    { models, catalogStatus, category: 'chinese', displayName: 'Nutstore AI' },
+    {
+      baseURL: 'https://gw.example/v1',
+      modelName: models[0]?.id || '',
+      headers: {},
+      apiMode: 'chat-completions',
+    },
+    { models, catalogStatus, category: 'chinese', displayName: 'Nutstore AI' }
   )
 }
 
@@ -90,7 +100,7 @@ describe('applyGatewayCredentialOutcome', () => {
     expect(getModelsForProvider(LLM_GATEWAY_PROVIDER_TYPE)).toEqual([model])
   })
 
-  it("does not demote a ready catalog when resolution is transient", () => {
+  it('does not demote a ready catalog when resolution is transient', () => {
     seedCatalog([model], 'ready')
 
     applyGatewayCredentialOutcome('temporary')
@@ -99,7 +109,7 @@ describe('applyGatewayCredentialOutcome', () => {
     expect(getModelsForProvider(LLM_GATEWAY_PROVIDER_TYPE)).toEqual([model])
   })
 
-  it("does not demote an authoritative empty catalog when resolution is transient", () => {
+  it('does not demote an authoritative empty catalog when resolution is transient', () => {
     // 'empty' is a POSITIVE answer ("this account is served no models"); a
     // transient credential failure says nothing about the catalog.
     seedCatalog([], 'empty')

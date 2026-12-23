@@ -97,7 +97,7 @@ export function bm25Search<T>(
   query: string,
   n: number,
   getSearchText: (item: T) => string,
-  getNameText: (item: T) => string,
+  getNameText: (item: T) => string
 ): Array<{ item: T; score: number }> {
   if (!query.trim()) return []
 

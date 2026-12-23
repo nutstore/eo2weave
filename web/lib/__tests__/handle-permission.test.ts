@@ -89,7 +89,10 @@ describe('handle permission deadlines', () => {
       keys: () => ({
         [Symbol.asyncIterator]: () => ({
           next: async () => {
-            throw new DOMException('A requested file or directory could not be found', 'NotFoundError')
+            throw new DOMException(
+              'A requested file or directory could not be found',
+              'NotFoundError'
+            )
           },
         }),
       }),

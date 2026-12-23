@@ -144,7 +144,12 @@ export async function* traverseDirectory(
           path: entryPath,
         }
         // Recursively traverse subdirectories
-        yield* traverseDirectory(handle as FileSystemDirectoryHandle, { ...opts, _path: entryPath, _rules: rules, useWorker: false })
+        yield* traverseDirectory(handle as FileSystemDirectoryHandle, {
+          ...opts,
+          _path: entryPath,
+          _rules: rules,
+          useWorker: false,
+        })
       }
     }
   } catch (error) {

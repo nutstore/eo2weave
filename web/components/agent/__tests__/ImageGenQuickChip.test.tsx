@@ -11,11 +11,13 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { ImageGenQuickChip } from '../ImageGenQuickChip'
 
-const { isImageGenAvailableMock, onModelsUpdatedMock, setImageGenChipDismissedMock } = vi.hoisted(() => ({
-  isImageGenAvailableMock: vi.fn((): boolean => true),
-  onModelsUpdatedMock: vi.fn(() => () => {}),
-  setImageGenChipDismissedMock: vi.fn(),
-}))
+const { isImageGenAvailableMock, onModelsUpdatedMock, setImageGenChipDismissedMock } = vi.hoisted(
+  () => ({
+    isImageGenAvailableMock: vi.fn((): boolean => true),
+    onModelsUpdatedMock: vi.fn(() => () => {}),
+    setImageGenChipDismissedMock: vi.fn(),
+  })
+)
 
 vi.mock('@/agent/tools/image-gen.tool', () => ({
   isImageGenAvailable: isImageGenAvailableMock,
@@ -32,7 +34,10 @@ vi.mock('@/store/settings.store', () => ({
 
 vi.mock('@/store/workspace-preferences.store', () => ({
   useWorkspacePreferencesStore: (selector: (s: Record<string, unknown>) => unknown) =>
-    selector({ imageGenChipDismissed: false, setImageGenChipDismissed: setImageGenChipDismissedMock }),
+    selector({
+      imageGenChipDismissed: false,
+      setImageGenChipDismissed: setImageGenChipDismissedMock,
+    }),
 }))
 
 vi.mock('@/i18n', () => ({
@@ -72,7 +77,9 @@ describe('ImageGenQuickChip', () => {
     isImageGenAvailableMock.mockReturnValue(true)
     render(<ImageGenQuickChip onPrefill={vi.fn()} />)
 
-    fireEvent.click(screen.getByRole('button', { name: 'conversation.imageGen.quickChip.dismissLabel' }))
+    fireEvent.click(
+      screen.getByRole('button', { name: 'conversation.imageGen.quickChip.dismissLabel' })
+    )
 
     expect(setImageGenChipDismissedMock).toHaveBeenCalledWith(true)
   })

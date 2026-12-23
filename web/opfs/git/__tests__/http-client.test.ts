@@ -14,9 +14,16 @@ function mockFetch(response: Response) {
 describe('makeGitHttp', () => {
   it('adds the Authorization header when the request has none', async () => {
     const fetchImpl = mockFetch(new Response('ok', { status: 200 }))
-    const http = makeGitHttp({ authorization: 'Bearer secret', fetchImpl: fetchImpl as unknown as typeof fetch })
+    const http = makeGitHttp({
+      authorization: 'Bearer secret',
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    })
 
-    await http.request({ url: 'https://proxy.example/repo.git/info/refs', method: 'GET', headers: {} })
+    await http.request({
+      url: 'https://proxy.example/repo.git/info/refs',
+      method: 'GET',
+      headers: {},
+    })
 
     const init = fetchImpl.mock.calls[0][1] as FetchInit
     expect((init.headers as Record<string, string>).Authorization).toBe('Bearer secret')
@@ -24,7 +31,10 @@ describe('makeGitHttp', () => {
 
   it('keeps an Authorization header the caller already set (URL credentials win)', async () => {
     const fetchImpl = mockFetch(new Response('ok', { status: 200 }))
-    const http = makeGitHttp({ authorization: 'Bearer secret', fetchImpl: fetchImpl as unknown as typeof fetch })
+    const http = makeGitHttp({
+      authorization: 'Bearer secret',
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    })
 
     await http.request({
       url: 'https://proxy.example/repo.git/info/refs',
@@ -64,7 +74,7 @@ describe('makeGitHttp', () => {
     expect(seen).toEqual(['pack', 'file'])
   })
 
-  it('aborts the request when the caller\'s signal aborts', async () => {
+  it("aborts the request when the caller's signal aborts", async () => {
     const fetchImpl = mockFetch(new Response('ok', { status: 200 }))
     const controller = new AbortController()
     const http = makeGitHttp({
@@ -94,7 +104,10 @@ describe('makeGitHttp', () => {
     )
     const http = makeGitHttp({ fetchImpl: fetchImpl as unknown as typeof fetch })
 
-    const response = await http.request({ url: 'https://proxy.example/repo.git/git-upload-pack', method: 'POST' })
+    const response = await http.request({
+      url: 'https://proxy.example/repo.git/git-upload-pack',
+      method: 'POST',
+    })
 
     expect(response.statusCode).toBe(200)
     expect(response.statusMessage).toBe('OK')
@@ -109,7 +122,10 @@ describe('makeGitHttp', () => {
     const original = new Response('unauthorized', { status: 401, statusText: 'Unauthorized' })
     const http = makeGitHttp({ fetchImpl: mockFetch(original) as unknown as typeof fetch })
 
-    const response = await http.request({ url: 'https://proxy.example/repo.git/info/refs', method: 'GET' })
+    const response = await http.request({
+      url: 'https://proxy.example/repo.git/info/refs',
+      method: 'GET',
+    })
 
     expect(response.statusCode).toBe(401)
     // The network body is already consumed — a fresh reader hits EOF right away,
@@ -134,7 +150,10 @@ describe('makeGitHttp', () => {
       fetchImpl: mockFetch(new Response(huge, { status: 500 })) as unknown as typeof fetch,
     })
 
-    const response = await http.request({ url: 'https://proxy.example/repo.git/info/refs', method: 'GET' })
+    const response = await http.request({
+      url: 'https://proxy.example/repo.git/info/refs',
+      method: 'GET',
+    })
 
     let length = 0
     for await (const chunk of response.body!) length += chunk.byteLength
@@ -181,7 +200,10 @@ describe('makeGitHttp', () => {
       fetchImpl: mockFetch(new Response(stream, { status: 200 })) as unknown as typeof fetch,
     })
 
-    const response = await http.request({ url: 'https://proxy.example/repo.git/git-upload-pack', method: 'POST' })
+    const response = await http.request({
+      url: 'https://proxy.example/repo.git/git-upload-pack',
+      method: 'POST',
+    })
     for await (const chunk of response.body!) {
       expect(new TextDecoder().decode(chunk)).toBe('chunk')
       break

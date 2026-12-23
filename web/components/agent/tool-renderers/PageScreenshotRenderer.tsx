@@ -26,7 +26,9 @@ function extractImagePart(ctx: ToolRenderCtx): ImagePart | null {
   // via ctx.rawResult. contentParts (with the image) live inside the
   // envelope. We parse it here so this renderer works regardless of
   // whether the parent component also parsed out contentParts.
-  const raw = ctx.rawResult || (typeof ctx.result === 'object' && ctx.result !== null ? JSON.stringify(ctx.result) : '')
+  const raw =
+    ctx.rawResult ||
+    (typeof ctx.result === 'object' && ctx.result !== null ? JSON.stringify(ctx.result) : '')
   if (!raw) return null
 
   let parsed: unknown
@@ -48,7 +50,7 @@ function extractImagePart(ctx: ToolRenderCtx): ImagePart | null {
     if (Array.isArray(parts)) {
       const image = parts.find(
         (p): p is ImagePart =>
-          !!p && typeof p === 'object' && (p as { type?: unknown }).type === 'image',
+          !!p && typeof p === 'object' && (p as { type?: unknown }).type === 'image'
       )
       if (image && image.data && image.mimeType) return image
     }
@@ -80,9 +82,11 @@ registerRenderer({
     return (
       <>
         <code className="font-medium text-neutral-700 dark:text-foreground">page_screenshot</code>
-        <span className="text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500 text-xs">viewport</span>
+        <span className="text-xs text-neutral-400 text-neutral-500 dark:text-neutral-500">
+          viewport
+        </span>
         {img && (
-          <span className="ml-auto text-neutral-400 text-xs shrink-0">
+          <span className="ml-auto shrink-0 text-xs text-neutral-400">
             {format.toUpperCase()} · {formatBytes(img.data)}
           </span>
         )}
@@ -98,7 +102,7 @@ registerRenderer({
     if (ctx.isError) {
       return (
         <div className="px-3 py-2">
-          <div className="rounded-md bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-900/30 p-2 text-xs text-red-600 dark:text-red-400">
+          <div className="rounded-md border border-red-100 bg-red-50 p-2 text-xs text-red-600 dark:border-red-900/30 dark:bg-red-900/20 dark:text-red-400">
             {typeof ctx.result?.error === 'object' &&
             (ctx.result.error as { message?: string }).message
               ? (ctx.result.error as { message: string }).message
@@ -112,13 +116,13 @@ registerRenderer({
     if (!img) {
       if (ctx.isExecuting) {
         return (
-          <div className="px-3 py-2 text-xs text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">
+          <div className="px-3 py-2 text-xs text-neutral-400 text-neutral-500 dark:text-neutral-500">
             Capturing screenshot…
           </div>
         )
       }
       return (
-        <div className="px-3 py-2 text-xs text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">
+        <div className="px-3 py-2 text-xs text-neutral-400 text-neutral-500 dark:text-neutral-500">
           No screenshot data available
         </div>
       )
@@ -127,19 +131,21 @@ registerRenderer({
     const src = imagePartToDataUrl(img)
 
     return (
-      <div className="px-3 py-2 space-y-2">
-        <div className="rounded-md overflow-hidden border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900">
+      <div className="space-y-2 px-3 py-2">
+        <div className="overflow-hidden rounded-md border border-neutral-200 bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-900">
           <img
             src={src}
             alt="Screenshot of the current page"
-            className="block w-full h-auto max-h-[480px] cursor-zoom-in object-contain"
+            className="block h-auto max-h-[480px] w-full cursor-zoom-in object-contain"
             onLoad={() => setLoaded(true)}
             onClick={() => setOpen(true)}
             style={{ opacity: loaded ? 1 : 0.5, transition: 'opacity 200ms' }}
           />
         </div>
-        {open && <Lightbox src={src} alt="Screenshot of the current page" onClose={() => setOpen(false)} />}
-        <div className="flex items-center justify-between text-[10px] text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">
+        {open && (
+          <Lightbox src={src} alt="Screenshot of the current page" onClose={() => setOpen(false)} />
+        )}
+        <div className="flex items-center justify-between text-[10px] text-neutral-400 text-neutral-500 dark:text-neutral-500">
           <span>
             {img.mimeType} · {formatBytes(img.data)}
           </span>

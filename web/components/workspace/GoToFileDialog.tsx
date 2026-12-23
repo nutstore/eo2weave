@@ -73,7 +73,7 @@ export function GoToFileDialog({ open, onClose, onSelectFile }: GoToFileDialogPr
   const activeProjectId = useProjectStore((s) => s.activeProjectId || null)
   const allFilePathsMap = useFolderAccessStore((s) => s.allFilePaths)
   const allFilePaths = useMemo(
-    () => (activeProjectId ? allFilePathsMap[activeProjectId] ?? [] : []),
+    () => (activeProjectId ? (allFilePathsMap[activeProjectId] ?? []) : []),
     [activeProjectId, allFilePathsMap]
   )
   const ensureFilePaths = useFolderAccessStore((s) => s.ensureFilePaths)
@@ -107,14 +107,15 @@ export function GoToFileDialog({ open, onClose, onSelectFile }: GoToFileDialogPr
     let cancelled = false
     setIsIndexing(true)
     setIndexDone(false)
-    ensureFilePaths()
-      .finally(() => {
-        if (!cancelled) {
-          setIsIndexing(false)
-          setIndexDone(true)
-        }
-      })
-    return () => { cancelled = true }
+    ensureFilePaths().finally(() => {
+      if (!cancelled) {
+        setIsIndexing(false)
+        setIndexDone(true)
+      }
+    })
+    return () => {
+      cancelled = true
+    }
   }, [open, allFilePaths.length, ensureFilePaths])
 
   // Filter and rank paths based on query
@@ -196,7 +197,7 @@ export function GoToFileDialog({ open, onClose, onSelectFile }: GoToFileDialogPr
         if (e.target === e.currentTarget) onClose()
       }}
     >
-      <div className="backdrop-blur-sm fixed inset-0 bg-black/30" />
+      <div className="fixed inset-0 bg-black/30 backdrop-blur-sm" />
       <div className="relative z-10 flex w-[min(600px,90vw)] flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-2xl dark:border-neutral-700 dark:bg-neutral-800">
         {/* Search input */}
         <div className="flex items-center gap-2 border-b border-neutral-200 px-4 py-3 dark:border-neutral-700">
@@ -210,9 +211,7 @@ export function GoToFileDialog({ open, onClose, onSelectFile }: GoToFileDialogPr
             placeholder={t('goToFile.placeholder')}
             className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-neutral-400"
           />
-          {isIndexing && (
-            <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
-          )}
+          {isIndexing && <Loader2 className="h-4 w-4 shrink-0 animate-spin" />}
           {query && (
             <button
               className="shrink-0 rounded p-0.5 hover:text-neutral-600 dark:hover:text-neutral-300"
@@ -224,10 +223,7 @@ export function GoToFileDialog({ open, onClose, onSelectFile }: GoToFileDialogPr
         </div>
 
         {/* Results list */}
-        <div
-          ref={listRef}
-          className="custom-scrollbar max-h-[50vh] overflow-y-auto py-1"
-        >
+        <div ref={listRef} className="custom-scrollbar max-h-[50vh] overflow-y-auto py-1">
           {isIndexing && allPaths.length === 0 && (
             <div className="flex items-center justify-center gap-2 px-4 py-8 text-sm">
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -235,19 +231,13 @@ export function GoToFileDialog({ open, onClose, onSelectFile }: GoToFileDialogPr
             </div>
           )}
           {results.length === 0 && !isIndexing && query.trim() && (
-            <div className="px-4 py-8 text-center text-sm">
-              {t('goToFile.noMatch')}
-            </div>
+            <div className="px-4 py-8 text-center text-sm">{t('goToFile.noMatch')}</div>
           )}
           {results.length === 0 && !query.trim() && allPaths.length > 0 && (
-            <div className="px-4 py-8 text-center text-sm">
-              {t('goToFile.typeToSearch')}
-            </div>
+            <div className="px-4 py-8 text-center text-sm">{t('goToFile.typeToSearch')}</div>
           )}
           {allPaths.length === 0 && indexDone && !isIndexing && (
-            <div className="px-4 py-8 text-center text-sm">
-              {t('goToFile.noAccess')}
-            </div>
+            <div className="px-4 py-8 text-center text-sm">{t('goToFile.noAccess')}</div>
           )}
           {results.map((result, index) => {
             const fileName = result.path.split('/').pop() || result.path
@@ -267,11 +257,7 @@ export function GoToFileDialog({ open, onClose, onSelectFile }: GoToFileDialogPr
               >
                 <File className="h-4 w-4 shrink-0" />
                 <span className="min-w-0 truncate font-medium">{fileName}</span>
-                {dirPath && (
-                  <span className="min-w-0 shrink-0 text-xs">
-                    {dirPath}
-                  </span>
-                )}
+                {dirPath && <span className="min-w-0 shrink-0 text-xs">{dirPath}</span>}
               </button>
             )
           })}
@@ -280,7 +266,9 @@ export function GoToFileDialog({ open, onClose, onSelectFile }: GoToFileDialogPr
         {/* Footer hint */}
         <div className="border-t border-neutral-200 px-4 py-2 dark:border-neutral-700">
           <p className="text-[11px]">
-            {t('goToFile.footer.select')} · {t('goToFile.footer.open')} · {t('goToFile.footer.close')} · {allPaths.length > 100
+            {t('goToFile.footer.select')} · {t('goToFile.footer.open')} ·{' '}
+            {t('goToFile.footer.close')} ·{' '}
+            {allPaths.length > 100
               ? t('goToFile.footer.truncated', { count: allPaths.length })
               : t('goToFile.footer.total', { count: allPaths.length })}
           </p>

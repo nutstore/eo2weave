@@ -11,18 +11,8 @@
  * @module command-palette-commands
  */
 
-import {
-  Plus,
-  Settings,
-  HelpCircle,
-  Folder,
-  History,
-  Sparkles,
-  Layout,
-  Moon,
-} from 'lucide-react'
+import { Plus, Settings, HelpCircle, Folder, History, Sparkles, Layout, Moon } from 'lucide-react'
 import type { Command } from './CommandPalette'
-
 
 type TranslateFn = (key: string, params?: Record<string, string | number>) => string
 

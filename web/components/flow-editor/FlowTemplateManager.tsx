@@ -14,7 +14,15 @@ import { GLOBAL_PROJECT_ID } from '@/sqlite/repositories/flow-template.repositor
 import type { FlowTemplate } from '@/agent/flow/types'
 
 /** Per-button tooltip wrapper. */
-function IconButtonTooltip({ label, side = 'bottom', children }: { label: string; side?: 'top' | 'bottom' | 'left' | 'right'; children: React.ReactNode }) {
+function IconButtonTooltip({
+  label,
+  side = 'bottom',
+  children,
+}: {
+  label: string
+  side?: 'top' | 'bottom' | 'left' | 'right'
+  children: React.ReactNode
+}) {
   return (
     <TooltipProvider delayDuration={250}>
       <Tooltip>
@@ -31,7 +39,10 @@ interface FlowTemplateManagerProps {
   showLabels?: boolean
 }
 
-export function FlowTemplateManager({ conversationId, showLabels = true }: FlowTemplateManagerProps) {
+export function FlowTemplateManager({
+  conversationId,
+  showLabels = true,
+}: FlowTemplateManagerProps) {
   const activeInstance = useFlowStore((s) => s.activeInstance)
   const templates = useFlowStore((s) => s.templates)
   const loadTemplates = useFlowStore((s) => s.loadTemplates)
@@ -51,9 +62,8 @@ export function FlowTemplateManager({ conversationId, showLabels = true }: FlowT
     let cancelled = false
     ;(async () => {
       try {
-        const { getWorkspaceRepository } = await import(
-          '@/sqlite/repositories/workspace.repository'
-        )
+        const { getWorkspaceRepository } =
+          await import('@/sqlite/repositories/workspace.repository')
         const ws = await getWorkspaceRepository().findWorkspaceById(conversationId)
         if (!cancelled) setProjectId(ws?.projectId ?? 'default')
       } catch {
@@ -203,12 +213,8 @@ export function FlowTemplateManager({ conversationId, showLabels = true }: FlowT
                 onChange={(e) => setIsGlobal(e.target.checked)}
                 className="h-3.5 w-3.5 rounded accent-primary-500"
               />
-              <span className="text-[11px] text-neutral-600 dark:text-neutral-300">
-                全局模板
-              </span>
-              <span className="text-[9px] text-neutral-400">
-                勾选后所有项目都能看到此模板
-              </span>
+              <span className="text-[11px] text-neutral-600 dark:text-neutral-300">全局模板</span>
+              <span className="text-[9px] text-neutral-400">勾选后所有项目都能看到此模板</span>
             </label>
             <div className="flex items-center justify-end gap-2">
               <button
@@ -328,8 +334,7 @@ function TemplateRow({
           {template.name}
         </div>
         <div className="text-[9px] text-neutral-400">
-          {template.nodes.length} 节点 ·{' '}
-          {new Date(template.updatedAt).toLocaleDateString('zh-CN')}
+          {template.nodes.length} 节点 · {new Date(template.updatedAt).toLocaleDateString('zh-CN')}
         </div>
       </div>
       {/* Toggle global/project scope */}
@@ -338,11 +343,7 @@ function TemplateRow({
         title={isGlobal ? '转为项目模板' : '转为全局模板'}
         className="flex h-6 w-6 shrink-0 items-center justify-center rounded text-neutral-300 opacity-0 transition-opacity hover:text-primary-500 group-hover:opacity-100"
       >
-        {isGlobal ? (
-          <Globe className="h-3 w-3 text-primary-400" />
-        ) : (
-          <Globe className="h-3 w-3" />
-        )}
+        {isGlobal ? <Globe className="h-3 w-3 text-primary-400" /> : <Globe className="h-3 w-3" />}
       </button>
       <button
         onClick={onLoad}

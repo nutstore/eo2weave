@@ -47,7 +47,7 @@ export interface SlashCommandItem {
  */
 export function resolveSlashCommandDescription(
   item: Pick<SlashCommandItem, 'description' | 'descriptionI18n'>,
-  locale: string,
+  locale: string
 ): string {
   const i18n = item.descriptionI18n
   if (!i18n || locale === 'en-US') return item.description
@@ -166,9 +166,9 @@ export function registerBuiltinSlashCommands(): void {
   })
   // P0 builtin light-operation pack (summary/translate/explain/polish/titles)
   // — labels are i18n keys resolved by the dropdown at render time.
-  import('./builtin-slash-commands').then(({ registerBuiltinCommandPack }) =>
-    registerBuiltinCommandPack(),
-  ).catch(() => {
-    // Never let the pack registration break startup (compact still works).
-  })
+  import('./builtin-slash-commands')
+    .then(({ registerBuiltinCommandPack }) => registerBuiltinCommandPack())
+    .catch(() => {
+      // Never let the pack registration break startup (compact still works).
+    })
 }

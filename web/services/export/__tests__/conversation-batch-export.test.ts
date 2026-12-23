@@ -32,11 +32,8 @@ vi.mock('@/opfs', () => ({
   getWorkspaceManager: vi.fn(async () => ({ getWorkspace: mockGetWorkspace })),
 }))
 
-const {
-  listConversationsForExport,
-  listProjectsWithCounts,
-  exportConversationsBatch,
-} = await import('@/services/export/conversation-batch-export')
+const { listConversationsForExport, listProjectsWithCounts, exportConversationsBatch } =
+  await import('@/services/export/conversation-batch-export')
 const { unzipSync } = await import('fflate')
 
 import type { Message } from '@/agent/message-types'
@@ -98,7 +95,8 @@ describe('listConversationsForExport', () => {
     await listConversationsForExport({ query: 'OPFS', keywordSearch: true })
     const [sql] = queryAllMock.mock.calls[0]
     expect(sql).toContain('EXISTS (SELECT 1 FROM messages m')
-    const predicate = "COALESCE(json_extract(NULLIF(m.meta_json, ''), '$.kind'), '') <> 'context_update'"
+    const predicate =
+      "COALESCE(json_extract(NULLIF(m.meta_json, ''), '$.kind'), '') <> 'context_update'"
     // Both keyword matches and displayed counts use the readable-history policy.
     expect(sql.split(predicate)).toHaveLength(3)
   })
@@ -155,8 +153,11 @@ describe('exportConversationsBatch', () => {
   it('packs each conversation into its own numbered directory with index.md and manifest.json', async () => {
     findByConversationMock.mockImplementation(async (id: string) =>
       id === 'conv-1'
-        ? [makeMessage({ role: 'user', content: 'hi' }), makeMessage({ role: 'assistant', content: 'yo' })]
-        : [makeMessage({ role: 'user', content: 'q2' })],
+        ? [
+            makeMessage({ role: 'user', content: 'hi' }),
+            makeMessage({ role: 'assistant', content: 'yo' }),
+          ]
+        : [makeMessage({ role: 'user', content: 'q2' })]
     )
 
     const result = await exportConversationsBatch(
@@ -164,7 +165,7 @@ describe('exportConversationsBatch', () => {
         { conversationId: 'conv-1', title: 'Alpha', projectName: 'cw', updatedAt: 123 },
         { conversationId: 'conv-2', title: 'Beta', projectName: 'cw', updatedAt: 456 },
       ],
-      { format: 'markdown' },
+      { format: 'markdown' }
     )
 
     expect(result.success).toBe(true)
@@ -190,8 +191,18 @@ describe('exportConversationsBatch', () => {
     // manifest carries per-item metadata
     const manifest = JSON.parse(new TextDecoder().decode(files['manifest.json']))
     expect(manifest.items).toHaveLength(2)
-    expect(manifest.items[0]).toMatchObject({ title: 'Alpha', dir: '01-Alpha', success: true, messageCount: 2 })
-    expect(manifest.items[1]).toMatchObject({ title: 'Beta', dir: '02-Beta', success: true, messageCount: 1 })
+    expect(manifest.items[0]).toMatchObject({
+      title: 'Alpha',
+      dir: '01-Alpha',
+      success: true,
+      messageCount: 2,
+    })
+    expect(manifest.items[1]).toMatchObject({
+      title: 'Beta',
+      dir: '02-Beta',
+      success: true,
+      messageCount: 1,
+    })
   })
 
   it('excludes runtime patches from batch documents and manifest counts', async () => {
@@ -200,19 +211,22 @@ describe('exportConversationsBatch', () => {
       makeMessage({ role: 'user', kind: 'context_update', content: 'PRIVATE_RUNTIME_CATALOG' }),
       makeMessage({ role: 'assistant', content: 'Answer' }),
     ])
-    const result = await exportConversationsBatch([
-      { conversationId: 'conv-1', title: 'Alpha', projectName: 'cw', updatedAt: 123 },
-    ], { format: 'markdown', includeImages: false })
+    const result = await exportConversationsBatch(
+      [{ conversationId: 'conv-1', title: 'Alpha', projectName: 'cw', updatedAt: 123 }],
+      { format: 'markdown', includeImages: false }
+    )
     expect(result.success).toBe(true)
     const files = unzipSync(new Uint8Array(await lastSave().blob.arrayBuffer()))
-    expect(new TextDecoder().decode(files['01-Alpha/conversation.md'])).not.toContain('PRIVATE_RUNTIME_CATALOG')
+    expect(new TextDecoder().decode(files['01-Alpha/conversation.md'])).not.toContain(
+      'PRIVATE_RUNTIME_CATALOG'
+    )
     const manifest = JSON.parse(new TextDecoder().decode(files['manifest.json']))
     expect(manifest.items[0].messageCount).toBe(2)
   })
 
   it('skips empty conversations instead of aborting the batch', async () => {
     findByConversationMock.mockImplementation(async (id: string) =>
-      id === 'conv-empty' ? [] : [makeMessage({ role: 'user', content: 'x' })],
+      id === 'conv-empty' ? [] : [makeMessage({ role: 'user', content: 'x' })]
     )
 
     const result = await exportConversationsBatch(
@@ -220,7 +234,7 @@ describe('exportConversationsBatch', () => {
         { conversationId: 'conv-empty', title: 'Empty' },
         { conversationId: 'conv-ok', title: 'OK' },
       ],
-      { format: 'json' },
+      { format: 'json' }
     )
 
     expect(result.success).toBe(true)
@@ -228,7 +242,11 @@ describe('exportConversationsBatch', () => {
     expect(result.skippedCount).toBe(1)
 
     const files = unzipSync(new Uint8Array(await lastSave().blob.arrayBuffer()))
-    expect(Object.keys(files).sort()).toEqual(['01-Empty', '02-OK/conversation.json', 'index.md', 'manifest.json'].filter(n => n !== '01-Empty'))
+    expect(Object.keys(files).sort()).toEqual(
+      ['01-Empty', '02-OK/conversation.json', 'index.md', 'manifest.json'].filter(
+        (n) => n !== '01-Empty'
+      )
+    )
   })
 
   it('fails without download when every conversation is empty', async () => {
@@ -236,7 +254,7 @@ describe('exportConversationsBatch', () => {
 
     const result = await exportConversationsBatch(
       [{ conversationId: 'conv-empty', title: 'Empty' }],
-      { format: 'markdown' },
+      { format: 'markdown' }
     )
 
     expect(result.success).toBe(false)
@@ -255,7 +273,7 @@ describe('exportConversationsBatch', () => {
       {
         format: 'markdown',
         onProgress: (p) => events.push(`${p.step}:${p.percent}`),
-      },
+      }
     )
 
     expect(events[0]).toBe('1/2:0')
@@ -267,7 +285,7 @@ describe('exportConversationsBatch', () => {
 
     const result = await exportConversationsBatch(
       [{ conversationId: 'c1', title: 'a/b\\c:d*e?f%g|h<i>j"' }],
-      { format: 'markdown' },
+      { format: 'markdown' }
     )
 
     expect(result.items[0].dirName).not.toMatch(/[/\\?%*:|\"<>]/)

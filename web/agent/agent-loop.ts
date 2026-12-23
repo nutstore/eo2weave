@@ -20,7 +20,11 @@ import { getUniversalSystemPrompt } from './prompts/universal-system-prompt'
 import { PiAIProvider } from './llm/pi-ai-provider'
 import { type AgentMode } from './agent-mode'
 import { generateContextSummaryWithLLM } from './loop/context-summary'
-import { resolveCompressionTriggerTokens, restoreCompressionBaseline, type CompressionBaselineState } from './loop/context-compression'
+import {
+  resolveCompressionTriggerTokens,
+  restoreCompressionBaseline,
+  type CompressionBaselineState,
+} from './loop/context-compression'
 import { buildRuntimeEnhancedPrompt, triggerPrefetchForMessages } from './loop/enhancements'
 import { executePiCoreLoop } from './loop/pi-core-runner'
 import { abortReasonMessage, createAgentAbortReason, AgentAbortReasonName } from '@/lib/agent-abort'
@@ -44,7 +48,10 @@ const MAX_ITERATIONS = 20
 const DEFAULT_SYSTEM_PROMPT = getUniversalSystemPrompt()
 const DEFAULT_TOOL_TIMEOUT = 30000
 const TOOL_TIMEOUT_EXEMPTIONS = new Set<string>([
-  'spawn_subagent', 'ask_user_question', 'generate_image', 'search_tools',
+  'spawn_subagent',
+  'ask_user_question',
+  'generate_image',
+  'search_tools',
   // install_skill asks the user to consent before overwriting an installed
   // skill (and before updating bundle members). A question card waits for the
   // user, so the 30s wrapper timer must not kill the call mid-question.
@@ -60,8 +67,15 @@ const TOOL_TIMEOUT_EXEMPTIONS = new Set<string>([
   'run_code',
   // Page action tools — interact with the upstream page which may involve
   // complex editors (ProseMirror, Yjs collaboration) that take unbounded time.
-  'page_snapshot', 'page_text_content', 'page_find_elements', 'page_synthesize_locators',
-  'page_click', 'page_fill', 'page_type', 'page_scroll', 'page_evaluate',
+  'page_snapshot',
+  'page_text_content',
+  'page_find_elements',
+  'page_synthesize_locators',
+  'page_click',
+  'page_fill',
+  'page_type',
+  'page_scroll',
+  'page_evaluate',
   'page_screenshot',
 ])
 const COMPRESSED_MEMORY_PREFIX = 'Earlier conversation summary:'
@@ -122,8 +136,7 @@ export class AgentLoop {
     // Expose provider to tool executors (e.g. search_tools subagent)
     this.toolContext.provider = this.provider
     this.convertCallCount = config.initialConvertCallCount ?? 0
-    this.lastSummaryConvertCall =
-      config.initialLastSummaryConvertCall ?? Number.NEGATIVE_INFINITY
+    this.lastSummaryConvertCall = config.initialLastSummaryConvertCall ?? Number.NEGATIVE_INFINITY
     this.contextManager.setSystemPrompt(this.baseSystemPrompt)
   }
 
@@ -170,13 +183,18 @@ export class AgentLoop {
     messages: Message[],
     callbacks?: AgentCallbacks,
     invocationController?: AbortController | null,
-    invocationCompression?: { baseline: CompressionBaselineState | null; convertCallCount: number; lastSummaryConvertCall: number }
+    invocationCompression?: {
+      baseline: CompressionBaselineState | null
+      convertCallCount: number
+      lastSummaryConvertCall: number
+    }
   ): Promise<Message[]> {
     // Use the CALLER's captured controller when provided (run() captured it
     // right after creating it); fall back to the instance field otherwise.
     // Overlapping runs must abort and read THEIR OWN signal, not whichever
     // run is currently the latest.
-    const controller = invocationController !== undefined ? invocationController : this.abortController
+    const controller =
+      invocationController !== undefined ? invocationController : this.abortController
     const signal = controller?.signal
     if (!signal) return messages
 
@@ -190,13 +208,27 @@ export class AgentLoop {
         signal,
         initialMessages: messages,
         callbacks,
-        collectContext: this.skipEnhancements && this.contextSources.length === 0 ? undefined : (() => {
-          const sources = [...(this.skipEnhancements ? [] : createRuntimeContextSources(() => ({
-            baseSystemPrompt: this.baseSystemPrompt, messages, mode: this.mode,
-            toolContext: this.toolContext, sessionId: this.sessionId,
-          }))), ...this.contextSources]
-          return () => this.skipEnhancements ? collectContextSources(sources) : collectRuntimeContext(sources)
-        })(),
+        collectContext:
+          this.skipEnhancements && this.contextSources.length === 0
+            ? undefined
+            : (() => {
+                const sources = [
+                  ...(this.skipEnhancements
+                    ? []
+                    : createRuntimeContextSources(() => ({
+                        baseSystemPrompt: this.baseSystemPrompt,
+                        messages,
+                        mode: this.mode,
+                        toolContext: this.toolContext,
+                        sessionId: this.sessionId,
+                      }))),
+                  ...this.contextSources,
+                ]
+                return () =>
+                  this.skipEnhancements
+                    ? collectContextSources(sources)
+                    : collectRuntimeContext(sources)
+              })(),
         baseSystemPrompt: this.baseSystemPrompt,
         mode: this.refreshMode(),
         // Per-turn mode source: the runner rebuilds the tool list when this
@@ -212,26 +244,40 @@ export class AgentLoop {
         toolExecutionTimeout: this.toolExecutionTimeout,
         toolTimeoutExemptions: TOOL_TIMEOUT_EXEMPTIONS,
         maxIterations: this.maxIterations,
-        convertCallCount: invocationCompression ? invocationCompression.convertCallCount : this.convertCallCount,
-        lastSummaryConvertCall: invocationCompression ? invocationCompression.lastSummaryConvertCall : this.lastSummaryConvertCall,
+        convertCallCount: invocationCompression
+          ? invocationCompression.convertCallCount
+          : this.convertCallCount,
+        lastSummaryConvertCall: invocationCompression
+          ? invocationCompression.lastSummaryConvertCall
+          : this.lastSummaryConvertCall,
         compressedMemoryPrefix: COMPRESSED_MEMORY_PREFIX,
         generateContextSummaryWithLLM: (droppedContent, maxSummaryTokens, sourceMessages, replay) =>
           generateContextSummaryWithLLM({
             provider: this.provider,
             droppedContent,
             messages: sourceMessages,
-            systemPrompt: replay?.systemPrompt ?? this.contextManager.getConfig().systemPrompt ?? this.baseSystemPrompt,
-            tools: replay?.tools ?? this.toolRegistry.getToolDefinitionsForMode(this.mode, { directMode: this.toolContext.directMode }),
+            systemPrompt:
+              replay?.systemPrompt ??
+              this.contextManager.getConfig().systemPrompt ??
+              this.baseSystemPrompt,
+            tools:
+              replay?.tools ??
+              this.toolRegistry.getToolDefinitionsForMode(this.mode, {
+                directMode: this.toolContext.directMode,
+              }),
             signal,
             maxSummaryTokens,
             compressedMemoryPrefix: COMPRESSED_MEMORY_PREFIX,
           }),
-        onAbortRequested: () => controller?.abort(createAgentAbortReason(AgentAbortReasonName.Internal)),
+        onAbortRequested: () =>
+          controller?.abort(createAgentAbortReason(AgentAbortReasonName.Internal)),
         // Per-invocation compression state: captured by run() BEFORE any await
         // point (including an explicitly captured null), so an overlapping
         // run's commits can never leak into this invocation's
         // trimming/compaction input.
-        initialCompressionBaseline: invocationCompression ? invocationCompression.baseline : this.compressionBaseline,
+        initialCompressionBaseline: invocationCompression
+          ? invocationCompression.baseline
+          : this.compressionBaseline,
         disableThinking: this.disableThinking,
         shouldYieldForQueue: this.shouldYieldForQueue,
         sessionId: this.sessionId,
@@ -256,7 +302,7 @@ export class AgentLoop {
       allMessages = result.allMessages
       shouldStopForElicitation = result.shouldStopForElicitation
       reachedMaxIterations = result.reachedMaxIterations
-    yielded = result.yielded
+      yielded = result.yielded
     } catch (error) {
       if (signal.aborted) {
         console.warn('[#LoopStop] aborted_during_pi_core_run', {
@@ -343,25 +389,42 @@ export class AgentLoop {
     try {
       const config = this.contextManager.getConfig()
       const model = this.provider.getModel()
-      const tools = this.toolRegistry.getToolDefinitionsForMode(this.mode, { directMode: this.toolContext.directMode })
+      const tools = this.toolRegistry.getToolDefinitionsForMode(this.mode, {
+        directMode: this.toolContext.directMode,
+      })
       const systemPrompt = config.systemPrompt || this.baseSystemPrompt
       const capacity = Math.min(config.maxContextTokens, this.provider.maxContextTokens)
-      const fixedTokens = Math.ceil(new TextEncoder().encode(JSON.stringify({ systemPrompt, tools })).length / 2)
-      const available = Math.max(1, capacity - (config.reserveTokens ?? 0) - fixedTokens - Math.ceil(capacity * 0.05))
+      const fixedTokens = Math.ceil(
+        new TextEncoder().encode(JSON.stringify({ systemPrompt, tools })).length / 2
+      )
+      const available = Math.max(
+        1,
+        capacity - (config.reserveTokens ?? 0) - fixedTokens - Math.ceil(capacity * 0.05)
+      )
       const compressed = await compressHistory({
         messages,
-        effectiveCapacityTokens: Math.min(available, resolveCompressionTriggerTokens({
-          maxContextTokens: capacity,
-          reserveTokens: config.reserveTokens,
-          contextBudgetRatio: config.contextBudgetRatio,
-        })),
+        effectiveCapacityTokens: Math.min(
+          available,
+          resolveCompressionTriggerTokens({
+            maxContextTokens: capacity,
+            reserveTokens: config.reserveTokens,
+            contextBudgetRatio: config.contextBudgetRatio,
+          })
+        ),
         modelMaxOutputTokens: model.maxTokens,
         signal,
         callbacks,
-        generateContextSummaryWithLLM: (droppedContent, maxSummaryTokens, sourceMessages) => generateContextSummaryWithLLM({
-          provider: this.provider, droppedContent, messages: sourceMessages, systemPrompt, tools,
-          maxSummaryTokens, compressedMemoryPrefix: COMPRESSED_MEMORY_PREFIX, signal,
-        }),
+        generateContextSummaryWithLLM: (droppedContent, maxSummaryTokens, sourceMessages) =>
+          generateContextSummaryWithLLM({
+            provider: this.provider,
+            droppedContent,
+            messages: sourceMessages,
+            systemPrompt,
+            tools,
+            maxSummaryTokens,
+            compressedMemoryPrefix: COMPRESSED_MEMORY_PREFIX,
+            signal,
+          }),
       })
       if (!compressed) {
         callbacks?.onComplete?.(messages, 'compact')
@@ -372,7 +435,10 @@ export class AgentLoop {
       }
       signal.throwIfAborted()
       const summaryMessage: Message = {
-        id: generateId(), role: 'user', kind: 'context_summary', content: compressed.summary,
+        id: generateId(),
+        role: 'user',
+        kind: 'context_summary',
+        content: compressed.summary,
         compressionBoundary: {
           throughMessageId: compressed.baseline.throughMessageId!,
           cutoffTimestamp: compressed.baseline.cutoffTimestamp,
@@ -387,11 +453,18 @@ export class AgentLoop {
       this.compressionBaseline = compressed.baseline
       this.convertCallCount++
       this.lastSummaryConvertCall = this.convertCallCount
-      this.onCompressionStateUpdate?.({ convertCallCount: this.convertCallCount, lastSummaryConvertCall: this.lastSummaryConvertCall })
+      this.onCompressionStateUpdate?.({
+        convertCallCount: this.convertCallCount,
+        lastSummaryConvertCall: this.lastSummaryConvertCall,
+      })
       callbacks?.onMessagesUpdated?.(resultMessages)
 
       if (this.onLoopComplete) {
-        try { await this.onLoopComplete() } catch { /* ignore: best-effort notification, never fail the loop */ }
+        try {
+          await this.onLoopComplete()
+        } catch {
+          /* ignore: best-effort notification, never fail the loop */
+        }
       }
 
       callbacks?.onComplete?.(resultMessages, 'compact')

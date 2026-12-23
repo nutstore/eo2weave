@@ -19,7 +19,7 @@ class SchemaDatabase {
     missingConversationColumns: string[] = [],
     missingProjectRootColumns: string[] = [],
     missingFsOpsColumns: string[] = [],
-    missingKindColumn = false,
+    missingKindColumn = false
   ) {
     this.missingConversationColumns = new Set(missingConversationColumns)
     this.missingProjectRootColumns = new Set(missingProjectRootColumns)
@@ -41,8 +41,9 @@ class SchemaDatabase {
       throw new Error(`no such column: ${missingSelectedColumn}`)
     }
 
-    const selectedProjectRootColumns = [...sql.matchAll(/\b(?:backend|scope_id)\b/g)]
-      .map((match) => match[0])
+    const selectedProjectRootColumns = [...sql.matchAll(/\b(?:backend|scope_id)\b/g)].map(
+      (match) => match[0]
+    )
     const missingProjectRootColumn = selectedProjectRootColumns.find((column) =>
       this.missingProjectRootColumns.has(column)
     )
@@ -61,7 +62,11 @@ class SchemaDatabase {
     if (sql.includes('SELECT kind FROM conversations LIMIT 0') && this.missingKindColumn) {
       throw new Error('no such column: kind')
     }
-    if (sql.includes('kind FROM conversations') && sql.includes('LIMIT 0') && !sql.includes('SELECT kind')) {
+    if (
+      sql.includes('kind FROM conversations') &&
+      sql.includes('LIMIT 0') &&
+      !sql.includes('SELECT kind')
+    ) {
       // multi-column probes (verify) — treat any kind reference as a check
     }
 
@@ -72,7 +77,9 @@ class SchemaDatabase {
     if (/ALTER TABLE conversations ADD COLUMN kind/.test(sql) && !this.blockKindRepair) {
       this.missingKindColumn = false
     }
-    const addedProjectRootColumn = sql.match(/ALTER TABLE project_roots\s+ADD COLUMN (backend|scope_id)/)
+    const addedProjectRootColumn = sql.match(
+      /ALTER TABLE project_roots\s+ADD COLUMN (backend|scope_id)/
+    )
     if (addedProjectRootColumn) {
       this.missingProjectRootColumns.delete(addedProjectRootColumn[1])
     }
@@ -105,12 +112,8 @@ describe('initializeSchema', () => {
     await initializeSchema(db)
 
     expect(db.userVersion).toBe(LATEST_SCHEMA_VERSION)
-    expect(db.statements).toContainEqual(
-      expect.stringContaining('ADD COLUMN subagent_type')
-    )
-    expect(db.statements).toContainEqual(
-      expect.stringContaining('ADD COLUMN parent_tool_call_id')
-    )
+    expect(db.statements).toContainEqual(expect.stringContaining('ADD COLUMN subagent_type'))
+    expect(db.statements).toContainEqual(expect.stringContaining('ADD COLUMN parent_tool_call_id'))
   })
 
   it('applies the complete release upgrade in one v14 migration', async () => {
@@ -122,12 +125,8 @@ describe('initializeSchema', () => {
     expect(db.statements).toContainEqual(
       expect.stringContaining('CREATE TABLE IF NOT EXISTS flow_templates')
     )
-    expect(db.statements).toContainEqual(
-      expect.stringContaining('ADD COLUMN run_id')
-    )
-    expect(db.statements).toContainEqual(
-      expect.stringContaining('ADD COLUMN flow_instance_json')
-    )
+    expect(db.statements).toContainEqual(expect.stringContaining('ADD COLUMN run_id'))
+    expect(db.statements).toContainEqual(expect.stringContaining('ADD COLUMN flow_instance_json'))
   })
 
   it('repairs missing compression columns when upgrading a v14 database', async () => {
@@ -162,9 +161,7 @@ describe('initializeSchema', () => {
     expect(db.statements).toContainEqual(
       expect.stringContaining("ADD COLUMN backend TEXT NOT NULL DEFAULT 'fsaccess'")
     )
-    expect(db.statements).toContainEqual(
-      expect.stringContaining('ADD COLUMN scope_id TEXT')
-    )
+    expect(db.statements).toContainEqual(expect.stringContaining('ADD COLUMN scope_id TEXT'))
   })
 
   it('repairs project root columns when a v16 database is missing physical DDL', async () => {
@@ -174,7 +171,9 @@ describe('initializeSchema', () => {
 
     expect(db.userVersion).toBe(LATEST_SCHEMA_VERSION)
     expect(db.statements).toContainEqual(
-      expect.stringContaining("ALTER TABLE project_roots ADD COLUMN backend TEXT NOT NULL DEFAULT 'fsaccess'")
+      expect.stringContaining(
+        "ALTER TABLE project_roots ADD COLUMN backend TEXT NOT NULL DEFAULT 'fsaccess'"
+      )
     )
     expect(db.statements).toContainEqual(
       expect.stringContaining('ALTER TABLE project_roots ADD COLUMN scope_id TEXT')
@@ -188,7 +187,9 @@ describe('initializeSchema', () => {
 
     expect(db.userVersion).toBe(LATEST_SCHEMA_VERSION)
     expect(db.statements).toContainEqual(
-      expect.stringContaining("ALTER TABLE project_roots ADD COLUMN backend TEXT NOT NULL DEFAULT 'fsaccess'")
+      expect.stringContaining(
+        "ALTER TABLE project_roots ADD COLUMN backend TEXT NOT NULL DEFAULT 'fsaccess'"
+      )
     )
     expect(db.statements).toContainEqual(
       expect.stringContaining('ALTER TABLE project_roots ADD COLUMN scope_id TEXT')
@@ -206,7 +207,9 @@ describe('initializeSchema', () => {
       expect.stringContaining('ALTER TABLE fs_ops ADD COLUMN delete_mode')
     )
     expect(db.statements).toContainEqual(
-      expect.stringContaining("ALTER TABLE conversations ADD COLUMN kind TEXT NOT NULL DEFAULT 'project'")
+      expect.stringContaining(
+        "ALTER TABLE conversations ADD COLUMN kind TEXT NOT NULL DEFAULT 'project'"
+      )
     )
   })
 
@@ -232,7 +235,9 @@ describe('initializeSchema', () => {
 
     expect(db.userVersion).toBe(LATEST_SCHEMA_VERSION)
     expect(db.statements).toContainEqual(
-      expect.stringContaining("ALTER TABLE conversations ADD COLUMN kind TEXT NOT NULL DEFAULT 'project'")
+      expect.stringContaining(
+        "ALTER TABLE conversations ADD COLUMN kind TEXT NOT NULL DEFAULT 'project'"
+      )
     )
   })
 
@@ -264,8 +269,12 @@ describe('initializeSchema', () => {
     expect(db.statements).toContainEqual(
       expect.stringContaining('CREATE TABLE IF NOT EXISTS mcp_task_inputs')
     )
-    expect(db.statements).toContain("ALTER TABLE mcp_servers ADD COLUMN protocol_mode TEXT NOT NULL DEFAULT 'auto'")
-    expect(db.statements).toContain("UPDATE mcp_servers SET transport = 'streamable_http' WHERE transport = 'sse'")
+    expect(db.statements).toContain(
+      "ALTER TABLE mcp_servers ADD COLUMN protocol_mode TEXT NOT NULL DEFAULT 'auto'"
+    )
+    expect(db.statements).toContain(
+      "UPDATE mcp_servers SET transport = 'streamable_http' WHERE transport = 'sse'"
+    )
     expect(db.statements).toContain('UPDATE mcp_servers SET session_id = NULL')
   })
 

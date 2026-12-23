@@ -19,11 +19,7 @@ interface CopyIconButtonProps {
   iconSize?: string
 }
 
-export function CopyIconButton({
-  content,
-  className,
-  iconSize = 'w-3 h-3',
-}: CopyIconButtonProps) {
+export function CopyIconButton({ content, className, iconSize = 'w-3 h-3' }: CopyIconButtonProps) {
   const t = useT()
   const [copied, setCopied] = useState(false)
 
@@ -41,15 +37,11 @@ export function CopyIconButton({
     <button
       type="button"
       onClick={handleCopy}
-      className={`inline-flex items-center justify-center p-1 rounded text-neutral-400 hover:text-neutral-600 hover:bg-neutral-100 transition-colors ${className || ''}`}
+      className={`inline-flex items-center justify-center rounded p-1 text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-600 ${className || ''}`}
       title={copied ? t('common.copied') : t('common.copy')}
       aria-label={copied ? t('common.copied') : t('common.copy')}
     >
-      {copied ? (
-        <Check className={iconSize} />
-      ) : (
-        <Copy className={iconSize} />
-      )}
+      {copied ? <Check className={iconSize} /> : <Copy className={iconSize} />}
     </button>
   )
 }

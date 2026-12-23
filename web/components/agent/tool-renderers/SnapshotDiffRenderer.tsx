@@ -19,7 +19,10 @@ interface DiffFile {
   kind: 'add' | 'delete' | 'modify'
   additions?: number
   deletions?: number
-  hunks: Array<{ header: string; lines: Array<{ type: 'add' | 'delete' | 'context'; content: string }> }>
+  hunks: Array<{
+    header: string
+    lines: Array<{ type: 'add' | 'delete' | 'context'; content: string }>
+  }>
 }
 
 interface GitDiffResult {
@@ -36,10 +39,20 @@ interface GitDiffResult {
 function parseEnvelope(ctx: ToolRenderCtx): Record<string, unknown> | null {
   if (ctx.result && typeof ctx.result === 'object') return ctx.result
   if (ctx.rawResult) {
-    try { return JSON.parse(ctx.rawResult) as Record<string, unknown> } catch (e) {
+    try {
+      return JSON.parse(ctx.rawResult) as Record<string, unknown>
+    } catch (e) {
       console.error('[SnapshotDiffRenderer] JSON.parse failed:', (e as Error).message)
-      console.error('[SnapshotDiffRenderer] rawResult type:', typeof ctx.rawResult, 'length:', ctx.rawResult.length)
-      console.error('[SnapshotDiffRenderer] rawResult first 200 chars:', ctx.rawResult.slice(0, 200))
+      console.error(
+        '[SnapshotDiffRenderer] rawResult type:',
+        typeof ctx.rawResult,
+        'length:',
+        ctx.rawResult.length
+      )
+      console.error(
+        '[SnapshotDiffRenderer] rawResult first 200 chars:',
+        ctx.rawResult.slice(0, 200)
+      )
     }
   }
   return null
@@ -91,9 +104,17 @@ registerRenderer({
       return (
         <>
           <code className="font-medium text-neutral-700 dark:text-foreground">snapshot_diff</code>
-          {MODE_LABELS[mode] && <span className="text-xs text-neutral-400">{MODE_LABELS[mode]}</span>}
-          {path && <span className="max-w-[200px] truncate font-mono text-[11px] text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">{path}</span>}
-          {ctx.isExecuting && <span className="ml-auto text-xs text-blue-500 shrink-0">{t('common.loading')}</span>}
+          {MODE_LABELS[mode] && (
+            <span className="text-xs text-neutral-400">{MODE_LABELS[mode]}</span>
+          )}
+          {path && (
+            <span className="max-w-[200px] truncate font-mono text-[11px] text-neutral-400 text-neutral-500 dark:text-neutral-500">
+              {path}
+            </span>
+          )}
+          {ctx.isExecuting && (
+            <span className="ml-auto shrink-0 text-xs text-blue-500">{t('common.loading')}</span>
+          )}
         </>
       )
     }
@@ -104,11 +125,21 @@ registerRenderer({
       <>
         <code className="font-medium text-neutral-700 dark:text-foreground">snapshot_diff</code>
         {MODE_LABELS[mode] && <span className="text-xs text-neutral-400">{MODE_LABELS[mode]}</span>}
-        {path && <span className="max-w-[200px] truncate font-mono text-[11px] text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">{path}</span>}
-        <span className="ml-auto flex items-center gap-1 shrink-0">
-          <span className="text-xs text-neutral-400">{filesChanged} file{filesChanged !== 1 ? 's' : ''}</span>
-          {insertions > 0 && <span className="text-xs text-green-500 dark:text-green-400">+{insertions}</span>}
-          {deletions > 0 && <span className="text-xs text-red-400 dark:text-red-500">-{deletions}</span>}
+        {path && (
+          <span className="max-w-[200px] truncate font-mono text-[11px] text-neutral-400 text-neutral-500 dark:text-neutral-500">
+            {path}
+          </span>
+        )}
+        <span className="ml-auto flex shrink-0 items-center gap-1">
+          <span className="text-xs text-neutral-400">
+            {filesChanged} file{filesChanged !== 1 ? 's' : ''}
+          </span>
+          {insertions > 0 && (
+            <span className="text-xs text-green-500 dark:text-green-400">+{insertions}</span>
+          )}
+          {deletions > 0 && (
+            <span className="text-xs text-red-400 dark:text-red-500">-{deletions}</span>
+          )}
         </span>
       </>
     )
@@ -121,38 +152,58 @@ registerRenderer({
     if (!diff) {
       if (ctx.isExecuting) return <StreamingSkeleton widths={[50, 70, 40, 60]} />
       return (
-        <div className="px-3 py-2 text-xs text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">No changes</div>
+        <div className="px-3 py-2 text-xs text-neutral-400 text-neutral-500 dark:text-neutral-500">
+          No changes
+        </div>
       )
     }
 
     if (diff.files.length === 0) {
       return (
-        <div className="px-3 py-2 text-xs text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">No changes</div>
+        <div className="px-3 py-2 text-xs text-neutral-400 text-neutral-500 dark:text-neutral-500">
+          No changes
+        </div>
       )
     }
 
     const diffText = extractOutputText(ctx)
 
     return (
-      <div className="px-3 py-2 space-y-2">
-        <div className="flex items-center gap-2 text-xs text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">
+      <div className="space-y-2 px-3 py-2">
+        <div className="flex items-center gap-2 text-xs text-neutral-400 text-neutral-500 dark:text-neutral-500">
           {MODE_LABELS[mode] && <span>{MODE_LABELS[mode]}</span>}
-          {path && <span className="font-mono truncate">{path}</span>}
+          {path && <span className="truncate font-mono">{path}</span>}
         </div>
 
         <div className="space-y-0.5">
           {diff.files.map((f, i) => {
             const status = kindToStatus(f.kind)
             return (
-              <div key={i} className="flex items-center gap-2 text-xs font-mono" style={{ animation: `tool-row-in .2s ease-out ${i * 40}ms backwards` }}>
-                <span className={
-                  status === 'A' ? 'text-green-500' :
-                  status === 'D' ? 'text-red-500' :
-                  'text-yellow-500'
-                }>{status}</span>
-                <span className="truncate text-neutral-600 text-neutral-300 text-neutral-300 dark:text-neutral-300">{f.path}</span>
-                {(f.additions ?? 0) > 0 && <span className="text-green-500 text-[10px] ml-auto">+{f.additions}</span>}
-                {(f.deletions ?? 0) > 0 && <span className="text-red-400 text-[10px]">-{f.deletions}</span>}
+              <div
+                key={i}
+                className="flex items-center gap-2 font-mono text-xs"
+                style={{ animation: `tool-row-in .2s ease-out ${i * 40}ms backwards` }}
+              >
+                <span
+                  className={
+                    status === 'A'
+                      ? 'text-green-500'
+                      : status === 'D'
+                        ? 'text-red-500'
+                        : 'text-yellow-500'
+                  }
+                >
+                  {status}
+                </span>
+                <span className="truncate text-neutral-300 text-neutral-600 dark:text-neutral-300">
+                  {f.path}
+                </span>
+                {(f.additions ?? 0) > 0 && (
+                  <span className="ml-auto text-[10px] text-green-500">+{f.additions}</span>
+                )}
+                {(f.deletions ?? 0) > 0 && (
+                  <span className="text-[10px] text-red-400">-{f.deletions}</span>
+                )}
               </div>
             )
           })}
@@ -165,4 +216,3 @@ registerRenderer({
     )
   },
 })
-

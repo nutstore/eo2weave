@@ -88,16 +88,18 @@ function renderBubble() {
         isProcessing={false}
         iterationLimitReached={20}
       />
-    </ConversationActionContext.Provider>,
+    </ConversationActionContext.Provider>
   )
 }
 
 // ─── Helpers ──────────────────────────────────────────────────
 
 const valueButton = () => screen.getByRole('button', { name: 'settings.maxIterations' })
-const unlimitedButton = () => screen.getByRole('button', { name: 'settings.maxIterationsUnlimited' })
+const unlimitedButton = () =>
+  screen.getByRole('button', { name: 'settings.maxIterationsUnlimited' })
 const getStoreValue = () => settingsStoreHolder.current!.getState().maxIterations
-const setStoreValue = (maxIterations: number) => settingsStoreHolder.current!.setState({ maxIterations })
+const setStoreValue = (maxIterations: number) =>
+  settingsStoreHolder.current!.setState({ maxIterations })
 
 beforeEach(() => {
   setStoreValue(20)
@@ -108,7 +110,9 @@ describe('AssistantTurnBubble iteration-limit stepper', () => {
   it('shows the current limit next to the continue button', () => {
     renderBubble()
     expect(valueButton()).toHaveTextContent('20')
-    expect(screen.getByRole('button', { name: 'conversation.iterationLimit.continue' })).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'conversation.iterationLimit.continue' })
+    ).toBeInTheDocument()
   })
 
   it('increments the limit by 5 with the + button', async () => {
@@ -131,12 +135,16 @@ describe('AssistantTurnBubble iteration-limit stepper', () => {
   it('disables − at the lower bound and + at the upper bound', () => {
     setStoreValue(1)
     const { unmount } = renderBubble()
-    expect(screen.getByRole('button', { name: 'conversation.iterationLimit.decrease' })).toBeDisabled()
+    expect(
+      screen.getByRole('button', { name: 'conversation.iterationLimit.decrease' })
+    ).toBeDisabled()
     unmount()
 
     setStoreValue(100)
     renderBubble()
-    expect(screen.getByRole('button', { name: 'conversation.iterationLimit.increase' })).toBeDisabled()
+    expect(
+      screen.getByRole('button', { name: 'conversation.iterationLimit.increase' })
+    ).toBeDisabled()
   })
 
   it('toggles to unlimited (∞) and restores the previous finite value', async () => {
@@ -149,8 +157,12 @@ describe('AssistantTurnBubble iteration-limit stepper', () => {
     expect(getStoreValue()).toBe(0)
     expect(valueButton()).toHaveTextContent('∞')
     expect(unlimitedButton()).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByRole('button', { name: 'conversation.iterationLimit.decrease' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'conversation.iterationLimit.increase' })).toBeDisabled()
+    expect(
+      screen.getByRole('button', { name: 'conversation.iterationLimit.decrease' })
+    ).toBeDisabled()
+    expect(
+      screen.getByRole('button', { name: 'conversation.iterationLimit.increase' })
+    ).toBeDisabled()
 
     // Off → restores the last finite value
     await user.click(unlimitedButton())
@@ -209,7 +221,10 @@ describe('AssistantTurnBubble iteration-limit stepper', () => {
     await user.click(screen.getByRole('button', { name: 'conversation.iterationLimit.increase' }))
     // ...then continue
     await user.click(screen.getByRole('button', { name: 'conversation.iterationLimit.continue' }))
-    expect(mockSendMessage).toHaveBeenCalledWith('继续', { consumePendingAssets: false, isResume: true })
+    expect(mockSendMessage).toHaveBeenCalledWith('继续', {
+      consumePendingAssets: false,
+      isResume: true,
+    })
     expect(getStoreValue()).toBe(25)
   })
 })

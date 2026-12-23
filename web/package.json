@@ -27,8 +27,7 @@
     "lint:fix": "eslint . --rulesdir ./eslint-rules --ext ts,tsx --fix",
     "format": "prettier --write \"{app,agent,components,hooks,lib,opfs,pwa,python,router,services,shell,skills,sqlite,store,styles}/**/*.{ts,tsx,css}\" \"*.{ts,tsx,css}\"",
     "format:check": "prettier --check \"{app,agent,components,hooks,lib,opfs,pwa,python,router,services,shell,skills,sqlite,store,styles}/**/*.{ts,tsx,css}\" \"*.{ts,tsx,css}\"",
-    "typecheck": "tsc --noEmit",
-    "prepare": "husky"
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@babel/parser": "7.28.5",
@@ -138,6 +137,7 @@
     "autoprefixer": "^10.4.20",
     "axe-core": "^4.14.0",
     "eslint": "^8.57.1",
+    "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-react-hooks": "^5.1.0",
     "eslint-plugin-react-refresh": "^0.4.16",
     "happy-dom": "^20.4.0",

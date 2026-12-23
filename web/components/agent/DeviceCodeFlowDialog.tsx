@@ -24,11 +24,7 @@ interface DeviceCodeFlowDialogProps {
   onClose: () => void
 }
 
-export function DeviceCodeFlowDialog({
-  open,
-  authState,
-  onClose,
-}: DeviceCodeFlowDialogProps) {
+export function DeviceCodeFlowDialog({ open, authState, onClose }: DeviceCodeFlowDialogProps) {
   const t = useT()
 
   const [copied, setCopied] = useState(false)
@@ -51,14 +47,12 @@ export function DeviceCodeFlowDialog({
       <BrandDialogContent className="max-w-sm">
         {/* Header with close button */}
         <BrandDialogHeader>
-          <BrandDialogTitle>
-            {t('welcome.gateway.title')}
-          </BrandDialogTitle>
+          <BrandDialogTitle>{t('welcome.gateway.title')}</BrandDialogTitle>
           <BrandDialogClose asChild>
             <button
               type="button"
               aria-label={t('welcome.gateway.close')}
-              className="rounded p-1 text-tertiary transition-colors hover:bg-muted hover:text-secondary"
+              className="text-tertiary rounded p-1 transition-colors hover:bg-muted hover:text-secondary"
             >
               <X className="h-5 w-5" />
             </button>
@@ -71,9 +65,7 @@ export function DeviceCodeFlowDialog({
           {authState?.status === 'error' && (
             <div className="space-y-3">
               <div className="rounded-lg border border-danger/30 bg-danger/5 p-4 text-center">
-                <p className="text-sm text-danger">
-                  {authState.error}
-                </p>
+                <p className="text-sm text-danger">{authState.error}</p>
               </div>
               <button
                 type="button"
@@ -88,25 +80,19 @@ export function DeviceCodeFlowDialog({
           {/* Requesting */}
           {authState?.status === 'requesting' && (
             <div className="flex items-center justify-center gap-2 py-8">
-              <Loader2 className="h-5 w-5 animate-spin text-tertiary" />
-              <span className="text-sm text-secondary">
-                {t('welcome.gateway.requesting')}
-              </span>
+              <Loader2 className="text-tertiary h-5 w-5 animate-spin" />
+              <span className="text-sm text-secondary">{t('welcome.gateway.requesting')}</span>
             </div>
           )}
 
           {/* Waiting / Polling */}
           {showCode && (
             <div className="space-y-4">
-              <p className="text-center text-sm text-secondary">
-                {t('welcome.gateway.enterCode')}
-              </p>
+              <p className="text-center text-sm text-secondary">{t('welcome.gateway.enterCode')}</p>
 
               {/* User code */}
               <div className="rounded-lg border border-border bg-muted/50 p-4 text-center">
-                <p className="mb-2 text-xs text-tertiary">
-                  {t('welcome.gateway.authCodeLabel')}
-                </p>
+                <p className="text-tertiary mb-2 text-xs">{t('welcome.gateway.authCodeLabel')}</p>
                 <div className="flex items-center justify-center gap-2">
                   <span className="font-mono text-2xl font-bold tracking-[0.15em] text-foreground">
                     {authState.userCode}
@@ -131,7 +117,7 @@ export function DeviceCodeFlowDialog({
                 <a
                   href={buildAuthorizationUrl(
                     authState.verificationUri,
-                    authState.userCode || undefined,
+                    authState.userCode || undefined
                   )}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -144,7 +130,7 @@ export function DeviceCodeFlowDialog({
 
               {/* Polling status */}
               {authState.status === 'polling' && (
-                <div className="flex items-center justify-center gap-2 text-xs text-tertiary">
+                <div className="text-tertiary flex items-center justify-center gap-2 text-xs">
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   {t('welcome.gateway.waiting')}
                 </div>
@@ -158,9 +144,7 @@ export function DeviceCodeFlowDialog({
               <div className="flex h-12 w-12 items-center justify-center rounded-full bg-green-100 dark:bg-green-900/40">
                 <Check className="h-6 w-6 text-green-600 dark:text-green-400" />
               </div>
-              <p className="text-sm font-medium text-secondary">
-                {t('welcome.gateway.success')}
-              </p>
+              <p className="text-sm font-medium text-secondary">{t('welcome.gateway.success')}</p>
             </div>
           )}
         </div>

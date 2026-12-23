@@ -74,9 +74,19 @@ export function buildRunLogText(log: RunLog): string {
       lines.push(`error:    ${tc.error}`)
     }
     lines.push(`args:`)
-    lines.push(JSON.stringify(tc.args, null, 2).split('\n').map(l => '  ' + l).join('\n'))
+    lines.push(
+      JSON.stringify(tc.args, null, 2)
+        .split('\n')
+        .map((l) => '  ' + l)
+        .join('\n')
+    )
     lines.push(`response:`)
-    lines.push(tc.response.split('\n').map(l => '  ' + l).join('\n'))
+    lines.push(
+      tc.response
+        .split('\n')
+        .map((l) => '  ' + l)
+        .join('\n')
+    )
     lines.push('')
   }
 
@@ -88,7 +98,12 @@ export function buildRunLogText(log: RunLog): string {
       lines.push(`error:    ${llm.error}`)
     }
     lines.push(`response:`)
-    lines.push(llm.response.split('\n').map(l => '  ' + l).join('\n'))
+    lines.push(
+      llm.response
+        .split('\n')
+        .map((l) => '  ' + l)
+        .join('\n')
+    )
     lines.push('')
   }
 
@@ -135,15 +150,19 @@ export async function writeRunLog(log: RunLog): Promise<string> {
 
 function formatDate(d: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ` +
-         `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
+  return (
+    `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ` +
+    `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
+  )
 }
 
 function formatTimestamp(ms: number): string {
   const d = new Date(ms)
   const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}-` +
-         `${pad(d.getHours())}-${pad(d.getMinutes())}-${pad(d.getSeconds())}`
+  return (
+    `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}-` +
+    `${pad(d.getHours())}-${pad(d.getMinutes())}-${pad(d.getSeconds())}`
+  )
 }
 
 /**
@@ -153,5 +172,9 @@ function formatTimestamp(ms: number): string {
 export function truncateForLog(text: string, maxLen = 4000): string {
   if (text.length <= maxLen) return text
   const half = Math.floor((maxLen - 20) / 2)
-  return text.slice(0, half) + `\n... [truncated, ${text.length - maxLen} chars omitted] ...\n` + text.slice(-half)
+  return (
+    text.slice(0, half) +
+    `\n... [truncated, ${text.length - maxLen} chars omitted] ...\n` +
+    text.slice(-half)
+  )
 }

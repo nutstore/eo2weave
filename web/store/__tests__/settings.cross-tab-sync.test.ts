@@ -43,7 +43,11 @@ interface PersistedShape {
   [key: string]: unknown
 }
 
-function seedStorage(value: PersistedShape | null, version = CURRENT_SCHEMA_VERSION, revision?: number) {
+function seedStorage(
+  value: PersistedShape | null,
+  version = CURRENT_SCHEMA_VERSION,
+  revision?: number
+) {
   if (value === null) {
     localStorage.removeItem(STORAGE_KEY)
   } else {
@@ -53,7 +57,11 @@ function seedStorage(value: PersistedShape | null, version = CURRENT_SCHEMA_VERS
 }
 
 function dispatchStorageEvent(timeStamp: number, rawValue: string | null) {
-  const event = new Event('storage') as Event & { key: string | null; newValue: string | null; timeStamp: number }
+  const event = new Event('storage') as Event & {
+    key: string | null
+    newValue: string | null
+    timeStamp: number
+  }
   Object.defineProperties(event, {
     key: { value: STORAGE_KEY },
     newValue: { value: rawValue },
@@ -67,7 +75,7 @@ function revSnapshot(
   value: Record<string, unknown>,
   revision: number,
   version = CURRENT_SCHEMA_VERSION,
-  writerId?: string,
+  writerId?: string
 ): string {
   const state: Record<string, unknown> = { ...value, __settingsWriteRevision: revision }
   if (writerId !== undefined) state.__settingsWriterId = writerId
@@ -113,8 +121,12 @@ describe('cross-tab settings sync (round-3 findings)', () => {
       const modelName = 'deepseek-v4.1-flash'
       seedStorage({ providerType, modelName, customProviders: [], temperature: 0.7 })
       const { useSettingsStore } = await importStore()
-      const { registerDynamicProvider, getProviderConfig, getProviderCatalogStatus, getModelsForProvider } =
-        await import('@/agent/providers/types')
+      const {
+        registerDynamicProvider,
+        getProviderConfig,
+        getProviderCatalogStatus,
+        getModelsForProvider,
+      } = await import('@/agent/providers/types')
       const config = { baseURL: 'https://gateway.example/v1', modelName, headers: {} }
       registerDynamicProvider(providerType, config, {
         category: 'custom',
@@ -123,9 +135,18 @@ describe('cross-tab settings sync (round-3 findings)', () => {
         catalogStatus: 'ready',
       })
 
-      dispatchStorageEvent(performance.now() + 10, revSnapshot({
-        providerType, modelName, customProviders: [], temperature: 0.42,
-      }, 100))
+      dispatchStorageEvent(
+        performance.now() + 10,
+        revSnapshot(
+          {
+            providerType,
+            modelName,
+            customProviders: [],
+            temperature: 0.42,
+          },
+          100
+        )
+      )
 
       expect(useSettingsStore.getState().temperature).toBe(0.42)
       expect(useSettingsStore.getState().providerType).toBe(providerType)
@@ -133,13 +154,18 @@ describe('cross-tab settings sync (round-3 findings)', () => {
       expect(getProviderConfig(providerType)).toEqual(config)
       expect(getProviderCatalogStatus(providerType)).toBe('ready')
       expect(getModelsForProvider(providerType).map((model) => model.id)).toEqual([modelName])
-    },
+    }
   )
 
   it('adds, updates and removes custom providers from a peer snapshot', async () => {
     const removed = {
-      id: 'custom-removed', name: 'Removed', baseUrl: 'https://old.example/v1',
-      models: ['old-model'], apiMode: 'chat-completions', createdAt: 1, updatedAt: 1,
+      id: 'custom-removed',
+      name: 'Removed',
+      baseUrl: 'https://old.example/v1',
+      models: ['old-model'],
+      apiMode: 'chat-completions',
+      createdAt: 1,
+      updatedAt: 1,
     }
     const retained = { ...removed, id: 'custom-retained', name: 'Retained' }
     seedStorage({ customProviders: [removed, retained] })
@@ -147,10 +173,18 @@ describe('cross-tab settings sync (round-3 findings)', () => {
     const { getProviderConfig, getModelsForProvider } = await import('@/agent/providers/types')
     expect(getProviderConfig(removed.id)).not.toBeNull()
     expect(getProviderConfig(retained.id)?.baseURL).toBe(retained.baseUrl)
-    const updated = { ...retained, baseUrl: 'https://updated.example/v1', models: ['new-model'], updatedAt: 2 }
+    const updated = {
+      ...retained,
+      baseUrl: 'https://updated.example/v1',
+      models: ['new-model'],
+      updatedAt: 2,
+    }
     const added = { ...updated, id: 'custom-added', name: 'Added' }
 
-    dispatchStorageEvent(performance.now() + 10, revSnapshot({ customProviders: [updated, added] }, 100))
+    dispatchStorageEvent(
+      performance.now() + 10,
+      revSnapshot({ customProviders: [updated, added] }, 100)
+    )
 
     expect(getProviderConfig(removed.id)).toBeNull()
     expect(getProviderConfig(retained.id)?.baseURL).toBe(updated.baseUrl)
@@ -160,20 +194,27 @@ describe('cross-tab settings sync (round-3 findings)', () => {
 
   it('keeps the provider registry unchanged when a credential check republishes the same settings', async () => {
     const custom = {
-      id: 'custom-local', name: 'Local', baseUrl: 'https://local.example/v1',
-      models: ['local-model'], apiMode: 'chat-completions', createdAt: 1, updatedAt: 1,
+      id: 'custom-local',
+      name: 'Local',
+      baseUrl: 'https://local.example/v1',
+      models: ['local-model'],
+      apiMode: 'chat-completions',
+      createdAt: 1,
+      updatedAt: 1,
     }
     seedStorage({ providerType: custom.id, modelName: 'local-model', customProviders: [custom] })
     const { useSettingsStore } = await importStore()
-    const { getProviderRegistryVersion, getProviderConfig } = await import('@/agent/providers/types')
+    const { getProviderRegistryVersion, getProviderConfig } =
+      await import('@/agent/providers/types')
     const version = getProviderRegistryVersion()
     const config = getProviderConfig(custom.id)
 
     await useSettingsStore.getState().checkHasApiKey({ flush: true })
     const snapshot = JSON.parse(localStorage.getItem(STORAGE_KEY)!)
-    dispatchStorageEvent(performance.now() + 10, revSnapshot(
-      snapshot.state, snapshot.state.__settingsWriteRevision + 1,
-    ))
+    dispatchStorageEvent(
+      performance.now() + 10,
+      revSnapshot(snapshot.state, snapshot.state.__settingsWriteRevision + 1)
+    )
 
     expect(useSettingsStore.getState().hasApiKey).toBe(true)
     expect(getProviderRegistryVersion()).toBe(version)
@@ -183,7 +224,9 @@ describe('cross-tab settings sync (round-3 findings)', () => {
   it('invalidates provider discovery when another tab changes pinned models', async () => {
     const { useSettingsStore } = await importStore()
     let release!: () => void
-    const gate = new Promise<void>((resolve) => { release = resolve })
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
     let calls = 0
     loadApiKeyMock.mockImplementation(async () => {
       if (++calls === 1) await gate
@@ -192,7 +235,10 @@ describe('cross-tab settings sync (round-3 findings)', () => {
     const pending = useSettingsStore.getState().getAvailableProviders()
     await new Promise((resolve) => setTimeout(resolve, 0))
     const version = useSettingsStore.getState()._providerRefreshVersion
-    dispatchStorageEvent(performance.now() + 10, revSnapshot({ pinnedModelsByProvider: { openai: ['m2'] } }, 5))
+    dispatchStorageEvent(
+      performance.now() + 10,
+      revSnapshot({ pinnedModelsByProvider: { openai: ['m2'] } }, 5)
+    )
     release()
     expect((await pending).runCurrent).toBe(false)
     expect(useSettingsStore.getState()._providerRefreshVersion).toBeGreaterThan(version)
@@ -226,12 +272,15 @@ describe('cross-tab settings sync (round-3 findings)', () => {
     dispatchStorageEvent(performance.now() + 10, revSnapshot({ temperature: 0.5 }, 4))
     expect(useSettingsStore.getState().temperature).toBe(0.5)
 
-    dispatchStorageEvent(performance.now() + 20, revSnapshot({ temperature: 0.3, maxIterations: 42 }, 9))
+    dispatchStorageEvent(
+      performance.now() + 20,
+      revSnapshot({ temperature: 0.3, maxIterations: 42 }, 9)
+    )
     expect(useSettingsStore.getState().temperature).toBe(0.3)
     expect(useSettingsStore.getState().maxIterations).toBe(42)
   })
 
-  it('ignores a queued revision older than this tab\'s own write (concurrent edit)', async () => {
+  it("ignores a queued revision older than this tab's own write (concurrent edit)", async () => {
     seedStorage({ enableThinking: true, temperature: 0.7 }, 5, 2)
     const { useSettingsStore } = await importStore()
 
@@ -244,7 +293,10 @@ describe('cross-tab settings sync (round-3 findings)', () => {
     // tab's own persist was stamped revision 1); its event arrives carrying
     // the stale pre-write snapshot (temperature 0.7) at the same/older
     // revision.
-    dispatchStorageEvent(performance.now() + 30, revSnapshot({ enableThinking: true, temperature: 0.7 }, 1))
+    dispatchStorageEvent(
+      performance.now() + 30,
+      revSnapshot({ enableThinking: true, temperature: 0.7 }, 1)
+    )
 
     // The local edit must survive.
     expect(useSettingsStore.getState().temperature).toBe(0.9)
@@ -257,7 +309,10 @@ describe('cross-tab settings sync (round-3 findings)', () => {
     useSettingsStore.getState().setTemperature(0.9)
 
     // The other tab wrote AFTER our write (higher revision) — must apply.
-    dispatchStorageEvent(performance.now() + 1000, revSnapshot({ temperature: 0.5, maxIterations: 42 }, 50))
+    dispatchStorageEvent(
+      performance.now() + 1000,
+      revSnapshot({ temperature: 0.5, maxIterations: 42 }, 50)
+    )
 
     expect(useSettingsStore.getState().temperature).toBe(0.5)
     expect(useSettingsStore.getState().maxIterations).toBe(42)
@@ -275,7 +330,12 @@ describe('cross-tab settings sync (round-3 findings)', () => {
     // Tab A (this simulated peer) edited temperature only.
     dispatchStorageEvent(
       performance.now() + 10,
-      revSnapshot({ temperature: 0.5, maxIterations: 20 }, 1, CURRENT_SCHEMA_VERSION, 'tab-aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'),
+      revSnapshot(
+        { temperature: 0.5, maxIterations: 20 },
+        1,
+        CURRENT_SCHEMA_VERSION,
+        'tab-aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
+      )
     )
     expect(useSettingsStore.getState().temperature).toBe(0.5)
     expect(useSettingsStore.getState().maxIterations).toBe(20)
@@ -292,7 +352,12 @@ describe('cross-tab settings sync (round-3 findings)', () => {
     // must survive the merge.
     dispatchStorageEvent(
       performance.now() + 20,
-      revSnapshot({ temperature: 0.4, maxIterations: 20 }, localState.state.__settingsWriteRevision + 1, CURRENT_SCHEMA_VERSION, 'tab-aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'),
+      revSnapshot(
+        { temperature: 0.4, maxIterations: 20 },
+        localState.state.__settingsWriteRevision + 1,
+        CURRENT_SCHEMA_VERSION,
+        'tab-aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
+      )
     )
     expect(useSettingsStore.getState().temperature).toBe(0.4)
     expect(useSettingsStore.getState().maxIterations).toBe(42)
@@ -307,7 +372,12 @@ describe('cross-tab settings sync (round-3 findings)', () => {
 
     dispatchStorageEvent(
       performance.now() + 10,
-      revSnapshot({ temperature: 0.5 }, 1, CURRENT_SCHEMA_VERSION, 'tab-aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'),
+      revSnapshot(
+        { temperature: 0.5 },
+        1,
+        CURRENT_SCHEMA_VERSION,
+        'tab-aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
+      )
     )
     expect(useSettingsStore.getState().temperature).toBe(0.5)
 
@@ -321,7 +391,12 @@ describe('cross-tab settings sync (round-3 findings)', () => {
     // base AND this tab changed it too (0.5 → 0.9): incoming wins.
     dispatchStorageEvent(
       performance.now() + 20,
-      revSnapshot({ temperature: 0.3 }, localState.state.__settingsWriteRevision + 1, CURRENT_SCHEMA_VERSION, 'tab-aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'),
+      revSnapshot(
+        { temperature: 0.3 },
+        localState.state.__settingsWriteRevision + 1,
+        CURRENT_SCHEMA_VERSION,
+        'tab-aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
+      )
     )
     expect(useSettingsStore.getState().temperature).toBe(0.3)
   })
@@ -335,7 +410,12 @@ describe('cross-tab settings sync (round-3 findings)', () => {
 
     dispatchStorageEvent(
       performance.now() + 10,
-      revSnapshot({ temperature: 0.5, maxIterations: 33 }, 1, CURRENT_SCHEMA_VERSION, 'tab-bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'),
+      revSnapshot(
+        { temperature: 0.5, maxIterations: 33 },
+        1,
+        CURRENT_SCHEMA_VERSION,
+        'tab-bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
+      )
     )
     // maxIterations:33 is NOT a peer edit relative to any base — with no
     // base the snapshot applies wholesale.
@@ -356,7 +436,10 @@ describe('cross-tab settings sync (round-3 findings)', () => {
     // first write is stamped revision 1 — the same clock value this tab's
     // own first write would get. Under the old per-tab counters this tab
     // would drop it; with the tiebreak the higher writer id wins cleanly.
-    dispatchStorageEvent(performance.now() + 10, revSnapshot({ temperature: 0.5, maxIterations: 30 }, 1))
+    dispatchStorageEvent(
+      performance.now() + 10,
+      revSnapshot({ temperature: 0.5, maxIterations: 30 }, 1)
+    )
     expect(useSettingsStore.getState().temperature).toBe(0.5)
 
     // This tab now edits: its stamp must merge the peer's revision (rev 1)
@@ -366,7 +449,9 @@ describe('cross-tab settings sync (round-3 findings)', () => {
     // the contract, not the exact number.)
     useSettingsStore.getState().setTemperature(0.9)
     const localRaw = localStorage.getItem(STORAGE_KEY)!
-    const localState = JSON.parse(localRaw) as { state: { __settingsWriteRevision: number; __settingsWriterId: string } }
+    const localState = JSON.parse(localRaw) as {
+      state: { __settingsWriteRevision: number; __settingsWriterId: string }
+    }
     expect(localState.state.__settingsWriteRevision).toBeGreaterThan(1)
     expect(typeof localState.state.__settingsWriterId).toBe('string')
 
@@ -377,7 +462,13 @@ describe('cross-tab settings sync (round-3 findings)', () => {
 
     // ...while the peer's NEXT write (merged our stamps, bumped past them)
     // applies.
-    dispatchStorageEvent(performance.now() + 30, revSnapshot({ temperature: 0.4, maxIterations: 60 }, localState.state.__settingsWriteRevision + 1))
+    dispatchStorageEvent(
+      performance.now() + 30,
+      revSnapshot(
+        { temperature: 0.4, maxIterations: 60 },
+        localState.state.__settingsWriteRevision + 1
+      )
+    )
     expect(useSettingsStore.getState().temperature).toBe(0.4)
     expect(useSettingsStore.getState().maxIterations).toBe(60)
   })
@@ -408,14 +499,24 @@ describe('cross-tab settings sync (round-3 findings)', () => {
     // against any real tab-<uuid>; all-f is maximal and wins against any.)
     dispatchStorageEvent(
       performance.now() + 20,
-      revSnapshot({ temperature: 0.3 }, localState.state.__settingsWriteRevision, CURRENT_SCHEMA_VERSION, 'tab-00000000-0000-0000-0000-000000000000'),
+      revSnapshot(
+        { temperature: 0.3 },
+        localState.state.__settingsWriteRevision,
+        CURRENT_SCHEMA_VERSION,
+        'tab-00000000-0000-0000-0000-000000000000'
+      )
     )
     expect(useSettingsStore.getState().temperature).toBe(0.9)
 
     // Peer write at the SAME revision with a HIGHER writer id → applies.
     dispatchStorageEvent(
       performance.now() + 30,
-      revSnapshot({ temperature: 0.3, maxIterations: 77 }, localState.state.__settingsWriteRevision, CURRENT_SCHEMA_VERSION, 'tab-ffffffff-ffff-ffff-ffff-ffffffffffff'),
+      revSnapshot(
+        { temperature: 0.3, maxIterations: 77 },
+        localState.state.__settingsWriteRevision,
+        CURRENT_SCHEMA_VERSION,
+        'tab-ffffffff-ffff-ffff-ffff-ffffffffffff'
+      )
     )
     expect(useSettingsStore.getState().temperature).toBe(0.3)
     expect(useSettingsStore.getState().maxIterations).toBe(77)
@@ -424,8 +525,12 @@ describe('cross-tab settings sync (round-3 findings)', () => {
     // id) and lands strictly above it — a later queued same-revision replay
     // can never win again.
     useSettingsStore.getState().setTemperature(0.2)
-    const next = JSON.parse(localStorage.getItem(STORAGE_KEY)!) as { state: { __settingsWriteRevision: number } }
-    expect(next.state.__settingsWriteRevision).toBeGreaterThan(localState.state.__settingsWriteRevision)
+    const next = JSON.parse(localStorage.getItem(STORAGE_KEY)!) as {
+      state: { __settingsWriteRevision: number }
+    }
+    expect(next.state.__settingsWriteRevision).toBeGreaterThan(
+      localState.state.__settingsWriteRevision
+    )
   })
 
   it('rejects a v4 snapshot from an old tab and repairs shared localStorage (schema-version guard)', async () => {
@@ -464,7 +569,10 @@ describe('cross-tab settings sync (round-3 findings)', () => {
     seedStorage({ enableThinking: false })
     const { useSettingsStore } = await importStore()
 
-    dispatchStorageEvent(performance.now() + 5, revSnapshot({ enableThinking: true, thinkingLevel: 'low' }, 7))
+    dispatchStorageEvent(
+      performance.now() + 5,
+      revSnapshot({ enableThinking: true, thinkingLevel: 'low' }, 7)
+    )
 
     expect(useSettingsStore.getState().enableThinking).toBe(true)
     expect(useSettingsStore.getState().thinkingLevel).toBe('low')
@@ -484,7 +592,7 @@ describe('cross-tab settings sync (round-3 findings)', () => {
 
     dispatchStorageEvent(
       performance.now() + 5,
-      revSnapshot({ providerType: 'openai', modelName: 'gpt-test' }, 11),
+      revSnapshot({ providerType: 'openai', modelName: 'gpt-test' }, 11)
     )
 
     expect(useSettingsStore.getState().providerType).toBe('openai')
@@ -505,7 +613,7 @@ describe('cross-tab settings sync (round-3 findings)', () => {
 
     dispatchStorageEvent(
       performance.now() + 5,
-      revSnapshot({ providerType: 'openai', modelName: 'gpt-test' }, 12),
+      revSnapshot({ providerType: 'openai', modelName: 'gpt-test' }, 12)
     )
 
     expect(useSettingsStore.getState().providerType).toBe('openai')
@@ -521,7 +629,7 @@ describe('cross-tab settings sync (round-3 findings)', () => {
 
     dispatchStorageEvent(
       performance.now() + 5,
-      revSnapshot({ providerType: 'llm-gateway', modelName: 'gateway-model-2' }, 13),
+      revSnapshot({ providerType: 'llm-gateway', modelName: 'gateway-model-2' }, 13)
     )
 
     expect(useSettingsStore.getState().modelName).toBe('gateway-model-2')

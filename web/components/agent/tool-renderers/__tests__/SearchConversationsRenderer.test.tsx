@@ -53,8 +53,18 @@ describe('SearchConversationsRenderer', () => {
           hasMore: false,
           mode: 'list',
           results: [
-            { conversationId: 'creatorweave-1', title: 'CreatorWeave conversation', projectName: 'creatorweave', updatedAt: Date.now() },
-            { conversationId: 'yinghe-1', title: 'Yinghe conversation', projectName: 'yinghe', updatedAt: Date.now() },
+            {
+              conversationId: 'creatorweave-1',
+              title: 'CreatorWeave conversation',
+              projectName: 'creatorweave',
+              updatedAt: Date.now(),
+            },
+            {
+              conversationId: 'yinghe-1',
+              title: 'Yinghe conversation',
+              projectName: 'yinghe',
+              updatedAt: Date.now(),
+            },
           ],
         },
       },

@@ -80,7 +80,9 @@ describe('ActiveTabIndicator summarize action', () => {
     render(<ActiveTabIndicator />)
 
     await waitFor(() => expect(screen.getByText('示例文章')).toBeTruthy())
-    expect(screen.queryByRole('button', { name: 'conversation.contextBar.summarizePage' })).toBeNull()
+    expect(
+      screen.queryByRole('button', { name: 'conversation.contextBar.summarizePage' })
+    ).toBeNull()
   })
 
   it('keeps the button out while the title is still unknown', async () => {
@@ -91,6 +93,8 @@ describe('ActiveTabIndicator summarize action', () => {
 
     render(<ActiveTabIndicator onSummarize={vi.fn()} />)
 
-    expect(screen.queryByRole('button', { name: 'conversation.contextBar.summarizePage' })).toBeNull()
+    expect(
+      screen.queryByRole('button', { name: 'conversation.contextBar.summarizePage' })
+    ).toBeNull()
   })
 })

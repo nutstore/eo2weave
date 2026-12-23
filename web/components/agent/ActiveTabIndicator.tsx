@@ -52,10 +52,7 @@ export function ActiveTabIndicator({
   // Strict-hide gate — evaluated after all hooks (Rules of Hooks).
   if (!enabled) return null
 
-  const display =
-    info?.title ??
-    info?.url ??
-    null
+  const display = info?.title ?? info?.url ?? null
 
   // S4 speech-bubble style (user pick 2026-10-09), muted palette + compact
   // sizing (user feedback: the dark teal competed with the input for focus,
@@ -108,7 +105,12 @@ export function ActiveTabIndicator({
               <TooltipTrigger asChild>
                 <button
                   type="button"
-                  onClick={() => onSummarize({ title: info?.title ?? null, selectedText: info?.selectedText ?? null })}
+                  onClick={() =>
+                    onSummarize({
+                      title: info?.title ?? null,
+                      selectedText: info?.selectedText ?? null,
+                    })
+                  }
                   disabled={summarizing}
                   aria-label={t('conversation.contextBar.summarizePage')}
                   style={{
@@ -170,7 +172,11 @@ export function ActiveTabIndicator({
         )}
         {/* Keyframes injected once via a style tag — scoped enough for a
             single-instance component and avoids touching global CSS. */}
-        <style>{'@keyframes cwTabPulse { 0% { box-shadow: 0 0 0 0 rgba(20, 184, 166, 0.35); } 70% { box-shadow: 0 0 0 5px rgba(20, 184, 166, 0); } 100% { box-shadow: 0 0 0 0 rgba(20, 184, 166, 0); } }'}</style>
+        <style>
+          {
+            '@keyframes cwTabPulse { 0% { box-shadow: 0 0 0 0 rgba(20, 184, 166, 0.35); } 70% { box-shadow: 0 0 0 5px rgba(20, 184, 166, 0); } 100% { box-shadow: 0 0 0 0 rgba(20, 184, 166, 0); } }'
+          }
+        </style>
       </span>
     </div>
   )

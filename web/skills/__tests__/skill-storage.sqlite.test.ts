@@ -292,7 +292,6 @@ describe('skill-storage.sqlite', () => {
     })
   })
 
-
   describe('purgeProjectSkillsFromStorage', () => {
     it('should delete legacy project skills and return purged count', async () => {
       mockSkills.push(
@@ -309,5 +308,4 @@ describe('skill-storage.sqlite', () => {
       expect(mockRepoInstance.delete).toHaveBeenCalledWith('project:.skills/local-2')
     })
   })
-
 })

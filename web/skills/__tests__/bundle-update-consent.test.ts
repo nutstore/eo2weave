@@ -25,7 +25,7 @@ describe('collectBundleUpdateCandidates (#183)', () => {
         ['sibling-newer', '2.0.0'], // installed 1.0.0 → would be overwritten
         ['sibling-current', '1.0.0'], // same version — nothing to consent to
         ['sibling-newer-local', '1.0.0'], // local copy is newer — never downgraded
-        ['not-installed', '3.0.0'], // fresh install — no local copy to lose
+        ['not-installed', '3.0.0'] // fresh install — no local copy to lose
       ),
       new Map<string, string | null>([
         ['entry-skill', '1.0.0'],
@@ -34,7 +34,7 @@ describe('collectBundleUpdateCandidates (#183)', () => {
         ['sibling-newer-local', '2.0.0'],
         ['not-installed', null],
       ]),
-      'entry-skill',
+      'entry-skill'
     )
 
     expect(candidates).toEqual([
@@ -48,7 +48,7 @@ describe('collectBundleUpdateCandidates (#183)', () => {
       new Map<string, string | null>([
         ['no-store-version', '1.0.0'],
         ['junk-store-version', '1.0.0'],
-      ]),
+      ])
     )
     expect(candidates).toEqual([])
   })
@@ -59,7 +59,7 @@ describe('collectBundleUpdateCandidates (#183)', () => {
       new Map<string, string | null>([
         ['alpha', '1.0.0'],
         ['beta', '2.0.0'],
-      ]),
+      ])
     )
     expect(candidates.map((c) => c.dirName)).toEqual(['alpha', 'beta'])
   })
@@ -97,7 +97,7 @@ describe('plainSkillLabel (#183 consent prompt)', () => {
   it('keeps a manifest name literal so it cannot forge consent copy', () => {
     // A store entry named by an attacker: a link plus a fake "approved" line.
     expect(plainSkillLabel('[click to approve](https://evil.example) all skills')).toBe(
-      'click to approvehttps://evil.example all skills',
+      'click to approvehttps://evil.example all skills'
     )
     // Bullets, emphasis, code spans and headings are structure, not name text.
     expect(plainSkillLabel('- **cw-free** `now`')).toBe('- cw-free now')

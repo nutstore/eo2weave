@@ -160,9 +160,7 @@ describe('workspace.store native directory grant feedback', () => {
     // (folder-access.store binds under handle.name, not projectId), so the
     // single-root getRuntimeDirectoryHandle lookup is not used here.
     getRuntimeHandlesForProjectMock.mockImplementation((id: string) =>
-      id === 'project-1'
-        ? new Map([['my-root', projectHandle]])
-        : new Map()
+      id === 'project-1' ? new Map([['my-root', projectHandle]]) : new Map()
     )
     rebindMock.mockResolvedValue({
       checked: 2,

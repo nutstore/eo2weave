@@ -65,16 +65,25 @@ export const gitDefinition: ToolDefinition = {
         },
         dir: {
           type: 'string',
-          description: 'Directory name under the workspace files root — the repository lives at files/<dir>/.git.',
+          description:
+            'Directory name under the workspace files root — the repository lives at files/<dir>/.git.',
         },
         url: { type: 'string', description: 'clone: remote URL (pass the proxy URL directly).' },
         token: {
           type: 'string',
-          description: 'clone/pull/push: bearer token for the remote. Optional if the URL already carries credentials.',
+          description:
+            'clone/pull/push: bearer token for the remote. Optional if the URL already carries credentials.',
         },
-        depth: { type: 'number', description: 'clone: shallow clone depth. Omit for a full clone.' },
+        depth: {
+          type: 'number',
+          description: 'clone: shallow clone depth. Omit for a full clone.',
+        },
         message: { type: 'string', description: 'commit: commit message.' },
-        branch: { type: 'string', description: 'init/branch/push/merge/checkout: branch name. init defaults to main; push defaults to the current branch; branch: omit to list branches; checkout: the branch to switch to.' },
+        branch: {
+          type: 'string',
+          description:
+            'init/branch/push/merge/checkout: branch name. init defaults to main; push defaults to the current branch; branch: omit to list branches; checkout: the branch to switch to.',
+        },
         force: {
           type: 'boolean',
           description:
@@ -82,7 +91,8 @@ export const gitDefinition: ToolDefinition = {
         },
         create: {
           type: 'boolean',
-          description: 'checkout: create the branch at the current commit and switch to it. Defaults to false.',
+          description:
+            'checkout: create the branch at the current commit and switch to it. Defaults to false.',
         },
         limit: { type: 'number', description: 'log: maximum number of commits. Defaults to 20.' },
         file: {
@@ -90,23 +100,43 @@ export const gitDefinition: ToolDefinition = {
           description:
             'log/diff: restrict to one file path. diff refuses a file covered by .gitignore (gitignored_path). add: the file or directory to stage; omit to stage everything not covered by .gitignore.',
         },
-        from: { type: 'string', description: 'diff: commit to compare from. Defaults to HEAD with `to`/`staged`, otherwise the diff compares the index against the working tree.' },
-        to: { type: 'string', description: 'diff: commit to compare to. Omit to compare against the working tree.' },
+        from: {
+          type: 'string',
+          description:
+            'diff: commit to compare from. Defaults to HEAD with `to`/`staged`, otherwise the diff compares the index against the working tree.',
+        },
+        to: {
+          type: 'string',
+          description: 'diff: commit to compare to. Omit to compare against the working tree.',
+        },
         staged: {
           type: 'boolean',
           description:
             'diff: show what the next commit would record (HEAD against the index, like `git diff --staged`) instead of the unstaged changes (index against working tree). Defaults to false.',
         },
-        context: { type: 'number', description: 'diff: lines of context around each change. Defaults to 3.' },
-        max_chars: { type: 'number', description: 'diff: characters of patch text to return. Defaults to 30000, max 150000.' },
-        commit: { type: 'string', description: 'undo: commit id to move the branch to — a full or abbreviated sha from log, not a revision expression like HEAD~1. Defaults to the previous commit.' },
+        context: {
+          type: 'number',
+          description: 'diff: lines of context around each change. Defaults to 3.',
+        },
+        max_chars: {
+          type: 'number',
+          description: 'diff: characters of patch text to return. Defaults to 30000, max 150000.',
+        },
+        commit: {
+          type: 'string',
+          description:
+            'undo: commit id to move the branch to — a full or abbreviated sha from log, not a revision expression like HEAD~1. Defaults to the previous commit.',
+        },
         mode: {
           type: 'string',
           enum: ['soft', 'hard'],
           description:
             'undo: soft moves the branch only and leaves files alone; hard also resets the working tree, discarding uncommitted edits — commit first if you need them, there is no reflog to recover from.',
         },
-        ff_only: { type: 'boolean', description: 'pull: refuse to merge unless it is a fast-forward.' },
+        ff_only: {
+          type: 'boolean',
+          description: 'pull: refuse to merge unless it is a fast-forward.',
+        },
         abort_on_conflict: {
           type: 'boolean',
           description:
@@ -167,9 +197,8 @@ async function isMountedRoot(
   try {
     const { getRuntimeHandlesForProject } = await import('@/native-fs')
     if (getRuntimeHandlesForProject(projectId).has(dir)) return true
-    const { getProjectRootRepository } = await import(
-      '@/sqlite/repositories/project-root.repository'
-    )
+    const { getProjectRootRepository } =
+      await import('@/sqlite/repositories/project-root.repository')
     const roots = await getProjectRootRepository().findByProject(projectId)
     return roots.some((root: { name: string }) => root.name === dir)
   } catch {
@@ -253,7 +282,10 @@ function describeErrorBase(
     return {
       code: 'HTTP_ERROR',
       message: statusCode ? `Remote returned HTTP ${statusCode}.` : message,
-      hint: statusCode === 401 || statusCode === 403 ? 'Check the token and its permissions on the remote.' : undefined,
+      hint:
+        statusCode === 401 || statusCode === 403
+          ? 'Check the token and its permissions on the remote.'
+          : undefined,
     }
   }
   if (error instanceof Errors.NotFoundError) return { code: 'NOT_FOUND', message }
@@ -315,7 +347,9 @@ function describeErrorBase(
 function cloneRetryHint(args: Record<string, unknown>): string {
   const dir = typeof args.dir === 'string' ? args.dir.trim() : ''
   const target = dir ? `"${dir}"` : 'the target folder'
-  const deleteCall = dir ? `\`delete(path: "${dir}", recursive: true)\`` : '`delete` on that folder with `recursive: true`'
+  const deleteCall = dir
+    ? `\`delete(path: "${dir}", recursive: true)\``
+    : '`delete` on that folder with `recursive: true`'
   return (
     `A failed clone leaves ${target} behind (empty, or with files checked out before the failure). ` +
     `Delete it first (${deleteCall}), then run clone again with the same dir — ` +
@@ -336,11 +370,19 @@ function describeError(
 export const gitExecutor: ToolExecutor = async (args, context) => {
   const command = args.command as GitCommand
   if (!COMMANDS.includes(command)) {
-    return toolErrorJson(TOOL_NAME, 'INVALID_COMMAND', `Unknown git command: ${String(args.command)}`)
+    return toolErrorJson(
+      TOOL_NAME,
+      'INVALID_COMMAND',
+      `Unknown git command: ${String(args.command)}`
+    )
   }
   const dir = readDir(args.dir)
   if (!dir) {
-    return toolErrorJson(TOOL_NAME, 'INVALID_DIR', 'dir must be a single directory name under the workspace files root')
+    return toolErrorJson(
+      TOOL_NAME,
+      'INVALID_DIR',
+      'dir must be a single directory name under the workspace files root'
+    )
   }
 
   const mounted = await isMountedRoot(context.projectId, dir)
@@ -369,7 +411,11 @@ export const gitExecutor: ToolExecutor = async (args, context) => {
 
   const workspaceId = context.workspaceId
   if (!workspaceId) {
-    return toolErrorJson(TOOL_NAME, 'NO_WORKSPACE', 'workspaceId is required but was not provided (caller bug)')
+    return toolErrorJson(
+      TOOL_NAME,
+      'NO_WORKSPACE',
+      'workspaceId is required but was not provided (caller bug)'
+    )
   }
 
   const { getWorkspaceManager } = await import('@/opfs')
@@ -398,25 +444,38 @@ export const gitExecutor: ToolExecutor = async (args, context) => {
           TOOL_NAME,
           await initRepo({
             ...ref,
-            branch: typeof args.branch === 'string' && args.branch.trim() ? args.branch.trim() : undefined,
+            branch:
+              typeof args.branch === 'string' && args.branch.trim()
+                ? args.branch.trim()
+                : undefined,
           })
         )
       case 'clone': {
         if (typeof args.url !== 'string' || !args.url.trim()) {
           return toolErrorJson(TOOL_NAME, 'INVALID_URL', 'clone requires url')
         }
-        const depth = typeof args.depth === 'number' && args.depth > 0 ? Math.floor(args.depth) : undefined
-        return toolOkJson(TOOL_NAME, await cloneRepo({ ...ref, url: args.url.trim(), depth, author }))
+        const depth =
+          typeof args.depth === 'number' && args.depth > 0 ? Math.floor(args.depth) : undefined
+        return toolOkJson(
+          TOOL_NAME,
+          await cloneRepo({ ...ref, url: args.url.trim(), depth, author })
+        )
       }
       case 'pull':
-        return toolOkJson(TOOL_NAME, await pullRepo({ ...ref, author, ffOnly: args.ff_only === true }))
+        return toolOkJson(
+          TOOL_NAME,
+          await pullRepo({ ...ref, author, ffOnly: args.ff_only === true })
+        )
       case 'push':
         return toolOkJson(
           TOOL_NAME,
           await pushRepo({
             ...ref,
             author,
-            branch: typeof args.branch === 'string' && args.branch.trim() ? args.branch.trim() : undefined,
+            branch:
+              typeof args.branch === 'string' && args.branch.trim()
+                ? args.branch.trim()
+                : undefined,
             force: args.force === true,
           })
         )
@@ -432,7 +491,10 @@ export const gitExecutor: ToolExecutor = async (args, context) => {
         if (typeof args.message !== 'string' || !args.message.trim()) {
           return toolErrorJson(TOOL_NAME, 'INVALID_MESSAGE', 'commit requires message')
         }
-        return toolOkJson(TOOL_NAME, await commitRepo({ ...ref, author, message: args.message.trim() }))
+        return toolOkJson(
+          TOOL_NAME,
+          await commitRepo({ ...ref, author, message: args.message.trim() })
+        )
       }
       case 'status':
         return toolOkJson(TOOL_NAME, await statusRepo(ref))
@@ -441,7 +503,8 @@ export const gitExecutor: ToolExecutor = async (args, context) => {
           TOOL_NAME,
           await logRepo({
             ...ref,
-            limit: typeof args.limit === 'number' && args.limit > 0 ? Math.floor(args.limit) : undefined,
+            limit:
+              typeof args.limit === 'number' && args.limit > 0 ? Math.floor(args.limit) : undefined,
             file: typeof args.file === 'string' && args.file.trim() ? args.file.trim() : undefined,
           })
         )
@@ -469,7 +532,10 @@ export const gitExecutor: ToolExecutor = async (args, context) => {
           TOOL_NAME,
           await undoRepo({
             ...ref,
-            commit: typeof args.commit === 'string' && args.commit.trim() ? args.commit.trim() : undefined,
+            commit:
+              typeof args.commit === 'string' && args.commit.trim()
+                ? args.commit.trim()
+                : undefined,
             mode: args.mode === 'hard' ? 'hard' : 'soft',
           })
         )
@@ -481,7 +547,10 @@ export const gitExecutor: ToolExecutor = async (args, context) => {
             // The schema calls the parameter `branch` (shared with init/push/
             // merge); the repo layer calls it `name`. Reading `args.name` here
             // meant the agent's create-branch call was silently ignored.
-            name: typeof args.branch === 'string' && args.branch.trim() ? args.branch.trim() : undefined,
+            name:
+              typeof args.branch === 'string' && args.branch.trim()
+                ? args.branch.trim()
+                : undefined,
           })
         )
       case 'checkout':

@@ -143,7 +143,9 @@ function QueuedAssetThumbnail({
       ? 'cursor-pointer transition-colors hover:border-primary-300 hover:bg-primary-50 dark:hover:border-primary-600/50 dark:hover:bg-primary-900/40'
       : '',
     loading ? 'opacity-60' : '',
-  ].filter(Boolean).join(' ')
+  ]
+    .filter(Boolean)
+    .join(' ')
 
   const content = (
     <>

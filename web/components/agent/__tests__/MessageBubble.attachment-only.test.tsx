@@ -28,7 +28,12 @@ const asset = {
 it('renders a background result as an application event without human edit actions', () => {
   const edit = vi.fn()
   const content = 'Document inspection finished\n\nTrace: subagent child, execution attempt'
-  const { container } = render(<MessageBubble message={userMsg({ content, subagentCompletion: { eventIds: ['child:attempt'] } })} onEditAndResend={edit} />)
+  const { container } = render(
+    <MessageBubble
+      message={userMsg({ content, subagentCompletion: { eventIds: ['child:attempt'] } })}
+      onEditAndResend={edit}
+    />
+  )
   const disclosure = screen.getByRole('button', { name: 'conversation.backgroundTasks.viewResult' })
   expect(disclosure).toHaveAttribute('aria-expanded', 'false')
   expect(screen.queryByText('Document inspection finished')).not.toBeInTheDocument()

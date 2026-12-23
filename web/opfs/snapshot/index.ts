@@ -12,7 +12,10 @@
 import { getSQLiteDB } from '@/sqlite'
 import { toWorkspaceRelativePath } from '@/lib/python-mount-path'
 import { getFSOverlayRepository } from '@/sqlite/repositories/fs-overlay.repository'
-import type { SnapshotFileRecord, SnapshotRecord } from '@/sqlite/repositories/fs-overlay.repository'
+import type {
+  SnapshotFileRecord,
+  SnapshotRecord,
+} from '@/sqlite/repositories/fs-overlay.repository'
 import { structuredPatch } from 'diff'
 import micromatch from 'micromatch'
 import { getWorkspaceManager } from '@/opfs'
@@ -195,7 +198,12 @@ export async function snapshotStatus(workspaceId: string): Promise<SnapshotStatu
     pending,
     approved,
     conflicts,
-    counts: { pending: pending.length, approved: approved.length, conflicts: conflicts.length, total },
+    counts: {
+      pending: pending.length,
+      approved: approved.length,
+      conflicts: conflicts.length,
+      total,
+    },
   }
 }
 
@@ -284,7 +292,9 @@ export async function snapshotDiff(
       from = await repo.getCurrentSnapshotId(workspaceId)
 
       const collected = await Promise.all(
-        unsyncedSnapshots.map(async (snapshot) => repo.listSnapshotOps(workspaceId, snapshot.snapshotId))
+        unsyncedSnapshots.map(async (snapshot) =>
+          repo.listSnapshotOps(workspaceId, snapshot.snapshotId)
+        )
       )
       const latestByPath = new Map<string, (typeof ops)[number]>()
       for (const snapshotOps of collected) {
@@ -326,7 +336,11 @@ export async function snapshotDiff(
       path: row.path,
       type: row.op_type,
       status: row.status as 'pending' | 'synced' | 'discarded' | 'failed',
-      reviewStatus: (row.review_status ?? undefined) as 'pending' | 'approved' | 'rejected' | undefined,
+      reviewStatus: (row.review_status ?? undefined) as
+        | 'pending'
+        | 'approved'
+        | 'rejected'
+        | undefined,
       fsMtime: row.fs_mtime,
       createdAt: row.created_at,
       updatedAt: row.updated_at,
@@ -385,7 +399,10 @@ export async function snapshotDiff(
   }
 }
 
-export function formatSnapshotDiff(diff: SnapshotDiffResult, options?: SnapshotDiffRenderOptions): string {
+export function formatSnapshotDiff(
+  diff: SnapshotDiffResult,
+  options?: SnapshotDiffRenderOptions
+): string {
   if (diff.files.length === 0) {
     return 'No changes to show'
   }
@@ -422,7 +439,9 @@ function toStatusCode(kind: DiffFile['kind']): 'A' | 'D' | 'M' {
 }
 
 function isBinaryDiffFile(file: DiffFile): boolean {
-  return file.hunks.some((hunk) => hunk.lines.some((line) => line.content === '[binary files differ]'))
+  return file.hunks.some((hunk) =>
+    hunk.lines.some((line) => line.content === '[binary files differ]')
+  )
 }
 
 function renderNumstat(files: DiffFile[]): string {
@@ -450,7 +469,10 @@ function renderDiffstat(files: DiffFile[]): string {
         return `${file.path} | 0`
       }
       const plusCount = Math.max(0, Math.round((additions / total) * Math.min(total, maxBarWidth)))
-      const minusCount = Math.max(0, Math.min(Math.min(total, maxBarWidth) - plusCount, maxBarWidth))
+      const minusCount = Math.max(
+        0,
+        Math.min(Math.min(total, maxBarWidth) - plusCount, maxBarWidth)
+      )
       const bar = `${'+'.repeat(plusCount)}${'-'.repeat(minusCount)}`
       return `${file.path} | ${total} ${bar}`
     })
@@ -839,7 +861,9 @@ export async function snapshotRestore(
   }
 
   const unmatchedPatterns = hasPathFilter
-    ? paths.filter((pattern) => !Array.from(matchedPaths).some((path) => isPathPatternMatch(path, pattern)))
+    ? paths.filter(
+        (pattern) => !Array.from(matchedPaths).some((path) => isPathPatternMatch(path, pattern))
+      )
     : []
 
   return {
@@ -886,7 +910,6 @@ function mapSnapshotToCommit(snapshot: SnapshotRecord): SnapshotCommit {
   }
 }
 
-
 function normalizeDiffContextLines(value: number | undefined): number {
   if (typeof value !== 'number' || !Number.isFinite(value)) {
     return 3
@@ -909,8 +932,18 @@ function formatRestoreMessage(params: {
   usedSnapshotRestore: boolean
   usedWorktreeDiscard: boolean
 }): string {
-  const { staged, restored, discarded, unstaged, reverted, reverse, unresolved, total, usedSnapshotRestore, usedWorktreeDiscard } =
-    params
+  const {
+    staged,
+    restored,
+    discarded,
+    unstaged,
+    reverted,
+    reverse,
+    unresolved,
+    total,
+    usedSnapshotRestore,
+    usedWorktreeDiscard,
+  } = params
   if (staged) {
     return `Unstaged ${unstaged} of ${total} path(s)`
   }
@@ -958,7 +991,9 @@ function selectPathMatchedItems<T extends { path: string }>(items: T[], patterns
   return items.filter((item) => patterns.some((pattern) => isPathPatternMatch(item.path, pattern)))
 }
 
-function resolveSnapshotAfterContent(snapshotFile: SnapshotFileRecord | null): string | ArrayBuffer | null {
+function resolveSnapshotAfterContent(
+  snapshotFile: SnapshotFileRecord | null
+): string | ArrayBuffer | null {
   if (!snapshotFile) return null
   if (snapshotFile.afterContentKind === 'text') {
     return snapshotFile.afterContentText || ''
@@ -973,7 +1008,9 @@ function resolveSnapshotAfterContent(snapshotFile: SnapshotFileRecord | null): s
  * Content to write when UNDOING a snapshot entry. `null` means "this path did
  * not exist before the snapshot", which the caller turns into a delete.
  */
-function resolveSnapshotBeforeContent(snapshotFile: SnapshotFileRecord | null): string | ArrayBuffer | null {
+function resolveSnapshotBeforeContent(
+  snapshotFile: SnapshotFileRecord | null
+): string | ArrayBuffer | null {
   if (!snapshotFile) return null
   if (snapshotFile.beforeContentKind === 'text') {
     return snapshotFile.beforeContentText || ''
@@ -1012,7 +1049,8 @@ function buildDiffFileFromSnapshotContent(
   snapshotFile: SnapshotFileRecord,
   contextLines: number = 3
 ): DiffFile {
-  const kind: DiffFile['kind'] = opType === 'create' ? 'add' : opType === 'delete' ? 'delete' : 'modify'
+  const kind: DiffFile['kind'] =
+    opType === 'create' ? 'add' : opType === 'delete' ? 'delete' : 'modify'
 
   if (snapshotFile.beforeContentKind === 'binary' || snapshotFile.afterContentKind === 'binary') {
     return {
@@ -1029,8 +1067,10 @@ function buildDiffFileFromSnapshotContent(
     }
   }
 
-  const beforeText = snapshotFile.beforeContentKind === 'text' ? (snapshotFile.beforeContentText || '') : ''
-  const afterText = snapshotFile.afterContentKind === 'text' ? (snapshotFile.afterContentText || '') : ''
+  const beforeText =
+    snapshotFile.beforeContentKind === 'text' ? snapshotFile.beforeContentText || '' : ''
+  const afterText =
+    snapshotFile.afterContentKind === 'text' ? snapshotFile.afterContentText || '' : ''
 
   const patch = structuredPatch(path, path, beforeText, afterText, '', '', {
     context: contextLines,

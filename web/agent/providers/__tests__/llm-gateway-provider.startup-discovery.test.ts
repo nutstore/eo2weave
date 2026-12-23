@@ -18,22 +18,29 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@/agent/providers/llm-gateway-auth', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/agent/providers/llm-gateway-auth')>()
-  return { ...actual, fetchGatewayModels: mocks.fetchGatewayModels, refreshAccessTokenWithStatus: mocks.refreshAccessTokenWithStatus, getGatewayAuthSessionGeneration: () => mocks.generation }
+  return {
+    ...actual,
+    fetchGatewayModels: mocks.fetchGatewayModels,
+    refreshAccessTokenWithStatus: mocks.refreshAccessTokenWithStatus,
+    getGatewayAuthSessionGeneration: () => mocks.generation,
+  }
 })
 
 // AbortSignal.timeout is backed by a real (unfakeable) timer; substitute a
 // setTimeout-based signal so vi fake timers can drive the deadline.
-const timeoutSpy = vi
-  .spyOn(AbortSignal, 'timeout')
-  .mockImplementation((ms: number) => {
-    const ctrl = new AbortController()
-    setTimeout(() => ctrl.abort(new Error('model discovery timed out')), ms)
-    return ctrl.signal
-  })
+const timeoutSpy = vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms: number) => {
+  const ctrl = new AbortController()
+  setTimeout(() => ctrl.abort(new Error('model discovery timed out')), ms)
+  return ctrl.signal
+})
 void timeoutSpy
 
 import { updateGatewayModels } from '@/agent/providers/llm-gateway-provider'
-import { getModelsForProvider, getProviderCatalogStatus, unregisterDynamicProvider } from '@/agent/providers/types'
+import {
+  getModelsForProvider,
+  getProviderCatalogStatus,
+  unregisterDynamicProvider,
+} from '@/agent/providers/types'
 
 const MODEL_DISCOVERY_TIMEOUT_MS = 15_000
 
@@ -57,7 +64,7 @@ describe('updateGatewayModels startup discovery deadline', () => {
           return new Promise((_resolve, reject) => {
             signal.addEventListener('abort', () => reject(signal.reason))
           })
-        },
+        }
       )
 
       const pending = updateGatewayModels('token')
@@ -67,7 +74,11 @@ describe('updateGatewayModels startup discovery deadline', () => {
       expect(capturedSignal).not.toBeNull()
       // Still inside the deadline: the discovery is pending, not settled.
       let settled = false
-      pending.catch(() => {}).then(() => { settled = true })
+      pending
+        .catch(() => {})
+        .then(() => {
+          settled = true
+        })
       await vi.advanceTimersByTimeAsync(0)
       expect(settled).toBe(false)
 
@@ -100,8 +111,11 @@ describe('updateGatewayModels startup discovery deadline', () => {
         discoverySignal = signal
         return Promise.resolve({ models: [], status: 'failed', authRejected: true })
       })
-      mocks.refreshAccessTokenWithStatus.mockImplementation((_baseURL, _clientId, signal: AbortSignal) =>
-        new Promise((_resolve, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true })),
+      mocks.refreshAccessTokenWithStatus.mockImplementation(
+        (_baseURL, _clientId, signal: AbortSignal) =>
+          new Promise((_resolve, reject) =>
+            signal.addEventListener('abort', () => reject(signal.reason), { once: true })
+          )
       )
 
       const pending = updateGatewayModels('rejected-token')
@@ -109,7 +123,9 @@ describe('updateGatewayModels startup discovery deadline', () => {
       await vi.advanceTimersByTimeAsync(MODEL_DISCOVERY_TIMEOUT_MS)
 
       expect(mocks.refreshAccessTokenWithStatus).toHaveBeenCalledWith(
-        expect.any(String), expect.any(String), discoverySignal,
+        expect.any(String),
+        expect.any(String),
+        discoverySignal
       )
       await expectation
     } finally {
@@ -119,7 +135,12 @@ describe('updateGatewayModels startup discovery deadline', () => {
 
   it('discards a catalog response after the gateway session changes', async () => {
     let finish!: (result: { models: Array<{ id: string; name: string }>; status: 'ready' }) => void
-    mocks.fetchGatewayModels.mockImplementation(() => new Promise((resolve) => { finish = resolve }))
+    mocks.fetchGatewayModels.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve
+        })
+    )
 
     const pending = updateGatewayModels('old-token')
     mocks.generation++
@@ -130,9 +151,17 @@ describe('updateGatewayModels startup discovery deadline', () => {
   })
 
   it('does not let an older success replace a newer catalog in the same session', async () => {
-    let finishOld!: (result: { models: Array<{ id: string; name: string }>; status: 'ready' }) => void
+    let finishOld!: (result: {
+      models: Array<{ id: string; name: string }>
+      status: 'ready'
+    }) => void
     mocks.fetchGatewayModels
-      .mockImplementationOnce(() => new Promise((resolve) => { finishOld = resolve }))
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finishOld = resolve
+          })
+      )
       .mockResolvedValueOnce({ models: [{ id: 'new-model', name: 'New' }], status: 'ready' })
 
     const oldRefresh = updateGatewayModels('token')
@@ -144,9 +173,17 @@ describe('updateGatewayModels startup discovery deadline', () => {
   })
 
   it('retains an older successful list as unavailable when the newer refresh fails', async () => {
-    let finishOld!: (result: { models: Array<{ id: string; name: string }>; status: 'ready' }) => void
+    let finishOld!: (result: {
+      models: Array<{ id: string; name: string }>
+      status: 'ready'
+    }) => void
     mocks.fetchGatewayModels
-      .mockImplementationOnce(() => new Promise((resolve) => { finishOld = resolve }))
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finishOld = resolve
+          })
+      )
       .mockResolvedValueOnce({ models: [], status: 'failed' })
 
     const oldRefresh = updateGatewayModels('token')
@@ -159,9 +196,17 @@ describe('updateGatewayModels startup discovery deadline', () => {
   })
 
   it('retains an older successful list without losing a newer empty response', async () => {
-    let finishOld!: (result: { models: Array<{ id: string; name: string }>; status: 'ready' }) => void
+    let finishOld!: (result: {
+      models: Array<{ id: string; name: string }>
+      status: 'ready'
+    }) => void
     mocks.fetchGatewayModels
-      .mockImplementationOnce(() => new Promise((resolve) => { finishOld = resolve }))
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finishOld = resolve
+          })
+      )
       .mockResolvedValueOnce({ models: [], status: 'empty' })
 
     const oldRefresh = updateGatewayModels('token')
@@ -185,7 +230,12 @@ describe('updateGatewayModels startup discovery deadline', () => {
   it('does not let an older timeout downgrade a newer successful catalog', async () => {
     let failOld!: (error: Error) => void
     mocks.fetchGatewayModels
-      .mockImplementationOnce(() => new Promise((_resolve, reject) => { failOld = reject }))
+      .mockImplementationOnce(
+        () =>
+          new Promise((_resolve, reject) => {
+            failOld = reject
+          })
+      )
       .mockResolvedValueOnce({ models: [{ id: 'new-model', name: 'New' }], status: 'ready' })
 
     const oldRefresh = updateGatewayModels('token')
@@ -201,8 +251,14 @@ describe('updateGatewayModels startup discovery deadline', () => {
   it('refreshes an access token rejected by the model endpoint before retrying discovery', async () => {
     mocks.fetchGatewayModels
       .mockResolvedValueOnce({ models: [], status: 'failed', authRejected: true })
-      .mockResolvedValueOnce({ models: [{ id: 'recovered-model', name: 'Recovered' }], status: 'ready' })
-    mocks.refreshAccessTokenWithStatus.mockResolvedValue({ status: 'success', accessToken: 'new-token' })
+      .mockResolvedValueOnce({
+        models: [{ id: 'recovered-model', name: 'Recovered' }],
+        status: 'ready',
+      })
+    mocks.refreshAccessTokenWithStatus.mockResolvedValue({
+      status: 'success',
+      accessToken: 'new-token',
+    })
 
     await updateGatewayModels('old-token')
 
@@ -214,7 +270,10 @@ describe('updateGatewayModels startup discovery deadline', () => {
   it('clears cached models when the rejected token cannot be refreshed', async () => {
     mocks.fetchGatewayModels.mockResolvedValue({ models: [], status: 'failed', authRejected: true })
     mocks.refreshAccessTokenWithStatus.mockResolvedValue({ status: 'expired' })
-    mocks.fetchGatewayModels.mockResolvedValueOnce({ models: [{ id: 'old-model', name: 'Old' }], status: 'ready' })
+    mocks.fetchGatewayModels.mockResolvedValueOnce({
+      models: [{ id: 'old-model', name: 'Old' }],
+      status: 'ready',
+    })
     await updateGatewayModels('old-token')
 
     await updateGatewayModels('old-token')

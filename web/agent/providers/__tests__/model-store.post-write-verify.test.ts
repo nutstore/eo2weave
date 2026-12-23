@@ -24,7 +24,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
  */
 
 type CachedModels = {
-  models: Array<{ id: string; name: string; capabilities: Array<'code' | 'writing' | 'reasoning' | 'vision' | 'fast' | 'long-context'> }>
+  models: Array<{
+    id: string
+    name: string
+    capabilities: Array<'code' | 'writing' | 'reasoning' | 'vision' | 'fast' | 'long-context'>
+  }>
   source: string
   fetchedAt: number
   error: string | null
@@ -94,12 +98,16 @@ describe('setCachedModels — post-write cross-tab verification (Sourcery round 
     // pre-write disk check reads an empty disk (other tab has not written
     // yet), so the round-8 guard passes — only the post-write verification
     // can save the shared cache.
-    store.setCachedModels('api', {
-      models: older.models,
-      source: 'dynamic',
-      fetchedAt: 100,
-      error: undefined,
-    }, 'test-provider')
+    store.setCachedModels(
+      'api',
+      {
+        models: older.models,
+        source: 'dynamic',
+        fetchedAt: 100,
+        error: undefined,
+      },
+      'test-provider'
+    )
 
     // The newer tab's entry must be what survives on disk.
     const onDisk = JSON.parse(storage.get(STORAGE_KEY)!) as CachedModels
@@ -117,12 +125,16 @@ describe('setCachedModels — post-write cross-tab verification (Sourcery round 
     const store = await loadStore()
     const mine = entry(['gpt-4o'], 100)
 
-    store.setCachedModels('api', {
-      models: mine.models,
-      source: 'dynamic',
-      fetchedAt: 100,
-      error: undefined,
-    }, 'test-provider')
+    store.setCachedModels(
+      'api',
+      {
+        models: mine.models,
+        source: 'dynamic',
+        fetchedAt: 100,
+        error: undefined,
+      },
+      'test-provider'
+    )
 
     const onDisk = JSON.parse(storage.get(STORAGE_KEY)!) as CachedModels
     expect(onDisk.fetchedAt).toBe(100)
@@ -135,12 +147,16 @@ describe('setCachedModels — post-write cross-tab verification (Sourcery round 
     storage.set(STORAGE_KEY, JSON.stringify(entry(['old-model'], 50)))
     const mine = entry(['gpt-4o', 'gpt-4o-mini'], 300)
 
-    store.setCachedModels('api', {
-      models: mine.models,
-      source: 'dynamic',
-      fetchedAt: 300,
-      error: undefined,
-    }, 'test-provider')
+    store.setCachedModels(
+      'api',
+      {
+        models: mine.models,
+        source: 'dynamic',
+        fetchedAt: 300,
+        error: undefined,
+      },
+      'test-provider'
+    )
 
     const onDisk = JSON.parse(storage.get(STORAGE_KEY)!) as CachedModels
     expect(onDisk.fetchedAt).toBe(300)

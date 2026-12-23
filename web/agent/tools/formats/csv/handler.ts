@@ -60,7 +60,7 @@ function detectDelimiter(firstLine: string): string {
   }
 
   // Pick delimiter with highest count (at least 1 occurrence)
-  const sorted = candidates.filter(c => c.count > 0).sort((a, b) => b.count - a.count)
+  const sorted = candidates.filter((c) => c.count > 0).sort((a, b) => b.count - a.count)
   return sorted.length > 0 ? sorted[0].char : ','
 }
 
@@ -163,8 +163,8 @@ function parseCsv(text: string): ParseResult {
     }
 
     // Skip completely empty rows (all fields empty after trim)
-    const trimmedFields = parsed.map(f => f.trim())
-    if (trimmedFields.every(f => f === '') && allRows.length > 0) continue
+    const trimmedFields = parsed.map((f) => f.trim())
+    if (trimmedFields.every((f) => f === '') && allRows.length > 0) continue
 
     allRows.push(parsed)
     buffer = ''
@@ -174,7 +174,7 @@ function parseCsv(text: string): ParseResult {
   // Handle remaining buffer (file ends mid-quote)
   if (buffer.trim()) {
     // Force-close the quote and add whatever we have
-    allRows.push(buffer.split(delimiter).map(f => f.replace(/^"|"$/g, '')))
+    allRows.push(buffer.split(delimiter).map((f) => f.replace(/^"|"$/g, '')))
   }
 
   if (allRows.length === 0) {
@@ -182,11 +182,9 @@ function parseCsv(text: string): ParseResult {
   }
 
   // First row is headers
-  const headers = allRows[0].map((v, i) =>
-    v.trim() !== '' ? v.trim() : `Col ${i + 1}`
-  )
+  const headers = allRows[0].map((v, i) => (v.trim() !== '' ? v.trim() : `Col ${i + 1}`))
   const dataRows = allRows.slice(1)
-  const totalCols = Math.max(headers.length, ...dataRows.map(r => r.length))
+  const totalCols = Math.max(headers.length, ...dataRows.map((r) => r.length))
 
   return {
     headers,
@@ -210,7 +208,7 @@ function toMarkdownTable(headers: string[], rows: string[][]): string {
   const headerLine = '| ' + headers.map(sanitizeCell).join(' | ') + ' |'
   const separatorLine = '| ' + headers.map(() => '---').join(' | ') + ' |'
   const dataLines = rows.map(
-    row => '| ' + headers.map((_, i) => sanitizeCell(row[i] ?? '')).join(' | ') + ' |',
+    (row) => '| ' + headers.map((_, i) => sanitizeCell(row[i] ?? '')).join(' | ') + ' |'
   )
   return [headerLine, separatorLine, ...dataLines].join('\n')
 }
@@ -222,14 +220,16 @@ export const csvHandler: FormatHandler = {
   label: 'CSV Spreadsheet',
   binaryMode: true,
   formatHint:
-    'This is a CSV (Comma-Separated Values) file. read() returns data as a Markdown table. '
-    + 'For small files (≤50 data rows), full content is shown. '
-    + 'For larger files, header + first 50 rows + summary are shown. '
-    + 'Write/edit is supported — provide valid CSV text content (raw CSV, not the Markdown rendering). '
-    + 'For deeper analysis use Python: pd.read_csv(path).',
+    'This is a CSV (Comma-Separated Values) file. read() returns data as a Markdown table. ' +
+    'For small files (≤50 data rows), full content is shown. ' +
+    'For larger files, header + first 50 rows + summary are shown. ' +
+    'Write/edit is supported — provide valid CSV text content (raw CSV, not the Markdown rendering). ' +
+    'For deeper analysis use Python: pd.read_csv(path).',
 
   async read(data: ArrayBuffer | Uint8Array, _path: string): Promise<FormatReadResult> {
-    const text = new TextDecoder('utf-8').decode(data instanceof ArrayBuffer ? new Uint8Array(data) : data)
+    const text = new TextDecoder('utf-8').decode(
+      data instanceof ArrayBuffer ? new Uint8Array(data) : data
+    )
 
     // Handle BOM
     const cleaned = text.replace(/^\uFEFF/, '')
@@ -268,7 +268,9 @@ export const csvHandler: FormatHandler = {
       parts.push(toMarkdownTable(headers, previewRows))
       parts.push('')
       const remaining = totalRows - FULL_ROWS_THRESHOLD
-      parts.push(`... ${remaining} more row${remaining !== 1 ? 's' : ''} (showing first ${FULL_ROWS_THRESHOLD} of ${totalRows})`)
+      parts.push(
+        `... ${remaining} more row${remaining !== 1 ? 's' : ''} (showing first ${FULL_ROWS_THRESHOLD} of ${totalRows})`
+      )
     }
 
     return {

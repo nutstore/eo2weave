@@ -42,7 +42,9 @@ describe('ProjectRepository.findProjectStats — standalone-chat hosts excluded'
     expect(sql).toContain('LEFT JOIN conversations c ON c.id = w.id')
     // Both the count and the last-access timestamp ignore standalone chats —
     // a direct chat opening must not drive the project's "last accessed".
-    expect(sql).toContain("COUNT(CASE WHEN c.kind IS NOT 'direct' THEN w.id END) AS workspace_count")
+    expect(sql).toContain(
+      "COUNT(CASE WHEN c.kind IS NOT 'direct' THEN w.id END) AS workspace_count"
+    )
     expect(sql).toContain(
       "MAX(CASE WHEN c.kind IS NOT 'direct' THEN w.last_accessed_at END) AS last_workspace_access_at"
     )

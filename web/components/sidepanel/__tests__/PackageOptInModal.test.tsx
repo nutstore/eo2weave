@@ -2,12 +2,9 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const dismissPackagePromptMock = vi.fn()
-const enablePackageAndReloadMock = vi.fn<
-  (id: string, token: string, late: unknown) => Promise<unknown>
->()
-const enableLegacyRecipeAndReloadMock = vi.fn<
-  (id: string, late?: unknown) => Promise<unknown>
->()
+const enablePackageAndReloadMock =
+  vi.fn<(id: string, token: string, late: unknown) => Promise<unknown>>()
+const enableLegacyRecipeAndReloadMock = vi.fn<(id: string, late?: unknown) => Promise<unknown>>()
 
 vi.mock('@/agent/sidepanel-package-prompt', () => ({
   dismissPackagePrompt: (...args: unknown[]) => dismissPackagePromptMock(...args),
@@ -80,8 +77,8 @@ describe('PackageOptInModal', () => {
     // The guard itself must be able to catch a VS16-less keycap sequence.
     expect(
       /[\u{1F000}-\u{1FAFF}]|[\u{2190}-\u{2BFF}]|[\u{FE00}-\u{FE0F}]|[\u{1F1E6}-\u{1F1FF}]|\u200d|\u{20E3}/u.test(
-        '1\u{20E3}',
-      ),
+        '1\u{20E3}'
+      )
     ).toBe(true)
   })
 
@@ -93,20 +90,13 @@ describe('PackageOptInModal', () => {
   })
 
   it('discloses additional package-wide tools when the enable covers more origins', () => {
-    render(
-      <PackageOptInModal
-        packageInfo={{ ...packageInfo, totalTools: 5 }}
-        onClose={vi.fn()}
-      />,
-    )
-    expect(
-      screen.getByText(/activates 3 additional tool/),
-    ).toBeTruthy()
+    render(<PackageOptInModal packageInfo={{ ...packageInfo, totalTools: 5 }} onClose={vi.fn()} />)
+    expect(screen.getByText(/activates 3 additional tool/)).toBeTruthy()
   })
 
   it('hides the additional-tools note when totalTools is absent or equals the tab count', () => {
     const { container } = render(
-      <PackageOptInModal packageInfo={{ ...packageInfo, totalTools: 2 }} onClose={vi.fn()} />,
+      <PackageOptInModal packageInfo={{ ...packageInfo, totalTools: 2 }} onClose={vi.fn()} />
     )
     expect(container.textContent).not.toContain('additional tool')
   })
@@ -119,7 +109,7 @@ describe('PackageOptInModal', () => {
       <PackageOptInModal
         packageInfo={{ ...packageInfo, tools: [], totalTools: 5 }}
         onClose={vi.fn()}
-      />,
+      />
     )
     expect(container.textContent).toContain('(0 tools)')
     expect(container.textContent).toContain('activates 5 additional tool')
@@ -134,7 +124,7 @@ describe('PackageOptInModal', () => {
       expect(enablePackageAndReloadMock).toHaveBeenCalledWith(
         'world.jmail.archive',
         'consent-token-1',
-        expect.any(Function),
+        expect.any(Function)
       )
       expect(toast.success).toHaveBeenCalledWith(ENABLED_TOAST)
       expect(onClose).toHaveBeenCalledTimes(1)
@@ -149,7 +139,7 @@ describe('PackageOptInModal', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Enable & reload page' }))
     await waitFor(() => {
       expect(toast.info).toHaveBeenCalledWith(
-        expect.stringContaining('reload it manually'),
+        expect.stringContaining('reload it manually')
         // first arg only; assert via stringContaining above
       )
       expect(toast.success).not.toHaveBeenCalled()
@@ -194,7 +184,7 @@ describe('PackageOptInModal', () => {
       async (_id: string, _token: string, onSettledLate: unknown) => {
         lateCallback = onSettledLate as (result: { ok: boolean; reloaded?: boolean }) => void
         return { ok: false, errorCode: 'TIMEOUT' }
-      },
+      }
     )
     const onClose = vi.fn()
     render(<PackageOptInModal packageInfo={packageInfo} onClose={onClose} />)
@@ -252,7 +242,8 @@ describe('PackageOptInModal', () => {
     enablePackageAndReloadMock.mockResolvedValue({
       ok: false,
       errorCode: 'VERIFY_INCOMPLETE',
-      error: 'The package was enabled and the page reloaded, but the final check could not be read.',
+      error:
+        'The package was enabled and the page reloaded, but the final check could not be read.',
     })
     const onClose = vi.fn()
     render(<PackageOptInModal packageInfo={packageInfo} onClose={onClose} />)
@@ -298,9 +289,7 @@ describe('PackageOptInModal', () => {
 
   it('legacy confirm: calls recipeEnable via enableLegacyRecipeAndReload (NO consent token), success toast + close', async () => {
     const onClose = vi.fn()
-    render(
-      <PackageOptInModal packageInfo={legacyPackageInfo} legacy onClose={onClose} />,
-    )
+    render(<PackageOptInModal packageInfo={legacyPackageInfo} legacy onClose={onClose} />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Enable & reload page' }))
     await waitFor(() => {
@@ -308,7 +297,7 @@ describe('PackageOptInModal', () => {
       expect(enableLegacyRecipeAndReloadMock).toHaveBeenCalledTimes(1)
       expect(enableLegacyRecipeAndReloadMock).toHaveBeenCalledWith(
         'world.jmail.archive',
-        expect.any(Function),
+        expect.any(Function)
       )
       expect(enablePackageAndReloadMock).not.toHaveBeenCalled()
       expect(toast.success).toHaveBeenCalledWith(ENABLED_TOAST)
@@ -320,9 +309,7 @@ describe('PackageOptInModal', () => {
   it('legacy confirm with failure: existing error toast + cooldown, and the new-protocol path is untouched', async () => {
     enableLegacyRecipeAndReloadMock.mockResolvedValue({ ok: false, errorCode: 'RECIPE_MISMATCH' })
     const onClose = vi.fn()
-    render(
-      <PackageOptInModal packageInfo={legacyPackageInfo} legacy onClose={onClose} />,
-    )
+    render(<PackageOptInModal packageInfo={legacyPackageInfo} legacy onClose={onClose} />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Enable & reload page' }))
     await waitFor(() => {

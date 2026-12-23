@@ -66,7 +66,7 @@ export function useBundleUpdateConsent(): BundleUpdateConsentApi {
       resolverRef.current = null
       resolve?.([])
     },
-    [],
+    []
   )
 
   const toggle = useCallback((dirName: string, checked: boolean) => {

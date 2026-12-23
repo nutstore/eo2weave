@@ -76,7 +76,8 @@ export type DiffRow = FusedRow | PlainRow
  * Extension B, U+2A700–U+2EBEF Extensions C–F, U+2F800–U+2FA1F
  * Compatibility Ideographs, U+30000–U+3134F Extension G).
  */
-const CJK_PATTERN = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\u3040-\u30ff\uac00-\ud7af]|[\u{20000}-\u{2a6df}\u{2a700}-\u{2ebef}\u{2f800}-\u{2fa1f}\u{30000}-\u{3134f}]/u
+const CJK_PATTERN =
+  /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\u3040-\u30ff\uac00-\ud7af]|[\u{20000}-\u{2a6df}\u{2a700}-\u{2ebef}\u{2f800}-\u{2fa1f}\u{30000}-\u{3134f}]/u
 
 export function containsCJK(text: string): boolean {
   return CJK_PATTERN.test(text)
@@ -87,10 +88,7 @@ export function containsCJK(text: string): boolean {
  * diffing (mixed-language lines degrade to diffChars, which handles
  * Latin runs acceptably); otherwise use word-level with whitespace.
  */
-export function detectInlineStrategy(
-  oldLine: string,
-  newLine: string,
-): 'chars' | 'words' {
+export function detectInlineStrategy(oldLine: string, newLine: string): 'chars' | 'words' {
   return containsCJK(oldLine) || containsCJK(newLine) ? 'chars' : 'words'
 }
 
@@ -141,7 +139,7 @@ export interface InlineDiffBudget {
 
 /** Create a shared inline-diff budget for one whole file diff. */
 export function createInlineDiffBudget(
-  totalMs: number = INLINE_DIFF_TOTAL_BUDGET_MS,
+  totalMs: number = INLINE_DIFF_TOTAL_BUDGET_MS
 ): InlineDiffBudget {
   return { deadline: Date.now() + totalMs }
 }
@@ -181,7 +179,7 @@ function wholeLineFragments(oldLine: string, newLine: string): InlineFragment[] 
 export function computeInlineFragments(
   oldLine: string,
   newLine: string,
-  budget?: InlineDiffBudget,
+  budget?: InlineDiffBudget
 ): InlineFragment[] {
   // Guard first: never hand an over-limit line to jsdiff.
   if (exceedsInlineDiffLimit(oldLine, newLine)) {
@@ -233,10 +231,7 @@ export function computeInlineFragments(
  * is threaded through every pair so that a diff with many changed pairs
  * cannot give each pair a fresh timeout and block rendering for seconds.
  */
-export function fuseHunkLines(
-  lines: FuseableLine[],
-  budget?: InlineDiffBudget,
-): DiffRow[] {
+export function fuseHunkLines(lines: FuseableLine[], budget?: InlineDiffBudget): DiffRow[] {
   const removed = lines.filter((l) => l.type === 'removed')
   const added = lines.filter((l) => l.type === 'added')
   const pairCount = Math.min(removed.length, added.length)

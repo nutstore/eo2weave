@@ -77,16 +77,14 @@ function perTokenToPerMillion(s: string | undefined | null): number | null {
 
 // ─── Index ───────────────────────────────────────────────────────────────────
 
-function buildIndex(
-  data: {
-    data?: Array<{
-      id: string
-      pricing?: Record<string, string>
-      context_length?: number
-      architecture?: { input_modalities?: string[] }
-    }>
-  }
-): {
+function buildIndex(data: {
+  data?: Array<{
+    id: string
+    pricing?: Record<string, string>
+    context_length?: number
+    architecture?: { input_modalities?: string[] }
+  }>
+}): {
   byBare: Record<string, ORModelEntry>
   byFull: Record<string, ORModelEntry>
 } {
@@ -107,9 +105,7 @@ function buildIndex(
       output: perTokenToPerMillion(p.completion),
       cacheRead: perTokenToPerMillion(p.input_cache_read),
       contextLength:
-        typeof m.context_length === 'number' && m.context_length > 0
-          ? m.context_length
-          : null,
+        typeof m.context_length === 'number' && m.context_length > 0 ? m.context_length : null,
       inputModalities,
     }
     // Skip entries with no usable pricing AND no context length AND no modalities

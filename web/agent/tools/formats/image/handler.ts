@@ -14,9 +14,7 @@ import type { FormatHandler, FormatReadResult } from '../../format-registry'
 import { formatBytes } from '@/lib/utils'
 
 /** Supported image extensions */
-const IMAGE_EXTENSIONS = new Set([
-  'png', 'jpg', 'jpeg', 'gif', 'webp', 'ico', 'bmp', 'svg',
-])
+const IMAGE_EXTENSIONS = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'ico', 'bmp', 'svg'])
 
 /** MIME types for image extensions */
 const MIME_TYPES: Record<string, string> = {
@@ -35,7 +33,7 @@ function getPngDimensions(data: Uint8Array): { width: number; height: number } |
   // PNG signature: 8 bytes, then IHDR chunk: 4-byte length + 4-byte type + 4-byte width + 4-byte height
   if (data.length < 24) return null
   // Check PNG signature
-  if (data[0] !== 0x89 || data[1] !== 0x50 || data[2] !== 0x4E || data[3] !== 0x47) return null
+  if (data[0] !== 0x89 || data[1] !== 0x50 || data[2] !== 0x4e || data[3] !== 0x47) return null
   const view = new DataView(data.buffer, data.byteOffset, data.byteLength)
   const width = view.getUint32(16, false) // big-endian
   const height = view.getUint32(20, false)
@@ -44,13 +42,13 @@ function getPngDimensions(data: Uint8Array): { width: number; height: number } |
 
 /** Extract dimensions from JPEG header (SOF markers) */
 function getJpegDimensions(data: Uint8Array): { width: number; height: number } | null {
-  if (data[0] !== 0xFF || data[1] !== 0xD8) return null
+  if (data[0] !== 0xff || data[1] !== 0xd8) return null
   let offset = 2
   while (offset < data.length - 1) {
-    if (data[offset] !== 0xFF) return null
+    if (data[offset] !== 0xff) return null
     const marker = data[offset + 1]
     // SOF0 (Baseline), SOF1, SOF2 (Progressive)
-    if (marker === 0xC0 || marker === 0xC1 || marker === 0xC2) {
+    if (marker === 0xc0 || marker === 0xc1 || marker === 0xc2) {
       if (offset + 9 > data.length) return null
       const view = new DataView(data.buffer, data.byteOffset, data.byteLength)
       const height = view.getUint16(offset + 5, false)
@@ -80,9 +78,9 @@ function getGifDimensions(data: Uint8Array): { width: number; height: number } |
 function getBmpDimensions(data: Uint8Array): { width: number; height: number } | null {
   // BM signature + DIB header
   if (data.length < 26) return null
-  if (data[0] !== 0x42 || data[1] !== 0x4D) return null
+  if (data[0] !== 0x42 || data[1] !== 0x4d) return null
   const view = new DataView(data.buffer, data.byteOffset, data.byteLength)
-  const width = view.getInt32(18, true)   // little-endian
+  const width = view.getInt32(18, true) // little-endian
   const height = Math.abs(view.getInt32(22, true)) // absolute value (negative = top-down)
   return { width, height }
 }
@@ -101,21 +99,21 @@ function getWebpDimensions(data: Uint8Array): { width: number; height: number } 
     // Lossy
     if (data.length < 30) return null
     const view = new DataView(data.buffer, data.byteOffset, data.byteLength)
-    const width = view.getUint16(26, true) & 0x3FFF
-    const height = view.getUint16(28, true) & 0x3FFF
+    const width = view.getUint16(26, true) & 0x3fff
+    const height = view.getUint16(28, true) & 0x3fff
     return { width, height }
   } else if (chunkType === 'VP8L') {
     // Lossless
     if (data.length < 25) return null
     const bits = data[21] | (data[22] << 8) | (data[23] << 16) | (data[24] << 24)
-    const width = (bits & 0x3FFF) + 1
-    const height = ((bits >> 14) & 0x3FFF) + 1
+    const width = (bits & 0x3fff) + 1
+    const height = ((bits >> 14) & 0x3fff) + 1
     return { width, height }
   } else if (chunkType === 'VP8X') {
     // Extended
     if (data.length < 30) return null
-    const width = ((data[24] | (data[25] << 8) | (data[26] << 16)) + 1)
-    const height = ((data[27] | (data[28] << 8) | (data[29] << 16)) + 1)
+    const width = (data[24] | (data[25] << 8) | (data[26] << 16)) + 1
+    const height = (data[27] | (data[28] << 8) | (data[29] << 16)) + 1
     return { width, height }
   }
   return null
@@ -134,16 +132,26 @@ function getIcoDimensions(data: Uint8Array): { width: number; height: number } |
 }
 
 /** Get image dimensions from binary data based on extension */
-function getImageDimensions(data: Uint8Array, ext: string): { width: number; height: number } | null {
+function getImageDimensions(
+  data: Uint8Array,
+  ext: string
+): { width: number; height: number } | null {
   switch (ext) {
-    case 'png': return getPngDimensions(data)
+    case 'png':
+      return getPngDimensions(data)
     case 'jpg':
-    case 'jpeg': return getJpegDimensions(data)
-    case 'gif': return getGifDimensions(data)
-    case 'bmp': return getBmpDimensions(data)
-    case 'webp': return getWebpDimensions(data)
-    case 'ico': return getIcoDimensions(data)
-    default: return null
+    case 'jpeg':
+      return getJpegDimensions(data)
+    case 'gif':
+      return getGifDimensions(data)
+    case 'bmp':
+      return getBmpDimensions(data)
+    case 'webp':
+      return getWebpDimensions(data)
+    case 'ico':
+      return getIcoDimensions(data)
+    default:
+      return null
   }
 }
 
@@ -152,9 +160,9 @@ export const imageHandler: FormatHandler = {
   label: 'Image',
   binaryMode: true,
   formatHint:
-    'This is a binary image file — it CANNOT be edited or written with the write/edit tools. '
-    + 'read() returns metadata (dimensions, format, size). '
-    + 'Use Python (Pillow) to manipulate images: resize, crop, convert, etc.',
+    'This is a binary image file — it CANNOT be edited or written with the write/edit tools. ' +
+    'read() returns metadata (dimensions, format, size). ' +
+    'Use Python (Pillow) to manipulate images: resize, crop, convert, etc.',
 
   async read(data: ArrayBuffer | Uint8Array, path: string): Promise<FormatReadResult> {
     const bytes = data instanceof ArrayBuffer ? new Uint8Array(data) : data
@@ -192,7 +200,11 @@ export const imageHandler: FormatHandler = {
       parts.push('--- SVG Source ---')
       parts.push(text)
 
-      return { content: parts.join('\n'), kind: 'image', metadata: { width, height, mimeType, fileSize } }
+      return {
+        content: parts.join('\n'),
+        kind: 'image',
+        metadata: { width, height, mimeType, fileSize },
+      }
     }
 
     // Raster image: extract metadata
@@ -240,11 +252,11 @@ export const imageHandler: FormatHandler = {
   async write(_content: string, _path: string): Promise<ArrayBuffer> {
     throw new FormatWriteError(
       'Image files cannot be written or edited with the write/edit tools.',
-      'Images are binary files. Use Python (Pillow) to manipulate them:\n'
-      + '  from PIL import Image\n'
-      + '  img = Image.open("/mnt/<rootName>/path/to/image.png")\n'
-      + '  img.resize((w, h)).save("/mnt/<rootName>/path/to/output.png")\n\n'
-      + 'Common operations: resize, crop, rotate, convert format, adjust colors.',
+      'Images are binary files. Use Python (Pillow) to manipulate them:\n' +
+        '  from PIL import Image\n' +
+        '  img = Image.open("/mnt/<rootName>/path/to/image.png")\n' +
+        '  img.resize((w, h)).save("/mnt/<rootName>/path/to/output.png")\n\n' +
+        'Common operations: resize, crop, rotate, convert format, adjust colors.'
     )
   },
 }

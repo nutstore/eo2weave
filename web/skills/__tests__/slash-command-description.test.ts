@@ -27,22 +27,22 @@ describe('resolveSlashCommandDescription', () => {
   it('falls back to the language prefix when the region differs', () => {
     // Only `ja` is shipped; `ja-JP` must still localize.
     expect(resolveSlashCommandDescription(item, 'ja-JP')).toBe(
-      '弁護士向けの証拠チェーン作業スキル。',
+      '弁護士向けの証拠チェーン作業スキル。'
     )
   })
 
   it('falls back to the base description for untranslated locales', () => {
     expect(resolveSlashCommandDescription(item, 'ko-KR')).toBe(
-      'Use for lawyers evidence-chain work.',
+      'Use for lawyers evidence-chain work.'
     )
     expect(resolveSlashCommandDescription(item, 'en-US')).toBe(
-      'Use for lawyers evidence-chain work.',
+      'Use for lawyers evidence-chain work.'
     )
   })
 
   it('returns the base description for commands without translations', () => {
-    expect(resolveSlashCommandDescription({ description: 'Compact the conversation.' }, 'zh-CN')).toBe(
-      'Compact the conversation.',
-    )
+    expect(
+      resolveSlashCommandDescription({ description: 'Compact the conversation.' }, 'zh-CN')
+    ).toBe('Compact the conversation.')
   })
 })

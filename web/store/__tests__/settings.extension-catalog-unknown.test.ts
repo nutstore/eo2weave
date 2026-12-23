@@ -25,10 +25,12 @@ const mocks = vi.hoisted(() => ({
   loadApiKey: vi.fn<(id: string) => Promise<string | null>>(async () => null),
   isLLMGatewayConfigured: vi.fn(() => false),
   getModelsForProvider: vi.fn<(id: string) => Array<{ id: string; name: string }>>(() => []),
-  getCachedModels: vi.fn<(type: string, key?: string) => Array<{ id: string; name: string }> | null>(() => null),
-  getCachedModelsResult: vi.fn<
-    (type: string, key?: string) => { error?: string } | null
+  getCachedModels: vi.fn<
+    (type: string, key?: string) => Array<{ id: string; name: string }> | null
   >(() => null),
+  getCachedModelsResult: vi.fn<(type: string, key?: string) => { error?: string } | null>(
+    () => null
+  ),
   getDynamicProviderIds: vi.fn<() => string[]>(() => []),
 }))
 
@@ -70,10 +72,7 @@ vi.mock('@/agent/providers/llm-gateway-provider', () => ({
 import { useSettingsStore } from '@/store/settings.store'
 import { PROVIDER_META } from '@/agent/providers/types'
 import type { LLMProviderType, ProviderMeta } from '@/agent/providers/types'
-import {
-  canFetchModels,
-  hasAuthoritativeStaticRegistry,
-} from '@/agent/providers/model-fetcher'
+import { canFetchModels, hasAuthoritativeStaticRegistry } from '@/agent/providers/model-fetcher'
 
 const CODEX = 'codex-oauth' as LLMProviderType
 
@@ -142,7 +141,9 @@ describe('getAvailableProviders: extension-fed provider with an unloaded catalog
     const results = await useSettingsStore.getState().getAvailableProviders()
 
     expect(useSettingsStore.getState().pinnedModelsByProvider[CODEX]).toEqual(['gpt-6-luna'])
-    expect(results.find((r) => r.providerType === CODEX)?.models.map((m) => m.id)).toEqual(['gpt-6-luna'])
+    expect(results.find((r) => r.providerType === CODEX)?.models.map((m) => m.id)).toEqual([
+      'gpt-6-luna',
+    ])
   })
 
   it('reports catalogStatus "ready" when the extension-fed registry DOES carry a catalog', async () => {

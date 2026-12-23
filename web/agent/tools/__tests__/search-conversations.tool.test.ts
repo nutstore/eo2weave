@@ -31,16 +31,27 @@ describe('search_conversations', () => {
 
   it('does not attribute standalone search results to their hidden host project', async () => {
     for (const query of ['release', '']) {
-      queryAllMock.mockResolvedValueOnce([{
-        conversationId: 'direct-1', title: 'Standalone', kind: 'direct',
-        workspaceName: 'hidden workspace', projectId: 'host-project', projectName: 'Hidden host',
-        updatedAt: 200, matchedContentJson: '',
-      }])
+      queryAllMock.mockResolvedValueOnce([
+        {
+          conversationId: 'direct-1',
+          title: 'Standalone',
+          kind: 'direct',
+          workspaceName: 'hidden workspace',
+          projectId: 'host-project',
+          projectName: 'Hidden host',
+          updatedAt: 200,
+          matchedContentJson: '',
+        },
+      ])
       const result = await searchConversationsExecutor(
-        { query, updated_after: 100 }, { directoryHandle: null },
+        { query, updated_after: 100 },
+        { directoryHandle: null }
       )
       expect(JSON.parse(result).data.results[0]).toMatchObject({
-        kind: 'direct', projectId: null, projectName: null, workspaceName: null,
+        kind: 'direct',
+        projectId: null,
+        projectName: null,
+        workspaceName: null,
       })
     }
   })
@@ -51,18 +62,24 @@ describe('search_conversations', () => {
   })
 
   it('clamps a negative result limit to one row before querying SQLite', async () => {
-    await searchConversationsExecutor({ query: 'release notes', limit: -1 }, { directoryHandle: null })
-
-    expect(queryAllMock).toHaveBeenCalledWith(
-      expect.stringContaining('LIMIT ?'),
-      ['%release notes%', '%release notes%', 2]
+    await searchConversationsExecutor(
+      { query: 'release notes', limit: -1 },
+      { directoryHandle: null }
     )
+
+    expect(queryAllMock).toHaveBeenCalledWith(expect.stringContaining('LIMIT ?'), [
+      '%release notes%',
+      '%release notes%',
+      2,
+    ])
   })
 
   it('excludes runtime journal content and metadata from keyword matches', async () => {
     await searchConversationsExecutor({ query: 'skills' }, { directoryHandle: null })
     const [sql] = queryAllMock.mock.calls[0]
-    expect(sql).toContain("COALESCE(json_extract(NULLIF(m_msg.meta_json, ''), '$.kind'), '') <> 'context_update'")
+    expect(sql).toContain(
+      "COALESCE(json_extract(NULLIF(m_msg.meta_json, ''), '$.kind'), '') <> 'context_update'"
+    )
     expect(sql).toContain('AND (lower(m_msg.content_json)')
   })
 
@@ -139,7 +156,7 @@ describe('search_conversations projects (multi-project filter)', () => {
   it('expands a projects array into an IN clause in list mode', async () => {
     await searchConversationsExecutor(
       { projects: ['creatorweave', 'yinghe'], updated_after: 1000 },
-      { directoryHandle: null },
+      { directoryHandle: null }
     )
 
     const [sql, params] = queryAllMock.mock.calls[0]
@@ -150,7 +167,7 @@ describe('search_conversations projects (multi-project filter)', () => {
   it('applies the projects filter in keyword mode too', async () => {
     await searchConversationsExecutor(
       { query: 'release', projects: ['cw'] },
-      { directoryHandle: null },
+      { directoryHandle: null }
     )
 
     const [sql] = queryAllMock.mock.calls[0]
@@ -160,7 +177,7 @@ describe('search_conversations projects (multi-project filter)', () => {
   it('treats projects alone as a sufficient filter (no invalid_arguments)', async () => {
     const result = await searchConversationsExecutor(
       { projects: ['cw'] },
-      { directoryHandle: null },
+      { directoryHandle: null }
     )
     expect(JSON.parse(result)).toMatchObject({ ok: true })
   })
@@ -168,7 +185,7 @@ describe('search_conversations projects (multi-project filter)', () => {
   it('prefers single project filter when both project and projects are given', async () => {
     await searchConversationsExecutor(
       { project: 'winner', projects: ['a', 'b'] },
-      { directoryHandle: null },
+      { directoryHandle: null }
     )
 
     const [sql, params] = queryAllMock.mock.calls[0]
@@ -180,7 +197,7 @@ describe('search_conversations projects (multi-project filter)', () => {
   it('skips the project breakdown when projects filter is set', async () => {
     await searchConversationsExecutor(
       { projects: ['cw'], updated_after: 1 },
-      { directoryHandle: null },
+      { directoryHandle: null }
     )
 
     // Only ONE query should have run (list query) — no breakdown follow-up

@@ -23,7 +23,7 @@ import type { SkillMetadata } from './skill-types'
  */
 export function buildAvailableSkillsBlock(
   allSkills: SkillMetadata[],
-  uninstalledCount = 0,
+  uninstalledCount = 0
 ): string {
   // Filter enabled skills
   const enabledSkills = allSkills.filter((s) => s.enabled)

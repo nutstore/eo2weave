@@ -126,9 +126,7 @@ describe('FileDiffViewer', () => {
       />
     )
 
-    expect(
-      await screen.findByText('Preview body unavailable for this new file'),
-    ).toBeDefined()
+    expect(await screen.findByText('Preview body unavailable for this new file')).toBeDefined()
     // The generic error-style message must NOT appear for add-type changes.
     expect(screen.queryByText('Cannot read changed version content')).toBeNull()
   })
@@ -162,7 +160,9 @@ describe('FileDiffViewer', () => {
     )
 
     expect(
-      await screen.findByText('New version content could not be loaded — diff hidden to avoid showing every line as deleted.'),
+      await screen.findByText(
+        'New version content could not be loaded — diff hidden to avoid showing every line as deleted.'
+      )
     ).toBeDefined()
     expect(screen.queryByTestId('lazy-diff-viewer')).toBeNull()
   })
@@ -184,7 +184,7 @@ describe('FileDiffViewer', () => {
       getWorkspace: vi.fn(async (id: string) =>
         id === 'conv_b'
           ? { readFile: convBReadFile, readCachedFile: convBReadCachedFile }
-          : undefined,
+          : undefined
       ),
     })
     getActiveConversationMock.mockResolvedValue({

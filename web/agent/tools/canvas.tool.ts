@@ -50,7 +50,8 @@ const canvasCreateExecutor: ToolExecutor = async (args, context) => {
 
   const store = useFlowStore.getState()
   // Use the workspace/conversation ID from the tool context
-  const conversationId = context.workspaceId ?? store.activeInstance?.conversationId ?? 'canvas_session'
+  const conversationId =
+    context.workspaceId ?? store.activeInstance?.conversationId ?? 'canvas_session'
   store.initInstance(conversationId)
   // Show the canvas panel at creation time (not via a reactive auto-open effect,
   // which would incorrectly fire on project/conversation switch when stale nodes remain).
@@ -98,7 +99,8 @@ const canvasAddNodeDefinition: ToolDefinition = {
         },
         config: {
           type: 'object',
-          description: 'Kind-specific configuration. See tool description for each kind\'s config fields.',
+          description:
+            "Kind-specific configuration. See tool description for each kind's config fields.",
         },
       },
       required: ['kind', 'label'],
@@ -109,7 +111,11 @@ const canvasAddNodeDefinition: ToolDefinition = {
 const canvasAddNodeExecutor: ToolExecutor = async (args) => {
   const store = useFlowStore.getState()
   if (!store.activeInstance) {
-    return toolErrorJson('canvas_add_node', 'no_active_workflow', 'No active workflow. Call canvas_create first.')
+    return toolErrorJson(
+      'canvas_add_node',
+      'no_active_workflow',
+      'No active workflow. Call canvas_create first.'
+    )
   }
 
   const kind = args.kind as FlowNodeKind
@@ -153,11 +159,13 @@ const canvasConnectDefinition: ToolDefinition = {
         to: { type: 'string', description: 'Target node id' },
         isLoop: {
           type: 'boolean',
-          description: 'If true, this is a review-loop back-edge (e.g. review → llm for retry). Default false.',
+          description:
+            'If true, this is a review-loop back-edge (e.g. review → llm for retry). Default false.',
         },
         conditionLabel: {
           type: 'string',
-          description: 'Router rule label for this branch. Required when connecting from a router with multiple rules.',
+          description:
+            'Router rule label for this branch. Required when connecting from a router with multiple rules.',
         },
       },
       required: ['from', 'to'],
@@ -174,7 +182,8 @@ const canvasConnectExecutor: ToolExecutor = async (args) => {
   const from = args.from as string
   const to = args.to as string
   const isLoop = args.isLoop === true
-  const conditionLabel = typeof args.conditionLabel === 'string' ? args.conditionLabel.trim() || undefined : undefined
+  const conditionLabel =
+    typeof args.conditionLabel === 'string' ? args.conditionLabel.trim() || undefined : undefined
 
   // Validate node existence
   const nodes = store.activeInstance.nodes
@@ -199,7 +208,7 @@ const canvasUpdateDefinition: ToolDefinition = {
   function: {
     name: 'canvas_update',
     description: [
-      'Update a node\'s label, configuration, or retry count. Only the fields you provide will be changed.',
+      "Update a node's label, configuration, or retry count. Only the fields you provide will be changed.",
       '',
       'You can target a node by nodeId OR by its current label (label match is case-insensitive).',
       '',
@@ -218,9 +227,20 @@ const canvasUpdateDefinition: ToolDefinition = {
     parameters: {
       type: 'object',
       properties: {
-        nodeId: { type: 'string', description: 'Node id (from canvas_add_node or canvas_get). Optional if label is provided.' },
-        label: { type: 'string', description: 'Match node by current label (case-insensitive). Use this if you don\'t know the nodeId.' },
-        config: { type: 'object', description: 'Partial config update (merged with existing config)' },
+        nodeId: {
+          type: 'string',
+          description:
+            'Node id (from canvas_add_node or canvas_get). Optional if label is provided.',
+        },
+        label: {
+          type: 'string',
+          description:
+            "Match node by current label (case-insensitive). Use this if you don't know the nodeId.",
+        },
+        config: {
+          type: 'object',
+          description: 'Partial config update (merged with existing config)',
+        },
         retry: { type: 'number', description: 'Max retry count for this node (default 1)' },
         newLabel: { type: 'string', description: 'New display label to rename the node' },
       },
@@ -243,12 +263,17 @@ const canvasUpdateExecutor: ToolExecutor = async (args) => {
     node = store.activeInstance.nodes.find((n) => n.id === nodeId)
   } else if (labelMatch) {
     const lower = labelMatch.toLowerCase()
-    node = store.activeInstance.nodes.find((n) => n.label.toLowerCase() === lower)
-      ?? store.activeInstance.nodes.find((n) => n.label.toLowerCase().includes(lower))
+    node =
+      store.activeInstance.nodes.find((n) => n.label.toLowerCase() === lower) ??
+      store.activeInstance.nodes.find((n) => n.label.toLowerCase().includes(lower))
   }
 
   if (!node) {
-    return toolErrorJson('canvas_update', 'node_not_found', `Node not found. ${nodeId ? `id="${nodeId}"` : `label="${labelMatch}"`}`)
+    return toolErrorJson(
+      'canvas_update',
+      'node_not_found',
+      `Node not found. ${nodeId ? `id="${nodeId}"` : `label="${labelMatch}"`}`
+    )
   }
 
   const patch: Record<string, unknown> = {}
@@ -316,7 +341,8 @@ const canvasDisconnectDefinition: ToolDefinition = {
   type: 'function',
   function: {
     name: 'canvas_disconnect',
-    description: 'Remove the edge (connection) between two nodes. Use this to restructure the workflow without deleting nodes.',
+    description:
+      'Remove the edge (connection) between two nodes. Use this to restructure the workflow without deleting nodes.',
     parameters: {
       type: 'object',
       properties: {
@@ -340,12 +366,20 @@ const canvasDisconnectExecutor: ToolExecutor = async (args) => {
   // Check edge exists
   const exists = store.activeInstance.edges.some((e) => e.from === from && e.to === to)
   if (!exists) {
-    return toolErrorJson('canvas_disconnect', 'edge_not_found', `No edge from "${from}" to "${to}".`)
+    return toolErrorJson(
+      'canvas_disconnect',
+      'edge_not_found',
+      `No edge from "${from}" to "${to}".`
+    )
   }
 
   store.removeEdge(from, to)
 
-  return toolOkJson('canvas_disconnect', { from, to, remainingEdges: store.activeInstance.edges.length })
+  return toolOkJson('canvas_disconnect', {
+    from,
+    to,
+    remainingEdges: store.activeInstance.edges.length,
+  })
 }
 
 // ---------------------------------------------------------------------------
@@ -356,7 +390,8 @@ const canvasRunDefinition: ToolDefinition = {
   type: 'function',
   function: {
     name: 'canvas_run',
-    description: 'Execute the active workflow. Nodes run in topological order, data flows along edges.',
+    description:
+      'Execute the active workflow. Nodes run in topological order, data flows along edges.',
     parameters: {
       type: 'object',
       properties: {},
@@ -400,7 +435,8 @@ const canvasGetDefinition: ToolDefinition = {
       properties: {
         verbose: {
           type: 'boolean',
-          description: 'If true, include full node configs in the output. Default false (summary only).',
+          description:
+            'If true, include full node configs in the output. Default false (summary only).',
         },
       },
     },

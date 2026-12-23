@@ -22,7 +22,12 @@ interface SkillSearchInputProps {
 }
 
 /** Search input with magnifier icon — identical styling in both tabs. */
-export function SkillSearchInput({ value, onChange, placeholder, ariaLabel }: SkillSearchInputProps) {
+export function SkillSearchInput({
+  value,
+  onChange,
+  placeholder,
+  ariaLabel,
+}: SkillSearchInputProps) {
   return (
     <div className="relative min-w-0 flex-1">
       <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-neutral-400" />
@@ -71,9 +76,7 @@ export function SkillSegmentFilter({ value, onChange, options }: SkillSegmentFil
             className="h-7 px-2.5 text-[11px]"
           >
             {opt.label}
-            {opt.count !== undefined && (
-              <span className="ml-1 opacity-60">{opt.count}</span>
-            )}
+            {opt.count !== undefined && <span className="ml-1 opacity-60">{opt.count}</span>}
           </TabsTrigger>
         ))}
       </TabsList>
@@ -94,7 +97,12 @@ interface SkillRefreshButtonProps {
 }
 
 /** Ghost icon button with spin animation while loading. */
-export function SkillRefreshButton({ onClick, disabled, label, ariaLabel }: SkillRefreshButtonProps) {
+export function SkillRefreshButton({
+  onClick,
+  disabled,
+  label,
+  ariaLabel,
+}: SkillRefreshButtonProps) {
   return (
     <BrandButton
       variant="ghost"

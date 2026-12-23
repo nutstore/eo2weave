@@ -3,7 +3,9 @@ import { buildRuntimeEnhancedPrompt } from '@/agent/loop/enhancements'
 import type { ToolContext } from '@/agent/tools/tool-types'
 
 const input = {
-  baseSystemPrompt: 'BASE_PROMPT', messages: [], mode: 'act' as const,
+  baseSystemPrompt: 'BASE_PROMPT',
+  messages: [],
+  mode: 'act' as const,
   toolContext: { workspaceId: 'one', projectId: 'project-one' } as ToolContext,
 }
 
@@ -11,7 +13,9 @@ describe('stable runtime instructions', () => {
   it('does not change the prefix when mode, project, or conversation changes', async () => {
     const first = await buildRuntimeEnhancedPrompt(input)
     const second = await buildRuntimeEnhancedPrompt({
-      ...input, mode: 'plan', toolContext: { workspaceId: 'two', projectId: 'project-two' } as ToolContext,
+      ...input,
+      mode: 'plan',
+      toolContext: { workspaceId: 'two', projectId: 'project-two' } as ToolContext,
     })
     expect(first).toBe(second)
     expect(first).not.toContain('project-one')

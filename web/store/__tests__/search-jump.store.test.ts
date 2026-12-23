@@ -59,9 +59,13 @@ describe('search-jump store', () => {
     vi.spyOn(Date, 'now').mockReturnValue(now)
     useSearchJumpStore.getState().requestJump('conv-1', 'msg-1', 1000)
     // Fresh request: within the window.
-    expect(now - useSearchJumpStore.getState().target!.createdAt).toBeLessThanOrEqual(SEARCH_JUMP_MAX_AGE_MS)
+    expect(now - useSearchJumpStore.getState().target!.createdAt).toBeLessThanOrEqual(
+      SEARCH_JUMP_MAX_AGE_MS
+    )
     // Stale request: beyond the window, must be treated as expired by consumers.
     vi.spyOn(Date, 'now').mockReturnValue(now + SEARCH_JUMP_MAX_AGE_MS + 1)
-    expect(Date.now() - useSearchJumpStore.getState().target!.createdAt).toBeGreaterThan(SEARCH_JUMP_MAX_AGE_MS)
+    expect(Date.now() - useSearchJumpStore.getState().target!.createdAt).toBeGreaterThan(
+      SEARCH_JUMP_MAX_AGE_MS
+    )
   })
 })

@@ -11,7 +11,6 @@ import type { ToolRenderCtx } from './types'
 import { formatBytes, formatDuration } from '@/lib/utils'
 import { useT } from '@/i18n'
 
-
 // ── search_tools ──
 
 registerRenderer({
@@ -26,27 +25,29 @@ registerRenderer({
 
     return (
       <>
-        <code className="shrink-0 font-medium text-neutral-600 text-neutral-300 text-neutral-300 dark:text-neutral-300">search_tools</code>
+        <code className="shrink-0 font-medium text-neutral-300 text-neutral-600 dark:text-neutral-300">
+          search_tools
+        </code>
         {displayText && (
-          <span className="truncate min-w-0 text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">
+          <span className="min-w-0 truncate text-neutral-400 text-neutral-500 dark:text-neutral-500">
             "{displayText}"
           </span>
         )}
         {!ctx.isExecuting && !ctx.isStreaming && !ctx.isError && (
           <>
-            <span className="ml-auto text-xs shrink-0 text-neutral-400">
-              {results.length === 0 ? '0 matches' : `${results.length} tool${results.length !== 1 ? 's' : ''}`}
+            <span className="ml-auto shrink-0 text-xs text-neutral-400">
+              {results.length === 0
+                ? '0 matches'
+                : `${results.length} tool${results.length !== 1 ? 's' : ''}`}
             </span>
             {searchMode && searchDurationMs !== undefined && (
-              <span className="ml-2 text-[10px] font-mono shrink-0 text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">
+              <span className="ml-2 shrink-0 font-mono text-[10px] text-neutral-400 text-neutral-500 dark:text-neutral-500">
                 {formatSearchMode(searchMode)} · {formatDuration(searchDurationMs)}
               </span>
             )}
           </>
         )}
-        {ctx.isError && (
-          <span className="ml-auto text-xs text-red-500 shrink-0">✗ failed</span>
-        )}
+        {ctx.isError && <span className="ml-auto shrink-0 text-xs text-red-500">✗ failed</span>}
       </>
     )
   },
@@ -62,7 +63,7 @@ registerRenderer({
 
     if (results.length === 0) {
       return (
-        <div className="px-3 py-2 text-xs text-neutral-500 text-neutral-400 text-neutral-400 dark:text-neutral-400">
+        <div className="px-3 py-2 text-xs text-neutral-400 text-neutral-500 dark:text-neutral-400">
           No tools matched "{displayText}".
         </div>
       )
@@ -70,12 +71,12 @@ registerRenderer({
 
     return (
       <div className="px-2 py-2 sm:px-3">
-        <div className="text-[11px] text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500 mb-2 flex items-center gap-2 flex-wrap">
+        <div className="mb-2 flex flex-wrap items-center gap-2 text-[11px] text-neutral-400 text-neutral-500 dark:text-neutral-500">
           <span>
             {results.length} result{results.length !== 1 ? 's' : ''} for "{displayText}"
           </span>
           {searchMode && searchDurationMs !== undefined && (
-            <span className="font-mono text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">
+            <span className="font-mono text-neutral-400 text-neutral-500 dark:text-neutral-500">
               · {formatSearchMode(searchMode)} · {formatDuration(searchDurationMs)}
             </span>
           )}
@@ -84,15 +85,15 @@ registerRenderer({
           {results.map((tool) => (
             <div key={tool.fullName}>
               {/* Tool name: server.tool format */}
-              <div className="text-[13px] font-medium text-neutral-700 dark:text-foreground mb-1">
-                <span className="text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500 font-normal">
+              <div className="mb-1 text-[13px] font-medium text-neutral-700 dark:text-foreground">
+                <span className="font-normal text-neutral-400 text-neutral-500 dark:text-neutral-500">
                   {tool.sourceId}.
                 </span>
                 {tool.name}
               </div>
               {/* Description */}
               {tool.description && (
-                <div className="text-[12px] text-neutral-600 text-neutral-300 text-neutral-300 dark:text-neutral-300 mb-1.5 leading-relaxed">
+                <div className="mb-1.5 text-[12px] leading-relaxed text-neutral-300 text-neutral-600 dark:text-neutral-300">
                   {tool.description}
                 </div>
               )}
@@ -116,14 +117,18 @@ registerRenderer({
 
     return (
       <>
-        <code className="shrink-0 font-medium text-neutral-700 dark:text-foreground">call_tool</code>
+        <code className="shrink-0 font-medium text-neutral-700 dark:text-foreground">
+          call_tool
+        </code>
         {fullName && (
-          <span className="truncate min-w-0 text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">
+          <span className="min-w-0 truncate text-neutral-400 text-neutral-500 dark:text-neutral-500">
             {shortToolName(fullName)}
           </span>
         )}
         {!ctx.isExecuting && !ctx.isStreaming && (
-          <span className={`ml-auto text-xs shrink-0 ${ctx.isError ? 'text-red-500' : 'text-emerald-500'}`}>
+          <span
+            className={`ml-auto shrink-0 text-xs ${ctx.isError ? 'text-red-500' : 'text-emerald-500'}`}
+          >
             {ctx.isError ? '✗ failed' : '✓ done'}
           </span>
         )}
@@ -147,26 +152,26 @@ registerRenderer({
     const isMCP = fullName.includes(':') && !fullName.includes('__')
     // Prefer hostname from result; fall back to source derived from fullName so the
     // badge is visible during streaming / executing (before the result is in).
-    const sourceForBadge = isMCP ? 'MCP' : (hostname || getSourceLabel(fullName))
+    const sourceForBadge = isMCP ? 'MCP' : hostname || getSourceLabel(fullName)
     const isDone = !ctx.isExecuting && !ctx.isStreaming
 
     return (
-      <div className="px-2 py-2 space-y-2 sm:px-3">
+      <div className="space-y-2 px-2 py-2 sm:px-3">
         {/* Header: source + tool name (shown as soon as fullName is available) */}
         {fullName && (
-          <div className="flex items-center gap-1.5 min-w-0">
+          <div className="flex min-w-0 items-center gap-1.5">
             {sourceForBadge && (
               <span
-                className={`text-[10px] font-mono px-1 py-0.5 rounded ${
+                className={`rounded px-1 py-0.5 font-mono text-[10px] ${
                   isMCP
-                    ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400'
-                    : 'bg-violet-50 dark:bg-violet-900/30 text-violet-600 dark:text-violet-400'
+                    ? 'bg-blue-50 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400'
+                    : 'bg-violet-50 text-violet-600 dark:bg-violet-900/30 dark:text-violet-400'
                 }`}
               >
                 {sourceForBadge}
               </span>
             )}
-            <span className="text-xs font-medium text-neutral-700 text-neutral-300 text-neutral-300 dark:text-neutral-300 truncate">
+            <span className="truncate text-xs font-medium text-neutral-300 text-neutral-700 dark:text-neutral-300">
               {shortToolName(fullName)}
             </span>
           </div>
@@ -175,14 +180,12 @@ registerRenderer({
         {/* Args preview — visible during streaming + executing + done so the
             user can see parameters as the LLM composes them and while the
             tool runs. */}
-        {toolArgs && Object.keys(toolArgs).length > 0 && (
-          <ArgsBlock toolArgs={toolArgs} />
-        )}
+        {toolArgs && Object.keys(toolArgs).length > 0 && <ArgsBlock toolArgs={toolArgs} />}
 
         {/* Streaming: LLM is still composing the tool call */}
         {ctx.isStreaming && (
           <div className="flex items-center gap-1.5">
-            <span className="inline-block h-2 w-0.5 bg-blue-500 animate-pulse" />
+            <span className="inline-block h-2 w-0.5 animate-pulse bg-blue-500" />
             <span className="text-[11px] text-neutral-400">编写中…</span>
           </div>
         )}
@@ -203,32 +206,42 @@ registerRenderer({
           <>
             {/* Plugin download info */}
             {pluginDownload && (
-              <div className="rounded border border-blue-100 dark:border-blue-900/30 bg-blue-50/50 dark:bg-blue-900/10 p-2">
-                <div className="text-[10px] text-blue-500 dark:text-blue-400 mb-0.5">File Downloaded</div>
-                <div className="text-xs text-neutral-700 text-neutral-300 text-neutral-300 dark:text-neutral-300">
+              <div className="rounded border border-blue-100 bg-blue-50/50 p-2 dark:border-blue-900/30 dark:bg-blue-900/10">
+                <div className="mb-0.5 text-[10px] text-blue-500 dark:text-blue-400">
+                  File Downloaded
+                </div>
+                <div className="text-xs text-neutral-300 text-neutral-700 dark:text-neutral-300">
                   {typeof pluginDownload.fileName === 'string' ? pluginDownload.fileName : 'file'}
                 </div>
                 {typeof pluginDownload.size === 'number' && (
-                  <div className="text-[10px] text-neutral-400">{formatBytes(pluginDownload.size)}</div>
+                  <div className="text-[10px] text-neutral-400">
+                    {formatBytes(pluginDownload.size)}
+                  </div>
                 )}
               </div>
             )}
 
             {/* Result preview */}
             {result !== undefined && result !== null && !pluginDownload && (
-              <div className="rounded border border-neutral-100 dark:border-neutral-800 p-1.5">
-                <div className="text-[10px] text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500 mb-1">Result</div>
-                <pre className="text-[11px] text-neutral-600 text-neutral-400 text-neutral-400 dark:text-neutral-400 overflow-x-auto whitespace-pre-wrap break-all max-h-48">
-                  {typeof result === 'string' ? result.slice(0, 800) : JSON.stringify(result, null, 2).slice(0, 800)}
+              <div className="rounded border border-neutral-100 p-1.5 dark:border-neutral-800">
+                <div className="mb-1 text-[10px] text-neutral-400 text-neutral-500 dark:text-neutral-500">
+                  Result
+                </div>
+                <pre className="max-h-48 overflow-x-auto whitespace-pre-wrap break-all text-[11px] text-neutral-400 text-neutral-600 dark:text-neutral-400">
+                  {typeof result === 'string'
+                    ? result.slice(0, 800)
+                    : JSON.stringify(result, null, 2).slice(0, 800)}
                 </pre>
               </div>
             )}
 
             {/* Text result (MCP tools often return { text }) */}
             {text && !result && !pluginDownload && (
-              <div className="rounded border border-neutral-100 dark:border-neutral-800 p-1.5">
-                <div className="text-[10px] text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500 mb-1">Result</div>
-                <pre className="text-[11px] text-neutral-600 text-neutral-400 text-neutral-400 dark:text-neutral-400 overflow-x-auto whitespace-pre-wrap break-all max-h-48">
+              <div className="rounded border border-neutral-100 p-1.5 dark:border-neutral-800">
+                <div className="mb-1 text-[10px] text-neutral-400 text-neutral-500 dark:text-neutral-500">
+                  Result
+                </div>
+                <pre className="max-h-48 overflow-x-auto whitespace-pre-wrap break-all text-[11px] text-neutral-400 text-neutral-600 dark:text-neutral-400">
                   {text.slice(0, 800)}
                 </pre>
               </div>
@@ -253,9 +266,11 @@ registerRenderer({
  *  to avoid layout blow-up on large payloads. */
 function ArgsBlock({ toolArgs }: { toolArgs: Record<string, unknown> }) {
   return (
-    <div className="rounded border border-neutral-100 dark:border-neutral-800 p-1.5">
-      <div className="text-[10px] text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500 mb-1">Arguments</div>
-      <pre className="text-[11px] text-neutral-600 text-neutral-400 text-neutral-400 dark:text-neutral-400 overflow-x-auto whitespace-pre-wrap break-all">
+    <div className="rounded border border-neutral-100 p-1.5 dark:border-neutral-800">
+      <div className="mb-1 text-[10px] text-neutral-400 text-neutral-500 dark:text-neutral-500">
+        Arguments
+      </div>
+      <pre className="overflow-x-auto whitespace-pre-wrap break-all text-[11px] text-neutral-400 text-neutral-600 dark:text-neutral-400">
         {JSON.stringify(toolArgs, null, 2).slice(0, 500)}
       </pre>
     </div>
@@ -276,24 +291,31 @@ function SchemaParamsPreview({ inputSchema }: { inputSchema: Record<string, unkn
         const isRequired = required.has(key)
         const type = typeof prop.type === 'string' ? prop.type : ''
         return (
-          <div key={key} className="text-[11px] font-mono leading-relaxed">
-            <span className="text-neutral-600 text-neutral-300 text-neutral-300 dark:text-neutral-300">
+          <div key={key} className="font-mono text-[11px] leading-relaxed">
+            <span className="text-neutral-300 text-neutral-600 dark:text-neutral-300">
               {key}
               {isRequired && <span className="text-neutral-500">*</span>}
             </span>
             {type && (
-              <span className="text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500 ml-1.5">: {type}</span>
+              <span className="ml-1.5 text-neutral-400 text-neutral-500 dark:text-neutral-500">
+                : {type}
+              </span>
             )}
             {typeof prop.description === 'string' && prop.description && (
-              <span className="text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500 ml-2 font-sans">
-                — {prop.description.length > 40 ? prop.description.slice(0, 40) + '…' : prop.description}
+              <span className="ml-2 font-sans text-neutral-400 text-neutral-500 dark:text-neutral-500">
+                —{' '}
+                {prop.description.length > 40
+                  ? prop.description.slice(0, 40) + '…'
+                  : prop.description}
               </span>
             )}
           </div>
         )
       })}
       {overflow > 0 && (
-        <div className="text-[11px] text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">+ {overflow} more</div>
+        <div className="text-[11px] text-neutral-400 text-neutral-500 dark:text-neutral-500">
+          + {overflow} more
+        </div>
       )}
     </div>
   )
@@ -302,15 +324,16 @@ function SchemaParamsPreview({ inputSchema }: { inputSchema: Record<string, unkn
 function ErrorDetail({ ctx }: { ctx: ToolRenderCtx }) {
   const error = ctx.result?.error as Record<string, unknown> | undefined
   const code = typeof error?.code === 'string' ? error.code : ''
-  const message = typeof error?.message === 'string' ? error.message : ctx.rawResult || 'Unknown error'
+  const message =
+    typeof error?.message === 'string' ? error.message : ctx.rawResult || 'Unknown error'
 
   return (
     <div className="px-3 py-2">
-      <div className="rounded border border-red-100 dark:border-red-900/30 bg-red-50/50 dark:bg-red-900/10 p-2">
+      <div className="rounded border border-red-100 bg-red-50/50 p-2 dark:border-red-900/30 dark:bg-red-900/10">
         {code && (
-          <div className="text-[10px] font-mono text-red-500 dark:text-red-400 mb-0.5">{code}</div>
+          <div className="mb-0.5 font-mono text-[10px] text-red-500 dark:text-red-400">{code}</div>
         )}
-        <div className="text-[11px] text-red-600 dark:text-red-400 whitespace-pre-wrap break-words">
+        <div className="whitespace-pre-wrap break-words text-[11px] text-red-600 dark:text-red-400">
           {typeof message === 'string' ? message.slice(0, 500) : String(message).slice(0, 500)}
         </div>
       </div>
@@ -320,10 +343,13 @@ function ErrorDetail({ ctx }: { ctx: ToolRenderCtx }) {
 
 function StreamingPlaceholder({ count = 3 }: { count?: number }) {
   return (
-    <div className="px-3 py-2 space-y-2">
+    <div className="space-y-2 px-3 py-2">
       {Array.from({ length: count }, (_, i) => (
-        <div key={i} className="rounded-md border border-neutral-100 dark:border-neutral-800 p-2 animate-pulse">
-          <div className="h-3 w-1/3 rounded bg-neutral-200 dark:bg-neutral-700 mb-1.5" />
+        <div
+          key={i}
+          className="animate-pulse rounded-md border border-neutral-100 p-2 dark:border-neutral-800"
+        >
+          <div className="mb-1.5 h-3 w-1/3 rounded bg-neutral-200 dark:bg-neutral-700" />
           <div className="h-2.5 w-2/3 rounded bg-neutral-100 dark:bg-neutral-800" />
         </div>
       ))}
@@ -348,7 +374,7 @@ function extractSearchResults(ctx: ToolRenderCtx): SearchResult[] {
   if (!Array.isArray(results)) return []
   return results
     .filter((t): t is Record<string, unknown> => typeof t === 'object' && t !== null)
-    .map(t => ({
+    .map((t) => ({
       fullName: typeof t.fullName === 'string' ? t.fullName : '',
       name: typeof t.name === 'string' ? t.name : extractNameFromFullName(t.fullName),
       source: typeof t.source === 'string' ? t.source : 'webmcp',
@@ -356,7 +382,7 @@ function extractSearchResults(ctx: ToolRenderCtx): SearchResult[] {
       description: typeof t.description === 'string' ? t.description : '',
       inputSchema: (t.inputSchema as Record<string, unknown>) || {},
     }))
-    .filter(t => t.fullName)
+    .filter((t) => t.fullName)
 }
 
 /** Routing-internal searchMode values emitted by search_tools (see external-tool-bridge.ts). */
@@ -364,22 +390,32 @@ type SearchMode = 'semantic' | 'keyword' | 'bm25_rerank' | 'fallback'
 
 const SEARCH_MODES: ReadonlyArray<SearchMode> = ['semantic', 'keyword', 'bm25_rerank', 'fallback']
 
-function extractSearchMeta(ctx: ToolRenderCtx): { searchMode?: SearchMode; searchDurationMs?: number } {
+function extractSearchMeta(ctx: ToolRenderCtx): {
+  searchMode?: SearchMode
+  searchDurationMs?: number
+} {
   const data = ctx.result?.data as Record<string, unknown> | undefined
   if (!data) return {}
   const rawMode = data.searchMode
-  const searchMode = SEARCH_MODES.includes(rawMode as SearchMode) ? (rawMode as SearchMode) : undefined
-  const searchDurationMs = typeof data.searchDurationMs === 'number' ? data.searchDurationMs : undefined
+  const searchMode = SEARCH_MODES.includes(rawMode as SearchMode)
+    ? (rawMode as SearchMode)
+    : undefined
+  const searchDurationMs =
+    typeof data.searchDurationMs === 'number' ? data.searchDurationMs : undefined
   return { searchMode, searchDurationMs }
 }
 
 /** Map a routing-internal searchMode to a short user-facing label. */
 function formatSearchMode(mode: SearchMode): string {
   switch (mode) {
-    case 'semantic': return 'semantic'
-    case 'keyword': return 'BM25'
-    case 'bm25_rerank': return 'BM25+rerank'
-    case 'fallback': return 'fallback'
+    case 'semantic':
+      return 'semantic'
+    case 'keyword':
+      return 'BM25'
+    case 'bm25_rerank':
+      return 'BM25+rerank'
+    case 'fallback':
+      return 'fallback'
   }
 }
 
@@ -407,7 +443,10 @@ function getSourceLabel(fullName: string): string {
   const hostPart = fullName.slice(0, sepIdx)
   // Best-effort display for a sanitized name. Search results retain the raw
   // origin/hostname for callers that need an exact address.
-  return hostPart.replace(/^https_/, '').replace(/^http_/, '').replace(/_/g, '.')
+  return hostPart
+    .replace(/^https_/, '')
+    .replace(/^http_/, '')
+    .replace(/_/g, '.')
 }
 
 /** workspace_jianguoyun_com__fetch_ticket_messages → fetch_ticket_messages */
@@ -420,4 +459,3 @@ function shortToolName(fullName: string): string {
   if (colonSep !== -1) return fullName.slice(colonSep + 1)
   return fullName
 }
-

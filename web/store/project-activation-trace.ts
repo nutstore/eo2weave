@@ -1,4 +1,3 @@
-
 const DEV = process.env.NODE_ENV !== 'production'
 /**
  * Timing instrumentation for the project-activation chain (issue #316).
@@ -62,7 +61,7 @@ export function getActiveActivationProjectId(): string | null {
 
 export function createProjectActivationTrace(
   projectId: string,
-  options: ProjectActivationTraceOptions = {},
+  options: ProjectActivationTraceOptions = {}
 ): ProjectActivationTrace {
   const startedAt = performance.now()
   const stallLogIntervalMs = options.stallLogIntervalMs ?? ACTIVATION_STALL_LOG_INTERVAL_MS
@@ -103,23 +102,23 @@ export function createProjectActivationTrace(
       pending = name
       const stepStartedAt = performance.now()
       if (DEV) {
-      console.log(`${LOG_PREFIX} step start`, {
-        projectId,
-        step: name,
-        atMs: elapsedSince(startedAt),
-      })
+        console.log(`${LOG_PREFIX} step start`, {
+          projectId,
+          step: name,
+          atMs: elapsedSince(startedAt),
+        })
       }
       try {
         const result = await run()
         const stepMs = Math.round(performance.now() - stepStartedAt)
         pending = null
         if (DEV) {
-        console.log(`${LOG_PREFIX} step done`, {
-          projectId,
-          step: name,
-          stepMs,
-          atMs: elapsedSince(startedAt),
-        })
+          console.log(`${LOG_PREFIX} step done`, {
+            projectId,
+            step: name,
+            stepMs,
+            atMs: elapsedSince(startedAt),
+          })
         }
         return result
       } catch (error) {

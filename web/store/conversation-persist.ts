@@ -137,7 +137,11 @@ export function invalidatePersistBaseline(convId: string): void {
   lastPersistedMessages.delete(convId)
 }
 
-export async function persistNewMessage(convId: string, message: Message, seq: number): Promise<void> {
+export async function persistNewMessage(
+  convId: string,
+  message: Message,
+  seq: number
+): Promise<void> {
   await waitForConversationMetaPersist(convId)
   const msgRepo = getMessageRepository()
   const convRepo = getConversationRepository()
@@ -146,7 +150,6 @@ export async function persistNewMessage(convId: string, message: Message, seq: n
   // Keep the incremental baseline in sync so the next diff does not re-write this row.
   lastPersistedMessages.get(convId)?.set(message.id, { ref: message, seq })
 }
-
 
 /**
  * Debounced persist scheduler — coalesces rapid fire-and-forget calls into
@@ -336,7 +339,10 @@ export async function persistConversationMeta(conversation: Conversation): Promi
  * the stale kind back after the transition commits — the repository layer now
  * guards against that, and kind changes go exclusively through this path.
  */
-export async function persistConversationKind(convId: string, kind: 'project' | 'direct'): Promise<void> {
+export async function persistConversationKind(
+  convId: string,
+  kind: 'project' | 'direct'
+): Promise<void> {
   // Ensure the row exists (createNew's meta INSERT may still be in flight);
   // an UPDATE against a missing row would silently match nothing.
   await waitForConversationMetaPersist(convId)

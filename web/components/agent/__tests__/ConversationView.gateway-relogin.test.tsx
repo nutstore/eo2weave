@@ -8,82 +8,83 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ConversationView } from '../ConversationView'
 
-const {
-  useConversationStoreMock,
-  conversationState,
-  startReloginMock,
-  runtimeEntry,
-} = vi.hoisted(() => {
-  const conversationState = {
-    activeConversationId: 'conv-1',
-    conversations: [
-      {
-        id: 'conv-1',
-        messages: [
-          {
-            id: 'user-failed-1',
-            role: 'user',
-            content: 'hello',
-            timestamp: 1,
-            type: 'message',
-          },
-          {
-            id: 'assistant-failed-1',
-            role: 'assistant',
-            content: '',
-            timestamp: 2,
-            type: 'message',
-            toolCalls: [],
-          },
-        ],
-        status: 'error',
-        draftAssistant: null,
-        streamingContent: '',
-        streamingReasoning: '',
-        isReasoningStreaming: false,
-        isContentStreaming: false,
-        currentToolCall: null,
-        activeToolCalls: [],
-        streamingToolArgs: '',
-        streamingToolArgsByCallId: {},
-        error: '[GATEWAY_CREDENTIALS_EXPIRED] Nutstore AI login has expired. Please log in again.',
-        contextWindowUsage: null,
-        lastContextWindowUsage: null,
-      },
-    ],
-    createNew: vi.fn(),
-    updateMessages: vi.fn(),
-    deleteAgentLoop: vi.fn(() => true),
-    setActive: vi.fn(),
-    runAgent: vi.fn(),
-    cancelAgent: vi.fn(),
-    isConversationRunning: vi.fn(() => false),
-    suggestedFollowUps: new Map(),
-    clearSuggestedFollowUp: vi.fn(),
-    mountConversation: vi.fn(),
-    unmountConversation: vi.fn(),
-    regenerateUserMessage: vi.fn(),
-    editAndResendUserMessage: vi.fn(),
-    resetConversationState: vi.fn(),
+const { useConversationStoreMock, conversationState, startReloginMock, runtimeEntry } = vi.hoisted(
+  () => {
+    const conversationState = {
+      activeConversationId: 'conv-1',
+      conversations: [
+        {
+          id: 'conv-1',
+          messages: [
+            {
+              id: 'user-failed-1',
+              role: 'user',
+              content: 'hello',
+              timestamp: 1,
+              type: 'message',
+            },
+            {
+              id: 'assistant-failed-1',
+              role: 'assistant',
+              content: '',
+              timestamp: 2,
+              type: 'message',
+              toolCalls: [],
+            },
+          ],
+          status: 'error',
+          draftAssistant: null,
+          streamingContent: '',
+          streamingReasoning: '',
+          isReasoningStreaming: false,
+          isContentStreaming: false,
+          currentToolCall: null,
+          activeToolCalls: [],
+          streamingToolArgs: '',
+          streamingToolArgsByCallId: {},
+          error:
+            '[GATEWAY_CREDENTIALS_EXPIRED] Nutstore AI login has expired. Please log in again.',
+          contextWindowUsage: null,
+          lastContextWindowUsage: null,
+        },
+      ],
+      createNew: vi.fn(),
+      updateMessages: vi.fn(),
+      deleteAgentLoop: vi.fn(() => true),
+      setActive: vi.fn(),
+      runAgent: vi.fn(),
+      cancelAgent: vi.fn(),
+      isConversationRunning: vi.fn(() => false),
+      suggestedFollowUps: new Map(),
+      clearSuggestedFollowUp: vi.fn(),
+      mountConversation: vi.fn(),
+      unmountConversation: vi.fn(),
+      regenerateUserMessage: vi.fn(),
+      editAndResendUserMessage: vi.fn(),
+      resetConversationState: vi.fn(),
+    }
+
+    const startReloginMock = vi.fn()
+
+    const useConversationStoreMock = ((selector: (state: typeof conversationState) => unknown) =>
+      selector(
+        conversationState
+      )) as unknown as typeof import('@/store/conversation.store').useConversationStore
+    ;(
+      useConversationStoreMock as unknown as { getState: () => typeof conversationState }
+    ).getState = () => conversationState
+
+    const runtimeEntry = {
+      status: 'error' as string,
+      error: '[GATEWAY_CREDENTIALS_EXPIRED] Nutstore AI login has expired. Please log in again.',
+      activeRunId: null,
+      draftAssistant: null,
+      contextWindowUsage: null,
+    }
+
+    return { useConversationStoreMock, conversationState, startReloginMock, runtimeEntry }
   }
-
-  const startReloginMock = vi.fn()
-
-  const useConversationStoreMock = ((selector: (state: typeof conversationState) => unknown) =>
-    selector(conversationState)) as unknown as typeof import('@/store/conversation.store').useConversationStore
-  ;(useConversationStoreMock as unknown as { getState: () => typeof conversationState }).getState =
-    () => conversationState
-
-  const runtimeEntry = {
-    status: 'error' as string,
-    error: '[GATEWAY_CREDENTIALS_EXPIRED] Nutstore AI login has expired. Please log in again.',
-    activeRunId: null,
-    draftAssistant: null,
-    contextWindowUsage: null,
-  }
-
-  return { useConversationStoreMock, conversationState, startReloginMock, runtimeEntry }
-})
+)
 
 vi.mock('@/store/conversation.store', () => ({
   useConversationStore: useConversationStoreMock,
@@ -98,7 +99,9 @@ vi.mock('@/store/gateway-relogin.store', () => {
     reset: vi.fn(),
   }
   const useGatewayReloginStore = ((selector?: (s: typeof store) => unknown) =>
-    selector ? selector(store) : store) as unknown as typeof import('@/store/gateway-relogin.store').useGatewayReloginStore
+    selector
+      ? selector(store)
+      : store) as unknown as typeof import('@/store/gateway-relogin.store').useGatewayReloginStore
   ;(useGatewayReloginStore as unknown as { getState: () => typeof store }).getState = () => store
   return { useGatewayReloginStore }
 })
@@ -232,7 +235,8 @@ vi.mock('@creatorweave/ui', () => ({
   TooltipContent: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }))
 
-const EXPIRED_ERROR = '[GATEWAY_CREDENTIALS_EXPIRED] Nutstore AI login has expired. Please log in again.'
+const EXPIRED_ERROR =
+  '[GATEWAY_CREDENTIALS_EXPIRED] Nutstore AI login has expired. Please log in again.'
 
 describe('ConversationErrorBanner GATEWAY_CREDENTIALS_EXPIRED', () => {
   beforeEach(() => {
@@ -262,8 +266,12 @@ describe('ConversationErrorBanner GATEWAY_CREDENTIALS_EXPIRED', () => {
   it('shows the Re-login button and NO generic retry button', () => {
     render(<ConversationView />)
 
-    expect(screen.getByRole('button', { name: /conversation\.error\.gatewayRelogin/ })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /conversation\.error\.retry/ })).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: /conversation\.error\.gatewayRelogin/ })
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: /conversation\.error\.retry/ })
+    ).not.toBeInTheDocument()
   })
 
   it('starts the relogin flow when the button is clicked (no auto-replay callback)', () => {
@@ -293,7 +301,9 @@ describe('ConversationErrorBanner GATEWAY_CREDENTIALS_EXPIRED', () => {
 
     render(<ConversationView />)
 
-    expect(screen.queryByRole('button', { name: /conversation\.error\.gatewayRelogin/ })).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: /conversation\.error\.gatewayRelogin/ })
+    ).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: /conversation\.error\.retry/ })).toBeInTheDocument()
   })
 
@@ -302,14 +312,17 @@ describe('ConversationErrorBanner GATEWAY_CREDENTIALS_EXPIRED', () => {
 
     render(<ConversationView />)
 
-    expect(screen.queryByRole('button', { name: /conversation\.error\.gatewayRelogin/ })).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: /conversation\.error\.gatewayRelogin/ })
+    ).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: /conversation\.error\.retry/ })).toBeInTheDocument()
   })
 })
 
 // GATEWAY_CREDENTIALS_MISSING (#172 finding 3): a CONFIRMED absent gateway
 // credential gets the same actionable login card instead of a raw 401.
-const MISSING_ERROR = '[GATEWAY_CREDENTIALS_MISSING] Not logged in to Nutstore AI. Please log in first.'
+const MISSING_ERROR =
+  '[GATEWAY_CREDENTIALS_MISSING] Not logged in to Nutstore AI. Please log in first.'
 
 describe('ConversationErrorBanner GATEWAY_CREDENTIALS_MISSING', () => {
   beforeEach(() => {
@@ -322,8 +335,12 @@ describe('ConversationErrorBanner GATEWAY_CREDENTIALS_MISSING', () => {
   it('shows the login card (not a raw 401 retry card) for a confirmed-missing credential', () => {
     render(<ConversationView />)
 
-    expect(screen.getByRole('button', { name: /conversation\.error\.gatewayRelogin/ })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /conversation\.error\.retry/ })).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: /conversation\.error\.gatewayRelogin/ })
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: /conversation\.error\.retry/ })
+    ).not.toBeInTheDocument()
   })
 
   it('starts the relogin flow when the login button is clicked', () => {

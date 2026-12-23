@@ -39,10 +39,7 @@ export type ConflictResolution = 'opfs' | 'native' | 'skip'
  * @param files       The staged FileChange list (already filtered by conflict resolution).
  * @param forcePaths  Paths the user chose to force-overwrite (conflict 'opfs').
  */
-export type SyncExecutor = (
-  files: FileChange[],
-  forcePaths: Set<string>,
-) => Promise<boolean>
+export type SyncExecutor = (files: FileChange[], forcePaths: Set<string>) => Promise<boolean>
 
 /**
  * Called when a conflict resolution picks 'native' (keep native file).
@@ -58,10 +55,7 @@ export type DiscardPendingFn = (path: string) => Promise<void>
  *   - call `toast.info(...)` for `noFilesAfterConflict`
  *   - call `toast.error(...)` for `keepNativeFailed`
  */
-export type NotifyFn = (
-  kind: 'noFilesAfterConflict' | 'keepNativeFailed',
-  detail?: unknown,
-) => void
+export type NotifyFn = (kind: 'noFilesAfterConflict' | 'keepNativeFailed', detail?: unknown) => void
 
 export interface SyncDialogState {
   // ─── Approval dialog ───────────────────────────────────────────
@@ -110,7 +104,7 @@ interface SyncDialogActions {
         notify: NotifyFn
       }
       detect: () => Promise<ConflictInfo[]>
-    },
+    }
   ) => Promise<void>
 
   // ─── SnapshotApprovalDialog wiring ─────────────────────────────
@@ -226,9 +220,10 @@ export const useSyncDialogStore = create<Store>((set, get) => ({
           try {
             await state.discardPending?.(current.path)
             if (!ownsFlow()) return
-            const { refreshPendingChanges } = await import('@/store/conversation-context.store').then(
-              (m) => m.useConversationContextStore.getState(),
-            )
+            const { refreshPendingChanges } =
+              await import('@/store/conversation-context.store').then((m) =>
+                m.useConversationContextStore.getState()
+              )
             if (!ownsFlow()) return
             await refreshPendingChanges(true)
             if (!ownsFlow()) return

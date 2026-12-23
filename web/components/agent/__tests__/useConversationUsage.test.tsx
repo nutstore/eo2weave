@@ -13,7 +13,12 @@ import type { Message } from '@/agent/message-types'
 const messagesRef: { current: Message[] } = { current: [] }
 
 vi.mock('@/store/conversation.store', () => ({
-  useConversationStore: (selector: (s: { activeConversationId: string; conversations: { id: string; messages: Message[] }[] }) => unknown) =>
+  useConversationStore: (
+    selector: (s: {
+      activeConversationId: string
+      conversations: { id: string; messages: Message[] }[]
+    }) => unknown
+  ) =>
     selector({
       activeConversationId: 'conv-1',
       conversations: [{ id: 'conv-1', messages: messagesRef.current }],
@@ -42,7 +47,11 @@ vi.mock('@/lib/currency', async (importOriginal) => {
   return { ...actual, DISPLAY_CURRENCY: 'CNY' as const }
 })
 
-import { aggregateConversationUsage, formatUsageTokens, useConversationUsage } from '../useConversationUsage'
+import {
+  aggregateConversationUsage,
+  formatUsageTokens,
+  useConversationUsage,
+} from '../useConversationUsage'
 
 /** Priced request: 1k prompt (no cache) + 500 completion tokens. */
 function pricedMessage(id = 'm1'): Message {

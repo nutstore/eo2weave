@@ -11,16 +11,34 @@ describe('message-mappers', () => {
   it('preserves completion reasons and omits empty turns from model history', () => {
     const model = { api: 'openai', provider: 'openai', id: 'test' } as never
     const base = { role: 'assistant', provider: 'openai', model: 'test', timestamp: 1 }
-    const empty = piToInternalMessage({ ...base, content: [{ type: 'thinking', thinking: 'thinking' }], stopReason: 'length' } as never)!
+    const empty = piToInternalMessage({
+      ...base,
+      content: [{ type: 'thinking', thinking: 'thinking' }],
+      stopReason: 'length',
+    } as never)!
     expect(empty).toMatchObject({ kind: 'empty', stopReason: 'length', content: null })
     expect(internalToPiMessages([empty], model, '')).toEqual([])
-    expect(internalToPiMessages([{ id: 'u', role: 'user', kind: 'empty', content: 'keep', timestamp: 1 }], model, '')).toHaveLength(1)
+    expect(
+      internalToPiMessages(
+        [{ id: 'u', role: 'user', kind: 'empty', content: 'keep', timestamp: 1 }],
+        model,
+        ''
+      )
+    ).toHaveLength(1)
 
-    const partial = piToInternalMessage({ ...base, content: [{ type: 'text', text: 'partial' }], stopReason: 'length' } as never)!
+    const partial = piToInternalMessage({
+      ...base,
+      content: [{ type: 'text', text: 'partial' }],
+      stopReason: 'length',
+    } as never)!
     expect(partial.stopReason).toBe('length')
     expect(internalToPiMessages([partial], model, '')[0]).toMatchObject({ stopReason: 'length' })
 
-    const tool = piToInternalMessage({ ...base, content: [{ type: 'toolCall', id: 't', name: 'read', arguments: {} }], stopReason: 'toolUse' } as never)!
+    const tool = piToInternalMessage({
+      ...base,
+      content: [{ type: 'toolCall', id: 't', name: 'read', arguments: {} }],
+      stopReason: 'toolUse',
+    } as never)!
     expect(tool.kind).not.toBe('empty')
   })
   it('keeps an image-only assistant turn as real output', () => {
@@ -111,25 +129,74 @@ describe('message-mappers', () => {
     expect(JSON.stringify(wire)).toContain('live result')
   })
   it('persists UI traces separately from the model conversation', () => {
-    const deferred = [{ sourceCallId: 'child', sequence: 0, content: [{ type: 'text', text: 'observation' }] }]
-    const mapped = piToInternalMessage({ role: 'toolResult', toolCallId: 'parent', toolName: 'run_code', content: [{ type: 'text', text: 'final result' }], details: { displayContent: 'PRIVATE_TRACE', deferred }, isError: false, timestamp: 1 } as never)!
+    const deferred = [
+      { sourceCallId: 'child', sequence: 0, content: [{ type: 'text', text: 'observation' }] },
+    ]
+    const mapped = piToInternalMessage({
+      role: 'toolResult',
+      toolCallId: 'parent',
+      toolName: 'run_code',
+      content: [{ type: 'text', text: 'final result' }],
+      details: { displayContent: 'PRIVATE_TRACE', deferred },
+      isError: false,
+      timestamp: 1,
+    } as never)!
     expect(mapped.displayContent).toBe('PRIVATE_TRACE')
     expect(mapped.deferredContext).toEqual(deferred)
-    const messages: Message[] = [{ id: 'a', role: 'assistant', content: null, timestamp: 0, toolCalls: [{ id: 'parent', type: 'function', function: { name: 'run_code', arguments: '{}' } }] }, mapped]
-    const wire = internalToPiMessages(messages, { api: 'openai', provider: 'openai', id: 'test-model' } as never, '')
+    const messages: Message[] = [
+      {
+        id: 'a',
+        role: 'assistant',
+        content: null,
+        timestamp: 0,
+        toolCalls: [
+          { id: 'parent', type: 'function', function: { name: 'run_code', arguments: '{}' } },
+        ],
+      },
+      mapped,
+    ]
+    const wire = internalToPiMessages(
+      messages,
+      { api: 'openai', provider: 'openai', id: 'test-model' } as never,
+      ''
+    )
     expect(JSON.stringify(wire)).not.toContain('PRIVATE_TRACE')
     expect(JSON.stringify(wire)).toContain('final result')
   })
   it('preserves interleaved text and images exactly through persistence and replay', () => {
     const content = [
-      {type:'text',text:'first'}, {type:'image',data:'iVBORw0KGgo=',mimeType:'image/png'},
-      {type:'text',text:'second'}, {type:'image',data:'iVBORw0KGgo=',mimeType:'image/png'},
+      { type: 'text', text: 'first' },
+      { type: 'image', data: 'iVBORw0KGgo=', mimeType: 'image/png' },
+      { type: 'text', text: 'second' },
+      { type: 'image', data: 'iVBORw0KGgo=', mimeType: 'image/png' },
     ]
-    const mapped = piToInternalMessage({role:'toolResult',toolCallId:'parent',toolName:'run_code',content,isError:false,timestamp:1} as never)!
+    const mapped = piToInternalMessage({
+      role: 'toolResult',
+      toolCallId: 'parent',
+      toolName: 'run_code',
+      content,
+      isError: false,
+      timestamp: 1,
+    } as never)!
     expect(mapped.contentParts).toEqual(content)
-    const messages: Message[] = [{id:'a',role:'assistant',content:null,timestamp:0,toolCalls:[{id:'parent',type:'function',function:{name:'run_code',arguments:'{}'}}]},mapped]
-    const wire = internalToPiMessages(messages,{api:'openai',provider:'openai',id:'test-model',input:['text','image']} as never,'')
-    expect(wire[1]).toMatchObject({role:'toolResult',content})
+    const messages: Message[] = [
+      {
+        id: 'a',
+        role: 'assistant',
+        content: null,
+        timestamp: 0,
+        toolCalls: [
+          { id: 'parent', type: 'function', function: { name: 'run_code', arguments: '{}' } },
+        ],
+      },
+      mapped,
+    ]
+    const wire = internalToPiMessages(
+      messages,
+      { api: 'openai', provider: 'openai', id: 'test-model', input: ['text', 'image'] } as never,
+      ''
+    )
+    expect(wire[1]).toMatchObject({ role: 'toolResult', content })
     expect(JSON.stringify(wire).match(/iVBORw0KGgo=/g)).toHaveLength(2)
   })
   it('parseToolArgs returns invalid marker for malformed JSON', () => {
@@ -181,7 +248,10 @@ describe('message-mappers', () => {
       content: 'Earlier conversation summary:\nsummary body',
     })
 
-    const assistant = mapped[1] as { role: string; content: Array<{ type: string; arguments?: unknown }> }
+    const assistant = mapped[1] as {
+      role: string
+      content: Array<{ type: string; arguments?: unknown }>
+    }
     expect(assistant.role).toBe('assistant')
     expect(assistant.content.find((item) => item.type === 'toolCall')).toMatchObject({
       type: 'toolCall',
@@ -286,7 +356,10 @@ describe('message-mappers', () => {
     )
 
     expect(mapped.map((message) => message.role)).toEqual(['assistant', 'toolResult', 'user'])
-    expect(mapped[1]).toMatchObject({ toolCallId: 'call-delayed', content: [{ text: 'README contents' }] })
+    expect(mapped[1]).toMatchObject({
+      toolCallId: 'call-delayed',
+      content: [{ text: 'README contents' }],
+    })
   })
 
   it('sends uploaded raster images as vision parts but keeps SVG as a text-readable file', () => {
@@ -297,19 +370,39 @@ describe('message-mappers', () => {
           role: 'user',
           content: 'Compare these two logos',
           assets: [
-            { id: 'asset-png', name: 'logo.png', size: 200, mimeType: 'image/png', direction: 'upload', createdAt: 1, ocrBase64: 'cG5n' },
-            { id: 'asset-svg', name: 'logo.svg', size: 120, mimeType: 'image/svg+xml', direction: 'upload', createdAt: 1, ocrBase64: 'PHN2Zy8+' },
+            {
+              id: 'asset-png',
+              name: 'logo.png',
+              size: 200,
+              mimeType: 'image/png',
+              direction: 'upload',
+              createdAt: 1,
+              ocrBase64: 'cG5n',
+            },
+            {
+              id: 'asset-svg',
+              name: 'logo.svg',
+              size: 120,
+              mimeType: 'image/svg+xml',
+              direction: 'upload',
+              createdAt: 1,
+              ocrBase64: 'PHN2Zy8+',
+            },
           ],
           timestamp: 1,
         },
       ],
       { api: 'openai', provider: 'openai', id: 'vision-model', input: ['text', 'image'] } as never,
-      '',
+      ''
     )
 
     // PNG keeps the multimodal vision part; SVG must never become an image
     // part (providers reject image/svg+xml data URIs and fail the request).
-    const parts = (wire[0] as { content: Array<{ type: string; data?: string; mimeType?: string; text?: string }> }).content
+    const parts = (
+      wire[0] as {
+        content: Array<{ type: string; data?: string; mimeType?: string; text?: string }>
+      }
+    ).content
     expect(parts.filter((part) => part.type === 'image')).toEqual([
       { type: 'image', data: 'cG5n', mimeType: 'image/png' },
     ])
@@ -340,7 +433,7 @@ describe('message-mappers', () => {
         },
       ],
       { api: 'openai', provider: 'openai', id: 'vision-model', input: ['text', 'image'] } as never,
-      'Earlier conversation summary:',
+      'Earlier conversation summary:'
     )
 
     expect(mapped).toEqual([

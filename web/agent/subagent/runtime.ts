@@ -1,8 +1,10 @@
 import { SubagentStreamTrace } from './stream-trace'
 import type { DraftAssistantEvent } from '@/store/draft-assistant'
 import type {
-  SubagentAcceptedReceipt, SubagentCompletion,
-  SubagentContinuation, SubagentExecutionMetadata,
+  SubagentAcceptedReceipt,
+  SubagentCompletion,
+  SubagentContinuation,
+  SubagentExecutionMetadata,
 } from './async-types'
 import { useSubagentTaskStore } from '@/store/subagent-task.store'
 import { type AgentMode } from '@/agent/agent-mode'
@@ -27,7 +29,14 @@ import { SubagentError, SubagentErrorCode } from '@/agent/tools/tool-types'
 import type { SubagentTraceMessage } from '@/agent/tools/tool-types'
 import { TranscriptWriter, getTranscriptDir, getTranscriptFile } from './transcript'
 import { buildSubagentSystemPrompt } from './role-prompts'
-import { assignTeamTask, appendTeamLedger, buildTeamTaskSection, listTeamSlotFiles, readTeamTaskView, recordTeamTaskOutcome } from '@/agent/team/team-board'
+import {
+  assignTeamTask,
+  appendTeamLedger,
+  buildTeamTaskSection,
+  listTeamSlotFiles,
+  readTeamTaskView,
+  recordTeamTaskOutcome,
+} from '@/agent/team/team-board'
 import { teamMemberSlot } from '@/agent/team/team-paths'
 import {
   intersectCapabilityClasses,
@@ -60,21 +69,21 @@ const SUBAGENT_FORBIDDEN_TOOLS: ReadonlySet<string> = new Set(['switch_agent_mod
  */
 function withSubagentBoundary(
   registry: ToolRegistry,
-  classes?: readonly ToolCapabilityClass[],
+  classes?: readonly ToolCapabilityClass[]
 ): ToolRegistry {
   return new Proxy(registry, {
     get(target, property, receiver) {
       if (property === 'getToolDefinitionsForMode') {
         return (
           mode: AgentMode,
-          options?: { includeDynamicDescriptions?: boolean; directMode?: boolean },
+          options?: { includeDynamicDescriptions?: boolean; directMode?: boolean }
         ): ToolDefinition[] =>
           target
             .getToolDefinitionsForMode(mode, options)
             .filter(
               (definition) =>
                 !SUBAGENT_FORBIDDEN_TOOLS.has(definition.function.name) &&
-                isToolAllowedByClasses(definition.function.name, classes),
+                isToolAllowedByClasses(definition.function.name, classes)
             )
       }
       const value = Reflect.get(target, property, receiver)
@@ -95,7 +104,10 @@ type SubagentExecution = SubagentExecutionMetadata & {
 }
 
 /** Project one message for parent-facing trace reads, capping content size. */
-function projectTraceMessage(message: Message, maxChars = TRACE_MESSAGE_MAX_CHARS): SubagentTraceMessage {
+function projectTraceMessage(
+  message: Message,
+  maxChars = TRACE_MESSAGE_MAX_CHARS
+): SubagentTraceMessage {
   const content = typeof message.content === 'string' ? message.content : null
   const projected: SubagentTraceMessage = {
     role: message.role,
@@ -121,15 +133,20 @@ function buildFailureExecutionTail(
 ): string {
   const executionMessages = messages?.filter((message) => !priorMessageIds?.has(message.id)) ?? []
   const steps: string[] = []
-  for (let i = executionMessages.length - 1; i >= 0 && steps.length < FAILURE_TAIL_MAX_STEPS; i -= 1) {
+  for (
+    let i = executionMessages.length - 1;
+    i >= 0 && steps.length < FAILURE_TAIL_MAX_STEPS;
+    i -= 1
+  ) {
     const projected = projectTraceMessage(executionMessages[i], FAILURE_TAIL_STEP_MAX_CHARS)
     if (projected.role === 'assistant' && !projected.content && !projected.tool_calls) continue
     const toolCalls = projected.tool_calls?.map((call) => call.function.name).join(', ')
-    const headline = projected.role === 'assistant'
-      ? `assistant${toolCalls ? ` [tool call: ${toolCalls}]` : ''}`
-      : projected.role === 'tool'
-        ? `tool ${projected.tool_name ?? projected.tool_call_id ?? ''}`.trim()
-        : projected.role
+    const headline =
+      projected.role === 'assistant'
+        ? `assistant${toolCalls ? ` [tool call: ${toolCalls}]` : ''}`
+        : projected.role === 'tool'
+          ? `tool ${projected.tool_name ?? projected.tool_call_id ?? ''}`.trim()
+          : projected.role
     const detail = projected.content ? `: ${projected.content}` : ''
     steps.push(`- ${headline}${detail}`)
   }
@@ -294,7 +311,10 @@ class SubagentRuntimeImpl implements SubagentRuntime {
       if (task.status === 'running' || task.status === 'pending') {
         task.status = 'failed'
         task.stopped = true
-        task.error = { code: 'SESSION_INTERRUPTED', message: 'Tab closed while subagent was active.' }
+        task.error = {
+          code: 'SESSION_INTERRUPTED',
+          message: 'Tab closed while subagent was active.',
+        }
         task.updated_at = now
         task.last_activity_at = now
         this.publishTask(task)
@@ -350,13 +370,22 @@ class SubagentRuntimeImpl implements SubagentRuntime {
   private createExecution(isAsync: boolean): SubagentExecution {
     const deps = { ...this.deps, baseToolContext: { ...this.deps.baseToolContext } }
     return {
-      executionId: generateId(), isAsync, conversationId: deps.workspaceId,
-      continuation: deps.continuation ? {
-        parentRunId: deps.continuation.parentRunId, providerType: deps.continuation.providerType,
-        modelName: deps.continuation.modelName, maxTokens: deps.continuation.maxTokens,
-        agentOverrideId: deps.continuation.agentOverrideId, projectId: deps.continuation.projectId,
-      } : undefined,
-      suppressed: false, changedPaths: [], deps,
+      executionId: generateId(),
+      isAsync,
+      conversationId: deps.workspaceId,
+      continuation: deps.continuation
+        ? {
+            parentRunId: deps.continuation.parentRunId,
+            providerType: deps.continuation.providerType,
+            modelName: deps.continuation.modelName,
+            maxTokens: deps.continuation.maxTokens,
+            agentOverrideId: deps.continuation.agentOverrideId,
+            projectId: deps.continuation.projectId,
+          }
+        : undefined,
+      suppressed: false,
+      changedPaths: [],
+      deps,
       contextConfig: { ...deps.contextManager.getConfig() },
     }
   }
@@ -375,16 +404,18 @@ class SubagentRuntimeImpl implements SubagentRuntime {
       throw new SubagentError(
         SubagentErrorCode.INVALID_INPUT,
         'Cannot resolve actor capabilities without a project context.',
-        { field: 'as' },
+        { field: 'as' }
       )
     }
-    const project = await (await (await import('@/opfs')).ProjectManager.create()).getProject(projectId)
+    const project = await (
+      await (await import('@/opfs')).ProjectManager.create()
+    ).getProject(projectId)
     const agent = await project?.agentManager.getAgent(actorId)
     if (!agent) {
       throw new SubagentError(
         SubagentErrorCode.INVALID_INPUT,
         `Agent "${actorId}" does not exist in this project.`,
-        { field: 'as' },
+        { field: 'as' }
       )
     }
     const declared = agent.meta.capabilities
@@ -395,16 +426,23 @@ class SubagentRuntimeImpl implements SubagentRuntime {
         // An empty array in meta.json declares nothing, so it must not turn the
         // actor into a zero-tool member: keep the readonly default. Only a
         // caller-supplied boundary may mean "no tools at all".
-        declaredClasses?.length ? declaredClasses : undefined,
+        declaredClasses?.length ? declaredClasses : undefined
       )
     } catch (error) {
       // A malformed declaration must not silently widen the surface.
-      console.warn('[subagent] invalid capability classes in meta.json, falling back to read-only', actorId, error)
+      console.warn(
+        '[subagent] invalid capability classes in meta.json, falling back to read-only',
+        actorId,
+        error
+      )
       return ['read']
     }
   }
 
-  private async createTask(input: SpawnSubagentInput, isAsync: boolean): Promise<SubagentTaskInternal> {
+  private async createTask(
+    input: SpawnSubagentInput,
+    isAsync: boolean
+  ): Promise<SubagentTaskInternal> {
     await this.ensureHydrated()
     const description = (input.description || '').trim()
     const prompt = (input.prompt || '').trim()
@@ -416,13 +454,15 @@ class SubagentRuntimeImpl implements SubagentRuntime {
     try {
       requestedClasses = parseCapabilityClasses(capabilityRequest?.classes)
     } catch (error) {
-      throw new SubagentError(SubagentErrorCode.INVALID_INPUT, (error as Error).message, { field: 'capabilities' })
+      throw new SubagentError(SubagentErrorCode.INVALID_INPUT, (error as Error).message, {
+        field: 'capabilities',
+      })
     }
-    if (requestedReadonly && requestedClasses?.some(name => name !== 'read')) {
+    if (requestedReadonly && requestedClasses?.some((name) => name !== 'read')) {
       throw new SubagentError(
         SubagentErrorCode.INVALID_INPUT,
         'capabilities.readonly cannot be combined with non-read classes',
-        { field: 'capabilities' },
+        { field: 'capabilities' }
       )
     }
     // Only an explicit `as` needs an async capability lookup. Keeping the
@@ -431,22 +471,27 @@ class SubagentRuntimeImpl implements SubagentRuntime {
     const actorClasses = input.as ? await this.loadActorClasses(input.as) : undefined
     const requestedBoundary = intersectCapabilityClasses(
       requestedReadonly ? ['read'] : undefined,
-      requestedClasses,
+      requestedClasses
     )
     const capabilityClasses = intersectCapabilityClasses(requestedBoundary, actorClasses)
     // Explorer is a capability boundary, not just a prompt convention. Force
     // Plan mode so write tools are never exposed, even if a caller supplies
     // mode: 'act'. The same applies to an explicit readonly request.
-    const mode = subagentType === 'explorer' || requestedReadonly
-      ? 'plan'
-      : input.mode || this.deps.baseToolContext.agentMode || 'act'
+    const mode =
+      subagentType === 'explorer' || requestedReadonly
+        ? 'plan'
+        : input.mode || this.deps.baseToolContext.agentMode || 'act'
     const timeoutMs = this.parseExecutionTimeout(input.timeout_ms)
 
     if (!description) {
-      throw new SubagentError(SubagentErrorCode.INVALID_INPUT, 'description is required', { field: 'description' })
+      throw new SubagentError(SubagentErrorCode.INVALID_INPUT, 'description is required', {
+        field: 'description',
+      })
     }
     if (!prompt) {
-      throw new SubagentError(SubagentErrorCode.INVALID_INPUT, 'prompt is required', { field: 'prompt' })
+      throw new SubagentError(SubagentErrorCode.INVALID_INPUT, 'prompt is required', {
+        field: 'prompt',
+      })
     }
     if (name) {
       const existing = this.nameToId.get(name)
@@ -518,9 +563,13 @@ class SubagentRuntimeImpl implements SubagentRuntime {
       if (assigned.fatal) {
         this.tasks.delete(agentId)
         if (name) this.nameToId.delete(name)
-        throw new SubagentError(SubagentErrorCode.INVALID_INPUT, assigned.error ?? 'invalid team task', {
-          field: 'handoff',
-        })
+        throw new SubagentError(
+          SubagentErrorCode.INVALID_INPUT,
+          assigned.error ?? 'invalid team task',
+          {
+            field: 'handoff',
+          }
+        )
       }
       task.teamBrief = assigned.result?.brief ?? null
       task.teamGoal = assigned.result?.runGoal ?? null
@@ -540,11 +589,12 @@ class SubagentRuntimeImpl implements SubagentRuntime {
   private async syncTeamTaskOutcome(
     task: SubagentTaskInternal,
     status: 'done' | 'blocked',
-    error?: string,
+    error?: string
   ): Promise<void> {
     if (!task.teamTaskId) return
     if (!task.teamRunKey) {
-      task.teamBoardError = 'the board run was not captured at spawn, so this outcome was not recorded'
+      task.teamBoardError =
+        'the board run was not captured at spawn, so this outcome was not recorded'
       return
     }
     // The board this task was created on, not whatever run happens to be current
@@ -552,7 +602,8 @@ class SubagentRuntimeImpl implements SubagentRuntime {
     const context = { ...this.deps.baseToolContext, teamRunKey: task.teamRunKey }
     const slot = teamMemberSlot({ actorId: task.actorId ?? null, taskId: task.teamTaskId })
     try {
-      const artifacts = status === 'done' && slot ? await listTeamSlotFiles(context, slot) : undefined
+      const artifacts =
+        status === 'done' && slot ? await listTeamSlotFiles(context, slot) : undefined
       await recordTeamTaskOutcome(context, { taskId: task.teamTaskId, status, artifacts, error })
       await appendTeamLedger(context, {
         at: Date.now(),
@@ -564,7 +615,8 @@ class SubagentRuntimeImpl implements SubagentRuntime {
         error,
       })
     } catch (boardFailure) {
-      task.teamBoardError = boardFailure instanceof Error ? boardFailure.message : String(boardFailure)
+      task.teamBoardError =
+        boardFailure instanceof Error ? boardFailure.message : String(boardFailure)
     }
   }
 
@@ -575,8 +627,12 @@ class SubagentRuntimeImpl implements SubagentRuntime {
   }
 
   private receipt(task: SubagentTaskInternal): SubagentAcceptedReceipt {
-    return { agentId: task.agentId, status: task.status === 'running' ? 'running' : 'pending',
-      description: task.description, ...(task.name ? { name: task.name } : {}) }
+    return {
+      agentId: task.agentId,
+      status: task.status === 'running' ? 'running' : 'pending',
+      description: task.description,
+      ...(task.name ? { name: task.name } : {}),
+    }
   }
 
   private detach(task: SubagentTaskInternal): void {
@@ -585,7 +641,10 @@ class SubagentRuntimeImpl implements SubagentRuntime {
     })
   }
 
-  async spawn(input: SpawnSubagentInput, options: { signal?: AbortSignal } = {}): Promise<SpawnSubagentResult> {
+  async spawn(
+    input: SpawnSubagentInput,
+    options: { signal?: AbortSignal } = {}
+  ): Promise<SpawnSubagentResult> {
     const task = await this.createTask(input, false)
     // Cancellation must reach the running child, not just the caller: stop()
     // cancels its loop, and the await below then resolves with a killed task.
@@ -607,13 +666,21 @@ class SubagentRuntimeImpl implements SubagentRuntime {
     if (canceled)
       throw new SubagentError(SubagentErrorCode.CANCELED, 'subagent canceled by the caller')
     if (task.status !== 'completed') {
-      throw new SubagentError((task.error?.code || SubagentErrorCode.RESOURCE_EXHAUSTED) as keyof typeof SubagentErrorCode,
-        `subagent finished with status ${task.status}`)
+      throw new SubagentError(
+        (task.error?.code ||
+          SubagentErrorCode.RESOURCE_EXHAUSTED) as keyof typeof SubagentErrorCode,
+        `subagent finished with status ${task.status}`
+      )
     }
     // `||`, not `??`: an empty recorded result must not shadow a transcript that
     // is still in memory (a released task has neither, so this stays empty).
-    return { status: 'completed', agentId: task.agentId,
-      content: task.execution?.completion?.result || this.extractLatestAssistantContent(task.messages), usage: task.usage }
+    return {
+      status: 'completed',
+      agentId: task.agentId,
+      content:
+        task.execution?.completion?.result || this.extractLatestAssistantContent(task.messages),
+      usage: task.usage,
+    }
   }
 
   async sendMessage(input: {
@@ -712,7 +779,11 @@ class SubagentRuntimeImpl implements SubagentRuntime {
     const execution = task?.latestExecution
     if (!task || !execution || execution.executionId !== input.executionId) return
     const { getSubagentRepository } = await this.repositories
-    await getSubagentRepository().acknowledge(this.deps.workspaceId, input.agentId, input.executionId)
+    await getSubagentRepository().acknowledge(
+      this.deps.workspaceId,
+      input.agentId,
+      input.executionId
+    )
     execution.acknowledged = true
     if (task.latestExecution === execution) this.publishTask(task)
   }
@@ -725,7 +796,10 @@ class SubagentRuntimeImpl implements SubagentRuntime {
     await this.ensureHydrated()
     const task = this.getByIdOrName((input.agentId || '').trim())
     if (!task) {
-      throw new SubagentError(SubagentErrorCode.TASK_NOT_FOUND, `subagent ${input.agentId} not found`)
+      throw new SubagentError(
+        SubagentErrorCode.TASK_NOT_FOUND,
+        `subagent ${input.agentId} not found`
+      )
     }
     await this.suppressTask(task)
     if (task.status === 'completed' || task.status === 'failed' || task.status === 'killed') {
@@ -733,7 +807,11 @@ class SubagentRuntimeImpl implements SubagentRuntime {
     }
     const parsedStopTimeout = this.parseStopTimeout(input.timeout_ms)
     if (!parsedStopTimeout.ok) {
-      throw new SubagentError(SubagentErrorCode.INVALID_INPUT, 'timeout_ms must be a non-negative number', { field: 'timeout_ms' })
+      throw new SubagentError(
+        SubagentErrorCode.INVALID_INPUT,
+        'timeout_ms must be a non-negative number',
+        { field: 'timeout_ms' }
+      )
     }
     if (input.force) {
       await this.killTask(task, {
@@ -748,7 +826,10 @@ class SubagentRuntimeImpl implements SubagentRuntime {
     task.loop?.cancel()
     const processingPromise = task.processingPromise
     if (processingPromise) {
-      const didFinish = await this.waitForPromiseOrTimeout(processingPromise, parsedStopTimeout.timeout_ms)
+      const didFinish = await this.waitForPromiseOrTimeout(
+        processingPromise,
+        parsedStopTimeout.timeout_ms
+      )
       if (!didFinish) {
         await this.killTask(task, {
           code: 'STOPPED_FORCE_TIMEOUT',
@@ -774,7 +855,9 @@ class SubagentRuntimeImpl implements SubagentRuntime {
    * that aborts a parent run cannot leave members running behind it. Returns
    * the agentIds it stopped.
    */
-  async stopAll(input: { force?: boolean; backgroundOnly?: boolean } = {}): Promise<{ stopped: string[] }> {
+  async stopAll(
+    input: { force?: boolean; backgroundOnly?: boolean } = {}
+  ): Promise<{ stopped: string[] }> {
     await this.ensureHydrated()
     const targets = Array.from(this.tasks.values()).filter((task) => {
       if (input.backgroundOnly && !task.latestExecution?.isAsync) return false
@@ -783,8 +866,13 @@ class SubagentRuntimeImpl implements SubagentRuntime {
       const projection = useSubagentTaskStore.getState().tasks[task.agentId]
       const current = projection?.executionId === execution?.executionId ? projection : undefined
       const phase = current?.deliveryPhase ?? execution?.completion?.status
-      return execution?.isAsync && !execution.acknowledged && !current?.acknowledged &&
-        phase !== undefined && ['pending', 'delivered', 'blocked', 'error'].includes(phase)
+      return (
+        execution?.isAsync &&
+        !execution.acknowledged &&
+        !current?.acknowledged &&
+        phase !== undefined &&
+        ['pending', 'delivered', 'blocked', 'error'].includes(phase)
+      )
     })
     for (const task of targets) {
       task.stopped = true
@@ -794,25 +882,23 @@ class SubagentRuntimeImpl implements SubagentRuntime {
     }
     await Promise.all(targets.map((task) => this.suppressTask(task)))
     await Promise.all(
-      targets.filter((task) => task.status === 'pending' || task.status === 'running').map((task) =>
-        this.killTask(task, {
-          code: input.force ? 'STOPPED_FORCE' : 'STOPPED',
-          message: input.force ? 'Subagent stopped by force.' : 'Subagent stopped.',
-          recoverable: false,
-        }).catch(() => {
-          // A member that finished between the snapshot and the kill keeps its
-          // own terminal state; nothing to report.
-        })
-      )
+      targets
+        .filter((task) => task.status === 'pending' || task.status === 'running')
+        .map((task) =>
+          this.killTask(task, {
+            code: input.force ? 'STOPPED_FORCE' : 'STOPPED',
+            message: input.force ? 'Subagent stopped by force.' : 'Subagent stopped.',
+            recoverable: false,
+          }).catch(() => {
+            // A member that finished between the snapshot and the kill keeps its
+            // own terminal state; nothing to report.
+          })
+        )
     )
     return { stopped: targets.map((task) => task.agentId) }
   }
 
-  async resume(input: {
-    agentId: string
-    prompt: string
-    timeout_ms?: number
-  }): Promise<{
+  async resume(input: { agentId: string; prompt: string; timeout_ms?: number }): Promise<{
     status: 'resumed'
     agentId: string
     resumed_from: string | null
@@ -821,11 +907,16 @@ class SubagentRuntimeImpl implements SubagentRuntime {
     await this.ensureHydrated()
     const task = this.getByIdOrName((input.agentId || '').trim())
     if (!task) {
-      throw new SubagentError(SubagentErrorCode.TASK_NOT_FOUND, `subagent ${input.agentId} not found`)
+      throw new SubagentError(
+        SubagentErrorCode.TASK_NOT_FOUND,
+        `subagent ${input.agentId} not found`
+      )
     }
     const prompt = (input.prompt || '').trim()
     if (!prompt) {
-      throw new SubagentError(SubagentErrorCode.INVALID_INPUT, 'prompt is required', { field: 'prompt' })
+      throw new SubagentError(SubagentErrorCode.INVALID_INPUT, 'prompt is required', {
+        field: 'prompt',
+      })
     }
     // A member revived from metadata has identity but no board text: the brief
     // and run goal are prompt material and are never stored. Re-read its own
@@ -834,7 +925,7 @@ class SubagentRuntimeImpl implements SubagentRuntime {
     if (task.teamTaskId && task.teamRunKey && !task.teamBrief) {
       const view = await readTeamTaskView(
         { ...this.deps.baseToolContext, teamRunKey: task.teamRunKey },
-        task.teamTaskId,
+        task.teamTaskId
       )
       task.teamBrief = view.brief
       task.teamGoal = view.runGoal
@@ -869,9 +960,7 @@ class SubagentRuntimeImpl implements SubagentRuntime {
     }
   }
 
-  async getStatus(input: {
-    agentId: string
-  }): Promise<{
+  async getStatus(input: { agentId: string }): Promise<{
     agentId: string
     status: SubagentTaskStatus
     description: string
@@ -885,7 +974,10 @@ class SubagentRuntimeImpl implements SubagentRuntime {
     await this.ensureHydrated()
     const task = this.getByIdOrName((input.agentId || '').trim())
     if (!task) {
-      throw new SubagentError(SubagentErrorCode.TASK_NOT_FOUND, `subagent ${input.agentId} not found`)
+      throw new SubagentError(
+        SubagentErrorCode.TASK_NOT_FOUND,
+        `subagent ${input.agentId} not found`
+      )
     }
     return {
       agentId: task.agentId,
@@ -920,25 +1012,37 @@ class SubagentRuntimeImpl implements SubagentRuntime {
     await this.ensureHydrated()
     const task = this.getByIdOrName((input.agentId || '').trim())
     if (!task) {
-      throw new SubagentError(SubagentErrorCode.TASK_NOT_FOUND, `subagent ${input.agentId} not found`)
+      throw new SubagentError(
+        SubagentErrorCode.TASK_NOT_FOUND,
+        `subagent ${input.agentId} not found`
+      )
     }
     // Default to the current execution; a persisted completion covers earlier attempts.
     const execution = input.execution_id
-      ? (task.execution?.executionId === input.execution_id ? task.execution : undefined)
+      ? task.execution?.executionId === input.execution_id
+        ? task.execution
+        : undefined
       : (task.execution ?? task.latestExecution)
     if (!execution) {
-      throw new SubagentError(SubagentErrorCode.TASK_NOT_FOUND,
-        `execution ${input.execution_id || '(current)'} not found for subagent ${task.agentId}`)
+      throw new SubagentError(
+        SubagentErrorCode.TASK_NOT_FOUND,
+        `execution ${input.execution_id || '(current)'} not found for subagent ${task.agentId}`
+      )
     }
     // Read a terminal snapshot locally, without pinning it back into the runtime.
-    let messages = execution.completion?.messages.length ? execution.completion.messages : task.messages
+    let messages = execution.completion?.messages.length
+      ? execution.completion.messages
+      : task.messages
     if (execution.completionPersisted && execution.completion) {
       const { getSubagentCompletionRepository } = await this.repositories
-      messages = (await getSubagentCompletionRepository().find(execution.completion.id))?.messages ?? []
+      messages =
+        (await getSubagentCompletionRepository().find(execution.completion.id))?.messages ?? []
     } else if (!task.messagesLoaded) {
       messages = await this.readTaskMessages(task)
     }
-    const limit = Number.isFinite(input.limit) ? Math.max(1, Math.min(50, Math.floor(input.limit!))) : 20
+    const limit = Number.isFinite(input.limit)
+      ? Math.max(1, Math.min(50, Math.floor(input.limit!)))
+      : 20
     // offset counts from the END: parents diagnose what the child did last,
     // so the default window is the most recent steps.
     const offset = Number.isFinite(input.offset) ? Math.max(0, Math.floor(input.offset!)) : 0
@@ -956,17 +1060,15 @@ class SubagentRuntimeImpl implements SubagentRuntime {
     }
   }
 
-  async list(input: {
-    status?: string
-    limit?: number
-    offset?: number
-  }): Promise<{
+  async list(input: { status?: string; limit?: number; offset?: number }): Promise<{
     agents: SubagentTaskSummary[]
     total: number
   }> {
     await this.ensureHydrated()
     const statusFilter = typeof input.status === 'string' ? input.status.trim() : ''
-    const limit = Number.isFinite(input.limit) ? Math.max(1, Math.min(200, Number(input.limit))) : 50
+    const limit = Number.isFinite(input.limit)
+      ? Math.max(1, Math.min(200, Number(input.limit)))
+      : 50
     const offset = Number.isFinite(input.offset) ? Math.max(0, Math.floor(Number(input.offset))) : 0
 
     const all = Array.from(this.tasks.values())
@@ -994,7 +1096,11 @@ class SubagentRuntimeImpl implements SubagentRuntime {
     task.stopped = true
     task.running_notification_armed = false
     task.error = { code: input.code, message: input.message }
-    const transitioned = await this.applyStatusTransition(task, ['pending', 'running', 'failed'], 'killed')
+    const transitioned = await this.applyStatusTransition(
+      task,
+      ['pending', 'running', 'failed'],
+      'killed'
+    )
     if (!transitioned) {
       return
     }
@@ -1104,7 +1210,10 @@ class SubagentRuntimeImpl implements SubagentRuntime {
       if (task.queue.length === 0) {
         // All messages expired before processing — mark as failed
         if (task.status === 'pending') {
-          task.error = { code: 'QUEUE_EMPTY', message: 'All queued messages expired before processing.' }
+          task.error = {
+            code: 'QUEUE_EMPTY',
+            message: 'All queued messages expired before processing.',
+          }
           await this.applyStatusTransition(task, 'pending', 'failed')
           await this.syncTeamTaskOutcome(task, 'blocked', task.error.message)
           await this.completeExecution(task)
@@ -1153,7 +1262,8 @@ class SubagentRuntimeImpl implements SubagentRuntime {
         const execution = task.execution
         const loop = this.ensureLoop(task, execution, runningVersion)
         const isCurrent = () => this.isCurrentExecution(task, execution, runningVersion)
-        const emitStep = (step: DraftAssistantEvent) => this.emitStep(task, execution, runningVersion, step)
+        const emitStep = (step: DraftAssistantEvent) =>
+          this.emitStep(task, execution, runningVersion, step)
         const userMsg = createUserMessage(queued.message)
         task.messages.push(userMsg)
         await this.appendTranscript(task, userMsg)
@@ -1180,7 +1290,9 @@ class SubagentRuntimeImpl implements SubagentRuntime {
                 messages,
               })
               if (!result.applied || !isCurrent()) {
-                throw new Error('Subagent context checkpoint was not committed by the active execution.')
+                throw new Error(
+                  'Subagent context checkpoint was not committed by the active execution.'
+                )
               }
               trace.replaceMessages(messages)
               task.messages = trace.messages()
@@ -1285,7 +1397,11 @@ class SubagentRuntimeImpl implements SubagentRuntime {
             })
           },
           onContextCompressionStart: () => emitStep({ type: 'compression_start' }),
-          onContextCompressionComplete: (payload) => emitStep({ type: 'compression_complete', mode: payload.mode === 'skip' ? 'skip' : 'compress' }),
+          onContextCompressionComplete: (payload) =>
+            emitStep({
+              type: 'compression_complete',
+              mode: payload.mode === 'skip' ? 'skip' : 'compress',
+            }),
         })
         if (!isCurrent()) return
         trace.replaceMessages(resultMessages)
@@ -1311,11 +1427,16 @@ class SubagentRuntimeImpl implements SubagentRuntime {
         task.running_notification_armed = false
         this.collectUsage(task, execution)
         const finalResult = this.extractLatestAssistantContent(
-          task.messages.filter(message => !execution.priorMessageIds?.has(message.id))
+          task.messages.filter((message) => !execution.priorMessageIds?.has(message.id))
         )
-        if (!finalResult) throw new Error('Subagent finished without a non-empty assistant response.')
+        if (!finalResult)
+          throw new Error('Subagent finished without a non-empty assistant response.')
         const structured = this.parseStructuredResult(finalResult)
-        const transitionedToCompleted = await this.applyStatusTransition(task, 'running', 'completed')
+        const transitionedToCompleted = await this.applyStatusTransition(
+          task,
+          'running',
+          'completed'
+        )
         console.info('[SubagentRuntime] processQueue.completed', {
           agentId: task.agentId,
           transitioned: transitionedToCompleted,
@@ -1384,7 +1505,11 @@ class SubagentRuntimeImpl implements SubagentRuntime {
     }
   }
 
-  private ensureLoop(task: SubagentTaskInternal, execution: SubagentExecution, lifecycleVersion: number): AgentLoop {
+  private ensureLoop(
+    task: SubagentTaskInternal,
+    execution: SubagentExecution,
+    lifecycleVersion: number
+  ): AgentLoop {
     if (task.loop) return task.loop
 
     const deps = execution.deps ?? this.deps
@@ -1400,16 +1525,17 @@ class SubagentRuntimeImpl implements SubagentRuntime {
     // lead's full plan. The section is built once per task (at spawn) so a
     // long-running child cannot be re-scoped mid-flight.
     const teamRunKey = task.teamRunKey
-    const withTeamTask = task.teamTaskId && teamRunKey
-      ? `${finalSystemPrompt}\n\n${buildTeamTaskSection({
-          runKey: teamRunKey,
-          brief: task.teamBrief ?? null,
-          goal: task.teamGoal ?? null,
-          actorId: task.actorId ?? null,
-          taskId: task.teamTaskId,
-          boardError: task.teamBoardError,
-        })}`
-      : finalSystemPrompt
+    const withTeamTask =
+      task.teamTaskId && teamRunKey
+        ? `${finalSystemPrompt}\n\n${buildTeamTaskSection({
+            runKey: teamRunKey,
+            brief: task.teamBrief ?? null,
+            goal: task.teamGoal ?? null,
+            actorId: task.actorId ?? null,
+            taskId: task.teamTaskId,
+            boardError: task.teamBoardError,
+          })}`
+        : finalSystemPrompt
     const subContextManager = new ContextManager({
       maxContextTokens: contextConfig.maxContextTokens,
       reserveTokens: contextConfig.reserveTokens,
@@ -1493,9 +1619,17 @@ class SubagentRuntimeImpl implements SubagentRuntime {
   }
 
   private extractLatestAssistantContent(messages: Message[]): string {
-    return [...messages].reverse().find((msg) =>
-      msg.role === 'assistant' && typeof msg.content === 'string' && msg.content.trim().length > 0
-    )?.content?.trim() ?? ''
+    return (
+      [...messages]
+        .reverse()
+        .find(
+          (msg) =>
+            msg.role === 'assistant' &&
+            typeof msg.content === 'string' &&
+            msg.content.trim().length > 0
+        )
+        ?.content?.trim() ?? ''
+    )
   }
 
   private parseStructuredResult(content: string): Record<string, unknown> | null {
@@ -1515,12 +1649,20 @@ class SubagentRuntimeImpl implements SubagentRuntime {
   private parseExecutionTimeout(raw: number | undefined): number {
     if (typeof raw !== 'number') return DEFAULT_EXECUTION_TIMEOUT_MS
     if (!Number.isFinite(raw) || raw < 0) {
-      throw new SubagentError(SubagentErrorCode.INVALID_INPUT, 'timeout_ms must be a non-negative number', { field: 'timeout_ms' })
+      throw new SubagentError(
+        SubagentErrorCode.INVALID_INPUT,
+        'timeout_ms must be a non-negative number',
+        { field: 'timeout_ms' }
+      )
     }
     const normalized = Math.floor(raw)
     if (normalized === 0) return 0 // 0 = no timeout
     if (normalized > MAX_EXECUTION_TIMEOUT_MS) {
-      throw new SubagentError(SubagentErrorCode.TIMEOUT_EXCEEDS_MAX, `timeout_ms must be ≤${MAX_EXECUTION_TIMEOUT_MS}`, { field: 'timeout_ms' })
+      throw new SubagentError(
+        SubagentErrorCode.TIMEOUT_EXCEEDS_MAX,
+        `timeout_ms must be ≤${MAX_EXECUTION_TIMEOUT_MS}`,
+        { field: 'timeout_ms' }
+      )
     }
     return normalized
   }
@@ -1535,7 +1677,9 @@ class SubagentRuntimeImpl implements SubagentRuntime {
     return { ok: true, timeout_ms: normalized }
   }
 
-  private parseStopTimeout(raw: number | undefined): { ok: true; timeout_ms: number } | { ok: false } {
+  private parseStopTimeout(
+    raw: number | undefined
+  ): { ok: true; timeout_ms: number } | { ok: false } {
     if (typeof raw !== 'number') return { ok: true, timeout_ms: DEFAULT_STOP_TIMEOUT_MS }
     if (!Number.isFinite(raw) || raw < 0) return { ok: false }
     const normalized = Math.floor(raw)
@@ -1557,7 +1701,10 @@ class SubagentRuntimeImpl implements SubagentRuntime {
   ): Promise<boolean> {
     const expectedStatuses = Array.isArray(fromStatus) ? fromStatus : [fromStatus]
     if (!expectedStatuses.includes(task.status)) return false
-    if (task.execution?.isAsync && (toStatus === 'completed' || toStatus === 'failed' || toStatus === 'killed')) {
+    if (
+      task.execution?.isAsync &&
+      (toStatus === 'completed' || toStatus === 'failed' || toStatus === 'killed')
+    ) {
       task.terminalPersisting = true
       this.setStatus(task, toStatus)
       task.updated_at = Date.now()
@@ -1749,7 +1896,9 @@ class SubagentRuntimeImpl implements SubagentRuntime {
     if (task.queue.length === 0) return
     const maxAge = task.message_timeout_ms
     // Accepted background executions retain their identity until they run or are explicitly stopped.
-    task.queue = task.queue.filter((item) => item.execution?.isAsync || now - item.enqueued_at <= maxAge)
+    task.queue = task.queue.filter(
+      (item) => item.execution?.isAsync || now - item.enqueued_at <= maxAge
+    )
   }
 
   private armRunTimeout(task: SubagentTaskInternal, lifecycleVersion: number): void {
@@ -1760,7 +1909,10 @@ class SubagentRuntimeImpl implements SubagentRuntime {
     }, task.timeout_ms)
   }
 
-  private async handleRunTimeout(task: SubagentTaskInternal, lifecycleVersion: number): Promise<void> {
+  private async handleRunTimeout(
+    task: SubagentTaskInternal,
+    lifecycleVersion: number
+  ): Promise<void> {
     task.run_timeout = undefined
     if (task.status !== 'running') return
     if (task.lifecycle_version !== lifecycleVersion) return
@@ -1804,10 +1956,16 @@ class SubagentRuntimeImpl implements SubagentRuntime {
     return trimmed.slice(0, SUMMARY_MAX_CHARS)
   }
 
-  private async waitForPromiseOrTimeout(target: Promise<unknown>, timeoutMs: number): Promise<boolean> {
+  private async waitForPromiseOrTimeout(
+    target: Promise<unknown>,
+    timeoutMs: number
+  ): Promise<boolean> {
     if (timeoutMs <= 0) return false
     return Promise.race([
-      target.then(() => true, () => true),
+      target.then(
+        () => true,
+        () => true
+      ),
       this.sleep(timeoutMs).then(() => false),
     ])
   }
@@ -1835,9 +1993,18 @@ class SubagentRuntimeImpl implements SubagentRuntime {
     }
   }
 
-  private isCurrentExecution(task: SubagentTaskInternal, execution: SubagentExecution, lifecycleVersion: number): boolean {
-    return !this.disposed && !task.stopped && task.status === 'running' &&
-      task.execution === execution && task.lifecycle_version === lifecycleVersion
+  private isCurrentExecution(
+    task: SubagentTaskInternal,
+    execution: SubagentExecution,
+    lifecycleVersion: number
+  ): boolean {
+    return (
+      !this.disposed &&
+      !task.stopped &&
+      task.status === 'running' &&
+      task.execution === execution &&
+      task.lifecycle_version === lifecycleVersion
+    )
   }
 
   /** Keep the live and persisted trace synchronized with the owning execution's stream. */
@@ -1872,13 +2039,31 @@ class SubagentRuntimeImpl implements SubagentRuntime {
   }
 
   private executionMetadata(execution: SubagentExecution): SubagentExecutionMetadata {
-    const { executionId, isAsync, conversationId, continuation, suppressed, acknowledged, changedPaths } = execution
-    return { executionId, isAsync, conversationId, continuation, suppressed, acknowledged, changedPaths: [...changedPaths] }
+    const {
+      executionId,
+      isAsync,
+      conversationId,
+      continuation,
+      suppressed,
+      acknowledged,
+      changedPaths,
+    } = execution
+    return {
+      executionId,
+      isAsync,
+      conversationId,
+      continuation,
+      suppressed,
+      acknowledged,
+      changedPaths: [...changedPaths],
+    }
   }
 
   private collectUsage(task: SubagentTaskInternal, execution: SubagentExecution): void {
     if (!execution.priorMessageIds) return
-    const executionMessages = task.messages.filter((message) => !execution.priorMessageIds!.has(message.id))
+    const executionMessages = task.messages.filter(
+      (message) => !execution.priorMessageIds!.has(message.id)
+    )
     const assistantUsages = executionMessages
       .filter((msg) => msg.role === 'assistant' && msg.usage)
       .map((msg) => msg.usage!)
@@ -1887,13 +2072,22 @@ class SubagentRuntimeImpl implements SubagentRuntime {
       const models = new Set(assistantUsages.map((usage) => usage.model).filter(Boolean))
       const costComplete = assistantUsages.every((usage) => usage.cost != null)
       const inputCost = assistantUsages.reduce((sum, usage) => sum + (usage.cost?.inputUsd ?? 0), 0)
-      const outputCost = assistantUsages.reduce((sum, usage) => sum + (usage.cost?.outputUsd ?? 0), 0)
-      const cacheReadCost = assistantUsages.reduce((sum, usage) => sum + (usage.cost?.cacheReadUsd ?? 0), 0)
+      const outputCost = assistantUsages.reduce(
+        (sum, usage) => sum + (usage.cost?.outputUsd ?? 0),
+        0
+      )
+      const cacheReadCost = assistantUsages.reduce(
+        (sum, usage) => sum + (usage.cost?.cacheReadUsd ?? 0),
+        0
+      )
       task.usage = {
         total_tokens: assistantUsages.reduce((sum, usage) => sum + usage.totalTokens, 0),
         input_tokens: assistantUsages.reduce((sum, usage) => sum + usage.promptTokens, 0),
         output_tokens: assistantUsages.reduce((sum, usage) => sum + usage.completionTokens, 0),
-        cache_read_tokens: assistantUsages.reduce((sum, usage) => sum + (usage.cacheReadTokens ?? 0), 0),
+        cache_read_tokens: assistantUsages.reduce(
+          (sum, usage) => sum + (usage.cacheReadTokens ?? 0),
+          0
+        ),
         duration_ms: Math.max(0, Date.now() - (execution.startedAt ?? Date.now())),
         tool_calls: executionMessages.filter((msg) => msg.role === 'tool').length,
         ...(providers.size === 1 ? { provider: [...providers][0] } : {}),
@@ -1914,7 +2108,10 @@ class SubagentRuntimeImpl implements SubagentRuntime {
     this.collectUsage(task, execution)
     execution.terminalPromise = this.persistCompletion(task, execution).catch((error) => {
       task.status = 'failed'
-      task.error = { code: 'TERMINAL_PERSISTENCE_FAILED', message: error instanceof Error ? error.message : String(error) }
+      task.error = {
+        code: 'TERMINAL_PERSISTENCE_FAILED',
+        message: error instanceof Error ? error.message : String(error),
+      }
       const completion = { ...this.makeCompletion(task, execution), status: 'error' as const }
       execution.completion = completion
       this.completions.set(completion.id, completion)
@@ -1924,34 +2121,53 @@ class SubagentRuntimeImpl implements SubagentRuntime {
     return execution.terminalPromise
   }
 
-  private makeCompletion(task: SubagentTaskInternal, execution: SubagentExecution): SubagentCompletion {
+  private makeCompletion(
+    task: SubagentTaskInternal,
+    execution: SubagentExecution
+  ): SubagentCompletion {
     const id = `${task.agentId}:${execution.executionId}`
     const priorMessageIds = execution.priorMessageIds
     const executionMessages = priorMessageIds
       ? task.messages.filter((message) => !priorMessageIds.has(message.id))
       : []
     return {
-      id, agentId: task.agentId, executionId: execution.executionId,
-      conversationId: execution.conversationId, projectId: execution.continuation?.projectId ?? execution.deps?.baseToolContext.projectId,
-      parentToolCallId: task.parentToolCallId, continuation: execution.continuation,
+      id,
+      agentId: task.agentId,
+      executionId: execution.executionId,
+      conversationId: execution.conversationId,
+      projectId: execution.continuation?.projectId ?? execution.deps?.baseToolContext.projectId,
+      parentToolCallId: task.parentToolCallId,
+      continuation: execution.continuation,
       notificationMessageId: `subagent-completion:${id}`,
       status: execution.suppressed || task.stopped || !execution.isAsync ? 'suppressed' : 'pending',
-      taskStatus: task.status, description: task.description, name: task.name,
+      taskStatus: task.status,
+      description: task.description,
+      name: task.name,
       result: this.extractLatestAssistantContent(executionMessages),
       messages: structuredClone(task.messages),
-      usage: task.usage, error: task.error,
-      ...(task.error ? { executionTail: buildFailureExecutionTail(task.messages, priorMessageIds) } : {}),
+      usage: task.usage,
+      error: task.error,
+      ...(task.error
+        ? { executionTail: buildFailureExecutionTail(task.messages, priorMessageIds) }
+        : {}),
       changedPaths: [...execution.changedPaths],
-      createdAt: Date.now(), updatedAt: Date.now(),
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
     }
   }
 
-  private async persistCompletion(task: SubagentTaskInternal, execution: SubagentExecution): Promise<void> {
+  private async persistCompletion(
+    task: SubagentTaskInternal,
+    execution: SubagentExecution
+  ): Promise<void> {
     const completion = this.makeCompletion(task, execution)
     const id = completion.id
     if (execution.isAsync) {
       const { getSubagentCompletionRepository } = await this.repositories
-      const persisted = await getSubagentCompletionRepository().finishExecution({ task: this.toStoredTask(task), completion })
+      const persisted = await getSubagentCompletionRepository().finishExecution({
+        task: this.toStoredTask(task),
+        completion,
+      })
       if (persisted) completion.status = persisted.status
     } else if (task.stopped) {
       // A stop must invalidate a pending checkpoint without waiting for its lane.
@@ -1975,17 +2191,27 @@ class SubagentRuntimeImpl implements SubagentRuntime {
         void Promise.resolve(execution.deps?.onCompletionReady?.(completion)).catch((error) => {
           console.warn('[SubagentRuntime] completion ready callback failed', error)
         })
-      } catch (error) { console.warn('[SubagentRuntime] completion ready callback failed', error) }
+      } catch (error) {
+        console.warn('[SubagentRuntime] completion ready callback failed', error)
+      }
     }
   }
 
   private async suppressTask(task: SubagentTaskInternal): Promise<void> {
     task.stopped = true
-    for (const execution of [task.execution, task.latestExecution, ...task.queue.map((entry) => entry.execution)]) {
+    for (const execution of [
+      task.execution,
+      task.latestExecution,
+      ...task.queue.map((entry) => entry.execution),
+    ]) {
       if (execution) execution.suppressed = true
     }
     for (const completion of this.completions.values()) {
-      if (completion.agentId === task.agentId && ['pending', 'delivered', 'blocked', 'error'].includes(completion.status)) completion.status = 'suppressed'
+      if (
+        completion.agentId === task.agentId &&
+        ['pending', 'delivered', 'blocked', 'error'].includes(completion.status)
+      )
+        completion.status = 'suppressed'
     }
     if (task.latestExecution?.isAsync) {
       const { getSubagentCompletionRepository } = await this.repositories
@@ -1998,7 +2224,8 @@ class SubagentRuntimeImpl implements SubagentRuntime {
     if (task.terminalPersisting && !force) return
     const execution = task.latestExecution
     const previous = useSubagentTaskStore.getState().tasks[task.agentId]
-    const deliveryPhase = previous?.executionId === execution?.executionId ? previous?.deliveryPhase : undefined
+    const deliveryPhase =
+      previous?.executionId === execution?.executionId ? previous?.deliveryPhase : undefined
     // A finished member's transcript already lives in SQLite, so keeping the live
     // copy here is pure duplication: this store was the largest retained object in a
     // production heap (67.7 MB, 48% of the tab). The panel reads the transcript back
@@ -2008,17 +2235,33 @@ class SubagentRuntimeImpl implements SubagentRuntime {
     // that case keeps its copy until the next reload.
     const messages = finished && task.transcriptPersisted && !task.stopped ? [] : [...task.messages]
     useSubagentTaskStore.getState().publish({
-      agentId: task.agentId, conversationId: execution?.conversationId ?? this.deps.workspaceId,
-      parentToolCallId: task.parentToolCallId, name: task.name, description: task.description,
-      role: task.subagent_type, status: task.status, createdAt: task.created_at, updatedAt: task.updated_at,
-      lastActivity: task.last_activity_at, recentActivity: recentActivity ?? previous?.recentActivity, usage: task.usage, error: task.error,
-      isAsync: execution?.isAsync ?? false, executionId: execution?.executionId, acknowledged: execution?.acknowledged,
-      deliveryError: previous?.executionId === execution?.executionId ? previous?.deliveryError : execution?.completion?.deliveryError,
-      deliveryPhase: deliveryPhase === 'processing' || deliveryPhase === 'handled'
-        ? deliveryPhase
-        : execution?.completion?.status === 'pending'
-          ? deliveryPhase ?? 'pending'
-          : execution?.completion?.status ?? deliveryPhase, messages,
+      agentId: task.agentId,
+      conversationId: execution?.conversationId ?? this.deps.workspaceId,
+      parentToolCallId: task.parentToolCallId,
+      name: task.name,
+      description: task.description,
+      role: task.subagent_type,
+      status: task.status,
+      createdAt: task.created_at,
+      updatedAt: task.updated_at,
+      lastActivity: task.last_activity_at,
+      recentActivity: recentActivity ?? previous?.recentActivity,
+      usage: task.usage,
+      error: task.error,
+      isAsync: execution?.isAsync ?? false,
+      executionId: execution?.executionId,
+      acknowledged: execution?.acknowledged,
+      deliveryError:
+        previous?.executionId === execution?.executionId
+          ? previous?.deliveryError
+          : execution?.completion?.deliveryError,
+      deliveryPhase:
+        deliveryPhase === 'processing' || deliveryPhase === 'handled'
+          ? deliveryPhase
+          : execution?.completion?.status === 'pending'
+            ? (deliveryPhase ?? 'pending')
+            : (execution?.completion?.status ?? deliveryPhase),
+      messages,
     })
   }
 
@@ -2031,12 +2274,18 @@ class SubagentRuntimeImpl implements SubagentRuntime {
   }
 
   /** Serialize identity changes, checkpoint commits and snapshots for one child. */
-  private withTaskPersistence<T>(task: SubagentTaskInternal, operation: () => Promise<T>): Promise<T> {
+  private withTaskPersistence<T>(
+    task: SubagentTaskInternal,
+    operation: () => Promise<T>
+  ): Promise<T> {
     const result = (task.persistence ?? Promise.resolve()).then(() => {
       if (this.disposed) throw new Error('Subagent runtime is disposed.')
       return operation()
     })
-    task.persistence = result.then(() => {}, () => {})
+    task.persistence = result.then(
+      () => {},
+      () => {}
+    )
     return result
   }
 
@@ -2051,13 +2300,18 @@ class SubagentRuntimeImpl implements SubagentRuntime {
   private async persistToSQLiteInternal(): Promise<void> {
     if (this.disposed) return
     try {
-      await Promise.all(Array.from(this.tasks.values(), task => this.withTaskPersistence(task, async () => {
-        if (this.disposed || !task.accepted || task.terminalPersisting || !task.messagesLoaded) return
-        const snapshot = this.toStoredTask(task)
-        const { getSubagentRepository } = await this.repositories
-        if (this.disposed) return
-        await getSubagentRepository().saveBatch(this.deps.workspaceId, [snapshot])
-      })))
+      await Promise.all(
+        Array.from(this.tasks.values(), (task) =>
+          this.withTaskPersistence(task, async () => {
+            if (this.disposed || !task.accepted || task.terminalPersisting || !task.messagesLoaded)
+              return
+            const snapshot = this.toStoredTask(task)
+            const { getSubagentRepository } = await this.repositories
+            if (this.disposed) return
+            await getSubagentRepository().saveBatch(this.deps.workspaceId, [snapshot])
+          })
+        )
+      )
     } catch {
       // ignore persistence failures for runtime continuity
     }
@@ -2074,8 +2328,7 @@ class SubagentRuntimeImpl implements SubagentRuntime {
           accepted: true,
           name: item.name,
           description: item.description,
-          status:
-            item.status === 'running' || item.status === 'pending' ? 'failed' : item.status,
+          status: item.status === 'running' || item.status === 'pending' ? 'failed' : item.status,
           error:
             item.status === 'running' || item.status === 'pending'
               ? { code: 'SESSION_INTERRUPTED', message: 'Subagent interrupted by session restart.' }
@@ -2112,15 +2365,24 @@ class SubagentRuntimeImpl implements SubagentRuntime {
         }
         const execution: SubagentExecution = item.execution
           ? { ...item.execution }
-          : { executionId: `legacy:${item.agentId}`, isAsync: false,
-              conversationId: this.deps.workspaceId, suppressed: false, changedPaths: [] }
+          : {
+              executionId: `legacy:${item.agentId}`,
+              isAsync: false,
+              conversationId: this.deps.workspaceId,
+              suppressed: false,
+              changedPaths: [],
+            }
         revived.execution = execution
         // Revived from SQLite, so the persisted copy already owns the transcript.
         revived.transcriptPersisted = true
         revived.latestExecution = execution
         if (revived.status !== 'pending' && revived.status !== 'running') {
           const { getSubagentCompletionRepository } = await this.repositories
-          const persisted = item.execution ? await getSubagentCompletionRepository().findMetadata(`${item.agentId}:${execution.executionId}`) : null
+          const persisted = item.execution
+            ? await getSubagentCompletionRepository().findMetadata(
+                `${item.agentId}:${execution.executionId}`
+              )
+            : null
           const completion = persisted ?? {
             ...this.makeCompletion(revived, execution),
             // Hydration reads metadata only, so the transcript is not loaded
@@ -2189,13 +2451,18 @@ class SubagentRuntimeImpl implements SubagentRuntime {
     return {
       agentId: task.agentId,
       workspaceId: this.deps.workspaceId,
-      execution: task.latestExecution ? {
-        ...this.executionMetadata(task.latestExecution),
-        capabilityClasses: task.capabilityClasses ? [...task.capabilityClasses] : undefined,
-      } : undefined,
+      execution: task.latestExecution
+        ? {
+            ...this.executionMetadata(task.latestExecution),
+            capabilityClasses: task.capabilityClasses ? [...task.capabilityClasses] : undefined,
+          }
+        : undefined,
       name: task.name,
       description: task.description,
-      status: task.queue.length && task.latestExecution !== task.execution && !task.stopped ? 'pending' : task.status,
+      status:
+        task.queue.length && task.latestExecution !== task.execution && !task.stopped
+          ? 'pending'
+          : task.status,
       mode: task.mode,
       messages: task.messages,
       queue: task.queue.map(({ message, enqueued_at }) => ({ message, enqueued_at })),
@@ -2277,7 +2544,12 @@ class SubagentRuntimeImpl implements SubagentRuntime {
       const wsDir = await this.deps.getWorkspaceDir()
       const dir = await getTranscriptDir(wsDir, agentId)
       const exists = await (async () => {
-        try { await dir.getFileHandle('transcript.jsonl'); return true } catch { return false }
+        try {
+          await dir.getFileHandle('transcript.jsonl')
+          return true
+        } catch {
+          return false
+        }
       })()
       if (!exists) return []
       const file = await getTranscriptFile(dir)
@@ -2290,7 +2562,6 @@ class SubagentRuntimeImpl implements SubagentRuntime {
       return []
     }
   }
-
 }
 
 const runtimeRegistry = new Map<string, SubagentRuntimeImpl>()

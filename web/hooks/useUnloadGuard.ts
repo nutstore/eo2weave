@@ -29,7 +29,7 @@ let draftsSaved = false
 function saveDraftsIfNeeded() {
   if (draftsSaved) return
   const { conversations } = useConversationStore.getState()
-  const isRunning = conversations.some(conv => !!conv.activeRunId)
+  const isRunning = conversations.some((conv) => !!conv.activeRunId)
   if (!isRunning) return
 
   draftsSaved = true
@@ -49,7 +49,7 @@ export function useUnloadGuard() {
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
       const { currentPendingCount } = useConversationContextStore.getState()
       const { conversations } = useConversationStore.getState()
-      const isRunning = conversations.some(conv => !!conv.activeRunId)
+      const isRunning = conversations.some((conv) => !!conv.activeRunId)
 
       if (currentPendingCount === 0 && !isRunning) return
 

@@ -45,9 +45,7 @@ export function WebMCPGlobalToggleCard({
           <p className="text-sm font-medium text-secondary dark:text-foreground">
             {t('settings.webMCPGlobalToggle')}
           </p>
-          <p className="mt-1 text-xs text-tertiary">
-            {t('settings.webMCPGlobalToggleDesc')}
-          </p>
+          <p className="text-tertiary mt-1 text-xs">{t('settings.webMCPGlobalToggleDesc')}</p>
         </div>
         {onToggleGlobal && (
           <BrandSwitch
@@ -63,7 +61,7 @@ export function WebMCPGlobalToggleCard({
           <p className="text-sm font-medium text-secondary dark:text-foreground">
             {bridgeAvailable ? t('settings.webMCPConnected') : t('settings.webMCPDisconnected')}
           </p>
-          <p className="mt-0.5 text-xs text-tertiary">
+          <p className="text-tertiary mt-0.5 text-xs">
             {lastScanAt
               ? t('settings.webMCPLastScan').replace('{time}', formatTime(lastScanAt))
               : t('settings.webMCPNeverScanned')}

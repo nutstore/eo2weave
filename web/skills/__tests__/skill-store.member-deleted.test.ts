@@ -59,12 +59,12 @@ function toolMessageKindFor(outcome: InstallOutcome): string {
  * the real string the discover toast renders. */
 function discoverText(key: string): string {
   const entry = (enUS as Record<string, unknown>).skills
-  const discover = entry && typeof entry === 'object'
-    ? (entry as Record<string, unknown>).discover
-    : undefined
-  const value = discover && typeof discover === 'object'
-    ? (discover as Record<string, unknown>)[key]
-    : undefined
+  const discover =
+    entry && typeof entry === 'object' ? (entry as Record<string, unknown>).discover : undefined
+  const value =
+    discover && typeof discover === 'object'
+      ? (discover as Record<string, unknown>)[key]
+      : undefined
   return typeof value === 'string' ? value : ''
 }
 

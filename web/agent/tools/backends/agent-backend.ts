@@ -9,14 +9,20 @@ import { fromFileSystemHandle } from '@creatorweave/fs-provider/file-system-hand
 
 import type { AgentManager } from '@/opfs'
 import { inferMimeType } from '@/types/asset'
-import type { VfsBackend, VfsReadResult, VfsReadOptions, VfsDirEntry, VfsListOptions } from '../vfs-backend'
+import type {
+  VfsBackend,
+  VfsReadResult,
+  VfsReadOptions,
+  VfsDirEntry,
+  VfsListOptions,
+} from '../vfs-backend'
 
 export class AgentBackend implements VfsBackend {
   readonly label = 'agent' as const
 
   constructor(
     private agentManager: AgentManager,
-    private agentId: string,
+    private agentId: string
   ) {}
 
   async stat(path: string) {
@@ -96,13 +102,17 @@ export class AgentBackend implements VfsBackend {
     }
 
     // Remove the directory recursively via OPFS
-    const handle = await this.agentManager.getDirectoryHandle(this.agentId, path, { allowMissing: true })
+    const handle = await this.agentManager.getDirectoryHandle(this.agentId, path, {
+      allowMissing: true,
+    })
     if (handle.exists && handle.handle) {
       // Get parent and remove
       const parts = path.split('/').filter(Boolean)
       if (parts.length > 0) {
         const parentPath = parts.slice(0, -1).join('/')
-        const parentResult = await this.agentManager.getDirectoryHandle(this.agentId, parentPath, { allowMissing: true })
+        const parentResult = await this.agentManager.getDirectoryHandle(this.agentId, parentPath, {
+          allowMissing: true,
+        })
         if (parentResult.handle) {
           await parentResult.handle.removeEntry(parts[parts.length - 1], { recursive: true })
         }
@@ -114,7 +124,9 @@ export class AgentBackend implements VfsBackend {
   }
 
   async listDir(path: string, _options?: VfsListOptions): Promise<VfsDirEntry[]> {
-    const handle = await this.agentManager.getDirectoryHandle(this.agentId, path, { allowMissing: true })
+    const handle = await this.agentManager.getDirectoryHandle(this.agentId, path, {
+      allowMissing: true,
+    })
     if (!handle.exists || !handle.handle) return []
 
     const entries: VfsDirEntry[] = []
@@ -129,7 +141,9 @@ export class AgentBackend implements VfsBackend {
   }
 
   async getDirectoryHandle(): Promise<FileSystemDirectoryHandle | null> {
-    const result = await this.agentManager.getDirectoryHandle(this.agentId, '', { allowMissing: true })
+    const result = await this.agentManager.getDirectoryHandle(this.agentId, '', {
+      allowMissing: true,
+    })
     return result.handle ?? null
   }
 

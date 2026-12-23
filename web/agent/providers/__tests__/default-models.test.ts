@@ -12,7 +12,9 @@ describe('getDefaultPinnedModels', () => {
 
   it('intersects with the live catalog and drops out-of-curation ids', () => {
     // DeepSeek default exists in both the fallback and served lists → kept
-    expect(getDefaultPinnedModels('deepseek', ['deepseek-flash', 'deepseek-v4-pro'])).toEqual(['deepseek-flash'])
+    expect(getDefaultPinnedModels('deepseek', ['deepseek-flash', 'deepseek-v4-pro'])).toEqual([
+      'deepseek-flash',
+    ])
     // glm default exists in the served list → kept
     expect(getDefaultPinnedModels('glm', ['glm-5.3-flash', 'glm-5.1'])).toEqual(['glm-5.3-flash'])
     // glm default NOT served anymore → nothing seeded
@@ -60,7 +62,7 @@ describe('getDefaultPinnedModels', () => {
     const glmServed = PROVIDER_META.glm.models.map((m) => m.id)
     // Static snapshot predates 5.3 → blind data would pin nothing wrong.
     expect(getDefaultPinnedModels('glm', glmServed)).toEqual(
-      glmServed.includes('glm-5.3-flash') ? ['glm-5.3-flash'] : [],
+      glmServed.includes('glm-5.3-flash') ? ['glm-5.3-flash'] : []
     )
   })
 
@@ -73,13 +75,12 @@ describe('getDefaultPinnedModels', () => {
 
   it('matches dated-suffix catalog variants', () => {
     // Exact id served → pinned as-is.
-    expect(getDefaultPinnedModels('glm', ['glm-5.3-flash', 'glm-5.1']))
-      .toEqual(['glm-5.3-flash'])
+    expect(getDefaultPinnedModels('glm', ['glm-5.3-flash', 'glm-5.1'])).toEqual(['glm-5.3-flash'])
     // Only the dated snapshot is served → the DATED variant is pinned.
-    expect(getDefaultPinnedModels('glm', ['glm-5.3-flash-20260730']))
-      .toEqual(['glm-5.3-flash-20260730'])
+    expect(getDefaultPinnedModels('glm', ['glm-5.3-flash-20260730'])).toEqual([
+      'glm-5.3-flash-20260730',
+    ])
     // Unrelated families sharing the prefix must NOT match.
-    expect(getDefaultPinnedModels('glm', ['glm-5.3-flash-pro', 'glm-5.3-flash-codex']))
-      .toEqual([])
+    expect(getDefaultPinnedModels('glm', ['glm-5.3-flash-pro', 'glm-5.3-flash-codex'])).toEqual([])
   })
 })

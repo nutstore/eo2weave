@@ -18,13 +18,17 @@ interface TxCall {
 }
 
 const txExecute = vi.hoisted(() => vi.fn(async (_sql: string, _params?: unknown[]) => undefined))
-const txQueryFirst = vi.hoisted(() => vi.fn(async (_sql: string, _params?: unknown[]) => null as unknown))
-const transaction = vi.hoisted(() => vi.fn(async (callback: (tx: unknown) => Promise<void>) => {
-  await callback({
-    execute: txExecute,
-    queryFirst: txQueryFirst,
+const txQueryFirst = vi.hoisted(() =>
+  vi.fn(async (_sql: string, _params?: unknown[]) => null as unknown)
+)
+const transaction = vi.hoisted(() =>
+  vi.fn(async (callback: (tx: unknown) => Promise<void>) => {
+    await callback({
+      execute: txExecute,
+      queryFirst: txQueryFirst,
+    })
   })
-}))
+)
 
 vi.mock('@/sqlite/sqlite-database', () => ({
   getSQLiteDB: () => ({ transaction }),
@@ -60,9 +64,11 @@ describe('ProjectRepository.deleteProjectIncludingHostRebind — in-transaction 
     expect(rebind!.params).toEqual(['p-b', 'p-a'])
     // Per-row workspace UPDATEs are gone (the projects DELETE legitimately
     // still keys by id).
-    expect(txExecute.mock.calls.some(([sql]) =>
-      String(sql).includes('UPDATE workspaces') && String(sql).includes('WHERE id = ?')
-    )).toBe(false)
+    expect(
+      txExecute.mock.calls.some(
+        ([sql]) => String(sql).includes('UPDATE workspaces') && String(sql).includes('WHERE id = ?')
+      )
+    ).toBe(false)
   })
 
   it('re-reads the successor INSIDE the transaction when the caller passes none', async () => {
@@ -71,10 +77,7 @@ describe('ProjectRepository.deleteProjectIncludingHostRebind — in-transaction 
 
     await repo.deleteProjectIncludingHostRebind('p-dead', '')
 
-    expect(txQueryFirst).toHaveBeenCalledWith(
-      expect.stringContaining('WHERE id != ?'),
-      ['p-dead'],
-    )
+    expect(txQueryFirst).toHaveBeenCalledWith(expect.stringContaining('WHERE id != ?'), ['p-dead'])
     expect(rebindCall()!.params).toEqual(['p-live', 'p-dead'])
   })
 
@@ -97,10 +100,9 @@ describe('ProjectRepository.deleteProjectIncludingHostRebind — in-transaction 
 
     await repo.deleteProjectIncludingHostRebind('p-a', '')
 
-    expect(txQueryFirst).toHaveBeenCalledWith(
-      expect.stringContaining("status != 'archived'"),
-      ['p-a'],
-    )
+    expect(txQueryFirst).toHaveBeenCalledWith(expect.stringContaining("status != 'archived'"), [
+      'p-a',
+    ])
     expect(rebindCall()!.params).toEqual(['', 'p-a'])
   })
 

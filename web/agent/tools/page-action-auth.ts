@@ -129,4 +129,3 @@ export function resolveWriteAuthorization(toolName: string): AuthResolution {
     promptMessage: `AI 请求执行 ${toolName} 操作当前页面。是否允许？`,
   }
 }
-

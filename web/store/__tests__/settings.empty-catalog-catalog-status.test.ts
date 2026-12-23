@@ -25,10 +25,12 @@ const mocks = vi.hoisted(() => ({
   loadApiKey: vi.fn<(id: string) => Promise<string | null>>(async () => null),
   isLLMGatewayConfigured: vi.fn(() => false),
   getModelsForProvider: vi.fn<(id: string) => Array<{ id: string; name: string }>>(() => []),
-  getCachedModels: vi.fn<(type: string, key?: string) => Array<{ id: string; name: string }> | null>(() => null),
-  getCachedModelsResult: vi.fn<
-    (type: string, key?: string) => { error?: string } | null
+  getCachedModels: vi.fn<
+    (type: string, key?: string) => Array<{ id: string; name: string }> | null
   >(() => null),
+  getCachedModelsResult: vi.fn<(type: string, key?: string) => { error?: string } | null>(
+    () => null
+  ),
   getDynamicProviderIds: vi.fn<() => string[]>(() => []),
 }))
 
@@ -103,13 +105,15 @@ describe('getAvailableProviders: failed vs authoritative-empty catalogs (PR #150
   })
 
   it('reports catalogStatus "ready" when the authoritative list is non-empty and the refresh succeeded', async () => {
-    mocks.getModelsForProvider.mockReturnValue([
-      { id: 'm-alive', name: 'Alive' },
-    ])
+    mocks.getModelsForProvider.mockReturnValue([{ id: 'm-alive', name: 'Alive' }])
     // Successful observed refresh (round-6 precedence: a FAILED or
     // never-observed refresh now beats a non-empty fallback list — see the
     // "failed refresh wins over a non-empty fallback" test below).
-    mocks.getCachedModelsResult.mockReturnValue({ models: [{ id: 'm-alive' }], source: 'dynamic', fetchedAt: Date.now() } as never)
+    mocks.getCachedModelsResult.mockReturnValue({
+      models: [{ id: 'm-alive' }],
+      source: 'dynamic',
+      fetchedAt: Date.now(),
+    } as never)
 
     const results = await useSettingsStore.getState().getAvailableProviders()
     const provider = results.find((r) => r.providerType === P)
@@ -124,7 +128,11 @@ describe('getAvailableProviders: failed vs authoritative-empty catalogs (PR #150
     // nothing. A cache with NO result at all means the refresh was never
     // attempted — that is 'failed' (unknown), covered below.
     mocks.getModelsForProvider.mockReturnValue([])
-    mocks.getCachedModelsResult.mockReturnValue({ models: [], source: 'dynamic', fetchedAt: Date.now() } as never)
+    mocks.getCachedModelsResult.mockReturnValue({
+      models: [],
+      source: 'dynamic',
+      fetchedAt: Date.now(),
+    } as never)
 
     const results = await useSettingsStore.getState().getAvailableProviders()
     const provider = results.find((r) => r.providerType === P)
@@ -152,9 +160,11 @@ describe('getAvailableProviders: failed vs authoritative-empty catalogs (PR #150
     // a second provider (anthropic) has a usable model, so WITHOUT the
     // failed-catalog defer the resolver would switch the active selection
     // to it. Removing the defer must make this test fail.
-    mocks.loadApiKey.mockImplementation(async (id: string) => (id === P || id === 'anthropic' ? 'key' : null))
+    mocks.loadApiKey.mockImplementation(async (id: string) =>
+      id === P || id === 'anthropic' ? 'key' : null
+    )
     mocks.getModelsForProvider.mockImplementation((id: string) =>
-      id === P ? [] : id === 'anthropic' ? [{ id: 'a-1', name: 'Claude' }] : [],
+      id === P ? [] : id === 'anthropic' ? [{ id: 'a-1', name: 'Claude' }] : []
     )
     mocks.getCachedModelsResult.mockReturnValue({ error: 'fetch failed' })
 
@@ -182,11 +192,17 @@ describe('getAvailableProviders: failed vs authoritative-empty catalogs (PR #150
     // The provider confirmed an empty catalog (a SUCCESSFUL refresh that
     // reported nothing) AND another provider has a model: unlike the failed
     // case, this MUST reconcile to the alternative.
-    mocks.loadApiKey.mockImplementation(async (id: string) => (id === P || id === 'anthropic' ? 'key' : null))
-    mocks.getModelsForProvider.mockImplementation((id: string) =>
-      id === P ? [] : id === 'anthropic' ? [{ id: 'a-1', name: 'Claude' }] : [],
+    mocks.loadApiKey.mockImplementation(async (id: string) =>
+      id === P || id === 'anthropic' ? 'key' : null
     )
-    mocks.getCachedModelsResult.mockReturnValue({ models: [], source: 'dynamic', fetchedAt: Date.now() } as never)
+    mocks.getModelsForProvider.mockImplementation((id: string) =>
+      id === P ? [] : id === 'anthropic' ? [{ id: 'a-1', name: 'Claude' }] : []
+    )
+    mocks.getCachedModelsResult.mockReturnValue({
+      models: [],
+      source: 'dynamic',
+      fetchedAt: Date.now(),
+    } as never)
 
     await useSettingsStore.getState().getAvailableProviders()
 
@@ -213,13 +229,19 @@ describe('getAvailableProviders: failed vs authoritative-empty catalogs (PR #150
     let provider = results.find((r) => r.providerType === P)!
     expect(provider.catalogStatus).toBe('failed')
     expect(
-      useSettingsStore.getState().getStalePinnedModels(P, provider.authoritativeIds, provider.catalogStatus)
+      useSettingsStore
+        .getState()
+        .getStalePinnedModels(P, provider.authoritativeIds, provider.catalogStatus)
     ).toEqual([])
 
     // Authoritative delisting: same provider NOW lists one model, the pin is
     // gone from it → the caller sees the stale pin through authoritativeIds.
     mocks.getModelsForProvider.mockReturnValue([{ id: 'm-other', name: 'Other' }])
-    mocks.getCachedModelsResult.mockReturnValue({ models: [{ id: 'm-other' }], source: 'dynamic', fetchedAt: Date.now() } as never)
+    mocks.getCachedModelsResult.mockReturnValue({
+      models: [{ id: 'm-other' }],
+      source: 'dynamic',
+      fetchedAt: Date.now(),
+    } as never)
     results = await useSettingsStore.getState().getAvailableProviders()
     provider = results.find((r) => r.providerType === P)!
     expect(provider.catalogStatus).toBe('ready')
@@ -227,7 +249,9 @@ describe('getAvailableProviders: failed vs authoritative-empty catalogs (PR #150
     // The active model stays out of the stale set even when absent from a
     // non-empty catalog; the user can keep using it until they switch.
     expect(
-      useSettingsStore.getState().getStalePinnedModels(P, provider.authoritativeIds, provider.catalogStatus)
+      useSettingsStore
+        .getState()
+        .getStalePinnedModels(P, provider.authoritativeIds, provider.catalogStatus)
     ).toEqual([])
   })
 })
@@ -332,12 +356,18 @@ describe('getAvailableProviders: round-6 catalog-status precedence & generation 
     // run superseded (current:false) and blank the quick switcher. The
     // callers get the SAME promise (one generation bump, one sweep/flush).
     mocks.getModelsForProvider.mockReturnValue([{ id: 'm-dyn', name: 'Dyn' }])
-    mocks.getCachedModelsResult.mockReturnValue({ models: [{ id: 'm-dyn' }], source: 'dynamic', fetchedAt: Date.now() } as never)
+    mocks.getCachedModelsResult.mockReturnValue({
+      models: [{ id: 'm-dyn' }],
+      source: 'dynamic',
+      fetchedAt: Date.now(),
+    } as never)
 
     // Gate the built-in loadApiKey batch so run 1 is provably still in
     // flight when the second call arrives (the exact startup overlap).
     let releaseBatch: (() => void) | null = null
-    const batchGate = new Promise<void>((resolve) => { releaseBatch = resolve })
+    const batchGate = new Promise<void>((resolve) => {
+      releaseBatch = resolve
+    })
     let batchCall = 0
     mocks.loadApiKey.mockImplementation(async () => {
       batchCall += 1
@@ -369,15 +399,24 @@ describe('getAvailableProviders: round-6 catalog-status precedence & generation 
     // older run must NOT record 'm-late' as seen from its stale snapshot —
     // a pin confirmed against a catalog the newer run is about to supersede
     // is exactly what the newer authoritative sweep would remove.
-    mocks.getModelsForProvider.mockReturnValue([{ id: 'm-dyn', name: 'Dyn' }, { id: 'm-late', name: 'Late' }])
-    mocks.getCachedModelsResult.mockReturnValue({ models: [{ id: 'm-dyn' }, { id: 'm-late' }], source: 'dynamic', fetchedAt: Date.now() } as never)
+    mocks.getModelsForProvider.mockReturnValue([
+      { id: 'm-dyn', name: 'Dyn' },
+      { id: 'm-late', name: 'Late' },
+    ])
+    mocks.getCachedModelsResult.mockReturnValue({
+      models: [{ id: 'm-dyn' }, { id: 'm-late' }],
+      source: 'dynamic',
+      fetchedAt: Date.now(),
+    } as never)
 
     // Hold run 1 inside the built-in batch, add the pin while it waits, then
     // start run 2. Run 1 resumes superseded and must skip the seen-mark
     // flush; run 2 (current) sees m-late in ITS authoritative catalog and
     // confirms it.
     let releaseFirstBatch: (() => void) | null = null
-    const firstBatchGate = new Promise<void>((resolve) => { releaseFirstBatch = resolve })
+    const firstBatchGate = new Promise<void>((resolve) => {
+      releaseFirstBatch = resolve
+    })
     let batchCall = 0
     mocks.loadApiKey.mockImplementation(async () => {
       batchCall += 1
@@ -407,9 +446,19 @@ describe('getAvailableProviders: round-6 catalog-status precedence & generation 
     // Round-6 finding "Configured empty catalogs look unknown": the store
     // already classified custom providers by the configured list alone; this
     // pins that contract (the ProviderCard side must match it).
-    mocks.loadApiKey.mockImplementation(async (id: string) => (id === P || id === 'custom-x' ? 'key' : null))
+    mocks.loadApiKey.mockImplementation(async (id: string) =>
+      id === P || id === 'custom-x' ? 'key' : null
+    )
     useSettingsStore.setState({
-      customProviders: [{ id: 'custom-x', name: 'Custom X', baseUrl: 'https://x.example', models: [], apiKey: '' } as never],
+      customProviders: [
+        {
+          id: 'custom-x',
+          name: 'Custom X',
+          baseUrl: 'https://x.example',
+          models: [],
+          apiKey: '',
+        } as never,
+      ],
     })
 
     const results = await useSettingsStore.getState().getAvailableProviders()
@@ -429,7 +478,7 @@ describe('getAvailableProviders: round-6 catalog-status precedence & generation 
     // usable.
     mocks.loadApiKey.mockImplementation(async (id: string) => (id === 'anthropic' ? 'key' : null))
     mocks.getModelsForProvider.mockImplementation((id: string) =>
-      id === 'anthropic' ? [{ id: 'claude-sonnet-4-20250514', name: 'Claude Sonnet 4' }] : [],
+      id === 'anthropic' ? [{ id: 'claude-sonnet-4-20250514', name: 'Claude Sonnet 4' }] : []
     )
     mocks.getCachedModelsResult.mockReturnValue(null)
     useSettingsStore.setState({
@@ -454,12 +503,14 @@ describe('getAvailableProviders: round-6 catalog-status precedence & generation 
     // last-resort fallback: a user whose active catalog positively emptied
     // could never be reconciled onto Anthropic's static models. As 'ready',
     // it becomes selectable again.
-    mocks.loadApiKey.mockImplementation(async (id: string) => (id === P || id === 'anthropic' ? 'key' : null))
+    mocks.loadApiKey.mockImplementation(async (id: string) =>
+      id === P || id === 'anthropic' ? 'key' : null
+    )
     mocks.getModelsForProvider.mockImplementation((id: string) =>
-      id === P ? [] : id === 'anthropic' ? [{ id: 'a-1', name: 'Claude' }] : [],
+      id === P ? [] : id === 'anthropic' ? [{ id: 'a-1', name: 'Claude' }] : []
     )
     mocks.getCachedModelsResult.mockImplementation((type: string) =>
-      type === P ? { models: [], source: 'dynamic', fetchedAt: Date.now() } as never : null,
+      type === P ? ({ models: [], source: 'dynamic', fetchedAt: Date.now() } as never) : null
     )
 
     await useSettingsStore.getState().getAvailableProviders()
@@ -494,7 +545,11 @@ describe('getAvailableProviders: round-6 catalog-status precedence & generation 
     // data forever. Pins the current-run half of the contract (the
     // superseded half is covered above).
     mocks.getModelsForProvider.mockReturnValue([{ id: 'm-dyn', name: 'Dyn' }])
-    mocks.getCachedModelsResult.mockReturnValue({ models: [{ id: 'm-dyn' }], source: 'dynamic', fetchedAt: Date.now() } as never)
+    mocks.getCachedModelsResult.mockReturnValue({
+      models: [{ id: 'm-dyn' }],
+      source: 'dynamic',
+      fetchedAt: Date.now(),
+    } as never)
 
     const results = await useSettingsStore.getState().getAvailableProviders()
     expect(results.length).toBeGreaterThan(0)

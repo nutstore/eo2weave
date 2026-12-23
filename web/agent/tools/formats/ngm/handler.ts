@@ -67,7 +67,8 @@ function extractTextFromMxXml(xmlStr: string): {
           if (style.includes('ellipse')) shapeLabel = 'Ellipse'
           else if (style.includes('rhombus') || style.includes('diamond')) shapeLabel = 'Diamond'
           else if (style.includes('parallelogram')) shapeLabel = 'Parallelogram'
-          else if (style.includes('rounded=1') || style.includes('rounded=1')) shapeLabel = 'Rounded Rect'
+          else if (style.includes('rounded=1') || style.includes('rounded=1'))
+            shapeLabel = 'Rounded Rect'
           else if (style.includes('text;')) shapeLabel = 'Text'
           else if (style.includes('swimlane')) shapeLabel = 'Swimlane'
           else if (style.includes('shape=')) {
@@ -106,8 +107,8 @@ export const ngmHandler: FormatHandler = {
   label: 'NGM Diagram (draw.io)',
   binaryMode: true,
   formatHint:
-    'This is an NGM diagram file (draw.io/mxGraph format stored in a ZIP). read() returns extracted text content. '
-    + 'This is a read-only format — to edit, use draw.io or diagrams.net.',
+    'This is an NGM diagram file (draw.io/mxGraph format stored in a ZIP). read() returns extracted text content. ' +
+    'This is a read-only format — to edit, use draw.io or diagrams.net.',
 
   async read(data: ArrayBuffer | Uint8Array, path: string): Promise<FormatReadResult> {
     const input = data instanceof ArrayBuffer ? new Uint8Array(data) : data

@@ -22,17 +22,24 @@ import { getActiveConversation } from '@/store/conversation-context.store'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@creatorweave/ui'
 import { useT } from '@/i18n'
 import { formatDateTime } from '@/lib/utils'
+import { isImageFile, readFileFromOPFS, readBinaryFileFromOPFS, getFileContentType } from '@/opfs'
 import {
-  isImageFile,
-  readFileFromOPFS,
-  readBinaryFileFromOPFS,
-  getFileContentType,
-} from '@/opfs'
-import { Columns2, UnfoldVertical, X, Eye, FileText, Download, Copy, Check, ClipboardCopy } from 'lucide-react'
+  Columns2,
+  UnfoldVertical,
+  X,
+  Eye,
+  FileText,
+  Download,
+  Copy,
+  Check,
+  ClipboardCopy,
+} from 'lucide-react'
 import { getFormatUIHandler } from '@/agent/tools/format-registry'
 
 const MonacoDiffEditor = React.lazy(() => import('./MonacoDiffEditor'))
-const OfficePreview = React.lazy(() => import('@/components/file-viewer/OfficePreview').then(m => ({ default: m.OfficePreview })))
+const OfficePreview = React.lazy(() =>
+  import('@/components/file-viewer/OfficePreview').then((m) => ({ default: m.OfficePreview }))
+)
 
 /** Office file extensions that use eo2suite remote preview (xlsx, xls, pptx, ppt, doc) */
 const EO2_OFFICE_EXTS = new Set(['xlsx', 'xls', 'pptx', 'ppt', 'doc'])
@@ -57,18 +64,41 @@ async function downloadFile(filePath: string): Promise<void> {
     const fileName = filePath.split('/').pop() || 'file'
     const ext = filePath.split('.').pop()?.toLowerCase() ?? ''
 
-    const binaryExts = new Set(['nol', 'zip', 'docx', 'xlsx', 'xls', 'pptx', 'ppt', 'doc', 'pdf', 'wasm', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'ico', 'bmp'])
+    const binaryExts = new Set([
+      'nol',
+      'zip',
+      'docx',
+      'xlsx',
+      'xls',
+      'pptx',
+      'ppt',
+      'doc',
+      'pdf',
+      'wasm',
+      'png',
+      'jpg',
+      'jpeg',
+      'gif',
+      'webp',
+      'ico',
+      'bmp',
+    ])
 
     if (binaryExts.has(ext)) {
       const base64 = await readBinaryFileFromOPFS(conversationId, filePath)
       if (!base64) return
       const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))
       const mimeMap: Record<string, string> = {
-        nol: 'application/zip', zip: 'application/zip',
+        nol: 'application/zip',
+        zip: 'application/zip',
         docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
         xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg',
-        gif: 'image/gif', webp: 'image/webp', pdf: 'application/pdf',
+        png: 'image/png',
+        jpg: 'image/jpeg',
+        jpeg: 'image/jpeg',
+        gif: 'image/gif',
+        webp: 'image/webp',
+        pdf: 'application/pdf',
       }
       const blob = new Blob([bytes], { type: mimeMap[ext] || 'application/octet-stream' })
       const url = URL.createObjectURL(blob)
@@ -103,9 +133,7 @@ async function readNativeFileViaConversation(
 ): Promise<string | null> {
   try {
     const result = await conversation.readFile(filePath, undefined, { policy: 'prefer_native' })
-    return result.source === 'native' && typeof result.content === 'string'
-      ? result.content
-      : null
+    return result.source === 'native' && typeof result.content === 'string' ? result.content : null
   } catch {
     return null
   }
@@ -125,9 +153,7 @@ async function readNativeFileViaConversation(
  * Falls back to the active conversation when no id is given or the
  * workspace is gone (best-effort, never blocks the viewer).
  */
-async function resolveContentSource(
-  conversationId?: string | null,
-): Promise<{
+async function resolveContentSource(conversationId?: string | null): Promise<{
   conversation: import('@/opfs').WorkspaceRuntime
   conversationId: string
 } | null> {
@@ -188,7 +214,7 @@ async function readChangedVersionText(
       // divergence, cross-conversation reads). High hit rate = the primary
       // reader needs fixing, not just this fallback.
       console.info(
-        `[FileDiffViewer] primary OPFS read missed; recovered via ${recoveredVia}: ${filePath}`,
+        `[FileDiffViewer] primary OPFS read missed; recovered via ${recoveredVia}: ${filePath}`
       )
     } else {
       // Terminal miss: capture the discriminating evidence. exactPendingMatch
@@ -273,7 +299,13 @@ function formatSize(size?: number): string {
   return `${bytes}B`
 }
 
-export const FileDiffViewer: React.FC<FileDiffViewerProps> = ({ fileChange, conversationId, snapshotDiff = null, commentsByPath: externalCommentsByPath, onCommentsChange }) => {
+export const FileDiffViewer: React.FC<FileDiffViewerProps> = ({
+  fileChange,
+  conversationId,
+  snapshotDiff = null,
+  commentsByPath: externalCommentsByPath,
+  onCommentsChange,
+}) => {
   const t = useT()
   const [isSplitView, setIsSplitView] = useState(false)
   const [useFullEditor, setUseFullEditor] = useState(false)
@@ -293,11 +325,16 @@ export const FileDiffViewer: React.FC<FileDiffViewerProps> = ({ fileChange, conv
   const [formatBlob, setFormatBlob] = useState<Blob | null>(null)
   const [formatViewMode, setFormatViewMode] = useState<string>('text')
   const docxContainerRef = useRef<HTMLDivElement>(null)
-  const [snapshotImageUrls, setSnapshotImageUrls] = useState<{ before: string | null; after: string | null }>({
+  const [snapshotImageUrls, setSnapshotImageUrls] = useState<{
+    before: string | null
+    after: string | null
+  }>({
     before: null,
     after: null,
   })
-  const [internalCommentsByPath, setInternalCommentsByPath] = useState<Record<string, LineComment[]>>({})
+  const [internalCommentsByPath, setInternalCommentsByPath] = useState<
+    Record<string, LineComment[]>
+  >({})
   // Use external state if provided (from SyncPreviewPanel), otherwise use internal state
   const commentsByPath = externalCommentsByPath ?? internalCommentsByPath
   const setCommentsByPath: React.Dispatch<React.SetStateAction<Record<string, LineComment[]>>> =
@@ -312,10 +349,10 @@ export const FileDiffViewer: React.FC<FileDiffViewerProps> = ({ fileChange, conv
   } | null>(null)
   const activePath = fileChange?.path ?? ''
   const isSnapshotMode = Boolean(snapshotDiff)
-  const hasBinarySnapshot = isSnapshotMode && (
-    snapshotDiff?.beforeKind === 'binary' || snapshotDiff?.afterKind === 'binary'
-  )
-  const currentFileComments = activePath ? commentsByPath[activePath] ?? [] : []
+  const hasBinarySnapshot =
+    isSnapshotMode &&
+    (snapshotDiff?.beforeKind === 'binary' || snapshotDiff?.afterKind === 'binary')
+  const currentFileComments = activePath ? (commentsByPath[activePath] ?? []) : []
 
   // Whether this file's format offers a text (diff/source) view. Computed in
   // render so it also flips to true when the lazily-registered format handler
@@ -327,7 +364,7 @@ export const FileDiffViewer: React.FC<FileDiffViewerProps> = ({ fileChange, conv
   // Reset format view mode to default when file changes
   useEffect(() => {
     const ui = fileChange?.path ? getFormatUIHandler(fileChange.path) : null
-    setFormatViewMode(ui?.viewModes.find(m => m.default)?.id ?? 'preview')
+    setFormatViewMode(ui?.viewModes.find((m) => m.default)?.id ?? 'preview')
   }, [fileChange?.path])
 
   // …then every text-capable format opens in its TEXT view.
@@ -340,7 +377,6 @@ export const FileDiffViewer: React.FC<FileDiffViewerProps> = ({ fileChange, conv
   useEffect(() => {
     if (formatPrefersText) setFormatViewMode('text')
   }, [formatPrefersText, activePath])
-
 
   useEffect(() => {
     if (!fileChange) {
@@ -421,14 +457,17 @@ export const FileDiffViewer: React.FC<FileDiffViewerProps> = ({ fileChange, conv
 
           try {
             if (fileChange.type !== 'add') {
-              const native = await conversation.readFile(filePath, undefined, { policy: 'prefer_native' })
+              const native = await conversation.readFile(filePath, undefined, {
+                policy: 'prefer_native',
+              })
               if (native.source === 'native') {
                 const nativeContent = native.content
-                const bytes = typeof nativeContent === 'string'
-                  ? new TextEncoder().encode(nativeContent)
-                  : nativeContent instanceof Blob
-                    ? new Uint8Array(await nativeContent.arrayBuffer())
-                    : new Uint8Array(nativeContent)
+                const bytes =
+                  typeof nativeContent === 'string'
+                    ? new TextEncoder().encode(nativeContent)
+                    : nativeContent instanceof Blob
+                      ? new Uint8Array(await nativeContent.arrayBuffer())
+                      : new Uint8Array(nativeContent)
                 let binary = ''
                 for (const byte of bytes) binary += String.fromCharCode(byte)
                 nativeImageUrl = `data:${mimeType};base64,${btoa(binary)}`
@@ -453,8 +492,10 @@ export const FileDiffViewer: React.FC<FileDiffViewerProps> = ({ fileChange, conv
             try {
               const opfsBase64 = await readBinaryFileFromOPFS(contentConversationId, filePath)
               if (opfsBase64) {
-                const bytes = Uint8Array.from(atob(opfsBase64), c => c.charCodeAt(0))
-                const blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' })
+                const bytes = Uint8Array.from(atob(opfsBase64), (c) => c.charCodeAt(0))
+                const blob = new Blob([bytes], {
+                  type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                })
                 setDocxBlob(blob)
               }
             } catch (err) {
@@ -476,7 +517,7 @@ export const FileDiffViewer: React.FC<FileDiffViewerProps> = ({ fileChange, conv
             try {
               const opfsBase64 = await readBinaryFileFromOPFS(contentConversationId, filePath)
               if (opfsBase64) {
-                const bytes = Uint8Array.from(atob(opfsBase64), c => c.charCodeAt(0))
+                const bytes = Uint8Array.from(atob(opfsBase64), (c) => c.charCodeAt(0))
                 const ext = filePath.split('.').pop()?.toLowerCase() ?? ''
                 const mimeTypes: Record<string, string> = {
                   xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -486,7 +527,9 @@ export const FileDiffViewer: React.FC<FileDiffViewerProps> = ({ fileChange, conv
                   docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
                   doc: 'application/msword',
                 }
-                const blob = new Blob([bytes], { type: mimeTypes[ext] || 'application/octet-stream' })
+                const blob = new Blob([bytes], {
+                  type: mimeTypes[ext] || 'application/octet-stream',
+                })
                 setOfficeBlob(blob)
               }
             } catch (err) {
@@ -509,14 +552,16 @@ export const FileDiffViewer: React.FC<FileDiffViewerProps> = ({ fileChange, conv
             try {
               const opfsBase64 = await readBinaryFileFromOPFS(contentConversationId, filePath)
               if (opfsBase64) {
-                const bytes = Uint8Array.from(atob(opfsBase64), c => c.charCodeAt(0))
+                const bytes = Uint8Array.from(atob(opfsBase64), (c) => c.charCodeAt(0))
                 const blob = new Blob([bytes], { type: 'application/zip' })
                 setFormatBlob(blob)
                 // Use format handler to render as text for text view mode
                 if (formatUI?.renderTextContent) {
                   try {
                     formatText = await formatUI.renderTextContent(bytes, filePath)
-                  } catch { /* ignore render error */ }
+                  } catch {
+                    /* ignore render error */
+                  }
                 }
               }
             } catch (err) {
@@ -662,12 +707,16 @@ export const FileDiffViewer: React.FC<FileDiffViewerProps> = ({ fileChange, conv
     }
   }, [isSnapshotMode, snapshotDiff, fileChange])
 
-
   if (!fileChange) {
     return (
       <div className="flex h-full flex-col items-center justify-center px-4 py-12 text-center">
         <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-muted dark:bg-muted">
-          <svg className="h-8 w-8 text-tertiary dark:text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg
+            className="text-tertiary h-8 w-8 dark:text-muted"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
             <path
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -676,8 +725,12 @@ export const FileDiffViewer: React.FC<FileDiffViewerProps> = ({ fileChange, conv
             />
           </svg>
         </div>
-        <h3 className="mb-2 text-lg font-medium text-secondary dark:text-foreground">{t('sidebar.fileDiffViewer.selectFile')}</h3>
-        <p className="max-w-sm text-sm text-tertiary dark:text-muted">{t('sidebar.fileDiffViewer.selectFileHint')}</p>
+        <h3 className="mb-2 text-lg font-medium text-secondary dark:text-foreground">
+          {t('sidebar.fileDiffViewer.selectFile')}
+        </h3>
+        <p className="text-tertiary max-w-sm text-sm dark:text-muted">
+          {t('sidebar.fileDiffViewer.selectFileHint')}
+        </p>
       </div>
     )
   }
@@ -687,7 +740,9 @@ export const FileDiffViewer: React.FC<FileDiffViewerProps> = ({ fileChange, conv
       <div className="flex h-full items-center justify-center">
         <div className="flex flex-col items-center gap-4">
           <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary-500 border-t-transparent" />
-          <p className="text-sm text-tertiary dark:text-muted">{t('sidebar.fileDiffViewer.loadingFile')}</p>
+          <p className="text-tertiary text-sm dark:text-muted">
+            {t('sidebar.fileDiffViewer.loadingFile')}
+          </p>
         </div>
       </div>
     )
@@ -698,7 +753,12 @@ export const FileDiffViewer: React.FC<FileDiffViewerProps> = ({ fileChange, conv
       <div className="flex h-full items-center justify-center">
         <div className="max-w-md text-center">
           <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-red-100 dark:bg-red-950/30">
-            <svg className="h-6 w-6 text-red-600 dark:text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg
+              className="h-6 w-6 text-red-600 dark:text-red-400"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
               <path
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -707,8 +767,10 @@ export const FileDiffViewer: React.FC<FileDiffViewerProps> = ({ fileChange, conv
               />
             </svg>
           </div>
-          <h3 className="mb-2 text-lg font-medium text-secondary dark:text-foreground">{t('sidebar.fileDiffViewer.loadFailed')}</h3>
-          <p className="text-sm text-tertiary dark:text-muted">{content.error}</p>
+          <h3 className="mb-2 text-lg font-medium text-secondary dark:text-foreground">
+            {t('sidebar.fileDiffViewer.loadFailed')}
+          </h3>
+          <p className="text-tertiary text-sm dark:text-muted">{content.error}</p>
         </div>
       </div>
     )
@@ -752,38 +814,44 @@ export const FileDiffViewer: React.FC<FileDiffViewerProps> = ({ fileChange, conv
     }))
   }
 
-  
-
   const renderTextDiff = () => {
     if (hasBinarySnapshot) {
       if (isImageFile(fileChange.path) && (snapshotImageUrls.before || snapshotImageUrls.after)) {
         return (
           <div className="flex h-full">
-            <div className="flex flex-1 flex-col border-r border-subtle">
-              <div className="border-b border-subtle bg-muted px-4 py-2 text-sm text-secondary">{t('sidebar.fileDiffViewer.beforeSnapshotLabel')}</div>
+            <div className="border-subtle flex flex-1 flex-col border-r">
+              <div className="border-subtle border-b bg-muted px-4 py-2 text-sm text-secondary">
+                {t('sidebar.fileDiffViewer.beforeSnapshotLabel')}
+              </div>
               <div className="flex flex-1 items-center justify-center bg-card p-4">
                 {snapshotImageUrls.before ? (
                   <img
                     src={snapshotImageUrls.before}
                     alt={`${t('sidebar.fileDiffViewer.beforeSnapshotLabel')}: ${fileChange.path}`}
-                    className="max-h-full max-w-full rounded border border-subtle object-contain"
+                    className="border-subtle max-h-full max-w-full rounded border object-contain"
                   />
                 ) : (
-                  <span className="text-sm text-secondary">{t('sidebar.fileDiffViewer.noImageContent')}</span>
+                  <span className="text-sm text-secondary">
+                    {t('sidebar.fileDiffViewer.noImageContent')}
+                  </span>
                 )}
               </div>
             </div>
             <div className="flex flex-1 flex-col">
-              <div className="border-b border-subtle bg-muted px-4 py-2 text-sm text-secondary">{t('sidebar.fileDiffViewer.afterSnapshotLabel')}</div>
+              <div className="border-subtle border-b bg-muted px-4 py-2 text-sm text-secondary">
+                {t('sidebar.fileDiffViewer.afterSnapshotLabel')}
+              </div>
               <div className="flex flex-1 items-center justify-center bg-card p-4">
                 {snapshotImageUrls.after ? (
                   <img
                     src={snapshotImageUrls.after}
                     alt={`${t('sidebar.fileDiffViewer.afterSnapshotLabel')}: ${fileChange.path}`}
-                    className="max-h-full max-w-full rounded border border-subtle object-contain"
+                    className="border-subtle max-h-full max-w-full rounded border object-contain"
                   />
                 ) : (
-                  <span className="text-sm text-secondary">{t('sidebar.fileDiffViewer.noImageContent')}</span>
+                  <span className="text-sm text-secondary">
+                    {t('sidebar.fileDiffViewer.noImageContent')}
+                  </span>
                 )}
               </div>
             </div>
@@ -793,25 +861,47 @@ export const FileDiffViewer: React.FC<FileDiffViewerProps> = ({ fileChange, conv
 
       return (
         <div className="flex h-full items-center justify-center p-6">
-          <div className="w-full max-w-2xl rounded-lg border border-subtle bg-background p-4">
-            <h4 className="text-sm font-semibold text-primary mb-3">{t('sidebar.fileDiffViewer.binarySnapshot')}</h4>
+          <div className="border-subtle w-full max-w-2xl rounded-lg border bg-background p-4">
+            <h4 className="mb-3 text-sm font-semibold text-primary">
+              {t('sidebar.fileDiffViewer.binarySnapshot')}
+            </h4>
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-              <div className="rounded border border-subtle bg-elevated p-3">
-                <div className="text-xs text-secondary">{t('sidebar.fileDiffViewer.beforeSnapshotLabel')}</div>
-                <div className="mt-1 text-sm text-primary">
-                  {t('sidebar.fileDiffViewer.binary')}: {snapshotDiff?.beforeKind === 'binary' ? t('sidebar.fileDiffViewer.binary') : snapshotDiff?.beforeKind === 'text' ? t('sidebar.fileDiffViewer.text') : t('sidebar.fileDiffViewer.none')}
+              <div className="border-subtle bg-elevated rounded border p-3">
+                <div className="text-xs text-secondary">
+                  {t('sidebar.fileDiffViewer.beforeSnapshotLabel')}
                 </div>
-                <div className="text-sm text-primary">{t('sidebar.fileDiffViewer.size')}: {formatSize(snapshotDiff?.beforeSize)}</div>
+                <div className="mt-1 text-sm text-primary">
+                  {t('sidebar.fileDiffViewer.binary')}:{' '}
+                  {snapshotDiff?.beforeKind === 'binary'
+                    ? t('sidebar.fileDiffViewer.binary')
+                    : snapshotDiff?.beforeKind === 'text'
+                      ? t('sidebar.fileDiffViewer.text')
+                      : t('sidebar.fileDiffViewer.none')}
+                </div>
+                <div className="text-sm text-primary">
+                  {t('sidebar.fileDiffViewer.size')}: {formatSize(snapshotDiff?.beforeSize)}
+                </div>
               </div>
-              <div className="rounded border border-subtle bg-elevated p-3">
-                <div className="text-xs text-secondary">{t('sidebar.fileDiffViewer.afterSnapshotLabel')}</div>
-                <div className="mt-1 text-sm text-primary">
-                  {t('sidebar.fileDiffViewer.binary')}: {snapshotDiff?.afterKind === 'binary' ? t('sidebar.fileDiffViewer.binary') : snapshotDiff?.afterKind === 'text' ? t('sidebar.fileDiffViewer.text') : t('sidebar.fileDiffViewer.none')}
+              <div className="border-subtle bg-elevated rounded border p-3">
+                <div className="text-xs text-secondary">
+                  {t('sidebar.fileDiffViewer.afterSnapshotLabel')}
                 </div>
-                <div className="text-sm text-primary">{t('sidebar.fileDiffViewer.size')}: {formatSize(snapshotDiff?.afterSize)}</div>
+                <div className="mt-1 text-sm text-primary">
+                  {t('sidebar.fileDiffViewer.binary')}:{' '}
+                  {snapshotDiff?.afterKind === 'binary'
+                    ? t('sidebar.fileDiffViewer.binary')
+                    : snapshotDiff?.afterKind === 'text'
+                      ? t('sidebar.fileDiffViewer.text')
+                      : t('sidebar.fileDiffViewer.none')}
+                </div>
+                <div className="text-sm text-primary">
+                  {t('sidebar.fileDiffViewer.size')}: {formatSize(snapshotDiff?.afterSize)}
+                </div>
               </div>
             </div>
-            <p className="mt-3 text-xs text-secondary">{t('sidebar.fileDiffViewer.binaryContent')}</p>
+            <p className="mt-3 text-xs text-secondary">
+              {t('sidebar.fileDiffViewer.binaryContent')}
+            </p>
           </div>
         </div>
       )
@@ -827,7 +917,7 @@ export const FileDiffViewer: React.FC<FileDiffViewerProps> = ({ fileChange, conv
           <div className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-300">
             {t('sidebar.fileDiffViewer.changedVersionBodyUnavailable')}
           </div>
-          <div className="flex flex-1 items-center justify-center p-6 text-center text-sm text-tertiary dark:text-muted">
+          <div className="text-tertiary flex flex-1 items-center justify-center p-6 text-center text-sm dark:text-muted">
             {t('sidebar.fileDiffViewer.cannotReadChangedVersion')}
           </div>
         </div>
@@ -842,13 +932,17 @@ export const FileDiffViewer: React.FC<FileDiffViewerProps> = ({ fileChange, conv
         // unreadable-content message.
         return (
           <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center">
-            <p className="text-sm text-secondary dark:text-foreground">{t('sidebar.fileDiffViewer.addPreviewUnavailable')}</p>
-            <p className="max-w-md text-xs text-tertiary dark:text-muted">{t('sidebar.fileDiffViewer.addPreviewUnavailableHint')}</p>
+            <p className="text-sm text-secondary dark:text-foreground">
+              {t('sidebar.fileDiffViewer.addPreviewUnavailable')}
+            </p>
+            <p className="text-tertiary max-w-md text-xs dark:text-muted">
+              {t('sidebar.fileDiffViewer.addPreviewUnavailableHint')}
+            </p>
           </div>
         )
       }
       return (
-        <div className="flex h-full items-center justify-center text-sm text-tertiary dark:text-muted">
+        <div className="text-tertiary flex h-full items-center justify-center text-sm dark:text-muted">
           {t('sidebar.fileDiffViewer.cannotReadChangedVersion')}
         </div>
       )
@@ -862,7 +956,7 @@ export const FileDiffViewer: React.FC<FileDiffViewerProps> = ({ fileChange, conv
           <div className="min-h-0 flex-1">
             <Suspense
               fallback={
-                <div className="flex h-full items-center justify-center text-sm text-tertiary dark:text-muted">
+                <div className="text-tertiary flex h-full items-center justify-center text-sm dark:text-muted">
                   {t('sidebar.fileDiffViewer.loadingFile')}
                 </div>
               }
@@ -882,11 +976,15 @@ export const FileDiffViewer: React.FC<FileDiffViewerProps> = ({ fileChange, conv
                   startLine: item.startLine,
                   endLine: item.endLine,
                 }))}
-                selectedTarget={composer ? {
-                  side: composer.side,
-                  startLine: composer.startLine,
-                  endLine: composer.endLine,
-                } : null}
+                selectedTarget={
+                  composer
+                    ? {
+                        side: composer.side,
+                        startLine: composer.startLine,
+                        endLine: composer.endLine,
+                      }
+                    : null
+                }
                 onLineSelectForComment={(target) => {
                   setComposer((prev) => ({
                     side: target.side,
@@ -900,20 +998,25 @@ export const FileDiffViewer: React.FC<FileDiffViewerProps> = ({ fileChange, conv
           </div>
 
           {composer && (
-            <div className="shrink-0 border-t border-neutral-200 bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-850">
+            <div className="dark:bg-neutral-850 shrink-0 border-t border-neutral-200 bg-neutral-50 dark:border-neutral-700">
               <div className="flex items-center gap-2 px-3 py-1.5">
-                <span className="shrink-0 text-[11px] font-medium text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">
-                  {composer.side === 'modified' ? t('sidebar.fileDiffViewer.modified') : t('sidebar.fileDiffViewer.current')}
+                <span className="shrink-0 text-[11px] font-medium text-neutral-400 text-neutral-500 dark:text-neutral-500">
+                  {composer.side === 'modified'
+                    ? t('sidebar.fileDiffViewer.modified')
+                    : t('sidebar.fileDiffViewer.current')}
                 </span>
-                <span className="shrink-0 text-[11px] tabular-nums text-neutral-300 text-neutral-600 text-neutral-600 dark:text-neutral-600">
-                  L{composer.startLine}{composer.startLine !== composer.endLine && `-${composer.endLine}`}
+                <span className="shrink-0 text-[11px] tabular-nums text-neutral-300 text-neutral-600 dark:text-neutral-600">
+                  L{composer.startLine}
+                  {composer.startLine !== composer.endLine && `-${composer.endLine}`}
                 </span>
                 <div className="flex-1" />
-                <kbd className="shrink-0 rounded border border-neutral-200 px-1 text-[10px] text-neutral-400 dark:border-neutral-600 text-neutral-500 text-neutral-500 dark:text-neutral-500">⌘↵</kbd>
+                <kbd className="shrink-0 rounded border border-neutral-200 px-1 text-[10px] text-neutral-400 text-neutral-500 dark:border-neutral-600 dark:text-neutral-500">
+                  ⌘↵
+                </kbd>
                 <button
                   type="button"
                   onClick={() => setComposer(null)}
-                  className="flex h-6 w-6 items-center justify-center rounded text-neutral-400 transition-colors hover:bg-neutral-200 hover:text-neutral-600 text-neutral-500 text-neutral-500 dark:text-neutral-500 dark:hover:bg-neutral-700 dark:hover:text-neutral-300"
+                  className="flex h-6 w-6 items-center justify-center rounded text-neutral-400 text-neutral-500 transition-colors hover:bg-neutral-200 hover:text-neutral-600 dark:text-neutral-500 dark:hover:bg-neutral-700 dark:hover:text-neutral-300"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -925,7 +1028,9 @@ export const FileDiffViewer: React.FC<FileDiffViewerProps> = ({ fileChange, conv
                   autoFocus
                   rows={2}
                   value={composer.text}
-                  onChange={(e) => setComposer((prev) => (prev ? { ...prev, text: e.target.value } : prev))}
+                  onChange={(e) =>
+                    setComposer((prev) => (prev ? { ...prev, text: e.target.value } : prev))
+                  }
                   onKeyDown={(e) => {
                     if (e.key === 'Escape') {
                       setComposer(null)
@@ -956,7 +1061,7 @@ export const FileDiffViewer: React.FC<FileDiffViewerProps> = ({ fileChange, conv
         <div className="min-h-0 flex-1">
           <Suspense
             fallback={
-              <div className="flex h-full items-center justify-center text-sm text-tertiary dark:text-muted">
+              <div className="text-tertiary flex h-full items-center justify-center text-sm dark:text-muted">
                 {t('sidebar.fileDiffViewer.loadingMonaco')}
               </div>
             }
@@ -971,11 +1076,15 @@ export const FileDiffViewer: React.FC<FileDiffViewerProps> = ({ fileChange, conv
                 startLine: item.startLine,
                 endLine: item.endLine,
               }))}
-              selectedTarget={composer ? {
-                side: composer.side,
-                startLine: composer.startLine,
-                endLine: composer.endLine,
-              } : null}
+              selectedTarget={
+                composer
+                  ? {
+                      side: composer.side,
+                      startLine: composer.startLine,
+                      endLine: composer.endLine,
+                    }
+                  : null
+              }
               onLineSelectForComment={(target) => {
                 setComposer((prev) => ({
                   side: target.side,
@@ -989,20 +1098,25 @@ export const FileDiffViewer: React.FC<FileDiffViewerProps> = ({ fileChange, conv
         </div>
 
         {composer && (
-          <div className="shrink-0 border-t border-neutral-200 bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-850">
+          <div className="dark:bg-neutral-850 shrink-0 border-t border-neutral-200 bg-neutral-50 dark:border-neutral-700">
             <div className="flex items-center gap-2 px-3 py-1.5">
-              <span className="shrink-0 text-[11px] font-medium text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">
-                {composer.side === 'modified' ? t('sidebar.fileDiffViewer.modified') : t('sidebar.fileDiffViewer.current')}
+              <span className="shrink-0 text-[11px] font-medium text-neutral-400 text-neutral-500 dark:text-neutral-500">
+                {composer.side === 'modified'
+                  ? t('sidebar.fileDiffViewer.modified')
+                  : t('sidebar.fileDiffViewer.current')}
               </span>
-              <span className="shrink-0 text-[11px] tabular-nums text-neutral-300 text-neutral-600 text-neutral-600 dark:text-neutral-600">
-                L{composer.startLine}{composer.startLine !== composer.endLine && `-${composer.endLine}`}
+              <span className="shrink-0 text-[11px] tabular-nums text-neutral-300 text-neutral-600 dark:text-neutral-600">
+                L{composer.startLine}
+                {composer.startLine !== composer.endLine && `-${composer.endLine}`}
               </span>
               <div className="flex-1" />
-              <kbd className="shrink-0 rounded border border-neutral-200 px-1 text-[10px] text-neutral-400 dark:border-neutral-600 text-neutral-500 text-neutral-500 dark:text-neutral-500">⌘↵</kbd>
+              <kbd className="shrink-0 rounded border border-neutral-200 px-1 text-[10px] text-neutral-400 text-neutral-500 dark:border-neutral-600 dark:text-neutral-500">
+                ⌘↵
+              </kbd>
               <button
                 type="button"
                 onClick={() => setComposer(null)}
-                className="flex h-6 w-6 items-center justify-center rounded text-neutral-400 transition-colors hover:bg-neutral-200 hover:text-neutral-600 text-neutral-500 text-neutral-500 dark:text-neutral-500 dark:hover:bg-neutral-700 dark:hover:text-neutral-300"
+                className="flex h-6 w-6 items-center justify-center rounded text-neutral-400 text-neutral-500 transition-colors hover:bg-neutral-200 hover:text-neutral-600 dark:text-neutral-500 dark:hover:bg-neutral-700 dark:hover:text-neutral-300"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -1014,7 +1128,9 @@ export const FileDiffViewer: React.FC<FileDiffViewerProps> = ({ fileChange, conv
                 autoFocus
                 rows={2}
                 value={composer.text}
-                onChange={(e) => setComposer((prev) => (prev ? { ...prev, text: e.target.value } : prev))}
+                onChange={(e) =>
+                  setComposer((prev) => (prev ? { ...prev, text: e.target.value } : prev))
+                }
                 onKeyDown={(e) => {
                   if (e.key === 'Escape') {
                     setComposer(null)
@@ -1045,14 +1161,21 @@ export const FileDiffViewer: React.FC<FileDiffViewerProps> = ({ fileChange, conv
       <div className="flex h-9 shrink-0 items-center gap-3 border-b border-neutral-200 bg-neutral-50/80 px-3 dark:border-neutral-800 dark:bg-neutral-900/80">
         {/* Left: change indicator + file path */}
         <div className="flex min-w-0 flex-1 items-center gap-2">
-          <span className={`shrink-0 rounded-sm px-1.5 py-px text-[11px] font-semibold uppercase tracking-wider ${
-            fileChange.type === 'add' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400'
-            : fileChange.type === 'delete' ? 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400'
-            : 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-400'
-          }`}>
+          <span
+            className={`shrink-0 rounded-sm px-1.5 py-px text-[11px] font-semibold uppercase tracking-wider ${
+              fileChange.type === 'add'
+                ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400'
+                : fileChange.type === 'delete'
+                  ? 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400'
+                  : 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-400'
+            }`}
+          >
             {fileChange.type === 'add' ? 'A' : fileChange.type === 'delete' ? 'D' : 'M'}
           </span>
-          <span className="min-w-0 truncate font-mono text-[13px] text-neutral-700 text-neutral-300 text-neutral-300 dark:text-neutral-300" title={fileChange.path}>
+          <span
+            className="min-w-0 truncate font-mono text-[13px] text-neutral-300 text-neutral-700 dark:text-neutral-300"
+            title={fileChange.path}
+          >
             {fileChange.path}
           </span>
           {/* Copy file path button */}
@@ -1065,9 +1188,13 @@ export const FileDiffViewer: React.FC<FileDiffViewerProps> = ({ fileChange, conv
                 setTimeout(() => setCopiedPath(false), 1500)
               })
             }}
-            className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-neutral-400 transition-colors hover:bg-neutral-200/60 hover:text-neutral-600 text-neutral-500 text-neutral-500 dark:text-neutral-500 dark:hover:bg-neutral-700/60 dark:hover:text-neutral-300"
+            className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-neutral-400 text-neutral-500 transition-colors hover:bg-neutral-200/60 hover:text-neutral-600 dark:text-neutral-500 dark:hover:bg-neutral-700/60 dark:hover:text-neutral-300"
           >
-            {copiedPath ? <Check className="h-3 w-3 text-emerald-500" /> : <Copy className="h-3 w-3" />}
+            {copiedPath ? (
+              <Check className="h-3 w-3 text-emerald-500" />
+            ) : (
+              <Copy className="h-3 w-3" />
+            )}
           </button>
           {/* Copy file content button - only for text files */}
           {fileChange.type !== 'delete' && getFileContentType(fileChange.path) === 'text' && (
@@ -1083,18 +1210,22 @@ export const FileDiffViewer: React.FC<FileDiffViewerProps> = ({ fileChange, conv
                   })
                 }
               }}
-              className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-neutral-400 transition-colors hover:bg-neutral-200/60 hover:text-neutral-600 text-neutral-500 text-neutral-500 dark:text-neutral-500 dark:hover:bg-neutral-700/60 dark:hover:text-neutral-300"
+              className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-neutral-400 text-neutral-500 transition-colors hover:bg-neutral-200/60 hover:text-neutral-600 dark:text-neutral-500 dark:hover:bg-neutral-700/60 dark:hover:text-neutral-300"
             >
-              {copiedContent ? <Check className="h-3 w-3 text-emerald-500" /> : <ClipboardCopy className="h-3 w-3" />}
+              {copiedContent ? (
+                <Check className="h-3 w-3 text-emerald-500" />
+              ) : (
+                <ClipboardCopy className="h-3 w-3" />
+              )}
             </button>
           )}
           {fileChange.size ? (
-            <span className="shrink-0 text-xs tabular-nums text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">
+            <span className="shrink-0 text-xs tabular-nums text-neutral-400 text-neutral-500 dark:text-neutral-500">
               {(fileChange.size / 1024).toFixed(1)}k
             </span>
           ) : null}
           {currentFileComments.length > 0 && (
-            <span className="shrink-0 text-[11px] tabular-nums text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">
+            <span className="shrink-0 text-[11px] tabular-nums text-neutral-400 text-neutral-500 dark:text-neutral-500">
               {t('sidebar.fileDiffViewer.commentsCount', { count: currentFileComments.length })}
             </span>
           )}
@@ -1110,55 +1241,64 @@ export const FileDiffViewer: React.FC<FileDiffViewerProps> = ({ fileChange, conv
                   <button
                     type="button"
                     onClick={() => downloadFile(fileChange.path)}
-                    className="inline-flex h-6 w-6 items-center justify-center rounded text-neutral-500 transition-colors hover:bg-neutral-200/60 hover:text-neutral-700 text-neutral-400 text-neutral-400 dark:text-neutral-400 dark:hover:bg-neutral-700/60 dark:hover:text-neutral-300"
+                    className="inline-flex h-6 w-6 items-center justify-center rounded text-neutral-400 text-neutral-500 transition-colors hover:bg-neutral-200/60 hover:text-neutral-700 dark:text-neutral-400 dark:hover:bg-neutral-700/60 dark:hover:text-neutral-300"
                   >
                     <Download className="h-3.5 w-3.5" />
                   </button>
                 </TooltipTrigger>
-                <TooltipContent>{t('sidebar.fileDiffViewer.download') ?? 'Download file'}</TooltipContent>
+                <TooltipContent>
+                  {t('sidebar.fileDiffViewer.download') ?? 'Download file'}
+                </TooltipContent>
               </Tooltip>
             </TooltipProvider>
           )}
           {isSnapshotMode && (
-            <span className="text-[11px] text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">
-              {snapshotDiff?.snapshotTitle || t('sidebar.fileDiffViewer.binarySnapshot')} · {formatDateTime(snapshotDiff?.capturedAt)}
+            <span className="text-[11px] text-neutral-400 text-neutral-500 dark:text-neutral-500">
+              {snapshotDiff?.snapshotTitle || t('sidebar.fileDiffViewer.binarySnapshot')} ·{' '}
+              {formatDateTime(snapshotDiff?.capturedAt)}
             </span>
           )}
           {/* Format view mode toggle: driven by format-registry */}
-          {isFormat && formatBlob && formatUI && formatUI.viewModes.length > 1 && (() => {
-            const targetMode = formatUI.viewModes.find(m => m.id !== formatViewMode)
-            if (!targetMode) return null
-            const targetLabel = targetMode.labelKey ? t(targetMode.labelKey) : targetMode.label
-            const isTargetText = targetMode.id === 'text'
-            return (
-              <TooltipProvider delayDuration={200}>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const modes = formatUI.viewModes
-                        const currentIdx = modes.findIndex(m => m.id === formatViewMode)
-                        const nextIdx = (currentIdx + 1) % modes.length
-                        setFormatViewMode(modes[nextIdx].id)
-                      }}
-                      className={`inline-flex h-6 items-center gap-1 rounded px-1.5 text-[11px] transition-colors ${
-                        isTargetText
-                          ? 'bg-purple-100/80 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300'
-                          : 'text-purple-600 hover:bg-purple-100/60 hover:text-purple-700 dark:text-purple-400 dark:hover:bg-purple-900/30 dark:hover:text-purple-300'
-                      }`}
-                    >
-                      <Eye className="h-3 w-3" />
-                      {targetLabel}
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    {isTargetText ? t('sidebar.fileDiffViewer.switchToText') : t('sidebar.fileDiffViewer.switchToPreview')}
-                  </TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
-            )
-          })()}
+          {isFormat &&
+            formatBlob &&
+            formatUI &&
+            formatUI.viewModes.length > 1 &&
+            (() => {
+              const targetMode = formatUI.viewModes.find((m) => m.id !== formatViewMode)
+              if (!targetMode) return null
+              const targetLabel = targetMode.labelKey ? t(targetMode.labelKey) : targetMode.label
+              const isTargetText = targetMode.id === 'text'
+              return (
+                <TooltipProvider delayDuration={200}>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const modes = formatUI.viewModes
+                          const currentIdx = modes.findIndex((m) => m.id === formatViewMode)
+                          const nextIdx = (currentIdx + 1) % modes.length
+                          setFormatViewMode(modes[nextIdx].id)
+                        }}
+                        className={`inline-flex h-6 items-center gap-1 rounded px-1.5 text-[11px] transition-colors ${
+                          isTargetText
+                            ? 'bg-purple-100/80 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300'
+                            : 'text-purple-600 hover:bg-purple-100/60 hover:text-purple-700 dark:text-purple-400 dark:hover:bg-purple-900/30 dark:hover:text-purple-300'
+                        }`}
+                      >
+                        <Eye className="h-3 w-3" />
+                        {targetLabel}
+                      </button>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      {isTargetText
+                        ? t('sidebar.fileDiffViewer.switchToText')
+                        : t('sidebar.fileDiffViewer.switchToPreview')}
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              )
+            })()}
           {!isImage && !isOffice && !isDocx && !(isFormat && formatViewMode !== 'text') && (
             <>
               {/* Switch between Lazy and Full editor */}
@@ -1171,15 +1311,19 @@ export const FileDiffViewer: React.FC<FileDiffViewerProps> = ({ fileChange, conv
                       className={`inline-flex h-6 items-center gap-1 rounded px-1.5 text-[11px] transition-colors ${
                         useFullEditor
                           ? 'text-blue-600 hover:bg-blue-100/60 hover:text-blue-700 dark:text-blue-400 dark:hover:bg-blue-900/30 dark:hover:text-blue-300'
-                          : 'text-neutral-500 hover:bg-neutral-200/60 hover:text-neutral-700 text-neutral-400 text-neutral-400 dark:text-neutral-400 dark:hover:bg-neutral-700/60 dark:hover:text-neutral-300'
+                          : 'text-neutral-400 text-neutral-500 hover:bg-neutral-200/60 hover:text-neutral-700 dark:text-neutral-400 dark:hover:bg-neutral-700/60 dark:hover:text-neutral-300'
                       }`}
                     >
                       <FileText className="h-3 w-3" />
-                      {useFullEditor ? t('sidebar.fileDiffViewer.changesOnly') : t('sidebar.fileDiffViewer.fullEditor')}
+                      {useFullEditor
+                        ? t('sidebar.fileDiffViewer.changesOnly')
+                        : t('sidebar.fileDiffViewer.fullEditor')}
                     </button>
                   </TooltipTrigger>
                   <TooltipContent>
-                    {useFullEditor ? t('sidebar.fileDiffViewer.switchToChangesOnly') : t('sidebar.fileDiffViewer.switchToFullEditor')}
+                    {useFullEditor
+                      ? t('sidebar.fileDiffViewer.switchToChangesOnly')
+                      : t('sidebar.fileDiffViewer.switchToFullEditor')}
                   </TooltipContent>
                 </Tooltip>
               </TooltipProvider>
@@ -1190,30 +1334,46 @@ export const FileDiffViewer: React.FC<FileDiffViewerProps> = ({ fileChange, conv
                     <button
                       type="button"
                       onClick={() => setIsSplitView((v) => !v)}
-                      className="inline-flex h-6 w-6 items-center justify-center rounded text-neutral-500 transition-colors hover:bg-neutral-200/60 hover:text-neutral-700 text-neutral-400 text-neutral-400 dark:text-neutral-400 dark:hover:bg-neutral-700/60 dark:hover:text-neutral-300"
+                      className="inline-flex h-6 w-6 items-center justify-center rounded text-neutral-400 text-neutral-500 transition-colors hover:bg-neutral-200/60 hover:text-neutral-700 dark:text-neutral-400 dark:hover:bg-neutral-700/60 dark:hover:text-neutral-300"
                     >
-                      {isSplitView ? <UnfoldVertical className="h-3.5 w-3.5" /> : <Columns2 className="h-3.5 w-3.5" />}
+                      {isSplitView ? (
+                        <UnfoldVertical className="h-3.5 w-3.5" />
+                      ) : (
+                        <Columns2 className="h-3.5 w-3.5" />
+                      )}
                     </button>
                   </TooltipTrigger>
-                  <TooltipContent>{isSplitView ? t('sidebar.fileDiffViewer.mergeView') : t('sidebar.fileDiffViewer.splitView')}</TooltipContent>
+                  <TooltipContent>
+                    {isSplitView
+                      ? t('sidebar.fileDiffViewer.mergeView')
+                      : t('sidebar.fileDiffViewer.splitView')}
+                  </TooltipContent>
                 </Tooltip>
               </TooltipProvider>
             </>
           )}
-          
-
         </div>
       </div>
 
       <div className="flex flex-1 overflow-hidden">
         {isImage ? (
           <>
-            <div className={`flex flex-1 flex-col ${content.showNativePanel ? 'border-r border dark:border-border' : ''}`}>
-              <div className="border-b border bg-muted px-4 py-2 dark:border-border dark:bg-muted">
+            <div
+              className={`flex flex-1 flex-col ${content.showNativePanel ? 'border border-r dark:border-border' : ''}`}
+            >
+              <div className="border border-b bg-muted px-4 py-2 dark:border-border dark:bg-muted">
                 <h4 className="text-sm font-medium text-secondary dark:text-muted">
-                  {content.showNativePanel ? (isSnapshotMode ? t('sidebar.fileDiffViewer.beforeSnapshotLabel') : t('sidebar.fileDiffViewer.currentFile')) : (isSnapshotMode ? t('sidebar.fileDiffViewer.afterSnapshotLabel') : t('sidebar.fileDiffViewer.changedVersion'))}
+                  {content.showNativePanel
+                    ? isSnapshotMode
+                      ? t('sidebar.fileDiffViewer.beforeSnapshotLabel')
+                      : t('sidebar.fileDiffViewer.currentFile')
+                    : isSnapshotMode
+                      ? t('sidebar.fileDiffViewer.afterSnapshotLabel')
+                      : t('sidebar.fileDiffViewer.changedVersion')}
                   {!content.showNativePanel && fileChange.type === 'delete' && (
-                    <span className="ml-2 text-xs text-red-600">{t('sidebar.fileDiffViewer.deleteWarning')}</span>
+                    <span className="ml-2 text-xs text-red-600">
+                      {t('sidebar.fileDiffViewer.deleteWarning')}
+                    </span>
                   )}
                 </h4>
               </div>
@@ -1223,7 +1383,9 @@ export const FileDiffViewer: React.FC<FileDiffViewerProps> = ({ fileChange, conv
                     type="button"
                     onClick={() =>
                       setLightbox({
-                        src: (content.showNativePanel ? content.nativeImageUrl : content.opfsImageUrl)!,
+                        src: (content.showNativePanel
+                          ? content.nativeImageUrl
+                          : content.opfsImageUrl)!,
                         title: content.showNativePanel
                           ? `${isSnapshotMode ? t('sidebar.fileDiffViewer.beforeSnapshotLabel') : t('sidebar.fileDiffViewer.currentFile')} - ${fileChange.path}`
                           : `${isSnapshotMode ? t('sidebar.fileDiffViewer.afterSnapshotLabel') : t('sidebar.fileDiffViewer.changedVersion')} - ${fileChange.path}`,
@@ -1232,16 +1394,20 @@ export const FileDiffViewer: React.FC<FileDiffViewerProps> = ({ fileChange, conv
                     className="flex h-full w-full items-center justify-center"
                   >
                     <img
-                      src={(content.showNativePanel ? content.nativeImageUrl : content.opfsImageUrl)!}
-                      alt={content.showNativePanel
-                        ? `${isSnapshotMode ? t('sidebar.fileDiffViewer.beforeSnapshotLabel') : t('sidebar.fileDiffViewer.currentFile')}: ${fileChange.path}`
-                        : `${isSnapshotMode ? t('sidebar.fileDiffViewer.afterSnapshotLabel') : t('sidebar.fileDiffViewer.changedVersion')}: ${fileChange.path}`}
-                      className="max-h-full max-w-full rounded border border dark:border-border object-contain"
+                      src={
+                        (content.showNativePanel ? content.nativeImageUrl : content.opfsImageUrl)!
+                      }
+                      alt={
+                        content.showNativePanel
+                          ? `${isSnapshotMode ? t('sidebar.fileDiffViewer.beforeSnapshotLabel') : t('sidebar.fileDiffViewer.currentFile')}: ${fileChange.path}`
+                          : `${isSnapshotMode ? t('sidebar.fileDiffViewer.afterSnapshotLabel') : t('sidebar.fileDiffViewer.changedVersion')}: ${fileChange.path}`
+                      }
+                      className="max-h-full max-w-full rounded border object-contain dark:border-border"
                       loading="lazy"
                     />
                   </button>
                 ) : (
-                  <div className="text-sm text-tertiary dark:text-muted">
+                  <div className="text-tertiary text-sm dark:text-muted">
                     {content.showNativePanel
                       ? t('sidebar.fileDiffViewer.cannotReadNativeImage')
                       : fileChange.type === 'delete'
@@ -1254,10 +1420,16 @@ export const FileDiffViewer: React.FC<FileDiffViewerProps> = ({ fileChange, conv
 
             {content.showNativePanel && (
               <div className="flex flex-1 flex-col">
-                <div className="border-b border bg-muted px-4 py-2 dark:border-border dark:bg-muted">
+                <div className="border border-b bg-muted px-4 py-2 dark:border-border dark:bg-muted">
                   <h4 className="text-sm font-medium text-secondary dark:text-muted">
-                    {isSnapshotMode ? t('sidebar.fileDiffViewer.afterSnapshotLabel') : t('sidebar.fileDiffViewer.changedVersion')}
-                    {fileChange.type === 'delete' && <span className="ml-2 text-xs text-red-600">{t('sidebar.fileDiffViewer.deleteWarning')}</span>}
+                    {isSnapshotMode
+                      ? t('sidebar.fileDiffViewer.afterSnapshotLabel')
+                      : t('sidebar.fileDiffViewer.changedVersion')}
+                    {fileChange.type === 'delete' && (
+                      <span className="ml-2 text-xs text-red-600">
+                        {t('sidebar.fileDiffViewer.deleteWarning')}
+                      </span>
+                    )}
                   </h4>
                 </div>
                 <div className="flex flex-1 items-center justify-center overflow-auto bg-card p-4 dark:bg-card">
@@ -1275,13 +1447,15 @@ export const FileDiffViewer: React.FC<FileDiffViewerProps> = ({ fileChange, conv
                       <img
                         src={content.opfsImageUrl}
                         alt={`${t('sidebar.fileDiffViewer.changedVersion')}: ${fileChange.path}`}
-                        className="max-h-full max-w-full rounded border border dark:border-border object-contain"
+                        className="max-h-full max-w-full rounded border object-contain dark:border-border"
                         loading="lazy"
                       />
                     </button>
                   ) : (
-                    <div className="text-sm text-tertiary dark:text-muted">
-                      {fileChange.type === 'delete' ? t('sidebar.fileDiffViewer.imageWillBeDeleted') : t('sidebar.fileDiffViewer.cannotReadChangedImage')}
+                    <div className="text-tertiary text-sm dark:text-muted">
+                      {fileChange.type === 'delete'
+                        ? t('sidebar.fileDiffViewer.imageWillBeDeleted')
+                        : t('sidebar.fileDiffViewer.cannotReadChangedImage')}
                     </div>
                   )}
                 </div>
@@ -1296,24 +1470,32 @@ export const FileDiffViewer: React.FC<FileDiffViewerProps> = ({ fileChange, conv
           <div className="flex-1 overflow-hidden bg-card dark:bg-card">
             <Suspense
               fallback={
-                <div className="flex h-full items-center justify-center text-sm text-tertiary dark:text-muted">
+                <div className="text-tertiary flex h-full items-center justify-center text-sm dark:text-muted">
                   {t('officePreview.loadingEditor')}
                 </div>
               }
             >
-              <OfficePreview blob={officeBlob} fileName={fileChange.path.split('/').pop() ?? fileChange.path} fileSize={fileChange.size ?? officeBlob.size} />
+              <OfficePreview
+                blob={officeBlob}
+                fileName={fileChange.path.split('/').pop() ?? fileChange.path}
+                fileSize={fileChange.size ?? officeBlob.size}
+              />
             </Suspense>
           </div>
         ) : isFormat && formatBlob && formatViewMode !== 'text' && formatUI?.PreviewComponent ? (
           <div className="flex-1 overflow-hidden bg-card dark:bg-card">
             <Suspense
               fallback={
-                <div className="flex h-full items-center justify-center text-sm text-tertiary dark:text-muted">
+                <div className="text-tertiary flex h-full items-center justify-center text-sm dark:text-muted">
                   Loading preview...
                 </div>
               }
             >
-              <formatUI.PreviewComponent blob={formatBlob} fileName={fileChange.path.split('/').pop() ?? fileChange.path} fileSize={fileChange.size ?? formatBlob.size} />
+              <formatUI.PreviewComponent
+                blob={formatBlob}
+                fileName={fileChange.path.split('/').pop() ?? fileChange.path}
+                fileSize={fileChange.size ?? formatBlob.size}
+              />
             </Suspense>
           </div>
         ) : (
@@ -1322,17 +1504,31 @@ export const FileDiffViewer: React.FC<FileDiffViewerProps> = ({ fileChange, conv
       </div>
 
       {currentFileComments.length > 0 && (
-        <div className="border-t bg-elevated px-4 py-2">
-          <div className="text-xs text-secondary mb-1">{t('sidebar.fileDiffViewer.currentFileComments')}</div>
+        <div className="bg-elevated border-t px-4 py-2">
+          <div className="mb-1 text-xs text-secondary">
+            {t('sidebar.fileDiffViewer.currentFileComments')}
+          </div>
           <div className="flex flex-wrap gap-2">
             {currentFileComments.map((item) => (
-              <div key={item.id} className="inline-flex items-center gap-1 rounded border border-border bg-background px-2 py-1 text-xs">
+              <div
+                key={item.id}
+                className="inline-flex items-center gap-1 rounded border border-border bg-background px-2 py-1 text-xs"
+              >
                 <span className="font-medium">
-                  {item.side === 'modified' ? t('sidebar.fileDiffViewer.modified') : t('sidebar.fileDiffViewer.current')}{' '}
-                  {item.startLine === item.endLine ? `L${item.startLine}` : `L${item.startLine}-L${item.endLine}`}
+                  {item.side === 'modified'
+                    ? t('sidebar.fileDiffViewer.modified')
+                    : t('sidebar.fileDiffViewer.current')}{' '}
+                  {item.startLine === item.endLine
+                    ? `L${item.startLine}`
+                    : `L${item.startLine}-L${item.endLine}`}
                 </span>
-                <span className="max-w-[360px] truncate" title={item.text}>{item.text}</span>
-                <button className="text-tertiary hover:text-destructive" onClick={() => removeComment(item.id)}>
+                <span className="max-w-[360px] truncate" title={item.text}>
+                  {item.text}
+                </span>
+                <button
+                  className="text-tertiary hover:text-destructive"
+                  onClick={() => removeComment(item.id)}
+                >
                   ×
                 </button>
               </div>
@@ -1342,7 +1538,11 @@ export const FileDiffViewer: React.FC<FileDiffViewerProps> = ({ fileChange, conv
       )}
 
       {lightbox && (
-        <div className="fixed inset-0 z-50 flex flex-col bg-black/80" onClick={() => setLightbox(null)} role="presentation">
+        <div
+          className="fixed inset-0 z-50 flex flex-col bg-black/80"
+          onClick={() => setLightbox(null)}
+          role="presentation"
+        >
           <div className="flex items-center justify-between bg-black/40 px-4 py-3 text-white">
             <div className="truncate pr-3 text-sm">{lightbox.title}</div>
             <button
@@ -1353,8 +1553,15 @@ export const FileDiffViewer: React.FC<FileDiffViewerProps> = ({ fileChange, conv
               {t('sidebar.fileDiffViewer.close')}
             </button>
           </div>
-          <div className="flex flex-1 items-center justify-center p-6" onClick={(e) => e.stopPropagation()}>
-            <img src={lightbox.src} alt={lightbox.title} className="max-h-full max-w-full object-contain" />
+          <div
+            className="flex flex-1 items-center justify-center p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <img
+              src={lightbox.src}
+              alt={lightbox.title}
+              className="max-h-full max-w-full object-contain"
+            />
           </div>
         </div>
       )}

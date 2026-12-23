@@ -67,7 +67,7 @@ function buildListFilter(
   timeRange: TimeRange,
   fromDate: string,
   toDate: string,
-  projects: Array<string | null>,
+  projects: Array<string | null>
 ): ConversationListFilter {
   const filter: ConversationListFilter = { limit: RESULT_LIMIT }
   if (projects.length > 0) filter.projectIds = projects
@@ -242,7 +242,7 @@ export function BatchExportDialog({ open, onOpenChange }: BatchExportDialogProps
   const someChecked = rows.some((r) => checked.has(r.conversationId)) && !allChecked
   const hiddenSelected = useMemo(
     () => [...checked].filter((id) => !visibleIds.has(id)).length,
-    [checked, visibleIds],
+    [checked, visibleIds]
   )
 
   useEffect(() => {
@@ -289,7 +289,7 @@ export function BatchExportDialog({ open, onOpenChange }: BatchExportDialogProps
             updatedAt: r?.updatedAt,
           }
         }),
-        { format, onProgress: setProgress },
+        { format, onProgress: setProgress }
       )
       setResult(res)
       if (!res.success) setExportError(res.error ?? t('conversation.export.failed'))
@@ -302,8 +302,7 @@ export function BatchExportDialog({ open, onOpenChange }: BatchExportDialogProps
 
   // ---------------------------------------------------------------- Render
 
-  const hasActiveFilter =
-    query.trim() !== '' || projects.length > 0 || timeRange !== 'all'
+  const hasActiveFilter = query.trim() !== '' || projects.length > 0 || timeRange !== 'all'
   const listEmpty = searched && !loading && rows.length === 0
 
   const selectedChip =
@@ -319,15 +318,15 @@ export function BatchExportDialog({ open, onOpenChange }: BatchExportDialogProps
 
         <BrandDialogBody className="space-y-3">
           {/* Keyword search with in-input full-text pill */}
-          <div className="flex h-8 items-center gap-1.5 rounded-md border border-subtle bg-muted/40 pl-2.5 pr-1 transition-colors focus-within:border-primary">
-            <Search className="h-3.5 w-3.5 shrink-0 text-tertiary" />
+          <div className="border-subtle flex h-8 items-center gap-1.5 rounded-md border bg-muted/40 pl-2.5 pr-1 transition-colors focus-within:border-primary">
+            <Search className="text-tertiary h-3.5 w-3.5 shrink-0" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t('conversation.batchExport.searchPlaceholder')}
               disabled={exporting}
-              className="h-full min-w-0 flex-1 bg-transparent text-xs outline-none placeholder:text-tertiary"
+              className="placeholder:text-tertiary h-full min-w-0 flex-1 bg-transparent text-xs outline-none"
             />
             <button
               type="button"
@@ -368,7 +367,7 @@ export function BatchExportDialog({ open, onOpenChange }: BatchExportDialogProps
                 value={fromDate}
                 onChange={(e) => setFromDate(e.target.value)}
                 disabled={exporting}
-                className="h-7 rounded-md border border-subtle bg-muted/40 px-1.5 text-xs outline-none focus:border-primary"
+                className="border-subtle h-7 rounded-md border bg-muted/40 px-1.5 text-xs outline-none focus:border-primary"
               />
               <span className="text-tertiary">{t('conversation.batchExport.to')}</span>
               <input
@@ -376,7 +375,7 @@ export function BatchExportDialog({ open, onOpenChange }: BatchExportDialogProps
                 value={toDate}
                 onChange={(e) => setToDate(e.target.value)}
                 disabled={exporting}
-                className="h-7 rounded-md border border-subtle bg-muted/40 px-1.5 text-xs outline-none focus:border-primary"
+                className="border-subtle h-7 rounded-md border bg-muted/40 px-1.5 text-xs outline-none focus:border-primary"
               />
             </div>
           )}
@@ -397,7 +396,7 @@ export function BatchExportDialog({ open, onOpenChange }: BatchExportDialogProps
               <ChevronDown className="h-3 w-3" />
             </button>
             {projectOpen && (
-              <div className="absolute left-0 top-full z-20 mt-1 max-h-56 w-60 overflow-y-auto rounded-lg border border-subtle bg-background p-1 shadow-lg">
+              <div className="border-subtle absolute left-0 top-full z-20 mt-1 max-h-56 w-60 overflow-y-auto rounded-lg border bg-background p-1 shadow-lg">
                 <label className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-xs font-medium hover:bg-muted/60">
                   <input
                     type="checkbox"
@@ -420,14 +419,16 @@ export function BatchExportDialog({ open, onOpenChange }: BatchExportDialogProps
                         setProjects((prev) =>
                           prev.includes(p.projectId)
                             ? prev.filter((x) => x !== p.projectId)
-                            : [...prev, p.projectId],
+                            : [...prev, p.projectId]
                         )
                       }
                     />
                     <span className="min-w-0 flex-1 truncate">
-                      {p.projectId === null ? t('conversation.batchExport.untitledProject') : p.name}
+                      {p.projectId === null
+                        ? t('conversation.batchExport.untitledProject')
+                        : p.name}
                     </span>
-                    <span className="shrink-0 text-[10px] tabular-nums text-tertiary">
+                    <span className="text-tertiary shrink-0 text-[10px] tabular-nums">
                       {p.conversationCount}
                     </span>
                   </label>
@@ -463,15 +464,17 @@ export function BatchExportDialog({ open, onOpenChange }: BatchExportDialogProps
                   type="button"
                   onClick={() => setChecked(new Set())}
                   disabled={exporting}
-                  className="text-[11px] text-tertiary underline-offset-2 transition-colors hover:text-secondary hover:underline disabled:opacity-50"
+                  className="text-tertiary text-[11px] underline-offset-2 transition-colors hover:text-secondary hover:underline disabled:opacity-50"
                 >
                   {t('conversation.batchExport.clearSelection')}
                 </button>
               )}
-              <span className="ml-auto text-[10px] text-tertiary">
+              <span className="text-tertiary ml-auto text-[10px]">
                 {t('conversation.batchExport.resultCount', { count: rows.length })}
                 {rows.length >= RESULT_LIMIT && (
-                  <span className="ml-1">{t('conversation.batchExport.limitHint', { count: RESULT_LIMIT })}</span>
+                  <span className="ml-1">
+                    {t('conversation.batchExport.limitHint', { count: RESULT_LIMIT })}
+                  </span>
                 )}
                 {checked.size > 0 && (
                   <>
@@ -495,12 +498,12 @@ export function BatchExportDialog({ open, onOpenChange }: BatchExportDialogProps
           {/* Result list: rows stay visible during re-query (opacity only),
               so filter changes never flash a spinner over the whole list. */}
           <div
-            className={`max-h-64 space-y-0.5 overflow-y-auto rounded-lg border border-subtle p-1 transition-opacity duration-150 ${
+            className={`border-subtle max-h-64 space-y-0.5 overflow-y-auto rounded-lg border p-1 transition-opacity duration-150 ${
               loading ? 'pointer-events-none opacity-40' : 'opacity-100'
             }`}
           >
             {!loading && rows.length === 0 && (
-              <div className="py-8 text-center text-xs text-tertiary">
+              <div className="text-tertiary py-8 text-center text-xs">
                 {hasActiveFilter
                   ? t('conversation.batchExport.noResults')
                   : t('conversation.batchExport.emptyHint')}
@@ -515,7 +518,7 @@ export function BatchExportDialog({ open, onOpenChange }: BatchExportDialogProps
                         setToDate('')
                         setProjects([])
                       }}
-                      className="rounded-md border border-subtle px-2.5 py-1 text-[11px] text-secondary transition-colors hover:border-primary-600/40 hover:bg-primary-50 hover:text-primary-700"
+                      className="border-subtle rounded-md border px-2.5 py-1 text-[11px] text-secondary transition-colors hover:border-primary-600/40 hover:bg-primary-50 hover:text-primary-700"
                     >
                       {t('conversation.batchExport.clearFilters')}
                     </button>
@@ -530,9 +533,7 @@ export function BatchExportDialog({ open, onOpenChange }: BatchExportDialogProps
                   key={row.conversationId}
                   title={row.title}
                   className={`flex cursor-pointer items-start gap-2 rounded-md px-2 py-1.5 transition-colors ${
-                    isChecked
-                      ? 'bg-primary-50 dark:bg-primary-100/20'
-                      : 'hover:bg-muted/60'
+                    isChecked ? 'bg-primary-50 dark:bg-primary-100/20' : 'hover:bg-muted/60'
                   }`}
                 >
                   <input
@@ -546,7 +547,7 @@ export function BatchExportDialog({ open, onOpenChange }: BatchExportDialogProps
                     <span className="block truncate text-xs font-medium">
                       {row.title || t('agent.searchConversations.untitled')}
                     </span>
-                    <span className="mt-0.5 block truncate text-[10px] text-tertiary">
+                    <span className="text-tertiary mt-0.5 block truncate text-[10px]">
                       {row.projectName ?? t('conversation.batchExport.untitledProject')} ·{' '}
                       {formatListTime(row.updatedAt)} ·{' '}
                       {t('conversation.batchExport.messageCount', { count: row.messageCount })}
@@ -566,7 +567,7 @@ export function BatchExportDialog({ open, onOpenChange }: BatchExportDialogProps
                   style={{ width: `${progress.percent}%` }}
                 />
               </div>
-              <div className="flex items-center gap-2 text-[10px] text-tertiary">
+              <div className="text-tertiary flex items-center gap-2 text-[10px]">
                 <Loader2 className="h-3 w-3 animate-spin" />
                 <span className="truncate">
                   {progress.step} {progress.title}
@@ -600,8 +601,8 @@ export function BatchExportDialog({ open, onOpenChange }: BatchExportDialogProps
 
         <BrandDialogFooter>
           <div className="mr-auto flex items-center gap-2">
-            <span className="text-[11px] text-tertiary">{t('conversation.export.format')}</span>
-            <div className="flex overflow-hidden rounded-md border border-subtle">
+            <span className="text-tertiary text-[11px]">{t('conversation.export.format')}</span>
+            <div className="border-subtle flex overflow-hidden rounded-md border">
               {(['markdown', 'json', 'html'] as ConversationExportFormat[]).map((f) => (
                 <button
                   key={f}

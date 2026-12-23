@@ -37,11 +37,17 @@ const { findAllMetaMock, findByConversationMock, getWorkspaceManagerMock, create
   }))
 
 vi.mock('@/sqlite/repositories/subagent.repository', () => ({
-  getSubagentRepository: () => ({ findByWorkspaceId: async () => [], findMetadataByWorkspaceId: async () => [], deleteTask: async () => {} }),
+  getSubagentRepository: () => ({
+    findByWorkspaceId: async () => [],
+    findMetadataByWorkspaceId: async () => [],
+    deleteTask: async () => {},
+  }),
 }))
 vi.mock('@/sqlite/repositories/subagent-completion.repository', () => ({
   getSubagentCompletionRepository: () => ({
-    listRecoverable: async () => [], listProcessing: async () => [], cleanupConversation: async () => {},
+    listRecoverable: async () => [],
+    listProcessing: async () => [],
+    cleanupConversation: async () => {},
   }),
 }))
 
@@ -200,7 +206,10 @@ const CONV_B = 'conv-b'
 import { useConversationStore } from '@/store/conversation.store'
 // A deliberately-hung retry in an earlier scenario must not no-op retries in
 // later ones (the in-flight slot map is module-level).
-import { resetConversationRetryStateForTests, getTranscriptVersionEntryForTests } from '@/store/conversation.store.sqlite'
+import {
+  resetConversationRetryStateForTests,
+  getTranscriptVersionEntryForTests,
+} from '@/store/conversation.store.sqlite'
 import { CONVERSATION_STORE_LOAD_ERROR_KEY } from '@/lib/app-storage-keys'
 
 function meta(id: string, title: string) {
@@ -352,57 +361,58 @@ describe('conversation.store — PR #152 Sourcery fixes (issue #147)', () => {
     })
 
     expect(useConversationStore.getState().activeConversationId).toBe(created.id)
-    expect(
-      useConversationStore.getState().conversations.some((c) => c.id === created.id)
-    ).toBe(true)
-    expect(
-      useConversationStore.getState().conversations.map((c) => c.id)
-    ).toEqual(expect.arrayContaining([CONV_A, CONV_B, created.id]))
+    expect(useConversationStore.getState().conversations.some((c) => c.id === created.id)).toBe(
+      true
+    )
+    expect(useConversationStore.getState().conversations.map((c) => c.id)).toEqual(
+      expect.arrayContaining([CONV_A, CONV_B, created.id])
+    )
     // Detach-avoidance is not enough: the load (and any leg hanging in it)
     // must have fully settled BEFORE the next test starts, or the next
     // test's own load no-ops behind this run's in-flight dedupe slot
     // (withInflightLoad) — that cross-test wedge cost a debugging round.
-    await Promise.race([
-      load.catch(() => {}),
-      new Promise((r) => setTimeout(r, 5000)),
-    ])
+    await Promise.race([load.catch(() => {}), new Promise((r) => setTimeout(r, 5000))])
     expect(useConversationStore.getState().loadError).toBeNull()
   })
 
-  it('does not let a pending fallback replace a conversation created meanwhile', { timeout: 20000 }, async () => {
-    findAllMetaMock.mockRejectedValueOnce(new Error('initial metadata unavailable'))
-    let resolveFallbackMeta!: (value: unknown[]) => void
-    findAllMetaMock.mockReturnValueOnce(
-      new Promise((resolve) => {
-        resolveFallbackMeta = resolve as (v: unknown[]) => void
+  it(
+    'does not let a pending fallback replace a conversation created meanwhile',
+    { timeout: 20000 },
+    async () => {
+      findAllMetaMock.mockRejectedValueOnce(new Error('initial metadata unavailable'))
+      let resolveFallbackMeta!: (value: unknown[]) => void
+      findAllMetaMock.mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveFallbackMeta = resolve as (v: unknown[]) => void
+        })
+      )
+      findByConversationMock.mockResolvedValue([])
+      const load = useConversationStore.getState().loadFromDB()
+
+      await vi.waitFor(() => {
+        expect(useConversationStore.getState().loaded).toBe(false)
       })
-    )
-    findByConversationMock.mockResolvedValue([])
-    const load = useConversationStore.getState().loadFromDB()
 
-    await vi.waitFor(() => {
-      expect(useConversationStore.getState().loaded).toBe(false)
-    })
+      // The user creates and activates a new conversation while the fallback
+      // metadata read is pending.
+      const created = useConversationStore.getState().createNew('fresh')
+      expect(useConversationStore.getState().activeConversationId).toBe(created.id)
 
-    // The user creates and activates a new conversation while the fallback
-    // metadata read is pending.
-    const created = useConversationStore.getState().createNew('fresh')
-    expect(useConversationStore.getState().activeConversationId).toBe(created.id)
+      // The fallback snapshot does not include the created conversation —
+      // recovery must merge it back instead of dropping it.
+      resolveFallbackMeta([meta(CONV_A, 'first'), meta(CONV_B, 'second')])
+      await load
+      await vi.waitFor(() => {
+        expect(useConversationStore.getState().loaded).toBe(true)
+      })
 
-    // The fallback snapshot does not include the created conversation —
-    // recovery must merge it back instead of dropping it.
-    resolveFallbackMeta([meta(CONV_A, 'first'), meta(CONV_B, 'second')])
-    await load
-    await vi.waitFor(() => {
-      expect(useConversationStore.getState().loaded).toBe(true)
-    })
-
-    // The brand-new conversation keeps the active selection AND its row.
-    expect(useConversationStore.getState().activeConversationId).toBe(created.id)
-    expect(
-      useConversationStore.getState().conversations.some((c) => c.id === created.id)
-    ).toBe(true)
-  })
+      // The brand-new conversation keeps the active selection AND its row.
+      expect(useConversationStore.getState().activeConversationId).toBe(created.id)
+      expect(useConversationStore.getState().conversations.some((c) => c.id === created.id)).toBe(
+        true
+      )
+    }
+  )
 
   it('does not keep a stale metadata retry banner after a selection change during fallback recovery', async () => {
     // While the fallback's transcript read is pending, the user selects a
@@ -412,9 +422,11 @@ describe('conversation.store — PR #152 Sourcery fixes (issue #147)', () => {
     // (PR #152 review, "Stale retry error remains visible").
     findAllMetaMock.mockRejectedValueOnce(new Error('initial metadata unavailable'))
     let resolveFallbackRead!: (messages: unknown[]) => void
-    findByConversationMock.mockReturnValueOnce(new Promise((resolve) => {
-      resolveFallbackRead = resolve as (v: unknown[]) => void
-    }))
+    findByConversationMock.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveFallbackRead = resolve as (v: unknown[]) => void
+      })
+    )
     findByConversationMock.mockResolvedValue([])
     const load = useConversationStore.getState().loadFromDB()
     await vi.waitFor(() => expect(findByConversationMock).toHaveBeenCalledTimes(1))
@@ -519,10 +531,7 @@ describe('conversation.store — PR #152 Sourcery fixes (issue #147)', () => {
     const selection = useConversationStore.getState().setActive(CONV_B)
     resolveMeta([meta(CONV_A, 'first'), meta(CONV_B, 'second')])
     await selection
-    await Promise.race([
-      load,
-      new Promise((r) => setTimeout(r, 2000)),
-    ])
+    await Promise.race([load, new Promise((r) => setTimeout(r, 2000))])
     await vi.waitFor(
       () => {
         expect(useConversationStore.getState().loaded).toBe(true)
@@ -554,44 +563,48 @@ describe('conversation.store — PR #152 Sourcery fixes (issue #147)', () => {
     expect(useConversationStore.getState().loadErrorScope).toBe('workspace')
   })
 
-  it('does not let a pending fallback replace a conversation created meanwhile', { timeout: 20000 }, async () => {
-    findAllMetaMock.mockRejectedValueOnce(new Error('initial metadata unavailable'))
-    let resolveFallbackMeta!: (value: unknown[]) => void
-    findAllMetaMock.mockReturnValueOnce(
-      new Promise((resolve) => {
-        resolveFallbackMeta = resolve as (v: unknown[]) => void
+  it(
+    'does not let a pending fallback replace a conversation created meanwhile',
+    { timeout: 20000 },
+    async () => {
+      findAllMetaMock.mockRejectedValueOnce(new Error('initial metadata unavailable'))
+      let resolveFallbackMeta!: (value: unknown[]) => void
+      findAllMetaMock.mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveFallbackMeta = resolve as (v: unknown[]) => void
+        })
+      )
+      findByConversationMock.mockResolvedValue([])
+      const load = useConversationStore.getState().loadFromDB()
+
+      await vi.waitFor(() => {
+        expect(useConversationStore.getState().loaded).toBe(false)
       })
-    )
-    findByConversationMock.mockResolvedValue([])
-    const load = useConversationStore.getState().loadFromDB()
 
-    await vi.waitFor(() => {
-      expect(useConversationStore.getState().loaded).toBe(false)
-    })
+      // The user creates and activates a new conversation while the fallback
+      // metadata read is pending.
+      const created = useConversationStore.getState().createNew('fresh')
+      expect(useConversationStore.getState().activeConversationId).toBe(created.id)
 
-    // The user creates and activates a new conversation while the fallback
-    // metadata read is pending.
-    const created = useConversationStore.getState().createNew('fresh')
-    expect(useConversationStore.getState().activeConversationId).toBe(created.id)
+      resolveFallbackMeta([meta(CONV_A, 'first'), meta(CONV_B, 'second')])
+      await load
+      await vi.waitFor(() => {
+        expect(useConversationStore.getState().loaded).toBe(true)
+      })
 
-    resolveFallbackMeta([meta(CONV_A, 'first'), meta(CONV_B, 'second')])
-    await load
-    await vi.waitFor(() => {
-      expect(useConversationStore.getState().loaded).toBe(true)
-    })
-
-    // The brand-new conversation keeps the active selection.
-    expect(useConversationStore.getState().activeConversationId).toBe(created.id)
-    // The load must be FULLY settled before the next test starts: the
-    // post-install transcript read of the preserved active id still runs
-    // behind `await load`'s resolution? No — but the in-flight load slot and
-    // any hung leg must be released, or the next test's own load silently
-    // no-ops (cross-test wedge). Await the same promise again and require a
-    // clean error state; a 15s-cap leg would blow this test's 20s timeout
-    // and surface here instead of polluting the following scenario.
-    await load
-    expect(useConversationStore.getState().loadError).toBeNull()
-  })
+      // The brand-new conversation keeps the active selection.
+      expect(useConversationStore.getState().activeConversationId).toBe(created.id)
+      // The load must be FULLY settled before the next test starts: the
+      // post-install transcript read of the preserved active id still runs
+      // behind `await load`'s resolution? No — but the in-flight load slot and
+      // any hung leg must be released, or the next test's own load silently
+      // no-ops (cross-test wedge). Await the same promise again and require a
+      // clean error state; a 15s-cap leg would blow this test's 20s timeout
+      // and surface here instead of polluting the following scenario.
+      await load
+      expect(useConversationStore.getState().loadError).toBeNull()
+    }
+  )
 
   it('does not resolve a workspace-scoped record via a transcript read alone', async () => {
     // A workspace-scoped failure on record (ensure for conv-a failed).
@@ -606,7 +619,13 @@ describe('conversation.store — PR #152 Sourcery fixes (issue #147)', () => {
     // Seed conv-a as not-yet-loaded so setActive takes the lazy-read path.
     useConversationStore.setState((state) => {
       state.conversations = [
-        { ...meta(CONV_A, 'first'), messages: [], messagesLoaded: false, mountRefCount: 0, collectedAssets: [] } as never,
+        {
+          ...meta(CONV_A, 'first'),
+          messages: [],
+          messagesLoaded: false,
+          mountRefCount: 0,
+          collectedAssets: [],
+        } as never,
       ]
       state.activeConversationId = CONV_A
     })
@@ -636,7 +655,13 @@ describe('conversation.store — PR #152 Sourcery fixes (issue #147)', () => {
     )
     useConversationStore.setState((state) => {
       state.conversations = [
-        { ...meta(CONV_A, 'first'), messages: [], messagesLoaded: false, mountRefCount: 0, collectedAssets: [] } as never,
+        {
+          ...meta(CONV_A, 'first'),
+          messages: [],
+          messagesLoaded: false,
+          mountRefCount: 0,
+          collectedAssets: [],
+        } as never,
       ]
       state.activeConversationId = CONV_A
     })
@@ -726,9 +751,7 @@ describe('conversation.store — PR #152 Sourcery fixes (issue #147)', () => {
       const originalRunAgent = useConversationStore.getState().runAgent
       useConversationStore.setState({ runAgent: vi.fn() } as never)
       try {
-        useConversationStore
-          .getState()
-          .editAndResendUserMessage(CONV_A, 'm-1', 'edited')
+        useConversationStore.getState().editAndResendUserMessage(CONV_A, 'm-1', 'edited')
       } finally {
         useConversationStore.setState({ runAgent: originalRunAgent } as never)
       }
@@ -841,7 +864,9 @@ describe('conversation.store — PR #152 Sourcery fixes (issue #147)', () => {
     // (PR #152 review, "Stale snapshot can still win").
     await withExtendedLoadTimeout(async () => {
       seedLoadedConversation(CONV_A, [USER_MESSAGE])
-      const pending = await startPendingTranscriptRead([{ id: 'm-old', role: 'user', content: 'old', timestamp: 1 }])
+      const pending = await startPendingTranscriptRead([
+        { id: 'm-old', role: 'user', content: 'old', timestamp: 1 },
+      ])
 
       // The transcript changes in memory while the read is pending.
       useConversationStore.getState().addMessage(CONV_A, {
@@ -878,9 +903,9 @@ describe('conversation.store — PR #152 Sourcery fixes (issue #147)', () => {
     await useConversationStore.getState().deleteConversation(created.id)
 
     // The conversation is gone AND so is its watermark entry.
-    expect(
-      useConversationStore.getState().conversations.some((c) => c.id === created.id)
-    ).toBe(false)
+    expect(useConversationStore.getState().conversations.some((c) => c.id === created.id)).toBe(
+      false
+    )
     expect(getTranscriptVersionEntryForTests(created.id)).toBeUndefined()
   })
 
@@ -895,7 +920,9 @@ describe('conversation.store — PR #152 Sourcery fixes (issue #147)', () => {
       seedLoadedConversation(CONV_A, [USER_MESSAGE])
       const versionBefore = getTranscriptVersionEntryForTests(CONV_A)
 
-      const pending = await startPendingTranscriptRead([{ id: 'm-installed', role: 'user', content: 'installed', timestamp: 1 }])
+      const pending = await startPendingTranscriptRead([
+        { id: 'm-installed', role: 'user', content: 'installed', timestamp: 1 },
+      ])
       pending.release()
       await pending.retry
 

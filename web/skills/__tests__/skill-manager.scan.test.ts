@@ -167,10 +167,12 @@ describe('SkillManager.scanProject', () => {
 
     const result = await manager.scanProject({} as FileSystemDirectoryHandle)
     expect(result.added).toBe(1)
-    expect(manager.getSkills().map((s) => s.id).sort()).toEqual([
-      'project:.skills/alpha',
-      'project:.skills/beta',
-    ])
+    expect(
+      manager
+        .getSkills()
+        .map((s) => s.id)
+        .sort()
+    ).toEqual(['project:.skills/alpha', 'project:.skills/beta'])
   })
 
   it('persists project skill enabled state across rescans', async () => {

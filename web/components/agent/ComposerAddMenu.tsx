@@ -13,7 +13,14 @@
  * suggestion popup opens as when the user types the character.
  */
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from 'react'
 import { createPortal } from 'react-dom'
 import { Icon } from '@/components/icons/hgi'
 import { useT } from '@/i18n'
@@ -107,39 +114,42 @@ export function ComposerAddMenu({
    * `document.body`'s end — visually nowhere. Closing on Tab and returning
    * focus to the trigger keeps the keyboard path coherent.
    */
-  const handleMenuKeyDown = useCallback((event: ReactKeyboardEvent<HTMLDivElement>) => {
-    const items = Array.from(
-      menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? [],
-    )
-    if (items.length === 0) return
-    const current = items.indexOf(document.activeElement as HTMLButtonElement)
+  const handleMenuKeyDown = useCallback(
+    (event: ReactKeyboardEvent<HTMLDivElement>) => {
+      const items = Array.from(
+        menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? []
+      )
+      if (items.length === 0) return
+      const current = items.indexOf(document.activeElement as HTMLButtonElement)
 
-    if (event.key === 'ArrowDown') {
-      event.preventDefault()
-      items[(current + 1) % items.length]?.focus()
-      return
-    }
-    if (event.key === 'ArrowUp') {
-      event.preventDefault()
-      items[(current - 1 + items.length) % items.length]?.focus()
-      return
-    }
-    if (event.key === 'Home') {
-      event.preventDefault()
-      items[0]?.focus()
-      return
-    }
-    if (event.key === 'End') {
-      event.preventDefault()
-      items[items.length - 1]?.focus()
-      return
-    }
-    if (event.key === 'Tab') {
-      // Let the browser move focus, but close the menu so the portal does not
-      // leave focus stranded at the end of the document.
-      close()
-    }
-  }, [close])
+      if (event.key === 'ArrowDown') {
+        event.preventDefault()
+        items[(current + 1) % items.length]?.focus()
+        return
+      }
+      if (event.key === 'ArrowUp') {
+        event.preventDefault()
+        items[(current - 1 + items.length) % items.length]?.focus()
+        return
+      }
+      if (event.key === 'Home') {
+        event.preventDefault()
+        items[0]?.focus()
+        return
+      }
+      if (event.key === 'End') {
+        event.preventDefault()
+        items[items.length - 1]?.focus()
+        return
+      }
+      if (event.key === 'Tab') {
+        // Let the browser move focus, but close the menu so the portal does not
+        // leave focus stranded at the end of the document.
+        close()
+      }
+    },
+    [close]
+  )
 
   // Keep the fixed-position portal aligned with its trigger while the page
   // moves (the composer is inside a scroll container).
@@ -157,7 +167,7 @@ export function ComposerAddMenu({
       const margin = 8
       const left = Math.min(
         Math.max(margin, triggerRect.left),
-        Math.max(margin, window.innerWidth - menuRect.width - margin),
+        Math.max(margin, window.innerWidth - menuRect.width - margin)
       )
       // Prefer opening upward (the composer usually sits at the bottom).
       const aboveTop = triggerRect.top - menuRect.height - 8
@@ -191,80 +201,98 @@ export function ComposerAddMenu({
         aria-label={t('conversation.input.addMenu.trigger')}
         aria-haspopup="menu"
         aria-expanded={open}
-        className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-600 disabled:cursor-not-allowed disabled:opacity-40 max-sm:w-7 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-200 ${
+        className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-600 disabled:cursor-not-allowed disabled:opacity-40 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-200 max-sm:w-7 ${
           open ? 'bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-200' : ''
         }`}
       >
         <Icon name="add" className="h-[18px] w-[18px]" />
       </button>
 
-      {open && typeof document !== 'undefined' && createPortal(
-        <div
-          ref={menuRef}
-          role="menu"
-          aria-label={t('conversation.input.addMenu.trigger')}
-          onKeyDown={handleMenuKeyDown}
-          className="fixed z-50 w-56 overflow-hidden rounded-lg border border-neutral-200 bg-white p-1 shadow-lg dark:border-neutral-700 dark:bg-neutral-900"
-          style={menuPosition ? { top: menuPosition.top, left: menuPosition.left } : { visibility: 'hidden', top: 0, left: 0 }}
-        >
-          <button
-            type="button"
-            role="menuitem"
-            className={itemClass}
-            onClick={() => run(onAttach)}
+      {open &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            ref={menuRef}
+            role="menu"
+            aria-label={t('conversation.input.addMenu.trigger')}
+            onKeyDown={handleMenuKeyDown}
+            className="fixed z-50 w-56 overflow-hidden rounded-lg border border-neutral-200 bg-white p-1 shadow-lg dark:border-neutral-700 dark:bg-neutral-900"
+            style={
+              menuPosition
+                ? { top: menuPosition.top, left: menuPosition.left }
+                : { visibility: 'hidden', top: 0, left: 0 }
+            }
           >
-            <Icon name="attach" className="h-4 w-4 shrink-0 text-neutral-500 dark:text-neutral-400" />
-            {t('conversation.input.addMenu.attach')}
-          </button>
-
-          {onCapturePage && (
             <button
               type="button"
               role="menuitem"
               className={itemClass}
-              onClick={() => run(onCapturePage)}
+              onClick={() => run(onAttach)}
             >
-              <Icon name="scanEye" className="h-4 w-4 shrink-0 text-neutral-500 dark:text-neutral-400" />
-              {t('conversation.input.addMenu.capturePage')}
+              <Icon
+                name="attach"
+                className="h-4 w-4 shrink-0 text-neutral-500 dark:text-neutral-400"
+              />
+              {t('conversation.input.addMenu.attach')}
             </button>
-          )}
 
-          <div className="my-1 h-px bg-neutral-100 dark:bg-neutral-800" />
+            {onCapturePage && (
+              <button
+                type="button"
+                role="menuitem"
+                className={itemClass}
+                onClick={() => run(onCapturePage)}
+              >
+                <Icon
+                  name="scanEye"
+                  className="h-4 w-4 shrink-0 text-neutral-500 dark:text-neutral-400"
+                />
+                {t('conversation.input.addMenu.capturePage')}
+              </button>
+            )}
 
-          <button
-            type="button"
-            role="menuitem"
-            className={itemClass}
-            onClick={() => run(onMentionAgent)}
-          >
-            <Icon name="at" className="h-4 w-4 shrink-0 text-neutral-500 dark:text-neutral-400" />
-            {t('conversation.input.addMenu.agent')}
-          </button>
+            <div className="my-1 h-px bg-neutral-100 dark:bg-neutral-800" />
 
-          {onMentionFile && (
             <button
               type="button"
               role="menuitem"
               className={itemClass}
-              onClick={() => run(onMentionFile)}
+              onClick={() => run(onMentionAgent)}
             >
-              <Icon name="hashtag" className="h-4 w-4 shrink-0 text-neutral-500 dark:text-neutral-400" />
-              {t('conversation.input.addMenu.file')}
+              <Icon name="at" className="h-4 w-4 shrink-0 text-neutral-500 dark:text-neutral-400" />
+              {t('conversation.input.addMenu.agent')}
             </button>
-          )}
 
-          <button
-            type="button"
-            role="menuitem"
-            className={itemClass}
-            onClick={() => run(onSlashCommand)}
-          >
-            <Icon name="command" className="h-4 w-4 shrink-0 text-neutral-500 dark:text-neutral-400" />
-            {t('conversation.input.addMenu.command')}
-          </button>
-        </div>,
-        document.body,
-      )}
+            {onMentionFile && (
+              <button
+                type="button"
+                role="menuitem"
+                className={itemClass}
+                onClick={() => run(onMentionFile)}
+              >
+                <Icon
+                  name="hashtag"
+                  className="h-4 w-4 shrink-0 text-neutral-500 dark:text-neutral-400"
+                />
+                {t('conversation.input.addMenu.file')}
+              </button>
+            )}
+
+            <button
+              type="button"
+              role="menuitem"
+              className={itemClass}
+              onClick={() => run(onSlashCommand)}
+            >
+              <Icon
+                name="command"
+                className="h-4 w-4 shrink-0 text-neutral-500 dark:text-neutral-400"
+              />
+              {t('conversation.input.addMenu.command')}
+            </button>
+          </div>,
+          document.body
+        )}
     </div>
   )
 }

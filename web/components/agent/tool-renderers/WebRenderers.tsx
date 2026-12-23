@@ -37,28 +37,35 @@ registerRenderer({
     return (
       <>
         <code className="font-medium text-neutral-700 dark:text-foreground">web_search</code>
-        {query && <span className="truncate text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">&quot;{query}&quot;</span>}
+        {query && (
+          <span className="truncate text-neutral-400 text-neutral-500 dark:text-neutral-500">
+            &quot;{query}&quot;
+          </span>
+        )}
         {!ctx.isExecuting && !ctx.isStreaming && (
           <>
-            {provider && (
-              fallback ? (
+            {provider &&
+              (fallback ? (
                 <span
-                  className="text-[10px] text-amber-600 dark:text-amber-400 shrink-0"
+                  className="shrink-0 text-[10px] text-amber-600 dark:text-amber-400"
                   title={t('toolCallDisplay.fallbackTooltip', {
                     from: PROVIDER_LABELS[requestedProvider!] || requestedProvider,
                     to: PROVIDER_LABELS[provider] || provider,
                   })}
                 >
-                  🟡 {PROVIDER_SHORT[requestedProvider!] || requestedProvider} → {PROVIDER_LABELS[provider] || provider}
-                </span>
-              ) : (
-                <span className="text-[10px] text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500 shrink-0">
+                  🟡 {PROVIDER_SHORT[requestedProvider!] || requestedProvider} →{' '}
                   {PROVIDER_LABELS[provider] || provider}
                 </span>
-              )
-            )}
-            <span className="ml-auto text-xs text-neutral-400 shrink-0">
-              {t('toolCallDisplay.resultCount', { count: results.length, s: results.length !== 1 ? 's' : '' })}
+              ) : (
+                <span className="shrink-0 text-[10px] text-neutral-400 text-neutral-500 dark:text-neutral-500">
+                  {PROVIDER_LABELS[provider] || provider}
+                </span>
+              ))}
+            <span className="ml-auto shrink-0 text-xs text-neutral-400">
+              {t('toolCallDisplay.resultCount', {
+                count: results.length,
+                s: results.length !== 1 ? 's' : '',
+              })}
             </span>
           </>
         )}
@@ -73,12 +80,14 @@ registerRenderer({
     const fallback = provider && requestedProvider && provider !== requestedProvider
     if (results.length === 0) {
       if (ctx.isExecuting) return <StreamingSkeleton />
-      return <div className="px-4 py-3 text-xs text-neutral-400">{t('toolCallDisplay.noResults')}</div>
+      return (
+        <div className="px-4 py-3 text-xs text-neutral-400">{t('toolCallDisplay.noResults')}</div>
+      )
     }
     return (
-      <div className="px-4 py-3 space-y-3">
+      <div className="space-y-3 px-4 py-3">
         {fallback && (
-          <div className="text-[11px] text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 rounded px-2 py-1.5">
+          <div className="rounded bg-amber-50 px-2 py-1.5 text-[11px] text-amber-600 dark:bg-amber-900/20 dark:text-amber-400">
             {t('toolCallDisplay.fallbackNotice', {
               from: PROVIDER_LABELS[requestedProvider!] || requestedProvider,
               to: PROVIDER_LABELS[provider!] || provider,
@@ -87,15 +96,33 @@ registerRenderer({
         )}
         {results.slice(0, 6).map((r, i) => (
           <div key={i} className="space-y-0.5">
-            <div className="text-xs font-medium text-neutral-800 dark:text-foreground truncate">{r.title}</div>
-            <div className="text-[10px] text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500 truncate">{r.url}</div>
-            {r.snippet && <div className="text-[11px] text-neutral-500 text-neutral-400 text-neutral-400 dark:text-neutral-400 line-clamp-2">{r.snippet}</div>}
+            <div className="truncate text-xs font-medium text-neutral-800 dark:text-foreground">
+              {r.title}
+            </div>
+            <div className="truncate text-[10px] text-neutral-400 text-neutral-500 dark:text-neutral-500">
+              {r.url}
+            </div>
+            {r.snippet && (
+              <div className="line-clamp-2 text-[11px] text-neutral-400 text-neutral-500 dark:text-neutral-400">
+                {r.snippet}
+              </div>
+            )}
           </div>
         ))}
-        {results.length > 6 && <div className="text-[10px] text-neutral-400">{t('toolCallDisplay.moreCount', { count: results.length - 6 })}</div>}
+        {results.length > 6 && (
+          <div className="text-[10px] text-neutral-400">
+            {t('toolCallDisplay.moreCount', { count: results.length - 6 })}
+          </div>
+        )}
         <div className="flex items-center justify-between">
-          {provider && <span className="text-[10px] text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">via {PROVIDER_LABELS[provider] || provider}</span>}
-          <CopyIconButton content={results.map(r => `${r.title}\n${r.url}\n${r.snippet}`).join('\n\n')} />
+          {provider && (
+            <span className="text-[10px] text-neutral-400 text-neutral-500 dark:text-neutral-500">
+              via {PROVIDER_LABELS[provider] || provider}
+            </span>
+          )}
+          <CopyIconButton
+            content={results.map((r) => `${r.title}\n${r.url}\n${r.snippet}`).join('\n\n')}
+          />
         </div>
       </div>
     )
@@ -115,21 +142,30 @@ registerRenderer({
       <>
         <code className="font-medium text-neutral-700 dark:text-foreground">web_fetch</code>
         {meta.title ? (
-          <span className="truncate text-neutral-500 text-neutral-400 text-neutral-400 dark:text-neutral-400 max-w-[260px]">{meta.title}</span>
-        ) : (
-          <span className="truncate text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500 max-w-[200px]">{shortUrl(url)}</span>
-        )}
-        {ctx.isExecuting ? (
-          <span className="ml-auto flex items-center gap-1.5 shrink-0">
-            <span className="relative flex h-1.5 w-1.5">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-blue-500" />
-            </span>
-            <span className="text-blue-500 text-xs">{t('toolCallDisplay.fetching')}</span>
+          <span className="max-w-[260px] truncate text-neutral-400 text-neutral-500 dark:text-neutral-400">
+            {meta.title}
           </span>
         ) : (
-          <span className="ml-auto text-[10px] text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500 shrink-0">
-            {[meta.siteName, meta.lineCount ? t('toolCallDisplay.lines', { count: meta.lineCount }) : ''].filter(Boolean).join(' · ')}
+          <span className="max-w-[200px] truncate text-neutral-400 text-neutral-500 dark:text-neutral-500">
+            {shortUrl(url)}
+          </span>
+        )}
+        {ctx.isExecuting ? (
+          <span className="ml-auto flex shrink-0 items-center gap-1.5">
+            <span className="relative flex h-1.5 w-1.5">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-blue-400 opacity-75" />
+              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-blue-500" />
+            </span>
+            <span className="text-xs text-blue-500">{t('toolCallDisplay.fetching')}</span>
+          </span>
+        ) : (
+          <span className="ml-auto shrink-0 text-[10px] text-neutral-400 text-neutral-500 dark:text-neutral-500">
+            {[
+              meta.siteName,
+              meta.lineCount ? t('toolCallDisplay.lines', { count: meta.lineCount }) : '',
+            ]
+              .filter(Boolean)
+              .join(' · ')}
           </span>
         )}
       </>
@@ -142,25 +178,35 @@ registerRenderer({
 
     if (ctx.isExecuting) return <FetchSkeleton />
 
-    const charLabel = meta.charCount > 1000
-      ? `${(meta.charCount / 1000).toFixed(1)}k`
-      : String(meta.charCount)
+    const charLabel =
+      meta.charCount > 1000 ? `${(meta.charCount / 1000).toFixed(1)}k` : String(meta.charCount)
 
     return (
       <div>
         {/* Meta */}
-        <div className="px-4 pt-3 pb-2.5 flex items-start justify-between gap-3">
+        <div className="flex items-start justify-between gap-3 px-4 pb-2.5 pt-3">
           <div className="min-w-0 flex-1 space-y-1.5">
             {meta.title && (
-              <div className="text-[13px] font-medium text-neutral-800 dark:text-foreground leading-snug line-clamp-2">{meta.title}</div>
+              <div className="line-clamp-2 text-[13px] font-medium leading-snug text-neutral-800 dark:text-foreground">
+                {meta.title}
+              </div>
             )}
-            <div className="flex items-center gap-2 text-[10px] text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">
+            <div className="flex items-center gap-2 text-[10px] text-neutral-400 text-neutral-500 dark:text-neutral-500">
               <span className="truncate">{meta.siteName || shortUrl(url)}</span>
-              {meta.byline && <><span className="text-neutral-300 text-neutral-600 text-neutral-600 dark:text-neutral-600">·</span><span className="truncate">{meta.byline}</span></>}
+              {meta.byline && (
+                <>
+                  <span className="text-neutral-300 text-neutral-600 dark:text-neutral-600">·</span>
+                  <span className="truncate">{meta.byline}</span>
+                </>
+              )}
             </div>
           </div>
-          <a href={url} target="_blank" rel="noopener noreferrer"
-            className="shrink-0 mt-0.5 p-1.5 rounded-md text-neutral-300 hover:text-neutral-500 hover:bg-neutral-50 text-neutral-600 text-neutral-600 dark:text-neutral-600 dark:hover:text-neutral-400 dark:hover:bg-neutral-800/50 transition-colors">
+          <a
+            href={url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-0.5 shrink-0 rounded-md p-1.5 text-neutral-300 text-neutral-600 transition-colors hover:bg-neutral-50 hover:text-neutral-500 dark:text-neutral-600 dark:hover:bg-neutral-800/50 dark:hover:text-neutral-400"
+          >
             <ExternalLink className="h-3 w-3" />
           </a>
         </div>
@@ -178,9 +224,10 @@ registerRenderer({
         )}
 
         {/* Footer */}
-        <div className="px-4 pb-2.5 flex items-center justify-between">
-          <span className="text-[10px] text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">
-            {t('toolCallDisplay.chars', { count: charLabel })}{meta.truncated ? ` · ${t('toolCallDisplay.truncated')}` : ''}
+        <div className="flex items-center justify-between px-4 pb-2.5">
+          <span className="text-[10px] text-neutral-400 text-neutral-500 dark:text-neutral-500">
+            {t('toolCallDisplay.chars', { count: charLabel })}
+            {meta.truncated ? ` · ${t('toolCallDisplay.truncated')}` : ''}
           </span>
           {meta.body && <CopyIconButton content={meta.body} />}
         </div>
@@ -198,9 +245,8 @@ registerRenderer({
 function RequestParams({ args }: { args: Record<string, unknown> }) {
   const method = typeof args.method === 'string' ? args.method : 'GET'
   const url = typeof args.url === 'string' ? args.url : ''
-  const headers = (args.headers && typeof args.headers === 'object'
-    ? args.headers as Record<string, string>
-    : {})
+  const headers =
+    args.headers && typeof args.headers === 'object' ? (args.headers as Record<string, string>) : {}
   const body = typeof args.body === 'string' ? args.body : ''
 
   // Nothing non-default to show (GET + url only is already in the Summary/meta)
@@ -212,26 +258,38 @@ function RequestParams({ args }: { args: Record<string, unknown> }) {
   const bodyIsJson = body.trim().startsWith('{') || body.trim().startsWith('[')
 
   return (
-    <div className="px-4 py-2.5 space-y-1 border-y border-neutral-100 dark:border-neutral-800/60 bg-neutral-50/40 dark:bg-neutral-900/30">
+    <div className="space-y-1 border-y border-neutral-100 bg-neutral-50/40 px-4 py-2.5 dark:border-neutral-800/60 dark:bg-neutral-900/30">
       {/* method + url row (only when non-GET; url is already shown in meta) */}
       {isNonGet && (
         <div className="flex items-center gap-2 text-[10px]">
-          <span className="font-mono font-medium text-blue-500 shrink-0">{method}</span>
-          <span className="font-mono text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500 truncate">{shortUrl(url)}</span>
+          <span className="shrink-0 font-mono font-medium text-blue-500">{method}</span>
+          <span className="truncate font-mono text-neutral-400 text-neutral-500 dark:text-neutral-500">
+            {shortUrl(url)}
+          </span>
         </div>
       )}
       {/* headers */}
-      {hasHeaders && headerEntries.map(([k, v]) => (
-        <div key={k} className="flex items-start gap-1.5 text-[10px] leading-[18px] font-mono">
-          <span className="text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500 shrink-0">{k}<span className="text-neutral-300 text-neutral-600 text-neutral-600 dark:text-neutral-600">:</span></span>
-          <span className="text-neutral-600 text-neutral-400 text-neutral-400 dark:text-neutral-400 break-all">{v}</span>
-        </div>
-      ))}
+      {hasHeaders &&
+        headerEntries.map(([k, v]) => (
+          <div key={k} className="flex items-start gap-1.5 font-mono text-[10px] leading-[18px]">
+            <span className="shrink-0 text-neutral-400 text-neutral-500 dark:text-neutral-500">
+              {k}
+              <span className="text-neutral-300 text-neutral-600 dark:text-neutral-600">:</span>
+            </span>
+            <span className="break-all text-neutral-400 text-neutral-600 dark:text-neutral-400">
+              {v}
+            </span>
+          </div>
+        ))}
       {/* body */}
       {body && (
         <div className="pt-0.5">
-          <div className="text-[9px] uppercase tracking-wide text-neutral-300 text-neutral-500 text-neutral-500 dark:text-neutral-600 mb-0.5">body</div>
-          <div className={`text-[10px] leading-[18px] font-mono text-neutral-600 text-neutral-400 text-neutral-400 dark:text-neutral-400 whitespace-pre-wrap break-words ${body.length > 200 ? 'line-clamp-4' : ''}`}>
+          <div className="mb-0.5 text-[9px] uppercase tracking-wide text-neutral-300 text-neutral-500 dark:text-neutral-600">
+            body
+          </div>
+          <div
+            className={`whitespace-pre-wrap break-words font-mono text-[10px] leading-[18px] text-neutral-400 text-neutral-600 dark:text-neutral-400 ${body.length > 200 ? 'line-clamp-4' : ''}`}
+          >
             {bodyIsJson ? prettyJson(body) : body}
           </div>
         </div>
@@ -242,7 +300,11 @@ function RequestParams({ args }: { args: Record<string, unknown> }) {
 
 /** Pretty-print JSON body if possible; fall back to raw on parse failure. */
 function prettyJson(raw: string): string {
-  try { return JSON.stringify(JSON.parse(raw), null, 2) } catch { return raw }
+  try {
+    return JSON.stringify(JSON.parse(raw), null, 2)
+  } catch {
+    return raw
+  }
 }
 
 /** Markdown preview: plain text with subtle formatting, no line numbers */
@@ -256,16 +318,24 @@ function MarkdownBody({ body }: { body: string }) {
 
   return (
     <div>
-      <div className={`text-[11px] leading-[21px] font-mono text-neutral-500 text-neutral-400 text-neutral-400 dark:text-neutral-400 whitespace-pre-wrap break-words ${!open && overflow ? 'max-h-[252px] overflow-hidden relative' : 'max-h-[600px] overflow-auto'}`}>
-        {!open && overflow && <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-white dark:from-neutral-900/80 to-transparent pointer-events-none" />}
+      <div
+        className={`whitespace-pre-wrap break-words font-mono text-[11px] leading-[21px] text-neutral-400 text-neutral-500 dark:text-neutral-400 ${!open && overflow ? 'relative max-h-[252px] overflow-hidden' : 'max-h-[600px] overflow-auto'}`}
+      >
+        {!open && overflow && (
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-white to-transparent dark:from-neutral-900/80" />
+        )}
         {visible.map((line, i) => (
           <MarkdownLine key={i}>{line}</MarkdownLine>
         ))}
       </div>
       {overflow && (
-        <button onClick={() => setOpen(!open)}
-          className="mt-2 text-[10px] text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300 transition-colors">
-          {open ? t('toolCallDisplay.collapse') : t('toolCallDisplay.moreLines', { count: lines.length - maxLines })}
+        <button
+          onClick={() => setOpen(!open)}
+          className="mt-2 text-[10px] text-neutral-400 transition-colors hover:text-neutral-600 dark:hover:text-neutral-300"
+        >
+          {open
+            ? t('toolCallDisplay.collapse')
+            : t('toolCallDisplay.moreLines', { count: lines.length - maxLines })}
         </button>
       )}
     </div>
@@ -281,21 +351,37 @@ function MarkdownLine({ children: line }: { children: string }) {
 
 function renderLine(line: string): string {
   const s = esc(line)
-  if (s.startsWith('### ')) return `<span class="font-semibold text-neutral-800 dark:text-foreground" style="font-size:12px">${s}</span>`
-  if (s.startsWith('## '))  return `<span class="font-semibold text-neutral-800 dark:text-foreground" style="font-size:12px">${s}</span>`
-  if (s.startsWith('# '))   return `<span class="font-semibold text-neutral-800 dark:text-foreground" style="font-size:12px">${s}</span>`
-  if (s.startsWith('> '))   return `<span class="text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500 pl-2 border-l-2 border-neutral-200 dark:border-neutral-700">${s.slice(2)}</span>`
-  if (s.match(/^- /))       return `<span class="text-neutral-300 text-neutral-600 text-neutral-600 dark:text-neutral-600 select-none mr-2">·</span>${renderInline(s.slice(2))}`
-  if (s.match(/^\d+\. /))   return `<span class="text-neutral-300 text-neutral-600 text-neutral-600 dark:text-neutral-600 select-none mr-1">${s.match(/^(\d+\.)/)![1]}</span>${renderInline(s.replace(/^\d+\. /, ''))}`
-  if (s.match(/^---+$/))    return `<div class="my-1 border-t border-neutral-100 dark:border-neutral-800"></div>`
+  if (s.startsWith('### '))
+    return `<span class="font-semibold text-neutral-800 dark:text-foreground" style="font-size:12px">${s}</span>`
+  if (s.startsWith('## '))
+    return `<span class="font-semibold text-neutral-800 dark:text-foreground" style="font-size:12px">${s}</span>`
+  if (s.startsWith('# '))
+    return `<span class="font-semibold text-neutral-800 dark:text-foreground" style="font-size:12px">${s}</span>`
+  if (s.startsWith('> '))
+    return `<span class="text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500 pl-2 border-l-2 border-neutral-200 dark:border-neutral-700">${s.slice(2)}</span>`
+  if (s.match(/^- /))
+    return `<span class="text-neutral-300 text-neutral-600 text-neutral-600 dark:text-neutral-600 select-none mr-2">·</span>${renderInline(s.slice(2))}`
+  if (s.match(/^\d+\. /))
+    return `<span class="text-neutral-300 text-neutral-600 text-neutral-600 dark:text-neutral-600 select-none mr-1">${s.match(/^(\d+\.)/)![1]}</span>${renderInline(s.replace(/^\d+\. /, ''))}`
+  if (s.match(/^---+$/))
+    return `<div class="my-1 border-t border-neutral-100 dark:border-neutral-800"></div>`
   return renderInline(s)
 }
 
 function renderInline(s: string): string {
   let out = s
-  out = out.replace(/\*\*(.+?)\*\*/g, '<strong class="font-medium text-neutral-700 text-neutral-300 text-neutral-300 dark:text-neutral-300">$1</strong>')
-  out = out.replace(/`([^`]+)`/g, '<code class="text-[10px] text-neutral-500 text-neutral-400 text-neutral-400 dark:text-neutral-400 bg-neutral-100 dark:bg-neutral-800 rounded px-1 py-px">$1</code>')
-  out = out.replace(/\[([^\]]+)\]\([^)]+\)/g, '<span class="text-neutral-500 text-neutral-400 text-neutral-400 dark:text-neutral-400">$1</span>')
+  out = out.replace(
+    /\*\*(.+?)\*\*/g,
+    '<strong class="font-medium text-neutral-700 text-neutral-300 text-neutral-300 dark:text-neutral-300">$1</strong>'
+  )
+  out = out.replace(
+    /`([^`]+)`/g,
+    '<code class="text-[10px] text-neutral-500 text-neutral-400 text-neutral-400 dark:text-neutral-400 bg-neutral-100 dark:bg-neutral-800 rounded px-1 py-px">$1</code>'
+  )
+  out = out.replace(
+    /\[([^\]]+)\]\([^)]+\)/g,
+    '<span class="text-neutral-500 text-neutral-400 text-neutral-400 dark:text-neutral-400">$1</span>'
+  )
   return out
 }
 
@@ -307,14 +393,18 @@ function esc(s: string): string {
 
 function FetchSkeleton() {
   return (
-    <div className="px-4 py-3 space-y-4">
+    <div className="space-y-4 px-4 py-3">
       <div className="space-y-2">
-        <div className="h-3.5 w-3/5 rounded bg-neutral-100 dark:bg-neutral-800 animate-pulse" />
-        <div className="h-2 w-1/4 rounded bg-neutral-100 dark:bg-neutral-800 animate-pulse" />
+        <div className="h-3.5 w-3/5 animate-pulse rounded bg-neutral-100 dark:bg-neutral-800" />
+        <div className="h-2 w-1/4 animate-pulse rounded bg-neutral-100 dark:bg-neutral-800" />
       </div>
       <div className="space-y-2">
         {[85, 70, 90, 55, 80, 45, 75, 60, 50, 85, 40].map((w, i) => (
-          <div key={i} className="h-2 rounded bg-neutral-50 dark:bg-neutral-800/60 animate-pulse" style={{ width: w + '%', animationDelay: `${i * 60}ms` }} />
+          <div
+            key={i}
+            className="h-2 animate-pulse rounded bg-neutral-50 dark:bg-neutral-800/60"
+            style={{ width: w + '%', animationDelay: `${i * 60}ms` }}
+          />
         ))}
       </div>
     </div>
@@ -323,9 +413,9 @@ function FetchSkeleton() {
 
 function StreamingSkeleton() {
   return (
-    <div className="px-4 py-3 space-y-4">
-      {[1, 2, 3].map(i => (
-        <div key={i} className="space-y-2 animate-pulse">
+    <div className="space-y-4 px-4 py-3">
+      {[1, 2, 3].map((i) => (
+        <div key={i} className="animate-pulse space-y-2">
           <div className="h-3 w-3/4 rounded bg-neutral-100 dark:bg-neutral-800" />
           <div className="h-2 w-1/2 rounded bg-neutral-50 dark:bg-neutral-800/60" />
           <div className="h-2 w-full rounded bg-neutral-50 dark:bg-neutral-800/60" />
@@ -364,17 +454,28 @@ function extractMeta(ctx: ToolRenderCtx): FetchMeta {
   }
 }
 
-interface SearchResult { title: string; url: string; snippet: string }
+interface SearchResult {
+  title: string
+  url: string
+  snippet: string
+}
 
 function extractSearchResults(ctx: ToolRenderCtx): SearchResult[] {
   const payload = ctx.result?.data as Record<string, unknown> | undefined
   const results = payload?.results ?? payload
   if (!Array.isArray(results)) return []
-  return results.map((item: Record<string, unknown>) => ({
-    title: typeof item.title === 'string' ? item.title : '',
-    url: typeof item.url === 'string' ? item.url : typeof item.link === 'string' ? item.link : '',
-    snippet: typeof item.snippet === 'string' ? item.snippet : typeof item.description === 'string' ? item.description : '',
-  })).filter(r => r.title || r.url)
+  return results
+    .map((item: Record<string, unknown>) => ({
+      title: typeof item.title === 'string' ? item.title : '',
+      url: typeof item.url === 'string' ? item.url : typeof item.link === 'string' ? item.link : '',
+      snippet:
+        typeof item.snippet === 'string'
+          ? item.snippet
+          : typeof item.description === 'string'
+            ? item.description
+            : '',
+    }))
+    .filter((r) => r.title || r.url)
 }
 
 function extractProvider(ctx: ToolRenderCtx): string | undefined {

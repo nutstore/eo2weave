@@ -30,7 +30,9 @@ describe('credential registry projection', () => {
     useSettingsStore.setState({ providerType: 'llm-gateway' })
     credentialRegistry.commit('llm-gateway', { kind: 'valid' })
     expect(useSettingsStore.getState()).toMatchObject({
-      hasApiKey: true, hasApiKeyLoaded: true, modelCredentialStatus: 'valid',
+      hasApiKey: true,
+      hasApiKeyLoaded: true,
+      modelCredentialStatus: 'valid',
     })
   })
 
@@ -41,19 +43,31 @@ describe('credential registry projection', () => {
     useSettingsStore.setState({ providerType: 'openai' })
     useSettingsStore.setState({ providerType: 'llm-gateway' })
     expect(useSettingsStore.getState()).toMatchObject({
-      hasApiKey: false, hasApiKeyLoaded: true, modelCredentialStatus: 'expired',
+      hasApiKey: false,
+      hasApiKeyLoaded: true,
+      modelCredentialStatus: 'expired',
     })
   })
 
   it('drops legacy persisted credential fields instead of hydrating their stale values', async () => {
-    localStorage.setItem('bfosa-settings', JSON.stringify({
-      version: 5,
-      state: { providerType: 'openai', modelName: 'gpt-test', hasApiKey: true,
-        hasApiKeyLoaded: true, modelCredentialStatus: 'expired' },
-    }))
+    localStorage.setItem(
+      'bfosa-settings',
+      JSON.stringify({
+        version: 5,
+        state: {
+          providerType: 'openai',
+          modelName: 'gpt-test',
+          hasApiKey: true,
+          hasApiKeyLoaded: true,
+          modelCredentialStatus: 'expired',
+        },
+      })
+    )
     const { useSettingsStore } = await setup()
     expect(useSettingsStore.getState()).toMatchObject({
-      providerType: 'openai', hasApiKey: false, hasApiKeyLoaded: false,
+      providerType: 'openai',
+      hasApiKey: false,
+      hasApiKeyLoaded: false,
       modelCredentialStatus: 'unknown',
     })
   })
@@ -116,14 +130,20 @@ describe('credential registry projection', () => {
     useSettingsStore.setState({ providerType: 'openai', modelName: 'gpt-test' })
     expect(await useSettingsStore.getState().checkHasApiKey()).toBe(false)
     loadKey.mockResolvedValue('saved-in-another-tab')
-    window.dispatchEvent(new StorageEvent('storage', {
-      key: 'eo2weave:api-key-change', newValue: JSON.stringify({ provider: 'openai', nonce: 'event-1' }),
-    }))
+    window.dispatchEvent(
+      new StorageEvent('storage', {
+        key: 'eo2weave:api-key-change',
+        newValue: JSON.stringify({ provider: 'openai', nonce: 'event-1' }),
+      })
+    )
     await vi.waitFor(() => expect(useSettingsStore.getState().hasApiKey).toBe(true))
     loadKey.mockResolvedValue(null)
-    window.dispatchEvent(new StorageEvent('storage', {
-      key: 'eo2weave:api-key-change', newValue: JSON.stringify({ provider: 'openai', nonce: 'event-2' }),
-    }))
+    window.dispatchEvent(
+      new StorageEvent('storage', {
+        key: 'eo2weave:api-key-change',
+        newValue: JSON.stringify({ provider: 'openai', nonce: 'event-2' }),
+      })
+    )
     await vi.waitFor(() => expect(useSettingsStore.getState().hasApiKey).toBe(false))
   })
 
@@ -131,13 +151,21 @@ describe('credential registry projection', () => {
     const { useSettingsStore } = await setup()
     useSettingsStore.setState({ providerType: 'openai', modelName: 'gpt-test' })
     let release!: (key: string | null) => void
-    loadKey.mockImplementationOnce(() => new Promise(resolve => { release = resolve }))
+    loadKey.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          release = resolve
+        })
+    )
     const older = useSettingsStore.getState().checkHasApiKey()
     await vi.waitFor(() => expect(loadKey).toHaveBeenCalledTimes(1))
     loadKey.mockResolvedValue('saved-in-another-tab')
-    window.dispatchEvent(new StorageEvent('storage', {
-      key: 'eo2weave:api-key-change', newValue: JSON.stringify({ provider: 'openai', nonce: 'event-3' }),
-    }))
+    window.dispatchEvent(
+      new StorageEvent('storage', {
+        key: 'eo2weave:api-key-change',
+        newValue: JSON.stringify({ provider: 'openai', nonce: 'event-3' }),
+      })
+    )
     await vi.waitFor(() => expect(useSettingsStore.getState().hasApiKey).toBe(true))
     release(null)
     await older
@@ -157,13 +185,16 @@ describe('credential registry projection', () => {
     const { credentialRegistry } = await setup()
     credentialRegistry.commit('__external-provider', { kind: 'valid' })
     credentialRegistry.commit('__secret__:_global:PRIVATE_NAME', { kind: 'valid' })
-    const emit = (provider: string) => window.dispatchEvent(new StorageEvent('storage', {
-      key: 'eo2weave:api-key-change', newValue: JSON.stringify({ provider, nonce: 'peer' }),
-    }))
+    const emit = (provider: string) =>
+      window.dispatchEvent(
+        new StorageEvent('storage', {
+          key: 'eo2weave:api-key-change',
+          newValue: JSON.stringify({ provider, nonce: 'peer' }),
+        })
+      )
     emit('__external-provider')
     expect(credentialRegistry.getState('__external-provider').kind).toBe('unknown')
     emit('__secret__:_global:PRIVATE_NAME')
     expect(credentialRegistry.getState('__secret__:_global:PRIVATE_NAME').kind).toBe('valid')
   })
-
 })

@@ -7,7 +7,10 @@ import { useEffect, type RefObject } from 'react'
  * the manual-install screen (`?from=manual`), the deferred package download
  * (`?download=1`) and the Douban typing loop.
  */
-export function useExperienceBehavior(root: RefObject<HTMLElement | null>, region: 'cn' | 'global') {
+export function useExperienceBehavior(
+  root: RefObject<HTMLElement | null>,
+  region: 'cn' | 'global'
+) {
   useEffect(() => {
     const host = root.current
     if (!host) return
@@ -94,7 +97,10 @@ export function useExperienceBehavior(root: RefObject<HTMLElement | null>, regio
               ? 0
               : elapsed >= 7600
                 ? characters.length
-                : Math.min(characters.length, Math.floor(((elapsed - 5800) / 1800) * characters.length))
+                : Math.min(
+                    characters.length,
+                    Math.floor(((elapsed - 5800) / 1800) * characters.length)
+                  )
           if (count !== previous) {
             typed.textContent = characters.slice(0, count).join('')
             previous = count

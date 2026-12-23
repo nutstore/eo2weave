@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { readAdjacentWindow, readBackwardWindow, readForwardWindow, utf8ByteLength, WINDOW_CHARS, type LoadedWindow } from '@/components/agent/text-preview-window'
+import {
+  readAdjacentWindow,
+  readBackwardWindow,
+  readForwardWindow,
+  utf8ByteLength,
+  WINDOW_CHARS,
+  type LoadedWindow,
+} from '@/components/agent/text-preview-window'
 
 /** Build a File-like from a string. */
 function makeFile(content: string): File {
@@ -55,7 +62,15 @@ describe('text-preview-window', () => {
     const file = makeFile(content)
     const windows = await tileForward(file)
     expect(windows.length).toBe(7)
-    expect(windows.map((w) => w.text.length)).toEqual([WINDOW_CHARS, WINDOW_CHARS, WINDOW_CHARS, WINDOW_CHARS, WINDOW_CHARS, WINDOW_CHARS, 14])
+    expect(windows.map((w) => w.text.length)).toEqual([
+      WINDOW_CHARS,
+      WINDOW_CHARS,
+      WINDOW_CHARS,
+      WINDOW_CHARS,
+      WINDOW_CHARS,
+      WINDOW_CHARS,
+      14,
+    ])
     // Boundaries tile the file with no gaps or overlaps.
     expect(windows[0].endChar).toBe(windows[1].startChar)
     expect(windows[1].endChar).toBe(windows[2].startChar)
@@ -106,7 +121,9 @@ describe('text-preview-window', () => {
     expect(whole).toBe(content)
     // No lone surrogates in any window.
     for (const win of windows) {
-      expect(/[\uD800-\uDBFF]/.test(win.text.replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, ''))).toBe(false)
+      expect(/[\uD800-\uDBFF]/.test(win.text.replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, ''))).toBe(
+        false
+      )
     }
   })
 
@@ -198,7 +215,9 @@ describe('text-preview-window', () => {
     expect(whole).toBe(content)
     for (const win of windows) {
       // No lone surrogates.
-      expect(/[\uD800-\uDBFF]/.test(win.text.replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, ''))).toBe(false)
+      expect(/[\uD800-\uDBFF]/.test(win.text.replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, ''))).toBe(
+        false
+      )
       // No dangling CR at the window tail (always paired with its LF).
       expect(win.text.endsWith('\r')).toBe(false)
       expect(win.text.startsWith('\n')).toBe(false)
@@ -212,7 +231,9 @@ describe('text-preview-window', () => {
     const second = await readForwardWindow(file, first.endChar, first.endByte)
     const back = await readBackwardWindow(file, second.startChar, second.startByte, 10)
     expect(back.text).toBe(content.slice(back.startChar, second.startChar))
-    expect(/[\uD800-\uDBFF]/.test(back.text.replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, ''))).toBe(false)
+    expect(/[\uD800-\uDBFF]/.test(back.text.replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, ''))).toBe(
+      false
+    )
     expect(back.text.endsWith('\r')).toBe(false)
     expect(back.text.startsWith('\n')).toBe(false)
   })
@@ -228,7 +249,7 @@ describe('text-preview-window', () => {
     expect(next.startChar + next.text.length).toBeGreaterThan(first.endChar)
     // The overlap content is identical in both windows.
     expect(first.text.slice(first.endChar - (first.endChar - next.startChar))).toBe(
-      next.text.slice(0, first.endChar - next.startChar),
+      next.text.slice(0, first.endChar - next.startChar)
     )
     // Boundaries stay exact.
     expect(next.startChar + next.text.length).toBe(next.endChar)
@@ -272,7 +293,11 @@ describe('text-preview-window', () => {
   it('keeps byte offsets exact when the file contains a stray continuation byte', async () => {
     // 0x80 is not a valid UTF-8 lead byte: TextDecoder turns it into U+FFFD,
     // which re-encodes to 3 bytes, so a decoder-derived offset would drift.
-    const bytes = [...new TextEncoder().encode('a'.repeat(10)), 0x80, ...new TextEncoder().encode('b'.repeat(10))]
+    const bytes = [
+      ...new TextEncoder().encode('a'.repeat(10)),
+      0x80,
+      ...new TextEncoder().encode('b'.repeat(10)),
+    ]
     const file = makeByteFile(bytes)
     const win = await readForwardWindow(file, 0, 0)
     expect(win.endByte).toBe(file.size)
@@ -301,7 +326,11 @@ describe('text-preview-window', () => {
   })
 
   it('keeps byte offsets exact across a window boundary that precedes a malformed byte', async () => {
-    const file = makeByteFile([...new TextEncoder().encode('abc'), 0x80, ...new TextEncoder().encode('de')])
+    const file = makeByteFile([
+      ...new TextEncoder().encode('abc'),
+      0x80,
+      ...new TextEncoder().encode('de'),
+    ])
     const first = await readForwardWindow(file, 0, 0, 3)
     expect(first.text).toBe('abc')
     expect(first.endByte).toBe(3)

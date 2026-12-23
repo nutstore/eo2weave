@@ -30,7 +30,7 @@ function summarizeTabs(tabs: WebMCPTabInstance[]): string {
 export function WebMCPHostList({ t, hosts }: WebMCPHostListProps) {
   if (hosts.length === 0) {
     return (
-      <div className="rounded-lg border border-dashed border-neutral-300 p-4 text-xs text-tertiary dark:border-neutral-700">
+      <div className="text-tertiary rounded-lg border border-dashed border-neutral-300 p-4 text-xs dark:border-neutral-700">
         {t('settings.webMCPNoHosts')}
       </div>
     )
@@ -53,7 +53,7 @@ export function WebMCPHostList({ t, hosts }: WebMCPHostListProps) {
                   {host.hostname}
                 </p>
               </div>
-              <p className="mt-1 text-xs text-tertiary">
+              <p className="text-tertiary mt-1 text-xs">
                 {t('settings.webMCPHostSummary')
                   .replace('{tools}', String(totalTools))
                   .replace('{tabs}', String(totalTabs))}
@@ -61,7 +61,7 @@ export function WebMCPHostList({ t, hosts }: WebMCPHostListProps) {
             </div>
 
             <div className="mt-3 rounded-lg border border-neutral-200 bg-muted/40 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900/40">
-              <div className="rounded bg-white/80 px-2 py-1.5 text-[11px] text-tertiary dark:bg-neutral-950/40">
+              <div className="text-tertiary rounded bg-white/80 px-2 py-1.5 text-[11px] dark:bg-neutral-950/40">
                 {host.registeredTools
                   .slice(0, 8)
                   .map((tool) => tool.name)
@@ -70,7 +70,7 @@ export function WebMCPHostList({ t, hosts }: WebMCPHostListProps) {
               </div>
 
               {host.tabs.length > 0 && (
-                <div className="mt-2 text-[11px] text-tertiary">
+                <div className="text-tertiary mt-2 text-[11px]">
                   {t('settings.webMCPTabPreview').replace('{tabs}', summarizeTabs(host.tabs))}
                 </div>
               )}

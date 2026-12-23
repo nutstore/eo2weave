@@ -19,7 +19,9 @@ vi.mock('@/store/conversation.store', () => {
   }
 
   const useConversationStoreMock = ((selector?: (state: typeof conversationState) => unknown) =>
-    selector ? selector(conversationState) : conversationState) as unknown as typeof import('@/store/conversation.store').useConversationStore
+    selector
+      ? selector(conversationState)
+      : conversationState) as unknown as typeof import('@/store/conversation.store').useConversationStore
   ;(useConversationStoreMock as unknown as { getState: () => typeof conversationState }).getState =
     () => conversationState
 

@@ -101,11 +101,7 @@ export class CompositeExecutor implements DiskExecutor {
     return this.route(rootId).read(rootId, relativePath)
   }
 
-  async write(
-    rootId: string,
-    relativePath: string,
-    content: DiskWriteContent
-  ): Promise<DiskStat> {
+  async write(rootId: string, relativePath: string, content: DiskWriteContent): Promise<DiskStat> {
     return this.route(rootId).write(rootId, relativePath, content)
   }
 

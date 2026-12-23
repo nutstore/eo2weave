@@ -26,13 +26,15 @@ describe('workspace assistant side-panel state', () => {
     vi.resetModules()
     sessionStorage.clear()
     localStorage.clear()
-    mocks.projects = [{
-      id: 'docs-project',
-      name: 'docs.example.com',
-      status: 'active',
-      createdAt: 1,
-      updatedAt: 1,
-    }]
+    mocks.projects = [
+      {
+        id: 'docs-project',
+        name: 'docs.example.com',
+        status: 'active',
+        createdAt: 1,
+        updatedAt: 1,
+      },
+    ]
     mocks.createProject.mockReset()
     mocks.findWorkspacesByProject.mockReset().mockResolvedValue([])
     window.history.replaceState({}, document.title, launchUrl)
@@ -61,7 +63,11 @@ describe('workspace assistant side-panel state', () => {
   it('continues to accept legacy hash-query launch URLs during extension rollout', async () => {
     vi.resetModules()
     sessionStorage.clear()
-    window.history.replaceState({}, document.title, `/#/?source=side_panel&binding=${binding}&origin=https%3A%2F%2Fdocs.example.com`)
+    window.history.replaceState(
+      {},
+      document.title,
+      `/#/?source=side_panel&binding=${binding}&origin=https%3A%2F%2Fdocs.example.com`
+    )
 
     const context = await import('@/agent/workspace-assistant-context')
 
@@ -84,18 +90,18 @@ describe('workspace assistant side-panel state', () => {
     await context.handleWorkspaceAssistantOnReady(navigate)
 
     expect(navigate).toHaveBeenCalledTimes(1)
-    expect(navigate).toHaveBeenCalledWith(
-      '/projects/docs-project/workspaces/recent-workspace',
-    )
+    expect(navigate).toHaveBeenCalledWith('/projects/docs-project/workspaces/recent-workspace')
     expect(mocks.findWorkspacesByProject).toHaveBeenCalledWith('docs-project')
   })
 
   it('waits for workspace resolution without navigating through the bare project route', async () => {
     const context = await import('@/agent/workspace-assistant-context')
     let resolveWorkspaces!: (workspaces: Pick<Workspace, 'id'>[]) => void
-    mocks.findWorkspacesByProject.mockReturnValue(new Promise((resolve) => {
-      resolveWorkspaces = resolve
-    }))
+    mocks.findWorkspacesByProject.mockReturnValue(
+      new Promise((resolve) => {
+        resolveWorkspaces = resolve
+      })
+    )
     const navigate = vi.fn()
     const pending = context.handleWorkspaceAssistantOnReady(navigate)
 
@@ -105,9 +111,7 @@ describe('workspace assistant side-panel state', () => {
     resolveWorkspaces([{ id: 'resolved-workspace' }])
     await pending
     expect(navigate).toHaveBeenCalledTimes(1)
-    expect(navigate).toHaveBeenCalledWith(
-      '/projects/docs-project/workspaces/resolved-workspace',
-    )
+    expect(navigate).toHaveBeenCalledWith('/projects/docs-project/workspaces/resolved-workspace')
   })
 
   it('opens a newly created hostname project at the bare route when it has no workspaces', async () => {

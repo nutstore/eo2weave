@@ -3,7 +3,14 @@
  * precedence rules (see model-store.ts for the full rationale).
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { mergeModelLists, setCachedModels, getCachedModels, getCachedModelsResult, isCacheStale, __clearMemoryCacheForTests } from '@/agent/providers/model-store'
+import {
+  mergeModelLists,
+  setCachedModels,
+  getCachedModels,
+  getCachedModelsResult,
+  isCacheStale,
+  __clearMemoryCacheForTests,
+} from '@/agent/providers/model-store'
 import type { ModelInfo } from '@/agent/providers/types'
 
 const getModelsMock = vi.hoisted(() => vi.fn())
@@ -22,10 +29,7 @@ const skeleton = (id: string, caps: string[]): ModelInfo => ({
   capabilities: caps as ModelInfo['capabilities'],
 })
 
-const api = (
-  id: string,
-  overrides: Partial<ModelInfo> = {}
-): ModelInfo => ({
+const api = (id: string, overrides: Partial<ModelInfo> = {}): ModelInfo => ({
   id,
   name: `API ${id}`,
   capabilities: [],

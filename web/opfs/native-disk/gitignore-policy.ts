@@ -91,17 +91,11 @@ function isDirectoryExcluded(dirPath: string, rules: readonly GitIgnoreRule[]): 
   return excluded
 }
 
-function matchesRule(
-  path: string,
-  rule: GitIgnoreRule,
-  kind: 'file' | 'directory'
-): boolean {
+function matchesRule(path: string, rule: GitIgnoreRule, kind: 'file' | 'directory'): boolean {
   const basePrefix = rule.baseDir ? `${rule.baseDir}/` : ''
   if (rule.baseDir && path !== rule.baseDir && !path.startsWith(basePrefix)) return false
 
-  const relativePath = rule.baseDir
-    ? path.slice(basePrefix.length)
-    : path
+  const relativePath = rule.baseDir ? path.slice(basePrefix.length) : path
   if (!relativePath) return false
 
   const directoryPattern = rule.pattern.endsWith('/')

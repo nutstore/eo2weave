@@ -59,7 +59,7 @@ const VISION_TOKEN_OVERHEAD_PER_IMAGE = 765
  *  flat constant since vision tokens are provider-priced and bytes aren't a
  *  meaningful signal. */
 function estimateContentPartTokens(
-  part: { type: 'text'; text: string } | { type: 'image'; data: string; mimeType: string },
+  part: { type: 'text'; text: string } | { type: 'image'; data: string; mimeType: string }
 ): number {
   if (part.type === 'text') return estimateStringTokens(part.text)
   // image: see VISION_TOKEN_OVERHEAD_PER_IMAGE above.

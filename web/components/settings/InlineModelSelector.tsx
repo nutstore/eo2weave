@@ -69,7 +69,7 @@ export function InlineModelSelector() {
             const allModels = mergeModelLists(
               p.models.map((m) => ({ id: m.id, name: m.name })),
               staticModels,
-              p.providerType,
+              p.providerType
             )
             return {
               providerType: p.providerType,
@@ -90,17 +90,19 @@ export function InlineModelSelector() {
       }
     }
     void load()
-    return () => { cancelled = true }
+    return () => {
+      cancelled = true
+    }
   }, [getAvailableProviders, providerType, providerRefreshVersion])
 
   const currentProvider = useMemo(
     () => providers.find((p) => p.providerType === providerType),
-    [providers, providerType],
+    [providers, providerType]
   )
 
   const selectedModel = useMemo(
     () => currentProvider?.models.find((m) => m.id === modelName),
-    [currentProvider, modelName],
+    [currentProvider, modelName]
   )
 
   const handleSelect = (pType: LLMProviderType, nextModelName: string) => {
@@ -124,13 +126,13 @@ export function InlineModelSelector() {
         <label className="text-sm font-medium text-secondary">
           {t('settings.defaultModel.title')}
         </label>
-        <span className="text-[11px] text-tertiary">{t('settings.defaultModel.description')}</span>
+        <span className="text-tertiary text-[11px]">{t('settings.defaultModel.description')}</span>
       </div>
 
       {/* 当前选择状态 */}
       <div className="flex items-center gap-2 rounded-lg border border-border/60 px-3 py-2">
         <Sparkles className="h-4 w-4 shrink-0 text-[var(--brand,#0d9488)]" />
-        <span className="text-sm font-medium text-secondary truncate">
+        <span className="truncate text-sm font-medium text-secondary">
           {!hasApiKey || !providerType || !modelName
             ? t('topbar.modelSwitcher.unavailable')
             : `${currentProvider?.displayName || getProviderMeta(providerType)?.displayName || providerType} / ${selectedModel?.name || modelName}`}
@@ -154,7 +156,7 @@ export function InlineModelSelector() {
             setManualInput(!manualInput)
             if (!manualInput) setManualModelName(modelName)
           }}
-          className="inline-flex items-center gap-1 text-[11px] text-tertiary hover:text-[var(--brand-light,#14b8a6)] transition-colors"
+          className="text-tertiary inline-flex items-center gap-1 text-[11px] transition-colors hover:text-[var(--brand-light,#14b8a6)]"
         >
           <PencilLine className="h-3 w-3" />
           {t('settings.defaultModel.manualInput')}
@@ -163,7 +165,7 @@ export function InlineModelSelector() {
 
       {/* 手动输入模型名 */}
       {manualInput && (
-        <div className="flex gap-2 animate-in fade-in slide-in-from-top-1 duration-150">
+        <div className="flex gap-2 duration-150 animate-in fade-in slide-in-from-top-1">
           <BrandInput
             value={manualModelName}
             onChange={(e) => setManualModelName(e.target.value)}
@@ -178,7 +180,11 @@ export function InlineModelSelector() {
           <BrandButton variant="primary" className="h-9 px-3 text-xs" onClick={handleManualConfirm}>
             {t('settings.save')}
           </BrandButton>
-          <BrandButton variant="outline" className="h-9 px-3 text-xs" onClick={() => setManualInput(false)}>
+          <BrandButton
+            variant="outline"
+            className="h-9 px-3 text-xs"
+            onClick={() => setManualInput(false)}
+          >
             {t('settings.modelManagement.cancel')}
           </BrandButton>
         </div>
@@ -186,30 +192,35 @@ export function InlineModelSelector() {
 
       {/* 服务商列表 */}
       <div className="space-y-1">
-        <div className="px-1 text-[11px] font-semibold text-tertiary">
+        <div className="text-tertiary px-1 text-[11px] font-semibold">
           {t('settings.defaultModel.selectModel')}
         </div>
         {loading && (
-          <div className="py-4 text-center text-xs text-tertiary">{t('common.loading')}</div>
+          <div className="text-tertiary py-4 text-center text-xs">{t('common.loading')}</div>
         )}
         {providers.map((provider) => {
           const isCurrentProvider = provider.providerType === providerType
           const isCollapsed = collapsed[provider.providerType] ?? true
 
           return (
-            <div key={provider.providerType} className="rounded-lg border border-border/60 overflow-hidden">
+            <div
+              key={provider.providerType}
+              className="overflow-hidden rounded-lg border border-border/60"
+            >
               <button
                 type="button"
                 onClick={() => toggleProvider(provider.providerType)}
-                className="flex w-full items-center justify-between px-3 py-2 text-left hover:bg-muted/30 transition-colors"
+                className="flex w-full items-center justify-between px-3 py-2 text-left transition-colors hover:bg-muted/30"
               >
                 <div className="flex items-center gap-2">
                   {isCollapsed ? (
-                    <ChevronRight className="h-3.5 w-3.5 text-tertiary" />
+                    <ChevronRight className="text-tertiary h-3.5 w-3.5" />
                   ) : (
-                    <ChevronDown className="h-3.5 w-3.5 text-tertiary" />
+                    <ChevronDown className="text-tertiary h-3.5 w-3.5" />
                   )}
-                  <span className="text-[13px] font-semibold text-secondary">{provider.displayName}</span>
+                  <span className="text-[13px] font-semibold text-secondary">
+                    {provider.displayName}
+                  </span>
                   {isCurrentProvider && (
                     <span className="text-[10px] text-[var(--brand-light,#14b8a6)]">●</span>
                   )}
@@ -217,7 +228,7 @@ export function InlineModelSelector() {
               </button>
 
               {!isCollapsed && (
-                <div className="border-t border-border/40 px-2 py-1.5 space-y-0.5">
+                <div className="space-y-0.5 border-t border-border/40 px-2 py-1.5">
                   {provider.models.map((model) => {
                     const selected = isCurrentProvider && model.id === modelName
                     return (
@@ -225,7 +236,7 @@ export function InlineModelSelector() {
                         key={`${provider.providerType}:${model.id}`}
                         type="button"
                         onClick={() => handleSelect(provider.providerType, model.id)}
-                        className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted transition-colors"
+                        className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-sm transition-colors hover:bg-muted"
                       >
                         <span className="truncate">{model.name}</span>
                         {selected ? (
@@ -240,7 +251,7 @@ export function InlineModelSelector() {
           )
         })}
         {providers.length === 0 && !loading && (
-          <div className="py-6 text-center text-xs text-tertiary">
+          <div className="text-tertiary py-6 text-center text-xs">
             {t('settings.defaultModel.noProviders')}
           </div>
         )}
@@ -256,7 +267,7 @@ export function InlineModelSelector() {
 function mergeModelLists(
   dynamicOrSimple: Array<{ id: string; name: string }>,
   staticModels: ModelInfo[],
-  providerType: LLMProviderType,
+  providerType: LLMProviderType
 ): ModelInfo[] {
   const seen = new Set<string>()
   const result: ModelInfo[] = []

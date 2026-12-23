@@ -72,10 +72,7 @@ export function useOpfsGitBranches(
   return branches
 }
 
-function sameBranches(
-  a: Record<string, GitBranchInfo>,
-  b: Record<string, GitBranchInfo>
-): boolean {
+function sameBranches(a: Record<string, GitBranchInfo>, b: Record<string, GitBranchInfo>): boolean {
   const keys = Object.keys(a)
   if (keys.length !== Object.keys(b).length) return false
   return keys.every((key) => isSameGitBranch(a[key] ?? null, b[key] ?? null))

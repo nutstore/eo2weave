@@ -65,7 +65,10 @@ describe('setCachedModels — cross-tab disk ordering (Sourcery round 8)', () =>
     expect(readDisk().fetchedAt).toBe(t0 + 1000)
     // This tab adopts the fresher disk entry so its session reads the same
     // data a reload would.
-    expect(getCachedModels('openai' as never)?.map((m) => m.id)).toEqual(['gpt-tab-b-new', 'gpt-newer'])
+    expect(getCachedModels('openai' as never)?.map((m) => m.id)).toEqual([
+      'gpt-tab-b-new',
+      'gpt-newer',
+    ])
     expect(getCachedModelsResult('openai' as never)?.fetchedAt).toBe(t0 + 1000)
   })
 

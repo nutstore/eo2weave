@@ -16,7 +16,6 @@ import { ProjectManager } from '@/opfs'
 import { PROJECT_STORE_INIT_ERROR_KEY } from '@/lib/app-storage-keys'
 import { createProjectActivationTrace } from '@/store/project-activation-trace'
 
-
 const DEV = process.env.NODE_ENV !== 'production'
 /**
  * Classification of a project-store initialization failure.
@@ -183,7 +182,7 @@ function setupProjectSync(onChange: () => void): () => void {
 
   const unsubChannel = setupProjectChangeListener(() => {
     if (DEV) {
-    console.log('[ProjectStore] Received cross-tab change, refreshing...')
+      console.log('[ProjectStore] Received cross-tab change, refreshing...')
     }
     onChange()
   })
@@ -195,7 +194,7 @@ function setupProjectSync(onChange: () => void): () => void {
     if (now - lastProjectPassiveRefreshAt < PROJECT_PASSIVE_REFRESH_INTERVAL_MS) return
     lastProjectPassiveRefreshAt = now
     if (DEV) {
-    console.log('[ProjectStore] Tab activated, refreshing projects...')
+      console.log('[ProjectStore] Tab activated, refreshing projects...')
     }
     onChange()
   }
@@ -315,7 +314,11 @@ async function tryDeleteOpfsProject(projectId: string): Promise<boolean> {
     await pm.deleteProject(projectId)
     return true
   } catch (error) {
-    console.warn('[ProjectStore] Failed to delete OPFS project directory (will retry):', projectId, error)
+    console.warn(
+      '[ProjectStore] Failed to delete OPFS project directory (will retry):',
+      projectId,
+      error
+    )
     return false
   }
 }
@@ -426,7 +429,7 @@ export const useProjectStore = create<ProjectState>()(
 
       const started = performance.now()
       if (DEV) {
-      console.log('[ProjectStore] initialize start')
+        console.log('[ProjectStore] initialize start')
       }
       // initializingRetry keeps the init-failure banner rendered while a retry
       // is in flight (Sourcery: without it, clearing the error upfront lets
@@ -437,262 +440,273 @@ export const useProjectStore = create<ProjectState>()(
         initializingRetry: get().initError !== null,
       })
       const attempt = (async () => {
-      try {
-        const repo = getProjectRepository()
-        const [projects, stats] = await Promise.all([
-          repo.findAllProjects(),
-          repo.findProjectStats(),
-        ])
-        let normalizedProjects = projects
-        let normalizedStats = stats
-        // PR-B: active project is URL-driven, NOT restored from a persisted
-        // singleton. Leave activeProjectId empty here; App.tsx's syncFromRoute
-        // (driven by the URL :projectId param) sets it after init.
-        const normalizedActiveProjectId = ''
+        try {
+          const repo = getProjectRepository()
+          const [projects, stats] = await Promise.all([
+            repo.findAllProjects(),
+            repo.findProjectStats(),
+          ])
+          let normalizedProjects = projects
+          let normalizedStats = stats
+          // PR-B: active project is URL-driven, NOT restored from a persisted
+          // singleton. Leave activeProjectId empty here; App.tsx's syncFromRoute
+          // (driven by the URL :projectId param) sets it after init.
+          const normalizedActiveProjectId = ''
 
-        // Dev-phase hard cleanup: remove legacy seeded default project if it exists.
-        const hasLegacyDefault = normalizedProjects.some((project) => project.id === DEFAULT_PROJECT_ID)
-        if (hasLegacyDefault) {
-          // Delete OPFS directory for legacy default project
-          try {
-            const pm = await ProjectManager.create()
-            await pm.deleteProject(DEFAULT_PROJECT_ID)
-          } catch (err) {
-            console.warn('[ProjectStore] Failed to delete legacy OPFS project directory:', err)
-          }
-          await repo.deleteProject(DEFAULT_PROJECT_ID)
-          normalizedProjects = normalizedProjects.filter((project) => project.id !== DEFAULT_PROJECT_ID)
-          normalizedStats = normalizedStats.filter((entry) => entry.projectId !== DEFAULT_PROJECT_ID)
-        }
-
-        // Active project is now URL-driven. Do NOT auto-pick projects[0] here —
-        // that would race with the URL and cause cross-tab desync. If there's no
-        // URL project, the user lands on /projects and picks one.
-        // (bootstrapProjectOpfs now happens in setActiveProject, called by syncFromRoute.)
-
-        // ── Auto-create default project for first-time users ──────────────
-        // If this is a brand-new user with zero projects, automatically create
-        // one so they can start chatting immediately instead of being blocked
-        // by an empty ProjectHome that demands a project name decision.
-        //
-        // Only fires ONCE per browser (tracked by localStorage flag). If the
-        // user deletes all projects later, we respect that decision and don't
-        // auto-create again.
-        //
-        // Cross-tab mutual exclusion (Sourcery: "Tabs create duplicate
-        // projects"): initInFlight only coordinates callers inside THIS tab.
-        // Two tabs first-opening a fresh profile would both see an empty list
-        // + unset flag and insert two different default projects. A
-        // navigator.locks (Web Locks API) hold on the auto-create scope makes
-        // the losing tab re-read the list after the winner finishes, so only
-        // one default project is ever created. Browsers without Web Locks
-        // fall through (single-tab risk only, as before).
-        if (
-          normalizedProjects.length === 0 &&
-          !localStorage.getItem(AUTO_DEFAULT_CREATED_KEY)
-        ) {
-          const runAutoCreate = async (): Promise<void> => {
+          // Dev-phase hard cleanup: remove legacy seeded default project if it exists.
+          const hasLegacyDefault = normalizedProjects.some(
+            (project) => project.id === DEFAULT_PROJECT_ID
+          )
+          if (hasLegacyDefault) {
+            // Delete OPFS directory for legacy default project
             try {
-              // Re-check INSIDE the lock (Sourcery: "Concurrent tabs create
-              // duplicate defaults"): the pre-lock snapshot above can be
-              // stale by the time this callback is granted the lock —
-              // another tab may have created the default project while this
-              // one queued, and a callback whose wait timed out can still be
-              // granted the lock later. Re-reading the shared list + the
-              // first-run flag here makes creation idempotent: only the tab
-              // that observes an empty store under the lock creates.
-              if (localStorage.getItem(AUTO_DEFAULT_CREATED_KEY)) return
-              const freshProjects = await repo.findAllProjects()
-              if (freshProjects.length > 0) {
-                // Another tab already created — adopt its project instead
-                // of duplicating it. If the winner died between createProject
-                // and bootstrapProjectOpfs, the row exists without an OPFS
-                // directory; re-run the bootstrap here so adoption can't
-                // perpetuate a half-created row (Sourcery: "First-run
-                // bootstrap failure leaves an orphan row"). On failure, treat
-                // the row as an orphan: drop it (both stores) so the flow
-                // can retry creation from a clean slate.
+              const pm = await ProjectManager.create()
+              await pm.deleteProject(DEFAULT_PROJECT_ID)
+            } catch (err) {
+              console.warn('[ProjectStore] Failed to delete legacy OPFS project directory:', err)
+            }
+            await repo.deleteProject(DEFAULT_PROJECT_ID)
+            normalizedProjects = normalizedProjects.filter(
+              (project) => project.id !== DEFAULT_PROJECT_ID
+            )
+            normalizedStats = normalizedStats.filter(
+              (entry) => entry.projectId !== DEFAULT_PROJECT_ID
+            )
+          }
+
+          // Active project is now URL-driven. Do NOT auto-pick projects[0] here —
+          // that would race with the URL and cause cross-tab desync. If there's no
+          // URL project, the user lands on /projects and picks one.
+          // (bootstrapProjectOpfs now happens in setActiveProject, called by syncFromRoute.)
+
+          // ── Auto-create default project for first-time users ──────────────
+          // If this is a brand-new user with zero projects, automatically create
+          // one so they can start chatting immediately instead of being blocked
+          // by an empty ProjectHome that demands a project name decision.
+          //
+          // Only fires ONCE per browser (tracked by localStorage flag). If the
+          // user deletes all projects later, we respect that decision and don't
+          // auto-create again.
+          //
+          // Cross-tab mutual exclusion (Sourcery: "Tabs create duplicate
+          // projects"): initInFlight only coordinates callers inside THIS tab.
+          // Two tabs first-opening a fresh profile would both see an empty list
+          // + unset flag and insert two different default projects. A
+          // navigator.locks (Web Locks API) hold on the auto-create scope makes
+          // the losing tab re-read the list after the winner finishes, so only
+          // one default project is ever created. Browsers without Web Locks
+          // fall through (single-tab risk only, as before).
+          if (normalizedProjects.length === 0 && !localStorage.getItem(AUTO_DEFAULT_CREATED_KEY)) {
+            const runAutoCreate = async (): Promise<void> => {
+              try {
+                // Re-check INSIDE the lock (Sourcery: "Concurrent tabs create
+                // duplicate defaults"): the pre-lock snapshot above can be
+                // stale by the time this callback is granted the lock —
+                // another tab may have created the default project while this
+                // one queued, and a callback whose wait timed out can still be
+                // granted the lock later. Re-reading the shared list + the
+                // first-run flag here makes creation idempotent: only the tab
+                // that observes an empty store under the lock creates.
+                if (localStorage.getItem(AUTO_DEFAULT_CREATED_KEY)) return
+                const freshProjects = await repo.findAllProjects()
+                if (freshProjects.length > 0) {
+                  // Another tab already created — adopt its project instead
+                  // of duplicating it. If the winner died between createProject
+                  // and bootstrapProjectOpfs, the row exists without an OPFS
+                  // directory; re-run the bootstrap here so adoption can't
+                  // perpetuate a half-created row (Sourcery: "First-run
+                  // bootstrap failure leaves an orphan row"). On failure, treat
+                  // the row as an orphan: drop it (both stores) so the flow
+                  // can retry creation from a clean slate.
+                  try {
+                    await bootstrapProjectOpfs(freshProjects[0]!.id)
+                  } catch (bootstrapError) {
+                    console.warn(
+                      '[ProjectStore] Adopted default project has no OPFS directory; removing the orphan row:',
+                      bootstrapError
+                    )
+                    try {
+                      const pm = await ProjectManager.create()
+                      await pm.deleteProject(freshProjects[0]!.id)
+                    } catch (cleanupError) {
+                      console.warn(
+                        '[ProjectStore] Failed to clean up the orphaned OPFS project directory:',
+                        cleanupError
+                      )
+                    }
+                    await repo.deleteProject(freshProjects[0]!.id)
+                    // Fail this run loudly (init banner + Retry) — the row is
+                    // gone now, so the retry recreates from a clean slate.
+                    throw bootstrapError instanceof Error
+                      ? bootstrapError
+                      : new Error(String(bootstrapError))
+                  }
+                  normalizedProjects = freshProjects
+                  normalizedStats = await repo.findProjectStats()
+                  return
+                }
+                const defaultName = getLocalizedDefaultProjectName()
+                const defaultProject = await repo.createProject({ name: defaultName })
+                // Re-throw when createProject returns nothing — the OPFS
+                // bootstrap below needs the id, and silently continuing would
+                // mark init complete with a phantom empty list (Sourcery round 4).
+                if (!defaultProject) {
+                  throw new Error('Project store: createProject returned no project')
+                }
+                await bootstrapProjectOpfs(defaultProject.id)
+                localStorage.setItem(AUTO_DEFAULT_CREATED_KEY, '1')
                 try {
-                  await bootstrapProjectOpfs(freshProjects[0]!.id)
+                  sessionStorage.setItem('creatorweave:auto-default-pending-entry', '1')
+                } catch {
+                  /* Storage is optional. */
+                }
+                normalizedProjects = [defaultProject]
+                normalizedStats = [
+                  {
+                    projectId: defaultProject.id,
+                    workspaceCount: 0,
+                  },
+                ]
+                if (DEV) {
+                  console.log('[ProjectStore] Auto-created default project:', defaultProject.id)
+                }
+              } catch (err) {
+                // Re-throw as an init failure (Sourcery: "First-run storage
+                // failures still look empty"). Swallowing it here used to mark
+                // init complete with an empty list while the created project row
+                // stayed hidden until reload; failing loudly puts the user on the
+                // init banner with a Retry that re-runs the whole flow.
+                throw err instanceof Error ? err : new Error(String(err))
+              }
+            }
+
+            // Serialized by Web Locks when available (Sourcery: "Tabs create
+            // duplicate projects"); without Web Locks the helper fails closed
+            // (never creates) and the re-read below adopts the other tab's
+            // default project. The wait is bounded (Sourcery: "Lock wait can
+            // stall first-run initialization"): a hung holder must not wedge
+            // this tab's initialize() forever — after the deadline this tab
+            // skips auto-creation and either adopts the winner's project from
+            // the re-read or the user can Retry.
+            const AUTO_CREATE_LOCK_TIMEOUT_MS = 5000
+            const lockAndCreate = withAutoCreateLock(runAutoCreate)
+            const timeout = new Promise<'timeout'>((resolve) =>
+              setTimeout(() => resolve('timeout'), AUTO_CREATE_LOCK_TIMEOUT_MS)
+            )
+            await Promise.race([lockAndCreate, timeout])
+            if (normalizedProjects.length === 0) {
+              // This tab lost the race, timed out, or skipped creation (no Web
+              // Locks): pick up the winner's default project — but only if the
+              // row is complete. A winner that died between createProject and
+              // bootstrapProjectOpfs leaves an orphan row without an OPFS
+              // directory (Sourcery: "First-run bootstrap failure leaves an
+              // orphan row"); adopting it would skip setup forever. Re-run the
+              // bootstrap and, on failure, drop the orphan (both stores) so
+              // this run's creation path (or the user's Retry) starts clean.
+              const candidates = await repo.findAllProjects()
+              if (candidates.length > 0) {
+                try {
+                  await bootstrapProjectOpfs(candidates[0]!.id)
+                  normalizedProjects = candidates
+                  normalizedStats = await repo.findProjectStats()
                 } catch (bootstrapError) {
                   console.warn(
-                    '[ProjectStore] Adopted default project has no OPFS directory; removing the orphan row:',
+                    '[ProjectStore] Default-project row has no OPFS directory; removing the orphan row:',
                     bootstrapError
                   )
                   try {
                     const pm = await ProjectManager.create()
-                    await pm.deleteProject(freshProjects[0]!.id)
+                    await pm.deleteProject(candidates[0]!.id)
                   } catch (cleanupError) {
                     console.warn(
                       '[ProjectStore] Failed to clean up the orphaned OPFS project directory:',
                       cleanupError
                     )
                   }
-                  await repo.deleteProject(freshProjects[0]!.id)
-                  // Fail this run loudly (init banner + Retry) — the row is
-                  // gone now, so the retry recreates from a clean slate.
+                  await repo.deleteProject(candidates[0]!.id)
+                  // Fail this run loudly (init banner + Retry) instead of
+                  // completing with an empty list — the row is gone now, so
+                  // the retry recreates from a clean slate.
                   throw bootstrapError instanceof Error
                     ? bootstrapError
                     : new Error(String(bootstrapError))
                 }
-                normalizedProjects = freshProjects
-                normalizedStats = await repo.findProjectStats()
-                return
               }
-              const defaultName = getLocalizedDefaultProjectName()
-              const defaultProject = await repo.createProject({ name: defaultName })
-              // Re-throw when createProject returns nothing — the OPFS
-              // bootstrap below needs the id, and silently continuing would
-              // mark init complete with a phantom empty list (Sourcery round 4).
-              if (!defaultProject) {
-                throw new Error('Project store: createProject returned no project')
-              }
-              await bootstrapProjectOpfs(defaultProject.id)
-              localStorage.setItem(AUTO_DEFAULT_CREATED_KEY, '1')
-              try { sessionStorage.setItem('creatorweave:auto-default-pending-entry', '1') } catch { /* Storage is optional. */ }
-              normalizedProjects = [defaultProject]
-              normalizedStats = [{
-                projectId: defaultProject.id,
-                workspaceCount: 0,
-              }]
-              if (DEV) {
-              console.log('[ProjectStore] Auto-created default project:', defaultProject.id)
-              }
-            } catch (err) {
-              // Re-throw as an init failure (Sourcery: "First-run storage
-              // failures still look empty"). Swallowing it here used to mark
-              // init complete with an empty list while the created project row
-              // stayed hidden until reload; failing loudly puts the user on the
-              // init banner with a Retry that re-runs the whole flow.
-              throw err instanceof Error ? err : new Error(String(err))
             }
           }
 
-          // Serialized by Web Locks when available (Sourcery: "Tabs create
-          // duplicate projects"); without Web Locks the helper fails closed
-          // (never creates) and the re-read below adopts the other tab's
-          // default project. The wait is bounded (Sourcery: "Lock wait can
-          // stall first-run initialization"): a hung holder must not wedge
-          // this tab's initialize() forever — after the deadline this tab
-          // skips auto-creation and either adopts the winner's project from
-          // the re-read or the user can Retry.
-          const AUTO_CREATE_LOCK_TIMEOUT_MS = 5000
-          const lockAndCreate = withAutoCreateLock(runAutoCreate)
-          const timeout = new Promise<'timeout'>((resolve) =>
-            setTimeout(() => resolve('timeout'), AUTO_CREATE_LOCK_TIMEOUT_MS)
+          const projectStats = Object.fromEntries(
+            normalizedStats.map((entry) => [entry.projectId, entry])
           )
-          await Promise.race([lockAndCreate, timeout])
-          if (normalizedProjects.length === 0) {
-            // This tab lost the race, timed out, or skipped creation (no Web
-            // Locks): pick up the winner's default project — but only if the
-            // row is complete. A winner that died between createProject and
-            // bootstrapProjectOpfs leaves an orphan row without an OPFS
-            // directory (Sourcery: "First-run bootstrap failure leaves an
-            // orphan row"); adopting it would skip setup forever. Re-run the
-            // bootstrap and, on failure, drop the orphan (both stores) so
-            // this run's creation path (or the user's Retry) starts clean.
-            const candidates = await repo.findAllProjects()
-            if (candidates.length > 0) {
-              try {
-                await bootstrapProjectOpfs(candidates[0]!.id)
-                normalizedProjects = candidates
-                normalizedStats = await repo.findProjectStats()
-              } catch (bootstrapError) {
-                console.warn(
-                  '[ProjectStore] Default-project row has no OPFS directory; removing the orphan row:',
-                  bootstrapError
-                )
-                try {
-                  const pm = await ProjectManager.create()
-                  await pm.deleteProject(candidates[0]!.id)
-                } catch (cleanupError) {
-                  console.warn(
-                    '[ProjectStore] Failed to clean up the orphaned OPFS project directory:',
-                    cleanupError
-                  )
-                }
-                await repo.deleteProject(candidates[0]!.id)
-                // Fail this run loudly (init banner + Retry) instead of
-                // completing with an empty list — the row is gone now, so
-                // the retry recreates from a clean slate.
-                throw bootstrapError instanceof Error
-                  ? bootstrapError
-                  : new Error(String(bootstrapError))
-              }
+
+          set({
+            projects: normalizedProjects,
+            projectStats,
+            activeProjectId: normalizedActiveProjectId,
+            initialized: true,
+            isLoading: false,
+            initError: null,
+            initializingRetry: false,
+          })
+
+          // Success MARKS the previous failure record resolved instead of
+          // deleting it (Sourcery: "Startup failure details disappear") — the
+          // ORIGINAL failure detail stays available (inspectable in DevTools)
+          // even after the app recovers. The record is only removed by
+          // initialize()'s own failure path (which overwrites it) or a fresh
+          // session (sessionStorage lifetime).
+          try {
+            const raw = sessionStorage.getItem(PROJECT_STORE_INIT_ERROR_KEY)
+            if (raw) {
+              const record = JSON.parse(raw) as { resolved?: boolean }
+              sessionStorage.setItem(
+                PROJECT_STORE_INIT_ERROR_KEY,
+                JSON.stringify({ ...record, resolved: true })
+              )
             }
+          } catch {
+            // sessionStorage unavailable / malformed — leave the record as is.
           }
-        }
 
-        const projectStats = Object.fromEntries(
-          normalizedStats.map((entry) => [entry.projectId, entry])
-        )
+          try {
+            const { useAgentStore } = await import('./agent.store')
+            await useAgentStore.getState().setActiveProject(normalizedActiveProjectId)
+          } catch (error) {
+            console.warn('[ProjectStore] Failed to sync agent store active project:', error)
+          }
+          await syncAgentsForProject(normalizedActiveProjectId)
 
-        set({
-          projects: normalizedProjects,
-          projectStats,
-          activeProjectId: normalizedActiveProjectId,
-          initialized: true,
-          isLoading: false,
-          initError: null,
-          initializingRetry: false,
-        })
-
-        // Success MARKS the previous failure record resolved instead of
-        // deleting it (Sourcery: "Startup failure details disappear") — the
-        // ORIGINAL failure detail stays available (inspectable in DevTools)
-        // even after the app recovers. The record is only removed by
-        // initialize()'s own failure path (which overwrites it) or a fresh
-        // session (sessionStorage lifetime).
-        try {
-          const raw = sessionStorage.getItem(PROJECT_STORE_INIT_ERROR_KEY)
-          if (raw) {
-            const record = JSON.parse(raw) as { resolved?: boolean }
-            sessionStorage.setItem(
-              PROJECT_STORE_INIT_ERROR_KEY,
-              JSON.stringify({ ...record, resolved: true })
+          if (DEV) {
+            console.log(
+              `[ProjectStore] initialize done (${Math.round(performance.now() - started)}ms)`
             )
           }
-        } catch {
-          // sessionStorage unavailable / malformed — leave the record as is.
+        } catch (e: unknown) {
+          const message = e instanceof Error ? e.message : 'Failed to initialize projects'
+          // Do NOT pin `initialized: true` on failure — that would make the
+          // failure terminal for the whole session: no route change, redirect,
+          // or consumer (ProjectHomeView) would ever re-run initialize() and
+          // the projects page would stay silently blank. Leaving it false lets
+          // any subsequent initialize() call retry (issue #131). Belt-and-braces
+          // for the overlap case: a failed attempt also invalidates `initialized`
+          // pinned by a concurrent attempt that already returned (Sourcery).
+          set({
+            error: message,
+            initialized: false,
+            isLoading: false,
+            initError: message,
+            initErrorKind: classifyProjectInitError(message),
+            initializingRetry: false,
+          })
+          const detail = e instanceof Error ? (e.stack ?? message) : message
+          console.error(
+            `[ProjectStore] initialize failed (${Math.round(performance.now() - started)}ms):`,
+            detail
+          )
+          // Persist the failure (incl. the stack — Sourcery: "Persist the full
+          // stack") so the persisted record carries the full failure detail.
+          persistInitErrorRecord(message, e instanceof Error ? e.stack : undefined)
         }
-
-        try {
-          const { useAgentStore } = await import('./agent.store')
-          await useAgentStore.getState().setActiveProject(normalizedActiveProjectId)
-        } catch (error) {
-          console.warn('[ProjectStore] Failed to sync agent store active project:', error)
-        }
-        await syncAgentsForProject(normalizedActiveProjectId)
-
-        if (DEV) {
-        console.log(`[ProjectStore] initialize done (${Math.round(performance.now() - started)}ms)`)
-        }
-      } catch (e: unknown) {
-        const message = e instanceof Error ? e.message : 'Failed to initialize projects'
-        // Do NOT pin `initialized: true` on failure — that would make the
-        // failure terminal for the whole session: no route change, redirect,
-        // or consumer (ProjectHomeView) would ever re-run initialize() and
-        // the projects page would stay silently blank. Leaving it false lets
-        // any subsequent initialize() call retry (issue #131). Belt-and-braces
-        // for the overlap case: a failed attempt also invalidates `initialized`
-        // pinned by a concurrent attempt that already returned (Sourcery).
-        set({
-          error: message,
-          initialized: false,
-          isLoading: false,
-          initError: message,
-          initErrorKind: classifyProjectInitError(message),
-          initializingRetry: false,
-        })
-        const detail = e instanceof Error ? (e.stack ?? message) : message
-        console.error(
-          `[ProjectStore] initialize failed (${Math.round(performance.now() - started)}ms):`,
-          detail
-        )
-        // Persist the failure (incl. the stack — Sourcery: "Persist the full
-        // stack") so the persisted record carries the full failure detail.
-        persistInitErrorRecord(message, e instanceof Error ? e.stack : undefined)
-      }
       })()
 
       initInFlight = attempt
@@ -756,8 +770,9 @@ export const useProjectStore = create<ProjectState>()(
           'import:conversation-context.store',
           () => import('./conversation-context.store')
         )
-        const { PENDING_RESET_PATCH } = await trace.step('import:workspace.store', () =>
-          import('./workspace.store')
+        const { PENDING_RESET_PATCH } = await trace.step(
+          'import:workspace.store',
+          () => import('./workspace.store')
         )
         useConversationContextStore.setState({
           ...PENDING_RESET_PATCH,
@@ -819,7 +834,10 @@ export const useProjectStore = create<ProjectState>()(
         })
 
         // 3. Sync dependent stores.
-        const { useAgentStore } = await trace.step('import:agent.store', () => import('./agent.store'))
+        const { useAgentStore } = await trace.step(
+          'import:agent.store',
+          () => import('./agent.store')
+        )
         await trace.step('agentStore.setActiveProject', () =>
           useAgentStore.getState().setActiveProject(projectId)
         )
@@ -859,7 +877,10 @@ export const useProjectStore = create<ProjectState>()(
     refreshProjects: async () => {
       try {
         const repo = getProjectRepository()
-        const [projects, stats] = await Promise.all([repo.findAllProjects(), repo.findProjectStats()])
+        const [projects, stats] = await Promise.all([
+          repo.findAllProjects(),
+          repo.findProjectStats(),
+        ])
         const projectStats = Object.fromEntries(stats.map((entry) => [entry.projectId, entry]))
         set({ projects, projectStats })
       } catch (e) {
@@ -876,7 +897,10 @@ export const useProjectStore = create<ProjectState>()(
         const repo = getProjectRepository()
         const project = await repo.createProject({ name: trimmed })
         await bootstrapProjectOpfs(project.id)
-        const [projects, stats] = await Promise.all([repo.findAllProjects(), repo.findProjectStats()])
+        const [projects, stats] = await Promise.all([
+          repo.findAllProjects(),
+          repo.findProjectStats(),
+        ])
         const projectStats = Object.fromEntries(stats.map((entry) => [entry.projectId, entry]))
         set({
           projects,
@@ -1014,23 +1038,23 @@ export const useProjectStore = create<ProjectState>()(
             // commit time — a pre-transaction ID list would miss them.
             await repo.deleteProjectIncludingHostRebind(projectId, nextProjectId)
 
-              // ── OPFS workspace-data cleanup — AFTER the DB commit ──
-              // Deliberately deferred and best-effort: the row is gone, so the
-              // OPFS data is unreferenced — a failed cleanup leaves orphaned
-              // files, NOT data loss. Deleting it BEFORE the commit (the old
-              // order) destroyed workspace files on a failed deletion that the
-              // rollback path could not restore. Failures are logged and
-              // queued in an in-memory retry list (not persisted — storage-
-              // light rule); the next successful deletion flushes the queue.
-              // The wait is BOUNDED (timeout race): a hung cleanup must not
-              // hold the serialized deletion chain forever and strand every
-              // later deletion — on timeout the id is queued for retry and
-              // the chain proceeds (tradeoff: possible orphaned OPFS files
-              // until a later flush succeeds).
-              if (!(await tryDeleteOpfsProjectBounded(projectId))) {
-                pendingOpfsProjectDeletions.add(projectId)
-              }
-              await flushPendingOpfsProjectDeletions()
+            // ── OPFS workspace-data cleanup — AFTER the DB commit ──
+            // Deliberately deferred and best-effort: the row is gone, so the
+            // OPFS data is unreferenced — a failed cleanup leaves orphaned
+            // files, NOT data loss. Deleting it BEFORE the commit (the old
+            // order) destroyed workspace files on a failed deletion that the
+            // rollback path could not restore. Failures are logged and
+            // queued in an in-memory retry list (not persisted — storage-
+            // light rule); the next successful deletion flushes the queue.
+            // The wait is BOUNDED (timeout race): a hung cleanup must not
+            // hold the serialized deletion chain forever and strand every
+            // later deletion — on timeout the id is queued for retry and
+            // the chain proceeds (tradeoff: possible orphaned OPFS files
+            // until a later flush succeeds).
+            if (!(await tryDeleteOpfsProjectBounded(projectId))) {
+              pendingOpfsProjectDeletions.add(projectId)
+            }
+            await flushPendingOpfsProjectDeletions()
 
             // ── Post-delete repair — INSIDE the serialized section ──
             // The check must run AFTER this deletion committed, and inside
@@ -1059,7 +1083,8 @@ export const useProjectStore = create<ProjectState>()(
               // on — refreshProjects below re-syncs the list from SQLite.
               try {
                 const { useAgentStore } = await import('@/store/agent.store')
-                const { useConversationContextStore } = await import('@/store/conversation-context.store')
+                const { useConversationContextStore } =
+                  await import('@/store/conversation-context.store')
 
                 // Re-read survivors AFTER the deletion committed: the host
                 // rebind's value described pre-deletion state, and a concurrent
@@ -1083,13 +1108,19 @@ export const useProjectStore = create<ProjectState>()(
                 // without this the active pointer stays on the deleted id
                 // (refreshProjects() re-syncs the LIST but not the pointer),
                 // so the UI keeps a project that no longer exists.
-                console.error('[ProjectStore] Post-delete active-pointer repair failed (deletion committed):', repairError)
-                const fallbackId = (await repo.findAllProjects().catch(() => [] as Project[]))
-                  .find((p) => p.id !== projectId)?.id || ''
+                console.error(
+                  '[ProjectStore] Post-delete active-pointer repair failed (deletion committed):',
+                  repairError
+                )
+                const fallbackId =
+                  (await repo.findAllProjects().catch(() => [] as Project[])).find(
+                    (p) => p.id !== projectId
+                  )?.id || ''
                 set({ activeProjectId: fallbackId })
                 // Re-sync dependent workspace state for the fallback pointer.
                 try {
-                  const { useConversationContextStore } = await import('@/store/conversation-context.store')
+                  const { useConversationContextStore } =
+                    await import('@/store/conversation-context.store')
                   useConversationContextStore.setState({
                     activeWorkspaceId: null,
                     workspaces: [],
@@ -1097,7 +1128,10 @@ export const useProjectStore = create<ProjectState>()(
                   })
                   await useConversationContextStore.getState().refreshWorkspaces()
                 } catch (refreshError) {
-                  console.warn('[ProjectStore] Failed to refresh workspaces after failed repair:', refreshError)
+                  console.warn(
+                    '[ProjectStore] Failed to refresh workspaces after failed repair:',
+                    refreshError
+                  )
                 }
               }
             }

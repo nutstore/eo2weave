@@ -79,9 +79,7 @@ function registerSkill(
 // the skill identity is set by registerSkill('cw-brainstorm', ...).
 import brainstormSkillMd from './builtin-packages/socratic-brainstorm/SKILL.md?raw'
 
-registerSkill('cw-brainstorm', [
-  { path: 'SKILL.md', content: brainstormSkillMd },
-])
+registerSkill('cw-brainstorm', [{ path: 'SKILL.md', content: brainstormSkillMd }])
 
 // ============================================================================
 // cw-skill-creator — Create, evaluate, and improve workspace skills
@@ -99,7 +97,6 @@ import skillCreatorAnalyzer from './builtin-packages/skill-creator/agents/analyz
 import skillCreatorSchemas from './builtin-packages/skill-creator/references/schemas.md?raw'
 import skillCreatorGenReview from './builtin-packages/skill-creator/eval-viewer/generate_review.py?raw'
 import skillCreatorViewerHtml from './builtin-packages/skill-creator/eval-viewer/viewer.html?raw'
-
 
 const DEV = process.env.NODE_ENV !== 'production'
 
@@ -203,8 +200,7 @@ export async function buildBundledManifest(): Promise<BuiltinSkillsManifest> {
     const versionMatch = skillMd.match(/version:\s*["']?([^"'\n]+)/)
     // description may be quoted or unquoted in YAML
     const descMatch =
-      skillMd.match(/description:\s*["']([^"']+)["']/) ||
-      skillMd.match(/description:\s*(.+)/)
+      skillMd.match(/description:\s*["']([^"']+)["']/) || skillMd.match(/description:\s*(.+)/)
 
     skills.push({
       name: skillName,
@@ -250,9 +246,7 @@ export async function initializeRegistry(): Promise<BuiltinSkillsManifest> {
   Object.assign(BUILTIN_SKILLS_PACKAGE, cachedManifest)
 
   if (DEV) {
-  console.log(
-    `[Skills Registry] Initialized with ${cachedManifest.skills.length} builtin skills`
-  )
+    console.log(`[Skills Registry] Initialized with ${cachedManifest.skills.length} builtin skills`)
   }
   return cachedManifest
 }

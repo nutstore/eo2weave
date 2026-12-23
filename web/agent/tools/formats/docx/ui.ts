@@ -14,9 +14,7 @@ registerFormatUI({
     { id: 'text', label: 'Text' },
   ],
 
-  PreviewComponent: lazy(() =>
-    import('./Preview').then(m => ({ default: m.DocxPreview }))
-  ),
+  PreviewComponent: lazy(() => import('./Preview').then((m) => ({ default: m.DocxPreview }))),
 
   renderTextContent: async (data, path) => {
     const handler = getFormatHandler(path)

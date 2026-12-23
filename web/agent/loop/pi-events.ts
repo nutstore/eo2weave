@@ -30,6 +30,10 @@ export function applyPiAssistantUpdate(
     }
   }
   if (event.type === 'toolcall_delta') {
-    callbacks?.onToolCallDelta?.(event.contentIndex, event.delta, toolCallIdByIndex?.get(event.contentIndex))
+    callbacks?.onToolCallDelta?.(
+      event.contentIndex,
+      event.delta,
+      toolCallIdByIndex?.get(event.contentIndex)
+    )
   }
 }

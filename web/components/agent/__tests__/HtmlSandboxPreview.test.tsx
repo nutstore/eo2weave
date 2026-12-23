@@ -13,7 +13,10 @@ vi.mock('@/store/workspace.store', () => ({
 describe('interactive-html fence metadata', () => {
   it('uses safe defaults for absent or invalid metadata', () => {
     expect(parseInteractiveHtmlMeta(undefined)).toEqual({ title: 'Interactive demo', height: 420 })
-    expect(parseInteractiveHtmlMeta('height="not-a-number"')).toEqual({ title: 'Interactive demo', height: 420 })
+    expect(parseInteractiveHtmlMeta('height="not-a-number"')).toEqual({
+      title: 'Interactive demo',
+      height: 420,
+    })
   })
 
   it('parses quoted attributes and constrains height to the chat-safe range', () => {
@@ -21,8 +24,14 @@ describe('interactive-html fence metadata', () => {
       title: '设置页交互原型',
       height: 440,
     })
-    expect(parseInteractiveHtmlMeta("title='Too tall' height=9999")).toEqual({ title: 'Too tall', height: 720 })
-    expect(parseInteractiveHtmlMeta('height=12')).toEqual({ title: 'Interactive demo', height: 240 })
+    expect(parseInteractiveHtmlMeta("title='Too tall' height=9999")).toEqual({
+      title: 'Too tall',
+      height: 720,
+    })
+    expect(parseInteractiveHtmlMeta('height=12')).toEqual({
+      title: 'Interactive demo',
+      height: 240,
+    })
   })
 })
 
@@ -33,7 +42,7 @@ describe('HtmlSandboxPreview', () => {
         content={`\`\`\`interactive-html title="Settings demo" height="440"
 <button>Save</button>
 \`\`\``}
-      />,
+      />
     )
 
     expect(screen.getByLabelText('Settings demo preview')).toHaveStyle({ height: '440px' })
@@ -41,7 +50,8 @@ describe('HtmlSandboxPreview', () => {
   })
 
   it('places its network-denying CSP before every byte of untrusted markup', () => {
-    const suppliedHtml = '<html><head><base href="https://example.com/"><title>Demo</title></head><body><img src="/tracker.gif"></body></html>'
+    const suppliedHtml =
+      '<html><head><base href="https://example.com/"><title>Demo</title></head><body><img src="/tracker.gif"></body></html>'
     const prepared = prepareUntrustedHtml(suppliedHtml)
 
     expect(prepared).toContain("default-src 'none'")
@@ -60,9 +70,18 @@ describe('HtmlSandboxPreview', () => {
   })
 
   it('keeps the existing local-file preview permissions behind an explicit profile', () => {
-    render(<HtmlSandboxPreview html="<button>Try it</button>" title="Local file" sandboxProfile="trusted-file" />)
+    render(
+      <HtmlSandboxPreview
+        html="<button>Try it</button>"
+        title="Local file"
+        sandboxProfile="trusted-file"
+      />
+    )
 
-    expect(screen.getByTitle('Local file')).toHaveAttribute('sandbox', 'allow-scripts allow-same-origin allow-popups')
+    expect(screen.getByTitle('Local file')).toHaveAttribute(
+      'sandbox',
+      'allow-scripts allow-same-origin allow-popups'
+    )
   })
 
   it('shows raw source, resets the iframe, and opens an accessible full-screen preview', () => {
@@ -73,7 +92,7 @@ describe('HtmlSandboxPreview', () => {
         showReset
         showSource
         allowFullscreen
-      />,
+      />
     )
 
     const initialFrame = screen.getByTitle('Demo')
@@ -101,7 +120,9 @@ describe('HtmlSandboxPreview', () => {
     expect(fullscreenFrame).toHaveFocus()
 
     fireEvent.keyDown(document, { key: 'Escape' })
-    expect(screen.queryByRole('dialog', { name: 'Demo full-screen preview' })).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('dialog', { name: 'Demo full-screen preview' })
+    ).not.toBeInTheDocument()
     expect(fullscreenTrigger).toHaveFocus()
   })
 })

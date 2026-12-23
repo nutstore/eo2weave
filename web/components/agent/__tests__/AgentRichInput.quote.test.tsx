@@ -69,11 +69,10 @@ function Harness({ onChange }: { onChange: ChangeHandler }) {
         onChange={onChange}
         onSubmit={noop.current}
       />
-      <button type="button" onClick={() => ref.current?.setText('My take:')}>seed</button>
-      <button
-        type="button"
-        onClick={() => ref.current?.insertQuote(['first line', 'second line'])}
-      >
+      <button type="button" onClick={() => ref.current?.setText('My take:')}>
+        seed
+      </button>
+      <button type="button" onClick={() => ref.current?.insertQuote(['first line', 'second line'])}>
         quote
       </button>
     </>
@@ -128,8 +127,11 @@ describe('AgentRichInputHandle.insertQuote', () => {
     const onChange = vi.fn()
     const container = await mountHarness(onChange)
     fireEvent.click(screen.getByText('seed'))
-    const editor = (container.querySelector('.ProseMirror') as HTMLElement & { editor: Editor }).editor
-    act(() => { editor.commands.setTextSelection({ from, to }) })
+    const editor = (container.querySelector('.ProseMirror') as HTMLElement & { editor: Editor })
+      .editor
+    act(() => {
+      editor.commands.setTextSelection({ from, to })
+    })
 
     fireEvent.click(screen.getByText('quote'))
 
@@ -140,8 +142,11 @@ describe('AgentRichInputHandle.insertQuote', () => {
     const onChange = vi.fn()
     const container = await mountHarness(onChange)
     fireEvent.click(screen.getByText('quote'))
-    const editor = (container.querySelector('.ProseMirror') as HTMLElement & { editor: Editor }).editor
-    act(() => { editor.commands.insertContent('What does this mean?') })
+    const editor = (container.querySelector('.ProseMirror') as HTMLElement & { editor: Editor })
+      .editor
+    act(() => {
+      editor.commands.insertContent('What does this mean?')
+    })
 
     const text = onChange.mock.lastCall?.[0].text as string
     const preview = render(<ReactMarkdown>{text}</ReactMarkdown>).container

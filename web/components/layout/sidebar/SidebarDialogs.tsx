@@ -63,7 +63,7 @@ export function SidebarDialogs({
             <BrandDialogTitle>{t('sidebar.clearWorkspaceTitle')}</BrandDialogTitle>
           </BrandDialogHeader>
           <BrandDialogBody>
-            <p className="text-secondary text-sm">{t('sidebar.confirmClearWorkspace')}</p>
+            <p className="text-sm text-secondary">{t('sidebar.confirmClearWorkspace')}</p>
           </BrandDialogBody>
           <BrandDialogFooter>
             <BrandButton
@@ -87,74 +87,79 @@ export function SidebarDialogs({
       </BrandDialog>
 
       {/* Delete File Confirmation Portal */}
-      {deleteFileDialogOpen && deleteFilePos && pendingDeleteTarget && createPortal(
-        <div
-          ref={deleteFileConfirmRef}
-          className="fixed z-[9999] rounded-lg border border-danger/30 bg-card p-3 shadow-xl"
-          style={{
-            left: Math.max(8, deleteFilePos.x - 80),
-            top: Math.max(8, deleteFilePos.y - 60),
-          }}
-        >
-          <p className="mb-2 text-xs text-secondary">
-            {t('fileTree.deleteConfirm', { name: pendingDeleteTarget.fileName })}
-          </p>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              className="rounded border border-danger/30 bg-danger/10 px-3 py-1 text-xs text-danger hover:bg-danger/20"
-              onClick={() => {
-                void handleConfirmDeleteFile()
-              }}
-            >
-              {t('fileTree.deleteFile')}
-            </button>
-            <button
-              type="button"
-              className="rounded border border-neutral-200 bg-white px-3 py-1 text-xs text-secondary hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-800 dark:hover:bg-neutral-700"
-              onClick={closeDeleteFileConfirm}
-            >
-              {t('common.cancel')}
-            </button>
-          </div>
-        </div>,
-        document.body
-      )}
+      {deleteFileDialogOpen &&
+        deleteFilePos &&
+        pendingDeleteTarget &&
+        createPortal(
+          <div
+            ref={deleteFileConfirmRef}
+            className="fixed z-[9999] rounded-lg border border-danger/30 bg-card p-3 shadow-xl"
+            style={{
+              left: Math.max(8, deleteFilePos.x - 80),
+              top: Math.max(8, deleteFilePos.y - 60),
+            }}
+          >
+            <p className="mb-2 text-xs text-secondary">
+              {t('fileTree.deleteConfirm', { name: pendingDeleteTarget.fileName })}
+            </p>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                className="rounded border border-danger/30 bg-danger/10 px-3 py-1 text-xs text-danger hover:bg-danger/20"
+                onClick={() => {
+                  void handleConfirmDeleteFile()
+                }}
+              >
+                {t('fileTree.deleteFile')}
+              </button>
+              <button
+                type="button"
+                className="rounded border border-neutral-200 bg-white px-3 py-1 text-xs text-secondary hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-800 dark:hover:bg-neutral-700"
+                onClick={closeDeleteFileConfirm}
+              >
+                {t('common.cancel')}
+              </button>
+            </div>
+          </div>,
+          document.body
+        )}
 
       {/* Delete confirmation portal - rendered at body level */}
-      {confirmDeleteId && confirmDeletePos && createPortal(
-        <div
-          ref={deleteConfirmRef}
-          className="fixed z-[9999] rounded-lg border border-danger/30 bg-card p-3 shadow-xl"
-          style={{
-            left: Math.max(8, confirmDeletePos.x - 80),
-            top: Math.max(8, confirmDeletePos.y - 60),
-          }}
-        >
-          <p className="mb-2 text-xs text-secondary">
-            {t('sidebar.confirmDeleteWorkspace', { name: confirmDeleteTitle })}
-          </p>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              className="rounded border border-danger/30 bg-danger/10 px-3 py-1 text-xs text-danger hover:bg-danger/20"
-              onClick={() => {
-                void handleConfirmDeleteConversation()
-              }}
-            >
-              {t('common.delete')}
-            </button>
-            <button
-              type="button"
-              className="rounded border border-neutral-200 bg-white px-3 py-1 text-xs text-secondary hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-800 dark:hover:bg-neutral-700"
-              onClick={closeConfirmDelete}
-            >
-              {t('common.cancel')}
-            </button>
-          </div>
-        </div>,
-        document.body
-      )}
+      {confirmDeleteId &&
+        confirmDeletePos &&
+        createPortal(
+          <div
+            ref={deleteConfirmRef}
+            className="fixed z-[9999] rounded-lg border border-danger/30 bg-card p-3 shadow-xl"
+            style={{
+              left: Math.max(8, confirmDeletePos.x - 80),
+              top: Math.max(8, confirmDeletePos.y - 60),
+            }}
+          >
+            <p className="mb-2 text-xs text-secondary">
+              {t('sidebar.confirmDeleteWorkspace', { name: confirmDeleteTitle })}
+            </p>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                className="rounded border border-danger/30 bg-danger/10 px-3 py-1 text-xs text-danger hover:bg-danger/20"
+                onClick={() => {
+                  void handleConfirmDeleteConversation()
+                }}
+              >
+                {t('common.delete')}
+              </button>
+              <button
+                type="button"
+                className="rounded border border-neutral-200 bg-white px-3 py-1 text-xs text-secondary hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-800 dark:hover:bg-neutral-700"
+                onClick={closeConfirmDelete}
+              >
+                {t('common.cancel')}
+              </button>
+            </div>
+          </div>,
+          document.body
+        )}
     </>
   )
 }

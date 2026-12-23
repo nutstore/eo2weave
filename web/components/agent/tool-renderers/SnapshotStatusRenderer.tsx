@@ -23,10 +23,14 @@ import { useT } from '@/i18n'
 /** Map backend `FileChangeEntry.type` to git short-status character */
 function typeToCode(t: string): string {
   switch (t) {
-    case 'create': return 'A'
-    case 'modify': return 'M'
-    case 'delete': return 'D'
-    default: return '?'
+    case 'create':
+      return 'A'
+    case 'modify':
+      return 'M'
+    case 'delete':
+      return 'D'
+    default:
+      return '?'
   }
 }
 
@@ -40,7 +44,7 @@ const stageColors: Record<string, string> = {
 // ── Data extraction ────────────────────────────────────────────────────────
 
 interface StatusEntry {
-  code: string       // A / M / D
+  code: string // A / M / D
   path: string
   stage: 'pending' | 'approved' | 'failed'
   error?: string
@@ -109,7 +113,8 @@ function extractStatus(ctx: ToolRenderCtx): ExtractResult {
         counts: {
           pending: typeof countsObj.pending === 'number' ? countsObj.pending : pending.length,
           approved: typeof countsObj.approved === 'number' ? countsObj.approved : approved.length,
-          conflicts: typeof countsObj.conflicts === 'number' ? countsObj.conflicts : conflicts.length,
+          conflicts:
+            typeof countsObj.conflicts === 'number' ? countsObj.conflicts : conflicts.length,
           total: typeof countsObj.total === 'number' ? countsObj.total : entries.length,
         },
       }
@@ -119,13 +124,17 @@ function extractStatus(ctx: ToolRenderCtx): ExtractResult {
   // ── Text fallback ────────────────────────────────────────────────────
   const textOutput =
     typeof (data as Record<string, unknown> | undefined)?.output === 'string'
-      ? (data as Record<string, unknown>).output as string
+      ? ((data as Record<string, unknown>).output as string)
       : typeof ctx.rawResult === 'string'
         ? safeExtractOutput(ctx.rawResult)
         : ''
 
   if (textOutput) {
-    return { branch: '', entries: parseGitStatusShort(textOutput), counts: { pending: 0, approved: 0, conflicts: 0, total: 0 } }
+    return {
+      branch: '',
+      entries: parseGitStatusShort(textOutput),
+      counts: { pending: 0, approved: 0, conflicts: 0, total: 0 },
+    }
   }
 
   return { branch: '', entries: [], counts: { pending: 0, approved: 0, conflicts: 0, total: 0 } }
@@ -141,7 +150,9 @@ function safeExtractOutput(raw: string): string {
       const dObj = d as Record<string, unknown>
       if (typeof dObj.output === 'string') return dObj.output
     }
-  } catch { /* not JSON */ }
+  } catch {
+    /* not JSON */
+  }
   return ''
 }
 
@@ -149,13 +160,13 @@ function safeExtractOutput(raw: string): string {
 function parseGitStatusShort(text: string): StatusEntry[] {
   return text
     .split('\n')
-    .filter(l => l.trim())
-    .map(line => ({
+    .filter((l) => l.trim())
+    .map((line) => ({
       code: line.slice(0, 2).trim() || '?',
       path: line.slice(3).trim(),
       stage: 'pending' as const,
     }))
-    .filter(e => e.path)
+    .filter((e) => e.path)
 }
 
 // ── Shared UI pieces ───────────────────────────────────────────────────────
@@ -187,7 +198,7 @@ registerRenderer({
     return (
       <>
         <code className="font-medium text-neutral-700 dark:text-foreground">{label}</code>
-        <span className="ml-auto text-xs text-neutral-400 shrink-0">
+        <span className="ml-auto shrink-0 text-xs text-neutral-400">
           {parts.length > 0 ? parts.join(', ') : 'clean'}
         </span>
       </>
@@ -199,29 +210,36 @@ registerRenderer({
     if (entries.length === 0) {
       if (ctx.isExecuting) return <StreamingSkeleton widths={[60, 50, 70]} />
       return (
-        <div className="px-3 py-2 text-xs text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">
+        <div className="px-3 py-2 text-xs text-neutral-400 text-neutral-500 dark:text-neutral-500">
           Working tree clean
-          {branch && <span className="ml-1">on <strong>{branch}</strong></span>}
+          {branch && (
+            <span className="ml-1">
+              on <strong>{branch}</strong>
+            </span>
+          )}
         </div>
       )
     }
 
     // Group entries by stage for visual separation
-    const pendingEntries = entries.filter(e => e.stage === 'pending')
-    const approvedEntries = entries.filter(e => e.stage === 'approved')
-    const failedEntries = entries.filter(e => e.stage === 'failed')
+    const pendingEntries = entries.filter((e) => e.stage === 'pending')
+    const approvedEntries = entries.filter((e) => e.stage === 'approved')
+    const failedEntries = entries.filter((e) => e.stage === 'failed')
 
     return (
-      <div className="px-3 py-2 space-y-2">
+      <div className="space-y-2 px-3 py-2">
         {branch && (
-          <div className="text-xs text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500 mb-1">
-            On branch <strong className="text-neutral-600 text-neutral-300 text-neutral-300 dark:text-neutral-300">{branch}</strong>
+          <div className="mb-1 text-xs text-neutral-400 text-neutral-500 dark:text-neutral-500">
+            On branch{' '}
+            <strong className="text-neutral-300 text-neutral-600 dark:text-neutral-300">
+              {branch}
+            </strong>
           </div>
         )}
 
         {pendingEntries.length > 0 && (
           <div>
-            <div className="text-xs text-yellow-600 dark:text-yellow-400 mb-0.5 font-medium">
+            <div className="mb-0.5 text-xs font-medium text-yellow-600 dark:text-yellow-400">
               Awaiting review ({pendingEntries.length})
             </div>
             {pendingEntries.map((entry, i) => (
@@ -232,7 +250,7 @@ registerRenderer({
 
         {approvedEntries.length > 0 && (
           <div>
-            <div className="text-xs text-green-600 dark:text-green-400 mb-0.5 font-medium">
+            <div className="mb-0.5 text-xs font-medium text-green-600 dark:text-green-400">
               Syncing to disk ({approvedEntries.length})
             </div>
             {approvedEntries.map((entry, i) => (
@@ -243,7 +261,7 @@ registerRenderer({
 
         {failedEntries.length > 0 && (
           <div>
-            <div className="text-xs text-red-600 dark:text-red-400 mb-0.5 font-medium">
+            <div className="mb-0.5 text-xs font-medium text-red-600 dark:text-red-400">
               Sync conflicts ({failedEntries.length})
             </div>
             {failedEntries.map((entry, i) => (
@@ -260,13 +278,13 @@ registerRenderer({
 
 function FileLine({ entry, showError }: { entry: StatusEntry; showError?: boolean }) {
   return (
-    <div className="flex items-center gap-2 text-xs font-mono">
-      <span className={stageColors[entry.stage] ?? 'text-neutral-400'}>
-        {entry.code.padEnd(2)}
+    <div className="flex items-center gap-2 font-mono text-xs">
+      <span className={stageColors[entry.stage] ?? 'text-neutral-400'}>{entry.code.padEnd(2)}</span>
+      <span className="truncate text-neutral-300 text-neutral-600 dark:text-neutral-300">
+        {entry.path}
       </span>
-      <span className="truncate text-neutral-600 text-neutral-300 text-neutral-300 dark:text-neutral-300">{entry.path}</span>
       {showError && entry.error && (
-        <span className="truncate text-red-400 text-[10px]">— {entry.error}</span>
+        <span className="truncate text-[10px] text-red-400">— {entry.error}</span>
       )}
     </div>
   )

@@ -67,9 +67,7 @@ self.addEventListener('activate', (event) => {
       await purgeExternalPathEntries()
       const cacheNames = await caches.keys()
       await Promise.all(
-        cacheNames
-          .filter((name) => name !== APPSHELL_CACHE)
-          .map((name) => caches.delete(name))
+        cacheNames.filter((name) => name !== APPSHELL_CACHE).map((name) => caches.delete(name))
       )
     })()
   )
@@ -105,11 +103,15 @@ async function migrateLegacyCaches(): Promise<void> {
       if (!(await caches.has(name))) continue
       const legacy = await caches.open(name)
       const keys = await legacy.keys()
-      await Promise.all(keys.filter((request) => new URL(request.url).pathname.startsWith(PYODIDE_RUNTIME_PREFIX)).map(async (request) => {
-        if (await target.match(request)) return
-        const response = await legacy.match(request)
-        if (response) await target.put(request, response)
-      }))
+      await Promise.all(
+        keys
+          .filter((request) => new URL(request.url).pathname.startsWith(PYODIDE_RUNTIME_PREFIX))
+          .map(async (request) => {
+            if (await target.match(request)) return
+            const response = await legacy.match(request)
+            if (response) await target.put(request, response)
+          })
+      )
       // The workspace shell moved from '/' to '/projects'; carry the previous
       // shell over so a user who updates while offline still has a document.
       const shell = new Request(new URL('/projects', self.location.origin).href)
@@ -297,42 +299,44 @@ self.addEventListener('notificationclick', (event) => {
   }
   const { clientId, conversationId, projectId } = data
 
-  event.waitUntil((async () => {
-    // 1️⃣ Find the exact original tab — focus it and let the client navigate
-    // to the correct conversation.
-    // Note: We do NOT match by URL because the same conversationId can exist
-    // across multiple projects, and user state might change.
-    //
-    // TODO(Limitation): If the agent finished running inside the browser's
-    // Side Panel, `original.focus()` here will fail or have no effect.
-    // Reason: Due to security restrictions, Web Service Workers do not have
-    // the privilege to forcibly switch focus to or activate the browser's
-    // main tab (user focus cannot be hijacked by web APIs).
-    // The solution requires relying on the browser extension's background
-    // script (chrome.tabs.update).
-    if (clientId) {
-      try {
-        const original = await self.clients.get(clientId)
-        if (original?.type === 'window') {
-          await (original as WindowClient).focus()
-          original.postMessage({
-            type: 'NAVIGATE_TO_CONVERSATION',
-            conversationId,
-            projectId,
-            // Note: no url here — the client builds it itself
-          })
-          return
+  event.waitUntil(
+    (async () => {
+      // 1️⃣ Find the exact original tab — focus it and let the client navigate
+      // to the correct conversation.
+      // Note: We do NOT match by URL because the same conversationId can exist
+      // across multiple projects, and user state might change.
+      //
+      // TODO(Limitation): If the agent finished running inside the browser's
+      // Side Panel, `original.focus()` here will fail or have no effect.
+      // Reason: Due to security restrictions, Web Service Workers do not have
+      // the privilege to forcibly switch focus to or activate the browser's
+      // main tab (user focus cannot be hijacked by web APIs).
+      // The solution requires relying on the browser extension's background
+      // script (chrome.tabs.update).
+      if (clientId) {
+        try {
+          const original = await self.clients.get(clientId)
+          if (original?.type === 'window') {
+            await (original as WindowClient).focus()
+            original.postMessage({
+              type: 'NAVIGATE_TO_CONVERSATION',
+              conversationId,
+              projectId,
+              // Note: no url here — the client builds it itself
+            })
+            return
+          }
+        } catch (err) {
+          console.warn('[ServiceWorker] clients.get failed:', err)
         }
-      } catch (err) {
-        console.warn('[ServiceWorker] clients.get failed:', err)
       }
-    }
 
-    // 2️⃣ Real fallback: the original tab is gone → open a new window with the target URL
-    if (self.clients.openWindow && projectId && conversationId) {
-      return self.clients.openWindow(buildConversationNotificationUrl(projectId, conversationId))
-    }
-  })())
+      // 2️⃣ Real fallback: the original tab is gone → open a new window with the target URL
+      if (self.clients.openWindow && projectId && conversationId) {
+        return self.clients.openWindow(buildConversationNotificationUrl(projectId, conversationId))
+      }
+    })()
+  )
 })
 
 self.addEventListener('message', (event) => {
@@ -374,7 +378,9 @@ self.addEventListener('message', (event) => {
   }
 
   if (event.data?.type === 'CLEAR_CACHE') {
-    event.waitUntil(caches.keys().then((names) => Promise.all(names.map((name) => caches.delete(name)))))
+    event.waitUntil(
+      caches.keys().then((names) => Promise.all(names.map((name) => caches.delete(name))))
+    )
   }
 })
 

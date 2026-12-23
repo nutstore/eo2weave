@@ -28,7 +28,7 @@ function setup(overrides: Partial<Parameters<typeof ComposerAddMenu>[0]> = {}) {
       onMentionFile={onMentionFile}
       onSlashCommand={onSlashCommand}
       {...overrides}
-    />,
+    />
   )
   return { ...utils, onAttach, onMentionAgent, onMentionFile, onSlashCommand }
 }
@@ -55,7 +55,9 @@ describe('ComposerAddMenu', () => {
     expect(screen.getByRole('menuitem', { name: 'conversation.input.addMenu.attach' })).toBeTruthy()
     expect(screen.getByRole('menuitem', { name: 'conversation.input.addMenu.agent' })).toBeTruthy()
     expect(screen.getByRole('menuitem', { name: 'conversation.input.addMenu.file' })).toBeTruthy()
-    expect(screen.getByRole('menuitem', { name: 'conversation.input.addMenu.command' })).toBeTruthy()
+    expect(
+      screen.getByRole('menuitem', { name: 'conversation.input.addMenu.command' })
+    ).toBeTruthy()
   })
 
   it('hides the file item when no file search is wired up', () => {

@@ -70,7 +70,11 @@ export class SubagentError extends Error {
   readonly field?: string
   readonly recoverable: boolean
 
-  constructor(code: SubagentErrorCodeType, message: string, options?: { field?: string; recoverable?: boolean }) {
+  constructor(
+    code: SubagentErrorCodeType,
+    message: string,
+    options?: { field?: string; recoverable?: boolean }
+  ) {
     super(message)
     this.name = 'SubagentError'
     this.code = code
@@ -242,19 +246,13 @@ export interface SubagentRuntime {
   }): Promise<{ success: boolean; already_stopped?: boolean }>
   /** Stop every pending/running task owned by this runtime. */
   stopAll(input?: { force?: boolean; backgroundOnly?: boolean }): Promise<{ stopped: string[] }>
-  resume(input: {
-    agentId: string
-    prompt: string
-    timeout_ms?: number
-  }): Promise<{
+  resume(input: { agentId: string; prompt: string; timeout_ms?: number }): Promise<{
     status: 'resumed'
     agentId: string
     resumed_from: string | null
     transcript_entries_recovered: number
   }>
-  getStatus(input: {
-    agentId: string
-  }): Promise<{
+  getStatus(input: { agentId: string }): Promise<{
     agentId: string
     status: SubagentTaskStatus
     description: string
@@ -265,11 +263,7 @@ export interface SubagentRuntime {
     usage?: SubagentTaskUsage
     error?: { code: string; message: string }
   }>
-  list(input: {
-    status?: string
-    limit?: number
-    offset?: number
-  }): Promise<{
+  list(input: { status?: string; limit?: number; offset?: number }): Promise<{
     agents: SubagentTaskSummary[]
     total: number
   }>
@@ -299,7 +293,16 @@ export interface ReadFileStateEntry {
   offset?: number
   limit?: number
   isPartialView?: boolean
-  source?: 'workspace' | 'native' | 'opfs' | 'agent' | 'assets' | 'skills' | 'provider' | 'native_fallback' | 'team'
+  source?:
+    | 'workspace'
+    | 'native'
+    | 'opfs'
+    | 'agent'
+    | 'assets'
+    | 'skills'
+    | 'provider'
+    | 'native_fallback'
+    | 'team'
 }
 
 /** Tool definition in OpenAI function calling format */
@@ -420,12 +423,7 @@ export interface ToolContext {
    * restarts with the target agent persona. Set by conversation.store on
    * AgentLoop construction.
    */
-  onDelegation?: (payload: {
-    targetAgentId: string
-    task: string
-    reason?: string
-  }) => void
-
+  onDelegation?: (payload: { targetAgentId: string; task: string; reason?: string }) => void
 }
 
 /** Ask user question type */

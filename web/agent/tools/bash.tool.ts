@@ -67,7 +67,8 @@ export const bashDefinition: ToolDefinition = {
         },
         cwd: {
           type: 'string',
-          description: 'Working directory inside the sandbox. Usually unnecessary — defaults to /workspace/<firstRootName>.',
+          description:
+            'Working directory inside the sandbox. Usually unnecessary — defaults to /workspace/<firstRootName>.',
         },
       },
       required: ['command'],
@@ -81,11 +82,15 @@ export const bashDefinition: ToolDefinition = {
 
 export const bashToolExecutor: ToolExecutor = async (
   args: Record<string, unknown>,
-  context: ToolContext,
+  context: ToolContext
 ): Promise<string> => {
   const command = args.command as string | undefined
   if (!command || typeof command !== 'string' || !command.trim()) {
-    return toolErrorJson('bash', 'invalid_input', 'command is required and must be a non-empty string')
+    return toolErrorJson(
+      'bash',
+      'invalid_input',
+      'command is required and must be a non-empty string'
+    )
   }
 
   // Resolve VFS backend for workspace (validates that a workspace exists)
@@ -106,9 +111,8 @@ export const bashToolExecutor: ToolExecutor = async (
   let rootNames: string[] = []
   if (!context.directMode) {
     try {
-      const { getProjectRootRepository } = await import(
-        '@/sqlite/repositories/project-root.repository'
-      )
+      const { getProjectRootRepository } =
+        await import('@/sqlite/repositories/project-root.repository')
       const repo = getProjectRootRepository()
       if (context.projectId) {
         const roots = await repo.findByProject(context.projectId)
@@ -133,9 +137,7 @@ export const bashToolExecutor: ToolExecutor = async (
     }
   }
 
-  const defaultCwd = rootNames.length > 0
-    ? `${WORKSPACE_MOUNT}/${rootNames[0]}`
-    : WORKSPACE_MOUNT
+  const defaultCwd = rootNames.length > 0 ? `${WORKSPACE_MOUNT}/${rootNames[0]}` : WORKSPACE_MOUNT
   const cwd = (args.cwd as string) || defaultCwd
   const timeoutMs = typeof args.timeout === 'number' && args.timeout > 0 ? args.timeout : 120_000
 
@@ -170,7 +172,7 @@ export const bashToolExecutor: ToolExecutor = async (
         timeoutMs,
         abortSignal: context.abortSignal,
       },
-      handlerConfig,
+      handlerConfig
     )
 
     return toolOkJson('bash', {

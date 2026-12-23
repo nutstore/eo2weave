@@ -2,8 +2,14 @@ import { isCodeRunResult, isOutputPart, type OutputPart } from '@creatorweave/sh
 import { isToolEnvelopeV2 } from '../tools/tool-envelope'
 
 /** Only the Agent consumer turns explicit, top-level output into model content. */
-export function projectToolOutput(toolName: string, parsed: unknown, fallback: string): {
-  text: string; output: OutputPart[]; isError: boolean
+export function projectToolOutput(
+  toolName: string,
+  parsed: unknown,
+  fallback: string
+): {
+  text: string
+  output: OutputPart[]
+  isError: boolean
 } {
   if (!isToolEnvelopeV2(parsed)) return { text: fallback, output: [], isError: false }
   if (!parsed.ok) {
@@ -20,13 +26,18 @@ export function projectToolOutput(toolName: string, parsed: unknown, fallback: s
     const { output, ...result } = parsed.data
     return {
       text: JSON.stringify({ ...parsed, data: result }),
-      output, isError: !result.ok,
+      output,
+      isError: !result.ok,
     }
   }
   if (toolName === 'read_image' && isOutputPart(parsed.data) && parsed.data.type === 'image') {
     const metadata = { ...parsed.data }
     Reflect.deleteProperty(metadata, 'data')
-    return { text: JSON.stringify({ ...parsed, data: metadata }), output: [parsed.data], isError: false }
+    return {
+      text: JSON.stringify({ ...parsed, data: metadata }),
+      output: [parsed.data],
+      isError: false,
+    }
   }
   // A declared envelope presentation is explicit; nested JSON is never scanned for images.
   if (parsed.contentParts?.length && parsed.contentParts.every(isOutputPart))

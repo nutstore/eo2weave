@@ -28,11 +28,10 @@ async function createAndPersistEncryptionKey(
   db: ReturnType<typeof getSQLiteDB>,
   options?: { resetApiKeys?: boolean }
 ): Promise<CryptoKey> {
-  const key = await crypto.subtle.generateKey(
-    { name: KEY_ALGORITHM, length: KEY_LENGTH },
-    true,
-    ['encrypt', 'decrypt']
-  )
+  const key = await crypto.subtle.generateKey({ name: KEY_ALGORITHM, length: KEY_LENGTH }, true, [
+    'encrypt',
+    'decrypt',
+  ])
 
   const rawKey = await crypto.subtle.exportKey('raw', key)
   await storeRawKey(rawKey)

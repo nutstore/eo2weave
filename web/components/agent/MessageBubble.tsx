@@ -6,7 +6,17 @@
  */
 
 import { useId, useState, memo } from 'react'
-import { Bot, Trash2, Pencil, Download, Forward, Globe, ImageIcon, ChevronDown, ChevronRight } from 'lucide-react'
+import {
+  Bot,
+  Trash2,
+  Pencil,
+  Download,
+  Forward,
+  Globe,
+  ImageIcon,
+  ChevronDown,
+  ChevronRight,
+} from 'lucide-react'
 import type { Message } from '@/agent/message-types'
 import { ReasoningSection } from './ReasoningSection'
 import { MarkdownContent } from './MarkdownContent'
@@ -65,7 +75,13 @@ interface MessageBubbleProps {
   onPreviewAsset?: (name: string, blob: Blob) => void
 }
 
-function SubagentCompletionNotice({ message, showAvatar }: { message: Message; showAvatar: boolean }) {
+function SubagentCompletionNotice({
+  message,
+  showAvatar,
+}: {
+  message: Message
+  showAvatar: boolean
+}) {
   const t = useT()
   const [expanded, setExpanded] = useState(false)
   const detailId = useId()
@@ -73,18 +89,39 @@ function SubagentCompletionNotice({ message, showAvatar }: { message: Message; s
     <div className={showAvatar ? 'flex gap-3' : ''}>
       {showAvatar && <div className="w-8 shrink-0" aria-hidden="true" />}
       <div className={showAvatar ? 'w-[90%] min-w-0' : 'w-full min-w-0'}>
-        <button type="button" aria-expanded={expanded} aria-controls={detailId}
-          aria-label={expanded ? t('toolCallDisplay.collapse') : t('conversation.backgroundTasks.viewResult')}
+        <button
+          type="button"
+          aria-expanded={expanded}
+          aria-controls={detailId}
+          aria-label={
+            expanded ? t('toolCallDisplay.collapse') : t('conversation.backgroundTasks.viewResult')
+          }
           onClick={() => setExpanded(!expanded)}
-          className="flex min-h-10 w-full min-w-0 items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-neutral-500 hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:text-neutral-400 dark:hover:bg-neutral-800">
+          className="flex min-h-10 w-full min-w-0 items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-neutral-500 hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:text-neutral-400 dark:hover:bg-neutral-800"
+        >
           <Bot className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span className="min-w-0 flex-1 truncate">{t('conversation.backgroundTasks.resultReceived')}</span>
-          <span className="shrink-0 text-xs">{expanded ? t('toolCallDisplay.collapse') : t('conversation.backgroundTasks.viewResult')}</span>
-          {expanded ? <ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+          <span className="min-w-0 flex-1 truncate">
+            {t('conversation.backgroundTasks.resultReceived')}
+          </span>
+          <span className="shrink-0 text-xs">
+            {expanded
+              ? t('toolCallDisplay.collapse')
+              : t('conversation.backgroundTasks.viewResult')}
+          </span>
+          {expanded ? (
+            <ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          ) : (
+            <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          )}
         </button>
-        {expanded && <div id={detailId} className="mt-1 max-h-56 overflow-auto break-words rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm text-neutral-700 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">
-          <MarkdownContent content={message.content ?? ''} />
-        </div>}
+        {expanded && (
+          <div
+            id={detailId}
+            className="mt-1 max-h-56 overflow-auto break-words rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm text-neutral-700 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300"
+          >
+            <MarkdownContent content={message.content ?? ''} />
+          </div>
+        )}
       </div>
     </div>
   )
@@ -166,7 +203,9 @@ export const MessageBubble = memo(function MessageBubble({
   // User message rendering
   if (isUser) {
     const readImageParts = message.readImageHandoff
-      ? message.contentParts?.filter((part): part is { type: 'image'; data: string; mimeType: string } => part.type === 'image') ?? []
+      ? (message.contentParts?.filter(
+          (part): part is { type: 'image'; data: string; mimeType: string } => part.type === 'image'
+        ) ?? [])
       : []
     const handoffPreview = message.readImageHandoff?.imageData
       ? {
@@ -178,7 +217,7 @@ export const MessageBubble = memo(function MessageBubble({
       <div className="flex flex-col items-end">
         {/* No avatar on user messages: the right-aligned bubble already reads as
             "mine", and the design keeps the human turn free of chrome. */}
-        <div className={`min-w-0 flex flex-col ${isEditing ? 'w-full' : 'max-w-[90%] items-end'}`}>
+        <div className={`flex min-w-0 flex-col ${isEditing ? 'w-full' : 'max-w-[90%] items-end'}`}>
           {isEditing ? (
             <InlineMessageEditor
               initialContent={message.content || ''}
@@ -195,7 +234,9 @@ export const MessageBubble = memo(function MessageBubble({
             // renders as a smeared faux-bold for CJK at 16px, and the surface
             // already carries the emphasis.
             <div className="w-fit max-w-full rounded-[15px] rounded-br-[4px] bg-neutral-100 px-3.5 py-2 text-base text-neutral-900 dark:bg-neutral-800 dark:text-neutral-100">
-              <div className="whitespace-pre-wrap break-words overflow-x-auto">{message.content}</div>
+              <div className="overflow-x-auto whitespace-pre-wrap break-words">
+                {message.content}
+              </div>
             </div>
           ) : null}
 
@@ -207,25 +248,28 @@ export const MessageBubble = memo(function MessageBubble({
                 <ImageIcon className="h-3.5 w-3.5" />
                 <span>{t('conversation.readImage.label')}</span>
               </div>
-              {handoffPreview && (() => {
-                const src = handoffPreview.data.startsWith('data:')
-                  ? handoffPreview.data
-                  : `data:${handoffPreview.mimeType};base64,${handoffPreview.data}`
-                return (
-                  <button
-                    type="button"
-                    className="block w-full overflow-hidden rounded-md border border-sky-200 bg-white text-left dark:border-sky-900/50 dark:bg-neutral-900"
-                    onClick={() => setLightboxSrc(src)}
-                    aria-label={t('conversation.readImage.preview')}
-                  >
-                    <img
-                      src={src}
-                      alt={t('conversation.readImage.alt', { path: message.readImageHandoff?.path ?? '' })}
-                      className="block max-h-72 w-full object-contain"
-                    />
-                  </button>
-                )
-              })()}
+              {handoffPreview &&
+                (() => {
+                  const src = handoffPreview.data.startsWith('data:')
+                    ? handoffPreview.data
+                    : `data:${handoffPreview.mimeType};base64,${handoffPreview.data}`
+                  return (
+                    <button
+                      type="button"
+                      className="block w-full overflow-hidden rounded-md border border-sky-200 bg-white text-left dark:border-sky-900/50 dark:bg-neutral-900"
+                      onClick={() => setLightboxSrc(src)}
+                      aria-label={t('conversation.readImage.preview')}
+                    >
+                      <img
+                        src={src}
+                        alt={t('conversation.readImage.alt', {
+                          path: message.readImageHandoff?.path ?? '',
+                        })}
+                        className="block max-h-72 w-full object-contain"
+                      />
+                    </button>
+                  )
+                })()}
               <div className="mt-2 break-all text-xs text-sky-700 dark:text-sky-300">
                 {message.readImageHandoff.path}
               </div>
@@ -264,7 +308,11 @@ export const MessageBubble = memo(function MessageBubble({
                 type="button"
                 className="inline-flex items-center gap-0.5 rounded p-1 text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-600 dark:hover:bg-neutral-800 dark:hover:text-neutral-300"
                 onClick={() => setShowPageContext((v) => !v)}
-                title={showPageContext ? t('conversation.hidePageContext') : t('conversation.viewPageContext')}
+                title={
+                  showPageContext
+                    ? t('conversation.hidePageContext')
+                    : t('conversation.viewPageContext')
+                }
                 aria-label={t('conversation.viewPageContext')}
                 aria-expanded={showPageContext}
               >
@@ -310,9 +358,7 @@ export const MessageBubble = memo(function MessageBubble({
             )}
           </div>
         </div>
-        {lightboxSrc && (
-          <Lightbox src={lightboxSrc} onClose={() => setLightboxSrc(null)} />
-        )}
+        {lightboxSrc && <Lightbox src={lightboxSrc} onClose={() => setLightboxSrc(null)} />}
       </div>
     )
   }
@@ -329,7 +375,7 @@ export const MessageBubble = memo(function MessageBubble({
       {showAvatar && <AgentIdentity />}
 
       {/* Content area */}
-      <div className="min-w-0 w-full space-y-2">
+      <div className="w-full min-w-0 space-y-2">
         {/* Reasoning */}
         {hasReasoning && (
           <ReasoningSection
@@ -342,7 +388,7 @@ export const MessageBubble = memo(function MessageBubble({
         {/* Content */}
         {hasContent && (
           <div className="max-w-full text-base text-neutral-800 dark:text-neutral-100">
-            <div className="prose max-w-none break-words overflow-x-auto">
+            <div className="prose max-w-none overflow-x-auto break-words">
               <MarkdownContent content={message.content!} />
             </div>
             {/* Cursor when streaming */}
@@ -363,7 +409,7 @@ export const MessageBubble = memo(function MessageBubble({
                 <img
                   src={`data:${img.mimeType};base64,${img.data}`}
                   alt={`Generated image ${idx + 1}`}
-                  className="block max-w-full h-auto cursor-zoom-in"
+                  className="block h-auto max-w-full cursor-zoom-in"
                   onClick={() => setLightboxSrc(`data:${img.mimeType};base64,${img.data}`)}
                 />
                 {/* Hover overlay with action buttons */}
@@ -392,7 +438,12 @@ export const MessageBubble = memo(function MessageBubble({
         {hasToolCalls && (
           <div className="space-y-1">
             {message.toolCalls!.map((tc) => (
-              <ToolCallDisplay key={tc.id} conversationId={conversationId} toolCall={tc} result={toolResults?.get(tc.id)} />
+              <ToolCallDisplay
+                key={tc.id}
+                conversationId={conversationId}
+                toolCall={tc}
+                result={toolResults?.get(tc.id)}
+              />
             ))}
           </div>
         )}
@@ -401,7 +452,11 @@ export const MessageBubble = memo(function MessageBubble({
         {!isStreamingReasoning && !isStreamingContent && message.usage && (
           <div className="flex items-center gap-2 text-xs text-neutral-400">
             <span
-              title={t('conversation.usage.tokenUsage', { promptTokens: message.usage.promptTokens, completionTokens: message.usage.completionTokens, totalTokens: message.usage.totalTokens })}
+              title={t('conversation.usage.tokenUsage', {
+                promptTokens: message.usage.promptTokens,
+                completionTokens: message.usage.completionTokens,
+                totalTokens: message.usage.totalTokens,
+              })}
             >
               ↑{formatTokens(message.usage.promptTokens)} ↓
               {formatTokens(message.usage.completionTokens)}
@@ -417,9 +472,7 @@ export const MessageBubble = memo(function MessageBubble({
       </div>
 
       {/* Lightbox overlay for click-to-enlarge images */}
-      {lightboxSrc && (
-        <Lightbox src={lightboxSrc} onClose={() => setLightboxSrc(null)} />
-      )}
+      {lightboxSrc && <Lightbox src={lightboxSrc} onClose={() => setLightboxSrc(null)} />}
     </div>
   )
 })

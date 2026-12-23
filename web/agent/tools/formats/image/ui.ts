@@ -28,9 +28,7 @@ for (const ext of imageExtensions) {
       { id: 'text', label: 'Info' },
     ],
 
-    PreviewComponent: lazy(() =>
-      import('./Preview').then(m => ({ default: m.ImagePreview }))
-    ),
+    PreviewComponent: lazy(() => import('./Preview').then((m) => ({ default: m.ImagePreview }))),
 
     renderTextContent: async (data, path) => {
       // Delegate to the shared image handler for metadata extraction

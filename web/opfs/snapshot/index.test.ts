@@ -89,10 +89,7 @@ describe('opfs/git snapshotDiff', () => {
   })
 
   it('returns real text line changes for snapshot mode', async () => {
-    listSnapshotsMock.mockResolvedValue([
-      { id: 'snap_new' },
-      { id: 'snap_old' },
-    ])
+    listSnapshotsMock.mockResolvedValue([{ id: 'snap_new' }, { id: 'snap_old' }])
     listSnapshotOpsMock.mockResolvedValue([
       {
         id: 'op1',
@@ -246,7 +243,10 @@ describe('opfs/git snapshotDiff', () => {
       readBaselineFile: vi.fn(async () => null),
     })
 
-    const result = await snapshotDiff('ws_1', { mode: 'working', directoryHandle: {} as FileSystemDirectoryHandle })
+    const result = await snapshotDiff('ws_1', {
+      mode: 'working',
+      directoryHandle: {} as FileSystemDirectoryHandle,
+    })
     const rendered = formatSnapshotDiff(result)
 
     expect(rendered).toContain('-old line')
@@ -310,7 +310,11 @@ describe('opfs/git snapshotDiff', () => {
       afterContentBlob: null,
     })
 
-    const result = await snapshotDiff('ws_1', { mode: 'snapshot', snapshotId: 'snap_u0', contextLines: 0 })
+    const result = await snapshotDiff('ws_1', {
+      mode: 'snapshot',
+      snapshotId: 'snap_u0',
+      contextLines: 0,
+    })
     const rendered = formatSnapshotDiff(result)
 
     expect(rendered).toContain('-old line')
@@ -591,9 +595,27 @@ describe('opfs/git snapshotStatus', () => {
 
   it('groups ops by review_status and failed status', async () => {
     queryAllMock.mockResolvedValue([
-      { path: 'src/a.ts', op_type: 'modify', status: 'pending', review_status: 'pending', error_message: null },
-      { path: 'src/b.ts', op_type: 'create', status: 'pending', review_status: 'approved', error_message: null },
-      { path: 'src/c.ts', op_type: 'delete', status: 'failed', review_status: 'approved', error_message: 'write failed' },
+      {
+        path: 'src/a.ts',
+        op_type: 'modify',
+        status: 'pending',
+        review_status: 'pending',
+        error_message: null,
+      },
+      {
+        path: 'src/b.ts',
+        op_type: 'create',
+        status: 'pending',
+        review_status: 'approved',
+        error_message: null,
+      },
+      {
+        path: 'src/c.ts',
+        op_type: 'delete',
+        status: 'failed',
+        review_status: 'approved',
+        error_message: 'write failed',
+      },
     ])
     queryFirstMock.mockResolvedValue({ name: 'main' })
 

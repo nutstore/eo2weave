@@ -7,9 +7,13 @@ import { invalidatePersistBaseline } from '../conversation-persist'
 const deleteWorkspaceMock = vi.fn(() => Promise.resolve())
 const conversationRepoDeleteMock = vi.fn(() => Promise.resolve())
 const conversationRepoSaveMetaMock = vi.fn((..._: [Record<string, unknown>]) => Promise.resolve())
-const conversationRepoUpdateKindMock = vi.fn((_id: string, _kind: 'project' | 'direct') => Promise.resolve())
+const conversationRepoUpdateKindMock = vi.fn((_id: string, _kind: 'project' | 'direct') =>
+  Promise.resolve()
+)
 const messageRepoInsertMock = vi.fn(() => Promise.resolve())
-const messageRepoInsertBatchMock = vi.fn((_convId: string, _messages: unknown[]) => Promise.resolve())
+const messageRepoInsertBatchMock = vi.fn((_convId: string, _messages: unknown[]) =>
+  Promise.resolve()
+)
 const messageRepoFindMock = vi.fn((_convId: string) => Promise.resolve([] as unknown[]))
 const messageRepoReplaceAllMock = vi.fn(() => Promise.resolve())
 const messageRepoDeleteByConversationMock = vi.fn((_convId: string) => Promise.resolve())
@@ -21,11 +25,17 @@ const ensureWorkspaceMock = vi.fn(() => Promise.resolve())
 const { peekSubagentRuntimeMock } = vi.hoisted(() => ({ peekSubagentRuntimeMock: vi.fn() }))
 
 vi.mock('@/sqlite/repositories/subagent.repository', () => ({
-  getSubagentRepository: () => ({ findByWorkspaceId: async () => [], findMetadataByWorkspaceId: async () => [], deleteTask: async () => {} }),
+  getSubagentRepository: () => ({
+    findByWorkspaceId: async () => [],
+    findMetadataByWorkspaceId: async () => [],
+    deleteTask: async () => {},
+  }),
 }))
 vi.mock('@/sqlite/repositories/subagent-completion.repository', () => ({
   getSubagentCompletionRepository: () => ({
-    listRecoverable: async () => [], listProcessing: async () => [], cleanupConversation: async () => {},
+    listRecoverable: async () => [],
+    listProcessing: async () => [],
+    cleanupConversation: async () => {},
   }),
 }))
 
@@ -305,19 +315,25 @@ describe('conversation.store.sqlite tool-call routing', () => {
       const { useI18nStore } = await import('@/i18n/store')
       const { describeCredentialFailure } = await import('@/agent/providers/credential-failure')
       const types = await import('@/agent/providers/types')
-      const settings = (await import('../settings.store') as any).__mockSettingsState
+      const settings = ((await import('../settings.store')) as any).__mockSettingsState
       const originalConfig = settings.getEffectiveProviderConfig.getMockImplementation()
       const originalLocale = useI18nStore.getState().locale
       const dispatch = await import('@/agent/providers/gateway-dispatch-key')
-      const resolver = vi.spyOn(dispatch, 'resolveDispatchApiKey').mockResolvedValue({ ok: false, kind })
+      const resolver = vi
+        .spyOn(dispatch, 'resolveDispatchApiKey')
+        .mockResolvedValue({ ok: false, kind })
       settings.providerType = 'llm-gateway'
       settings.getEffectiveProviderConfig.mockReturnValue({
-        apiKeyProviderKey: '__llm_gateway_token__', baseUrl: 'https://gateway.example/v1', modelName: 'model',
+        apiKeyProviderKey: '__llm_gateway_token__',
+        baseUrl: 'https://gateway.example/v1',
+        modelName: 'model',
       })
       vi.mocked(types.isCustomProviderType).mockReturnValue(true)
       useI18nStore.setState({ locale: 'en-US' })
       try {
-        const conversation = useConversationStore.getState().createNew('title-test', { activate: false })
+        const conversation = useConversationStore
+          .getState()
+          .createNew('title-test', { activate: false })
         expect(await useConversationStore.getState().generateTitle(conversation.id, true)).toEqual({
           ok: false,
           reason: 'credential_unavailable',
@@ -331,17 +347,37 @@ describe('conversation.store.sqlite tool-call routing', () => {
         vi.mocked(types.isCustomProviderType).mockReturnValue(false)
         useI18nStore.setState({ locale: originalLocale })
       }
-    },
+    }
   )
 
   it('routes a subagent event to its owning spawn call instead of the active one', () => {
-    const toolCallA = { id: 'spawn-a', type: 'function' as const, function: { name: 'spawn_subagent', arguments: '{}' } }
-    const toolCallB = { id: 'spawn-b', type: 'function' as const, function: { name: 'spawn_subagent', arguments: '{}' } }
+    const toolCallA = {
+      id: 'spawn-a',
+      type: 'function' as const,
+      function: { name: 'spawn_subagent', arguments: '{}' },
+    }
+    const toolCallB = {
+      id: 'spawn-b',
+      type: 'function' as const,
+      function: { name: 'spawn_subagent', arguments: '{}' },
+    }
     const draft = {
       activeToolStepId: 'step-b',
       steps: [
-        { id: 'step-a', type: 'tool_call' as const, toolCall: toolCallA, args: '{}', streaming: true },
-        { id: 'step-b', type: 'tool_call' as const, toolCall: toolCallB, args: '{}', streaming: true },
+        {
+          id: 'step-a',
+          type: 'tool_call' as const,
+          toolCall: toolCallA,
+          args: '{}',
+          streaming: true,
+        },
+        {
+          id: 'step-b',
+          type: 'tool_call' as const,
+          toolCall: toolCallB,
+          args: '{}',
+          streaming: true,
+        },
       ],
     }
 
@@ -361,7 +397,7 @@ describe('conversation.store.sqlite tool-call routing', () => {
 
     await Promise.resolve()
     await Promise.resolve()
-      expect(messageRepoInsertMock).not.toHaveBeenCalled()
+    expect(messageRepoInsertMock).not.toHaveBeenCalled()
 
     resolveMeta()
     await metaPersisted
@@ -373,7 +409,9 @@ describe('conversation.store.sqlite tool-call routing', () => {
   it('ensures the same-ID workspace before a background run without activating it', async () => {
     const conv = useConversationStore.getState().createNew('background-task', { activate: false })
     useConversationStore.getState().addMessage(conv.id, createUserMessage('@resource-loop hello'))
-    await useConversationStore.getState().runAgent(conv.id, 'openai' as any, 'mock-model', 1024, null, null, { background: true })
+    await useConversationStore
+      .getState()
+      .runAgent(conv.id, 'openai' as any, 'mock-model', 1024, null, null, { background: true })
     expect(ensureWorkspaceMock).toHaveBeenCalledWith(conv.id, '@resource-loop hello')
     expect(useConversationStore.getState().activeConversationId).not.toBe(conv.id)
   })
@@ -383,7 +421,9 @@ describe('conversation.store.sqlite tool-call routing', () => {
     useConversationStore.getState().addMessage(conv.id, createUserMessage('hello'))
 
     let releaseEnsure!: () => void
-    const ensureGate = new Promise<void>((resolve) => { releaseEnsure = resolve })
+    const ensureGate = new Promise<void>((resolve) => {
+      releaseEnsure = resolve
+    })
     ensureWorkspaceMock.mockImplementationOnce(() => ensureGate)
 
     const loopRuns: number[] = []
@@ -391,15 +431,27 @@ describe('conversation.store.sqlite tool-call routing', () => {
     ;(globalThis as any).__conversationStoreCustomRun = async () => {
       loopRuns.push(Date.now())
       userMsgCounts.push(
-        useConversationStore.getState().conversations.find((c) => c.id === conv.id)?.messages.filter((m) => m.role === 'user').length ?? -1
+        useConversationStore
+          .getState()
+          .conversations.find((c) => c.id === conv.id)
+          ?.messages.filter((m) => m.role === 'user').length ?? -1
       )
       return [
-        { id: `assistant-lock-${loopRuns.length}`, role: 'assistant', content: 'done', timestamp: Date.now() },
+        {
+          id: `assistant-lock-${loopRuns.length}`,
+          role: 'assistant',
+          content: 'done',
+          timestamp: Date.now(),
+        },
       ]
     }
 
-    const first = useConversationStore.getState().runAgent(conv.id, 'openai' as any, 'mock-model', 1024, null, null, { background: true })
-    const second = useConversationStore.getState().runAgent(conv.id, 'openai' as any, 'mock-model', 1024, null, null, { background: true })
+    const first = useConversationStore
+      .getState()
+      .runAgent(conv.id, 'openai' as any, 'mock-model', 1024, null, null, { background: true })
+    const second = useConversationStore
+      .getState()
+      .runAgent(conv.id, 'openai' as any, 'mock-model', 1024, null, null, { background: true })
 
     // Let the pending-claim microtasks settle, then unblock the first run's
     // workspace ensure. The overlapping second dispatch must NOT steal the
@@ -426,19 +478,30 @@ describe('conversation.store.sqlite tool-call routing', () => {
     useConversationStore.getState().addMessage(conv.id, createUserMessage('hello'))
 
     let releaseEnsure!: () => void
-    const ensureGate = new Promise<void>((resolve) => { releaseEnsure = resolve })
+    const ensureGate = new Promise<void>((resolve) => {
+      releaseEnsure = resolve
+    })
     ensureWorkspaceMock.mockImplementationOnce(() => ensureGate)
 
     const loopRuns: string[] = []
     ;(globalThis as any).__conversationStoreCustomRun = async () => {
       loopRuns.push('ran')
       return [
-        { id: 'assistant-owner', role: 'assistant', content: 'first dispatch completed', timestamp: Date.now() },
+        {
+          id: 'assistant-owner',
+          role: 'assistant',
+          content: 'first dispatch completed',
+          timestamp: Date.now(),
+        },
       ]
     }
 
-    const first = useConversationStore.getState().runAgent(conv.id, 'openai' as any, 'mock-model', 1024, null, null, { background: true })
-    const second = useConversationStore.getState().runAgent(conv.id, 'openai' as any, 'mock-model', 1024, null, null, { background: true })
+    const first = useConversationStore
+      .getState()
+      .runAgent(conv.id, 'openai' as any, 'mock-model', 1024, null, null, { background: true })
+    const second = useConversationStore
+      .getState()
+      .runAgent(conv.id, 'openai' as any, 'mock-model', 1024, null, null, { background: true })
 
     // While the first dispatch awaits workspace setup, the overlapping second
     // must queue a re-run trigger WITHOUT taking over the claim — the first
@@ -452,7 +515,12 @@ describe('conversation.store.sqlite tool-call routing', () => {
     await vi.waitFor(() => {
       expect(loopRuns).toEqual(['ran', 'ran'])
     })
-    expect(useConversationStore.getState().conversations.find((c) => c.id === conv.id)?.messages.some((m) => m.id === 'assistant-owner')).toBe(true)
+    expect(
+      useConversationStore
+        .getState()
+        .conversations.find((c) => c.id === conv.id)
+        ?.messages.some((m) => m.id === 'assistant-owner')
+    ).toBe(true)
     expect(useConversationStore.getState().getConversationStatus(conv.id)).toBe('idle')
   })
 
@@ -464,17 +532,26 @@ describe('conversation.store.sqlite tool-call routing', () => {
     ;(globalThis as any).__conversationStoreCustomRun = async () => {
       loopRuns.push('ran')
       return [
-        { id: `assistant-${loopRuns.length}`, role: 'assistant', content: 'done', timestamp: Date.now() },
+        {
+          id: `assistant-${loopRuns.length}`,
+          role: 'assistant',
+          content: 'done',
+          timestamp: Date.now(),
+        },
       ]
     }
 
-    await useConversationStore.getState().runAgent(conv.id, 'openai' as any, 'mock-model', 1024, null, null, { background: true })
+    await useConversationStore
+      .getState()
+      .runAgent(conv.id, 'openai' as any, 'mock-model', 1024, null, null, { background: true })
     expect(loopRuns).toEqual(['ran'])
 
     // The first run released its claim on lock acquisition, so a follow-up
     // dispatch (e.g. a queued message) must not be rejected.
     useConversationStore.getState().addMessage(conv.id, createUserMessage('again'))
-    await useConversationStore.getState().runAgent(conv.id, 'openai' as any, 'mock-model', 1024, null, null, { background: true })
+    await useConversationStore
+      .getState()
+      .runAgent(conv.id, 'openai' as any, 'mock-model', 1024, null, null, { background: true })
     expect(loopRuns).toEqual(['ran', 'ran'])
   })
 
@@ -486,24 +563,30 @@ describe('conversation.store.sqlite tool-call routing', () => {
     // store's in-flight map (WORKSPACE_ENSURE_TIMEOUT_MS); from the dispatch's
     // perspective a timed-out setup surfaces as this rejection. The dispatch
     // must still release its claim and leave a recoverable error state.
-    ensureWorkspaceMock.mockImplementationOnce(
-      () => Promise.reject(new Error('WORKSPACE_ENSURE_TIMEOUT'))
+    ensureWorkspaceMock.mockImplementationOnce(() =>
+      Promise.reject(new Error('WORKSPACE_ENSURE_TIMEOUT'))
     )
     ;(globalThis as any).__conversationStoreCustomRun = async () => {
       return [{ id: 'assistant-never', role: 'assistant', content: 'done', timestamp: Date.now() }]
     }
 
     await expect(
-      useConversationStore.getState().runAgent(conv.id, 'openai' as any, 'mock-model', 1024, null, null, { background: true })
+      useConversationStore
+        .getState()
+        .runAgent(conv.id, 'openai' as any, 'mock-model', 1024, null, null, { background: true })
     ).resolves.toBeUndefined()
 
     // The timeout must have surfaced a recoverable error state...
     expect(useConversationStore.getState().getConversationStatus(conv.id)).toBe('error')
-    expect(useConversationStore.getState().conversations.find((c) => c.id === conv.id)?.error).toBeTruthy()
+    expect(
+      useConversationStore.getState().conversations.find((c) => c.id === conv.id)?.error
+    ).toBeTruthy()
 
     // ...and released the claim, so a later dispatch is accepted and runs.
     ensureWorkspaceMock.mockResolvedValueOnce(undefined)
-    await useConversationStore.getState().runAgent(conv.id, 'openai' as any, 'mock-model', 1024, null, null, { background: true })
+    await useConversationStore
+      .getState()
+      .runAgent(conv.id, 'openai' as any, 'mock-model', 1024, null, null, { background: true })
     expect(useConversationStore.getState().getConversationStatus(conv.id)).toBe('idle')
   })
 
@@ -512,29 +595,43 @@ describe('conversation.store.sqlite tool-call routing', () => {
     useConversationStore.getState().addMessage(conv.id, createUserMessage('hello'))
 
     let releaseRun!: () => void
-    const runGate = new Promise<void>((resolve) => { releaseRun = resolve })
+    const runGate = new Promise<void>((resolve) => {
+      releaseRun = resolve
+    })
     const loopRuns: number[] = []
     const userMsgCounts: number[] = []
     ;(globalThis as any).__conversationStoreCustomRun = async () => {
       loopRuns.push(Date.now())
       userMsgCounts.push(
-        useConversationStore.getState().conversations.find((c) => c.id === conv.id)?.messages.filter((m) => m.role === 'user').length ?? -1
+        useConversationStore
+          .getState()
+          .conversations.find((c) => c.id === conv.id)
+          ?.messages.filter((m) => m.role === 'user').length ?? -1
       )
       // First run blocks mid-loop: this recreates the window where the
       // conversation is pending/running (no claim slot — it was released on
       // lock acquisition), the exact state QuickActionsPanel dispatches hit.
       if (loopRuns.length === 1) await runGate
       return [
-        { id: `assistant-run-${loopRuns.length}`, role: 'assistant', content: 'done', timestamp: Date.now() },
+        {
+          id: `assistant-run-${loopRuns.length}`,
+          role: 'assistant',
+          content: 'done',
+          timestamp: Date.now(),
+        },
       ]
     }
 
-    const first = useConversationStore.getState().runAgent(conv.id, 'openai' as any, 'mock-model', 1024, null, null, { background: true })
+    const first = useConversationStore
+      .getState()
+      .runAgent(conv.id, 'openai' as any, 'mock-model', 1024, null, null, { background: true })
     await vi.waitFor(() => {
       expect(loopRuns).toHaveLength(1)
     })
     // The store-level guard must QUEUE this dispatch instead of dropping it.
-    const second = useConversationStore.getState().runAgent(conv.id, 'openai' as any, 'mock-model', 1024, null, null, { background: true })
+    const second = useConversationStore
+      .getState()
+      .runAgent(conv.id, 'openai' as any, 'mock-model', 1024, null, null, { background: true })
     expect(useConversationRuntimeStore.getState().getQueueDepth(conv.id)).toBe(1)
 
     releaseRun()
@@ -549,22 +646,33 @@ describe('conversation.store.sqlite tool-call routing', () => {
   })
 
   it('preserves accepted rerun triggers when a queue-full dispatch drains (#170 round 2: accepted triggers must not be dropped)', async () => {
-    const conv = useConversationStore.getState().createNew('accepted-trigger-preserved', { activate: false })
+    const conv = useConversationStore
+      .getState()
+      .createNew('accepted-trigger-preserved', { activate: false })
     useConversationStore.getState().addMessage(conv.id, createUserMessage('hello'))
 
     let releaseRun!: () => void
-    const runGate = new Promise<void>((resolve) => { releaseRun = resolve })
+    const runGate = new Promise<void>((resolve) => {
+      releaseRun = resolve
+    })
     const loopRuns: number[] = []
     ;(globalThis as any).__conversationStoreCustomRun = async () => {
       loopRuns.push(Date.now())
       await runGate
       return [
-        { id: `assistant-owned-${loopRuns.length}`, role: 'assistant', content: 'done', timestamp: Date.now() },
+        {
+          id: `assistant-owned-${loopRuns.length}`,
+          role: 'assistant',
+          content: 'done',
+          timestamp: Date.now(),
+        },
       ]
     }
 
     // First dispatch owns the run.
-    const first = useConversationStore.getState().runAgent(conv.id, 'openai' as any, 'mock-model', 1024, null, null, { background: true })
+    const first = useConversationStore
+      .getState()
+      .runAgent(conv.id, 'openai' as any, 'mock-model', 1024, null, null, { background: true })
     await vi.waitFor(() => {
       expect(useConversationStore.getState().getConversationStatus(conv.id)).not.toBe('idle')
     })
@@ -573,20 +681,37 @@ describe('conversation.store.sqlite tool-call routing', () => {
     // owner, then filler (untagged legacy residue).
     const runtime = useConversationRuntimeStore.getState()
     expect(
-      runtime.enqueueMessage(conv.id, { text: '', enqueuedAt: Date.now(), rerunOnly: true, ownerToken: useConversationStore.getState().conversations.find((c) => c.id === conv.id)?.activeRunId ?? null }).enqueued
+      runtime.enqueueMessage(conv.id, {
+        text: '',
+        enqueuedAt: Date.now(),
+        rerunOnly: true,
+        ownerToken:
+          useConversationStore.getState().conversations.find((c) => c.id === conv.id)
+            ?.activeRunId ?? null,
+      }).enqueued
     ).toBe(true)
     for (let i = 0; i < 19; i++) {
-      expect(runtime.enqueueMessage(conv.id, { text: '', enqueuedAt: Date.now(), rerunOnly: true }).enqueued).toBe(true)
+      expect(
+        runtime.enqueueMessage(conv.id, { text: '', enqueuedAt: Date.now(), rerunOnly: true })
+          .enqueued
+      ).toBe(true)
     }
 
     // Queue full: the dispatch may throw or succeed after reclaiming stale
     // slots — but the ACCEPTED trigger stamped with the live owner must
     // survive either way, so its follow-up still runs.
-    await useConversationStore.getState().runAgent(conv.id, 'openai' as any, 'mock-model', 1024, null, null, { background: true }).catch(() => {})
+    await useConversationStore
+      .getState()
+      .runAgent(conv.id, 'openai' as any, 'mock-model', 1024, null, null, { background: true })
+      .catch(() => {})
 
     const queue = useConversationRuntimeStore.getState().pendingMessageQueues.get(conv.id) ?? []
-    const liveOwner = useConversationStore.getState().conversations.find((c) => c.id === conv.id)?.activeRunId ?? null
-    expect(queue.some((m) => m.rerunOnly && m.ownerToken != null && m.ownerToken === liveOwner)).toBe(true)
+    const liveOwner =
+      useConversationStore.getState().conversations.find((c) => c.id === conv.id)?.activeRunId ??
+      null
+    expect(
+      queue.some((m) => m.rerunOnly && m.ownerToken != null && m.ownerToken === liveOwner)
+    ).toBe(true)
 
     // The owner run still consumes the accepted trigger as a follow-up turn.
     releaseRun()
@@ -597,17 +722,23 @@ describe('conversation.store.sqlite tool-call routing', () => {
   })
 
   it('rejects an active-run dispatch when the rerun queue is full instead of dropping it (#166 item 3)', async () => {
-    const conv = useConversationStore.getState().createNew('running-queue-full', { activate: false })
+    const conv = useConversationStore
+      .getState()
+      .createNew('running-queue-full', { activate: false })
     useConversationStore.getState().addMessage(conv.id, createUserMessage('hello'))
 
     let releaseRun!: () => void
-    const runGate = new Promise<void>((resolve) => { releaseRun = resolve })
+    const runGate = new Promise<void>((resolve) => {
+      releaseRun = resolve
+    })
     ;(globalThis as any).__conversationStoreCustomRun = async () => {
       await runGate
       return [{ id: 'assistant-x', role: 'assistant', content: 'done', timestamp: Date.now() }]
     }
 
-    const first = useConversationStore.getState().runAgent(conv.id, 'openai' as any, 'mock-model', 1024, null, null, { background: true })
+    const first = useConversationStore
+      .getState()
+      .runAgent(conv.id, 'openai' as any, 'mock-model', 1024, null, null, { background: true })
     await vi.waitFor(() => {
       expect(useConversationStore.getState().getConversationStatus(conv.id)).not.toBe('idle')
     })
@@ -616,14 +747,25 @@ describe('conversation.store.sqlite tool-call routing', () => {
     // triggers (#170 round 2), so no slot can be reclaimed and the dispatch
     // must surface a rejection instead of dropping the message silently.
     const runtime = useConversationRuntimeStore.getState()
-    const liveOwner = useConversationStore.getState().conversations.find((c) => c.id === conv.id)?.activeRunId ?? null
+    const liveOwner =
+      useConversationStore.getState().conversations.find((c) => c.id === conv.id)?.activeRunId ??
+      null
     for (let i = 0; i < 20; i++) {
-      expect(runtime.enqueueMessage(conv.id, { text: '', enqueuedAt: Date.now(), rerunOnly: true, ownerToken: liveOwner }).enqueued).toBe(true)
+      expect(
+        runtime.enqueueMessage(conv.id, {
+          text: '',
+          enqueuedAt: Date.now(),
+          rerunOnly: true,
+          ownerToken: liveOwner,
+        }).enqueued
+      ).toBe(true)
     }
 
     // Queue full: the dispatch must surface a rejection, not resolve silently.
     await expect(
-      useConversationStore.getState().runAgent(conv.id, 'openai' as any, 'mock-model', 1024, null, null, { background: true })
+      useConversationStore
+        .getState()
+        .runAgent(conv.id, 'openai' as any, 'mock-model', 1024, null, null, { background: true })
     ).rejects.toThrow(/queue is full/)
 
     releaseRun()
@@ -631,7 +773,9 @@ describe('conversation.store.sqlite tool-call routing', () => {
   })
 
   it('reclaims a queue slot drained from stale triggers so a claim-overlap is answered (#170 review: failed setup leaves stale reruns)', async () => {
-    const conv = useConversationStore.getState().createNew('claim-queue-reclaim', { activate: false })
+    const conv = useConversationStore
+      .getState()
+      .createNew('claim-queue-reclaim', { activate: false })
     useConversationStore.getState().addMessage(conv.id, createUserMessage('hello'))
 
     // The queue is already full of STALE rerunOnly triggers left behind by an
@@ -641,25 +785,38 @@ describe('conversation.store.sqlite tool-call routing', () => {
     // and still needs answering.
     for (let i = 0; i < 20; i++) {
       expect(
-        useConversationRuntimeStore.getState().enqueueMessage(conv.id, { text: '', enqueuedAt: Date.now(), rerunOnly: true }).enqueued
+        useConversationRuntimeStore
+          .getState()
+          .enqueueMessage(conv.id, { text: '', enqueuedAt: Date.now(), rerunOnly: true }).enqueued
       ).toBe(true)
     }
 
     let releaseEnsure!: () => void
-    const ensureGate = new Promise<void>((resolve) => { releaseEnsure = resolve })
+    const ensureGate = new Promise<void>((resolve) => {
+      releaseEnsure = resolve
+    })
     ensureWorkspaceMock.mockImplementationOnce(() => ensureGate)
 
     const loopRuns: number[] = []
     ;(globalThis as any).__conversationStoreCustomRun = async () => {
       loopRuns.push(Date.now())
       return [
-        { id: `assistant-reclaim-${loopRuns.length}`, role: 'assistant', content: 'done', timestamp: Date.now() },
+        {
+          id: `assistant-reclaim-${loopRuns.length}`,
+          role: 'assistant',
+          content: 'done',
+          timestamp: Date.now(),
+        },
       ]
     }
 
-    const first = useConversationStore.getState().runAgent(conv.id, 'openai' as any, 'mock-model', 1024, null, null, { background: true })
+    const first = useConversationStore
+      .getState()
+      .runAgent(conv.id, 'openai' as any, 'mock-model', 1024, null, null, { background: true })
     // Overlap inside the claim window (first dispatch is awaiting setup).
-    const second = useConversationStore.getState().runAgent(conv.id, 'openai' as any, 'mock-model', 1024, null, null, { background: true })
+    const second = useConversationStore
+      .getState()
+      .runAgent(conv.id, 'openai' as any, 'mock-model', 1024, null, null, { background: true })
 
     // The stale-trigger drain reclaimed a slot: the overlap queued its trigger
     // instead of surfacing a false queue-full failure (which is what a
@@ -677,21 +834,25 @@ describe('conversation.store.sqlite tool-call routing', () => {
   })
 
   it('drains stale rerun triggers when setup times out so the next run does not burn a turn (#170 review: failed setup leaves stale reruns)', async () => {
-    const conv = useConversationStore.getState().createNew('setup-timeout-drain', { activate: false })
+    const conv = useConversationStore
+      .getState()
+      .createNew('setup-timeout-drain', { activate: false })
     useConversationStore.getState().addMessage(conv.id, createUserMessage('hello'))
 
     // A trigger queued while the (about-to-fail) dispatch held its claim.
-    useConversationRuntimeStore.getState().enqueueMessage(conv.id, { text: '', enqueuedAt: Date.now(), rerunOnly: true })
+    useConversationRuntimeStore
+      .getState()
+      .enqueueMessage(conv.id, { text: '', enqueuedAt: Date.now(), rerunOnly: true })
 
     // Workspace setup stalls, then fails with the timeout sentinel: the
     // timeout mirror must drain the stale trigger along with surfacing
     // the error state.
-    ensureWorkspaceMock.mockRejectedValueOnce(
-      new Error('WORKSPACE_ENSURE_TIMEOUT')
-    )
+    ensureWorkspaceMock.mockRejectedValueOnce(new Error('WORKSPACE_ENSURE_TIMEOUT'))
     const setupTimeout = await import('@/store/conversation-context.store')
 
-    await useConversationStore.getState().runAgent(conv.id, 'openai' as any, 'mock-model', 1024, null, null, { background: true })
+    await useConversationStore
+      .getState()
+      .runAgent(conv.id, 'openai' as any, 'mock-model', 1024, null, null, { background: true })
 
     expect(useConversationStore.getState().getConversationStatus(conv.id)).toBe('error')
     const queue = useConversationRuntimeStore.getState().pendingMessageQueues.get(conv.id) ?? []
@@ -702,18 +863,24 @@ describe('conversation.store.sqlite tool-call routing', () => {
     ;(globalThis as any).__conversationStoreCustomRun = async () => [
       { id: 'assistant-after-timeout', role: 'assistant', content: 'done', timestamp: Date.now() },
     ]
-    await useConversationStore.getState().runAgent(conv.id, 'openai' as any, 'mock-model', 1024, null, null, { background: true })
+    await useConversationStore
+      .getState()
+      .runAgent(conv.id, 'openai' as any, 'mock-model', 1024, null, null, { background: true })
     expect(useConversationStore.getState().getConversationStatus(conv.id)).toBe('idle')
     void setupTimeout
   })
 
   it('drains stale rerun triggers when the pre-dispatch provider check fails (#170 review: failed setup leaves stale reruns)', async () => {
-    const conv = useConversationStore.getState().createNew('provider-guard-drain', { activate: false })
+    const conv = useConversationStore
+      .getState()
+      .createNew('provider-guard-drain', { activate: false })
     useConversationStore.getState().addMessage(conv.id, createUserMessage('hello'))
 
     // A trigger queued while the dispatch held its claim (e.g. a fast overlap
     // landed before the claim and the owner then failed pre-dispatch).
-    useConversationRuntimeStore.getState().enqueueMessage(conv.id, { text: '', enqueuedAt: Date.now(), rerunOnly: true })
+    useConversationRuntimeStore
+      .getState()
+      .enqueueMessage(conv.id, { text: '', enqueuedAt: Date.now(), rerunOnly: true })
 
     // Dispatch for a DYNAMIC provider that unregistered mid-setup: the
     // pre-dispatch registry recheck (after the awaits, before provider
@@ -723,7 +890,11 @@ describe('conversation.store.sqlite tool-call routing', () => {
     const originalGet = providersAny.getProviderConfig
     providersAny.getProviderConfig = () => null
     try {
-      await useConversationStore.getState().runAgent(conv.id, 'gateway-nutstore' as any, 'mock-model', 1024, null, null, { background: true })
+      await useConversationStore
+        .getState()
+        .runAgent(conv.id, 'gateway-nutstore' as any, 'mock-model', 1024, null, null, {
+          background: true,
+        })
     } finally {
       providersAny.getProviderConfig = originalGet
     }
@@ -739,15 +910,23 @@ describe('conversation.store.sqlite tool-call routing', () => {
 
     // A trigger queued mid-run (as if a second dispatch overlapped), then the
     // run FAILS — the stale trigger must be drained, a real queued message kept.
-    useConversationRuntimeStore.getState().enqueueMessage(conv.id, { text: '', enqueuedAt: Date.now(), rerunOnly: true })
-    useConversationRuntimeStore.getState().enqueueMessage(conv.id, { text: 'real queued question', enqueuedAt: Date.now() })
-
-    ;(globalThis as any).__conversationStoreCustomRun = async (_messages: any[], callbacks: any) => {
+    useConversationRuntimeStore
+      .getState()
+      .enqueueMessage(conv.id, { text: '', enqueuedAt: Date.now(), rerunOnly: true })
+    useConversationRuntimeStore
+      .getState()
+      .enqueueMessage(conv.id, { text: 'real queued question', enqueuedAt: Date.now() })
+    ;(globalThis as any).__conversationStoreCustomRun = async (
+      _messages: any[],
+      callbacks: any
+    ) => {
       callbacks.onError?.({ message: 'LLM exploded' })
       return null
     }
 
-    await useConversationStore.getState().runAgent(conv.id, 'openai' as any, 'mock-model', 1024, null, null, { background: true })
+    await useConversationStore
+      .getState()
+      .runAgent(conv.id, 'openai' as any, 'mock-model', 1024, null, null, { background: true })
 
     expect(useConversationStore.getState().getConversationStatus(conv.id)).toBe('error')
     const queue = useConversationRuntimeStore.getState().pendingMessageQueues.get(conv.id) ?? []
@@ -830,22 +1009,22 @@ describe('conversation.store.sqlite tool-call routing', () => {
       conversations: state.conversations.map((c) =>
         c.id === conv.id
           ? {
-            ...c,
-            lastContextWindowUsage: {
-              usedTokens: 1234,
-              maxTokens: 4096,
-              reserveTokens: 1024,
-              usagePercent: 24,
-              modelMaxTokens: 5120,
-            },
-            contextWindowUsage: {
-              usedTokens: 1234,
-              maxTokens: 4096,
-              reserveTokens: 1024,
-              usagePercent: 24,
-              modelMaxTokens: 5120,
-            },
-          }
+              ...c,
+              lastContextWindowUsage: {
+                usedTokens: 1234,
+                maxTokens: 4096,
+                reserveTokens: 1024,
+                usagePercent: 24,
+                modelMaxTokens: 5120,
+              },
+              contextWindowUsage: {
+                usedTokens: 1234,
+                maxTokens: 4096,
+                reserveTokens: 1024,
+                usagePercent: 24,
+                modelMaxTokens: 5120,
+              },
+            }
           : c
       ),
     }))
@@ -875,7 +1054,6 @@ describe('conversation.store.sqlite tool-call routing', () => {
     const store = useConversationStore.getState()
     const conv = store.createNew('context-usage-finalize-fallback')
     useConversationStore.getState().addMessage(conv.id, createUserMessage('hello'))
-
     ;(globalThis as any).__conversationStoreCustomRun = async (messages: any[], callbacks: any) => {
       const assistantWithUsage = createAssistantMessage('done')
       assistantWithUsage.usage = {
@@ -927,7 +1105,6 @@ describe('conversation.store.sqlite tool-call routing', () => {
     const store = useConversationStore.getState()
     const conv = store.createNew('context-usage-same-epoch')
     useConversationStore.getState().addMessage(conv.id, createUserMessage('hello'))
-
     ;(globalThis as any).__conversationStoreCustomRun = async (messages: any[], callbacks: any) => {
       useConversationStore.setState((state) => ({
         conversations: state.conversations.map((c) =>
@@ -958,7 +1135,6 @@ describe('conversation.store.sqlite tool-call routing', () => {
     const store = useConversationStore.getState()
     const conv = store.createNew('context-usage-runtime-epoch')
     useConversationStore.getState().addMessage(conv.id, createUserMessage('hello'))
-
     ;(globalThis as any).__conversationStoreCustomRun = async (messages: any[], callbacks: any) => {
       useConversationStore.setState((state) => ({
         conversations: state.conversations.map((c) =>
@@ -999,26 +1175,25 @@ describe('conversation.store.sqlite tool-call routing', () => {
       conversations: state.conversations.map((c) =>
         c.id === conv.id
           ? {
-            ...c,
-            contextWindowUsage: {
-              usedTokens: 832,
-              maxTokens: 198000,
-              reserveTokens: 2000,
-              usagePercent: 0.42,
-              modelMaxTokens: 200000,
-            },
-            lastContextWindowUsage: {
-              usedTokens: 832,
-              maxTokens: 198000,
-              reserveTokens: 2000,
-              usagePercent: 0.42,
-              modelMaxTokens: 200000,
-            },
-          }
+              ...c,
+              contextWindowUsage: {
+                usedTokens: 832,
+                maxTokens: 198000,
+                reserveTokens: 2000,
+                usagePercent: 0.42,
+                modelMaxTokens: 200000,
+              },
+              lastContextWindowUsage: {
+                usedTokens: 832,
+                maxTokens: 198000,
+                reserveTokens: 2000,
+                usagePercent: 0.42,
+                modelMaxTokens: 200000,
+              },
+            }
           : c
       ),
     }))
-
     ;(globalThis as any).__conversationStoreCustomRun = async (messages: any[], callbacks: any) => {
       const assistantWithUsage = createAssistantMessage('done')
       assistantWithUsage.usage = {
@@ -1072,19 +1247,29 @@ describe('conversation.store.sqlite tool-call routing', () => {
 
     ;(globalThis as any).__conversationStoreCustomRun = async (messages: any[], callbacks: any) => {
       useConversationStore.getState().addMessage(conv.id, correction)
-      const summary = { id: 'automatic-checkpoint', role: 'user', kind: 'context_summary', content: 'memory', timestamp: Date.now() }
+      const summary = {
+        id: 'automatic-checkpoint',
+        role: 'user',
+        kind: 'context_summary',
+        content: 'memory',
+        timestamp: Date.now(),
+      }
       messageRepoReplaceAllMock.mockClear()
       invalidatePersistBaseline(conv.id)
       await callbacks.onContextCommit([...messages, summary])
-      committedMessages = (messageRepoReplaceAllMock.mock.calls as unknown as [string, unknown[]][]).at(-1)?.[1] || []
+      committedMessages =
+        (messageRepoReplaceAllMock.mock.calls as unknown as [string, unknown[]][]).at(-1)?.[1] || []
       callbacks.onMessagesUpdated([...messages, summary])
       return [...messages, summary]
     }
 
-    await useConversationStore.getState().runAgent(conv.id, 'openai' as any, 'mock-model', 1024, null)
+    await useConversationStore
+      .getState()
+      .runAgent(conv.id, 'openai' as any, 'mock-model', 1024, null)
     expect(committedMessages).toEqual(expect.arrayContaining([correction]))
-    expect(useConversationStore.getState().conversations.find((item) => item.id === conv.id)?.messages)
-      .toEqual(expect.arrayContaining([correction]))
+    expect(
+      useConversationStore.getState().conversations.find((item) => item.id === conv.id)?.messages
+    ).toEqual(expect.arrayContaining([correction]))
   })
 
   it('should reflect onMessagesUpdated into store messages during an active run', async () => {
@@ -1137,25 +1322,33 @@ describe('conversation.store.sqlite tool-call routing', () => {
     const first = createUserMessage('First question')
     const second = createUserMessage('Second question')
     const context = { ...createUserMessage('PRIVATE_RUNTIME'), kind: 'context_update' as const }
-    const delegation = { ...createUserMessage('PRIVATE_TASK'), delegationNote: { fromAgentId: 'a', task: 'task' } }
+    const delegation = {
+      ...createUserMessage('PRIVATE_TASK'),
+      delegationNote: { fromAgentId: 'a', task: 'task' },
+    }
     useConversationStore.getState().updateMessages(conv.id, [first, context, delegation, second])
     expect(useConversationStore.getState().deleteUserMessage(conv.id, first.id)).toBe(true)
-    let updated = useConversationStore.getState().conversations.find(c => c.id === conv.id)
+    let updated = useConversationStore.getState().conversations.find((c) => c.id === conv.id)
     expect(updated?.title).toBe('Second question')
     expect(updated?.messages).toHaveLength(3)
     expect(useConversationStore.getState().deleteUserMessage(conv.id, second.id)).toBe(true)
-    updated = useConversationStore.getState().conversations.find(c => c.id === conv.id)
+    updated = useConversationStore.getState().conversations.find((c) => c.id === conv.id)
     expect(updated?.title).toBe('New Chat')
     expect(updated?.messages).toHaveLength(2)
   })
 
   it('does not generate automatic titles from agent-only input', () => {
     const conv = useConversationStore.getState().createNew('agent-only')
-    const before = useConversationStore.getState().conversations.find(c => c.id === conv.id)?.title
+    const before = useConversationStore
+      .getState()
+      .conversations.find((c) => c.id === conv.id)?.title
     useConversationStore.getState().addMessage(conv.id, {
-      ...createUserMessage('PRIVATE_TASK'), delegationNote: { fromAgentId: 'a', task: 'task' },
+      ...createUserMessage('PRIVATE_TASK'),
+      delegationNote: { fromAgentId: 'a', task: 'task' },
     })
-    expect(useConversationStore.getState().conversations.find(c => c.id === conv.id)?.title).toBe(before)
+    expect(useConversationStore.getState().conversations.find((c) => c.id === conv.id)?.title).toBe(
+      before
+    )
   })
 
   it('should delete a whole agent loop from user message to before next user message', () => {
@@ -1283,7 +1476,9 @@ describe('conversation.store.sqlite tool-call routing', () => {
     // The conversation survived the failed deletion, so its saved Agent
     // selection must survive too — clearing it before the delete is confirmed
     // would lose the user's choice for a conversation that is still there.
-    expect(useWorkspacePreferencesStore.getState().agentIdByWorkspace[conv.id]).toBe('resource-loop')
+    expect(useWorkspacePreferencesStore.getState().agentIdByWorkspace[conv.id]).toBe(
+      'resource-loop'
+    )
 
     // A successful delete still clears it.
     useWorkspacePreferencesStore.getState().setWorkspaceAgentId(conv.id, 'resource-loop')
@@ -1395,7 +1590,10 @@ describe('conversation.store.sqlite tool-call routing', () => {
       const store = useConversationStore.getState()
       const conv = store.createNew('resend-refreshes-page-context')
 
-      const u1 = createUserMessage('u1', undefined, { hostname: 'first.example', url: 'https://first.example/a' })
+      const u1 = createUserMessage('u1', undefined, {
+        hostname: 'first.example',
+        url: 'https://first.example/a',
+      })
       const a1 = createAssistantMessage('a1')
       useConversationStore.getState().updateMessages(conv.id, [u1, a1])
 
@@ -1617,8 +1815,11 @@ describe('conversation.store.sqlite tool-call routing', () => {
     useConversationStore.getState().cancelAgent(conv.id)
 
     const updated = useConversationStore.getState().conversations.find((c) => c.id === conv.id)
-    expect(updated?.messages.find((message) => message.role === 'tool' && message.toolCallId === orphanedToolCall.id))
-      .toMatchObject({ name: 'ask_user_question' })
+    expect(
+      updated?.messages.find(
+        (message) => message.role === 'tool' && message.toolCallId === orphanedToolCall.id
+      )
+    ).toMatchObject({ name: 'ask_user_question' })
   })
 
   it('preserves in-flight spawn_subagent on cancel with synthetic interrupted result', () => {
@@ -1772,7 +1973,9 @@ describe('conversation.store.sqlite tool-call routing', () => {
       const conv = store.createNew('New direct chat', { kind: 'direct' })
 
       expect(conv.kind).toBe('direct')
-      expect(useConversationStore.getState().conversations.find((c) => c.id === conv.id)?.kind).toBe('direct')
+      expect(
+        useConversationStore.getState().conversations.find((c) => c.id === conv.id)?.kind
+      ).toBe('direct')
 
       const metaCall = conversationRepoSaveMetaMock.mock.calls.at(-1)?.[0]
       expect(metaCall?.kind).toBe('direct')
@@ -1832,10 +2035,14 @@ describe('conversation.store.sqlite tool-call routing', () => {
       const store = useConversationStore.getState()
       const conv = store.createNew('upgrade-me', { kind: 'direct' })
 
-      const persisted = await useConversationStore.getState().setConversationKind(conv.id, 'project')
+      const persisted = await useConversationStore
+        .getState()
+        .setConversationKind(conv.id, 'project')
 
       expect(persisted).toBe(true)
-      expect(useConversationStore.getState().conversations.find((c) => c.id === conv.id)?.kind).toBe('project')
+      expect(
+        useConversationStore.getState().conversations.find((c) => c.id === conv.id)?.kind
+      ).toBe('project')
       // The kind change goes through the dedicated updateKind write (not the
       // generic saveMeta path, whose kind snapshot can race a transition).
       expect(conversationRepoUpdateKindMock).toHaveBeenCalledWith(conv.id, 'project')
@@ -1849,12 +2056,16 @@ describe('conversation.store.sqlite tool-call routing', () => {
 
       // The boolean is the explicit failure contract: callers must be able to
       // detect the rolled-back kind without re-inspecting store state.
-      const persisted = await useConversationStore.getState().setConversationKind(conv.id, 'project')
+      const persisted = await useConversationStore
+        .getState()
+        .setConversationKind(conv.id, 'project')
 
       expect(persisted).toBe(false)
       // The in-memory kind rolled back to 'direct' so the session matches
       // what a reload will show (the persisted row kept the old kind).
-      expect(useConversationStore.getState().conversations.find((c) => c.id === conv.id)?.kind).toBe('direct')
+      expect(
+        useConversationStore.getState().conversations.find((c) => c.id === conv.id)?.kind
+      ).toBe('direct')
       expect(toastErrorMock).toHaveBeenCalled()
     })
 
@@ -1894,10 +2105,15 @@ describe('conversation.store.sqlite tool-call routing', () => {
       expect(secondOk).toBe(true)
       expect(conversationRepoUpdateKindMock).toHaveBeenCalledTimes(2)
       // Call order preserved: project was attempted BEFORE direct.
-      expect(conversationRepoUpdateKindMock.mock.calls.map((c) => c[1])).toEqual(['project', 'direct'])
+      expect(conversationRepoUpdateKindMock.mock.calls.map((c) => c[1])).toEqual([
+        'project',
+        'direct',
+      ])
       // In-memory kind matches the last PERSISTED value (direct), and the
       // failed first call could not clobber it back to the pre-race kind.
-      expect(useConversationStore.getState().conversations.find((c) => c.id === conv.id)?.kind).toBe('direct')
+      expect(
+        useConversationStore.getState().conversations.find((c) => c.id === conv.id)?.kind
+      ).toBe('direct')
     })
 
     it('convertDirectToProject runs folder authorization then upgrades the kind', async () => {
@@ -1925,7 +2141,9 @@ describe('conversation.store.sqlite tool-call routing', () => {
 
       expect(ok).toBe(true)
       expect(pickDirectoryMock).toHaveBeenCalledWith('proj-1')
-      expect(useConversationStore.getState().conversations.find((c) => c.id === conv.id)?.kind).toBe('project')
+      expect(
+        useConversationStore.getState().conversations.find((c) => c.id === conv.id)?.kind
+      ).toBe('project')
       expect(conversationRepoUpdateKindMock).toHaveBeenCalledWith(conv.id, 'project')
 
       vi.doUnmock('@/store/folder-access.store')
@@ -1953,7 +2171,9 @@ describe('conversation.store.sqlite tool-call routing', () => {
       // The caller must never see a false success: the kind write failed, so
       // the conversion reports false and the kind stays 'direct'.
       expect(ok).toBe(false)
-      expect(useConversationStore.getState().conversations.find((c) => c.id === conv.id)?.kind).toBe('direct')
+      expect(
+        useConversationStore.getState().conversations.find((c) => c.id === conv.id)?.kind
+      ).toBe('direct')
       expect(toastErrorMock).toHaveBeenCalled()
 
       vi.doUnmock('@/store/folder-access.store')
@@ -1981,7 +2201,9 @@ describe('conversation.store.sqlite tool-call routing', () => {
 
       expect(ok).toBe(false)
       expect(pickDirectoryMock).toHaveBeenCalledWith('proj-1')
-      expect(useConversationStore.getState().conversations.find((c) => c.id === conv.id)?.kind).toBe('direct')
+      expect(
+        useConversationStore.getState().conversations.find((c) => c.id === conv.id)?.kind
+      ).toBe('direct')
       expect(conversationRepoUpdateKindMock).not.toHaveBeenCalled()
 
       vi.doUnmock('@/store/folder-access.store')
@@ -1993,7 +2215,9 @@ describe('conversation.store.sqlite tool-call routing', () => {
 
       const ok = await useConversationStore.getState().convertDirectToProject(conv.id)
       expect(ok).toBe(true)
-      expect(useConversationStore.getState().conversations.find((c) => c.id === conv.id)?.kind).toBeUndefined()
+      expect(
+        useConversationStore.getState().conversations.find((c) => c.id === conv.id)?.kind
+      ).toBeUndefined()
     })
 
     it('runAgent for a direct conversation sets toolContext.directMode; project leaves it unset', async () => {
@@ -2025,10 +2249,14 @@ describe('conversation.store.sqlite tool-call routing', () => {
       const userMsg = createUserMessage('branch from here')
       useConversationStore.getState().addMessage(source.id, userMsg)
 
-      const branched = await useConversationStore.getState().branchConversation(source.id, userMsg.id)
+      const branched = await useConversationStore
+        .getState()
+        .branchConversation(source.id, userMsg.id)
 
       expect(branched.kind).toBe('direct')
-      expect(useConversationStore.getState().conversations.find((c) => c.id === branched.id)?.kind).toBe('direct')
+      expect(
+        useConversationStore.getState().conversations.find((c) => c.id === branched.id)?.kind
+      ).toBe('direct')
       await vi.waitFor(() => {
         expect(conversationRepoSaveMetaMock).toHaveBeenCalledWith(
           expect.objectContaining({ id: branched.id, kind: 'direct' })
@@ -2039,29 +2267,36 @@ describe('conversation.store.sqlite tool-call routing', () => {
       const projectSource = store.createNew('project-branch-src')
       const projectMsg = createUserMessage('project branch')
       useConversationStore.getState().addMessage(projectSource.id, projectMsg)
-      const projectBranch = await useConversationStore.getState().branchConversation(projectSource.id, projectMsg.id)
+      const projectBranch = await useConversationStore
+        .getState()
+        .branchConversation(projectSource.id, projectMsg.id)
       expect(projectBranch.kind).toBeUndefined()
     })
   })
 
-  it.each(['unknown', 'temporary'] as const)('allows %s credential status when manually compacting', async (kind) => {
-    const settings = (await import('../settings.store') as any).__mockSettingsState
-    settings.hasApiKey = false
-    credentialRegistry.commit('openai', { kind })
-    const compact = vi.fn(async (messages: any[]) => messages)
-    ;(globalThis as any).__conversationStoreCustomCompact = compact
-    const conv = useConversationStore.getState().createNew('temporary-key-compact', { activate: false })
-    useConversationStore.getState().addMessage(conv.id, createUserMessage('hello'))
-    useConversationStore.getState().addMessage(conv.id, createAssistantMessage('answer'))
-    try {
-      await useConversationStore.getState().compactConversation(conv.id)
-      expect(toastErrorMock.mock.calls).toEqual([])
-      expect(compact).toHaveBeenCalled()
-    } finally {
-      settings.hasApiKey = true
-      credentialRegistry.reset()
+  it.each(['unknown', 'temporary'] as const)(
+    'allows %s credential status when manually compacting',
+    async (kind) => {
+      const settings = ((await import('../settings.store')) as any).__mockSettingsState
+      settings.hasApiKey = false
+      credentialRegistry.commit('openai', { kind })
+      const compact = vi.fn(async (messages: any[]) => messages)
+      ;(globalThis as any).__conversationStoreCustomCompact = compact
+      const conv = useConversationStore
+        .getState()
+        .createNew('temporary-key-compact', { activate: false })
+      useConversationStore.getState().addMessage(conv.id, createUserMessage('hello'))
+      useConversationStore.getState().addMessage(conv.id, createAssistantMessage('answer'))
+      try {
+        await useConversationStore.getState().compactConversation(conv.id)
+        expect(toastErrorMock.mock.calls).toEqual([])
+        expect(compact).toHaveBeenCalled()
+      } finally {
+        settings.hasApiKey = true
+        credentialRegistry.reset()
+      }
     }
-  })
+  )
 
   describe('/clear', () => {
     it('drops every message row and the compressed-context state, keeping the conversation', async () => {
@@ -2076,7 +2311,9 @@ describe('conversation.store.sqlite tool-call routing', () => {
         c.compressionLastSummaryConvertCall = 3
         c.collectedAssets = [{ id: 'asset-1' } as never]
       })
-      const titleBefore = useConversationStore.getState().conversations.find((c) => c.id === conv.id)!.title
+      const titleBefore = useConversationStore
+        .getState()
+        .conversations.find((c) => c.id === conv.id)!.title
 
       await useConversationStore.getState().clearConversation(conv.id)
 
@@ -2128,18 +2365,39 @@ describe('conversation.store.sqlite tool-call routing', () => {
   })
 
   it('keeps messages appended while a manual checkpoint is being generated', async () => {
-    const conv = useConversationStore.getState().createNew('compact-concurrent-append', { activate: false })
+    const conv = useConversationStore
+      .getState()
+      .createNew('compact-concurrent-append', { activate: false })
     useConversationStore.getState().addMessage(conv.id, createUserMessage('original task'))
     useConversationStore.getState().addMessage(conv.id, createAssistantMessage('earlier answer'))
     ;(globalThis as any).__conversationStoreCustomCompact = async (messages: any[]) => {
-      useConversationStore.getState().addMessage(conv.id, createUserMessage('new correction while compressing'))
-      return [...messages, { id: 'new-checkpoint', role: 'user', kind: 'context_summary', content: 'old work', timestamp: Date.now(),
-        compressionBoundary: { throughMessageId: messages[1].id, cutoffTimestamp: messages[1].timestamp + 1, preservedMessageIds: [messages[0].id] } }]
+      useConversationStore
+        .getState()
+        .addMessage(conv.id, createUserMessage('new correction while compressing'))
+      return [
+        ...messages,
+        {
+          id: 'new-checkpoint',
+          role: 'user',
+          kind: 'context_summary',
+          content: 'old work',
+          timestamp: Date.now(),
+          compressionBoundary: {
+            throughMessageId: messages[1].id,
+            cutoffTimestamp: messages[1].timestamp + 1,
+            preservedMessageIds: [messages[0].id],
+          },
+        },
+      ]
     }
     await useConversationStore.getState().compactConversation(conv.id)
-    const messages = useConversationStore.getState().conversations.find(c => c.id === conv.id)!.messages
-    expect(messages.some(message => message.content === 'new correction while compressing')).toBe(true)
-    expect(messages.filter(message => message.id === 'new-checkpoint')).toHaveLength(1)
+    const messages = useConversationStore
+      .getState()
+      .conversations.find((c) => c.id === conv.id)!.messages
+    expect(messages.some((message) => message.content === 'new correction while compressing')).toBe(
+      true
+    )
+    expect(messages.filter((message) => message.id === 'new-checkpoint')).toHaveLength(1)
   })
 
   it('does not let an old manual compression failure overwrite a newer run', async () => {
@@ -2148,15 +2406,15 @@ describe('conversation.store.sqlite tool-call routing', () => {
     useConversationStore.getState().addMessage(conv.id, createAssistantMessage('answer'))
     ;(globalThis as any).__conversationStoreCustomCompact = async () => {
       useConversationStore.getState().cancelAgent(conv.id)
-      useConversationStore.setState(state => {
-        const current = state.conversations.find(c => c.id === conv.id)!
+      useConversationStore.setState((state) => {
+        const current = state.conversations.find((c) => c.id === conv.id)!
         current.activeRunId = 'new-owner'
         current.status = 'streaming'
       })
       throw new Error('old summary failed')
     }
     await useConversationStore.getState().compactConversation(conv.id)
-    const current = useConversationStore.getState().conversations.find(c => c.id === conv.id)!
+    const current = useConversationStore.getState().conversations.find((c) => c.id === conv.id)!
     expect(current.activeRunId).toBe('new-owner')
     expect(current.status).toBe('streaming')
   })
@@ -2170,8 +2428,9 @@ describe('conversation.store.sqlite tool-call routing', () => {
 
     // The queue holds a rerunOnly trigger (as if a runAgent dispatch
     // overlapped and was routed into the shared queue), then compact runs.
-    useConversationRuntimeStore.getState().enqueueMessage(conv.id, { text: '', enqueuedAt: Date.now(), rerunOnly: true })
-
+    useConversationRuntimeStore
+      .getState()
+      .enqueueMessage(conv.id, { text: '', enqueuedAt: Date.now(), rerunOnly: true })
     ;(globalThis as any).__conversationStoreCustomCompact = async (messages: any[]) => [
       ...messages,
       {
@@ -2186,7 +2445,12 @@ describe('conversation.store.sqlite tool-call routing', () => {
     ;(globalThis as any).__conversationStoreCustomRun = async (messages: any[]) => {
       loopRuns.push(messages)
       return [
-        { id: `assistant-followup-${loopRuns.length}`, role: 'assistant', content: 'done', timestamp: Date.now() },
+        {
+          id: `assistant-followup-${loopRuns.length}`,
+          role: 'assistant',
+          content: 'done',
+          timestamp: Date.now(),
+        },
       ]
     }
 
@@ -2208,12 +2472,15 @@ describe('conversation.store.sqlite tool-call routing', () => {
   })
 
   it('compaction still creates a user message for a real queued message (#170 round 2)', async () => {
-    const conv = useConversationStore.getState().createNew('compact-real-queued', { activate: false })
+    const conv = useConversationStore
+      .getState()
+      .createNew('compact-real-queued', { activate: false })
     useConversationStore.getState().addMessage(conv.id, createUserMessage('hello'))
     useConversationStore.getState().addMessage(conv.id, createAssistantMessage('first answer'))
 
-    useConversationRuntimeStore.getState().enqueueMessage(conv.id, { text: 'real queued question', enqueuedAt: Date.now() })
-
+    useConversationRuntimeStore
+      .getState()
+      .enqueueMessage(conv.id, { text: 'real queued question', enqueuedAt: Date.now() })
     ;(globalThis as any).__conversationStoreCustomCompact = async (messages: any[]) => [
       ...messages,
       {
@@ -2228,7 +2495,12 @@ describe('conversation.store.sqlite tool-call routing', () => {
     ;(globalThis as any).__conversationStoreCustomRun = async (messages: any[]) => {
       loopRuns.push(messages)
       return [
-        { id: `assistant-followup-${loopRuns.length}`, role: 'assistant', content: 'done', timestamp: Date.now() },
+        {
+          id: `assistant-followup-${loopRuns.length}`,
+          role: 'assistant',
+          content: 'done',
+          timestamp: Date.now(),
+        },
       ]
     }
 
@@ -2246,7 +2518,9 @@ describe('conversation.store.sqlite tool-call routing', () => {
   })
 
   it('compaction does not append a second copy of an already-appended queued message', async () => {
-    const conv = useConversationStore.getState().createNew('compact-dedupe-queued', { activate: false })
+    const conv = useConversationStore
+      .getState()
+      .createNew('compact-dedupe-queued', { activate: false })
     useConversationStore.getState().addMessage(conv.id, createUserMessage('hello'))
     useConversationStore.getState().addMessage(conv.id, createAssistantMessage('first answer'))
 
@@ -2259,12 +2533,18 @@ describe('conversation.store.sqlite tool-call routing', () => {
       enqueuedAt: Date.now(),
       persistedMessage: queued,
     })
-
     ;(globalThis as any).__conversationStoreCustomCompact = async (messages: any[]) => messages
     const loopRuns: any[][] = []
     ;(globalThis as any).__conversationStoreCustomRun = async (messages: any[]) => {
       loopRuns.push(messages)
-      return [{ id: `assistant-after-queued-${loopRuns.length}`, role: 'assistant', content: 'done', timestamp: Date.now() }]
+      return [
+        {
+          id: `assistant-after-queued-${loopRuns.length}`,
+          role: 'assistant',
+          content: 'done',
+          timestamp: Date.now(),
+        },
+      ]
     }
 
     await useConversationStore.getState().compactConversation(conv.id)
@@ -2272,18 +2552,25 @@ describe('conversation.store.sqlite tool-call routing', () => {
     await vi.waitFor(() => {
       expect(loopRuns.length).toBe(1)
     })
-    const messages = useConversationStore.getState().conversations.find((c) => c.id === conv.id)?.messages ?? []
+    const messages =
+      useConversationStore.getState().conversations.find((c) => c.id === conv.id)?.messages ?? []
     expect(messages.filter((m) => m.id === queued.id)).toHaveLength(1)
-    expect(messages.filter((m) => m.role === 'user' && m.content === 'queued prompt')).toHaveLength(1)
+    expect(messages.filter((m) => m.role === 'user' && m.content === 'queued prompt')).toHaveLength(
+      1
+    )
     // The follow-up turn still sees the prompt it was dequeued for.
-    expect(loopRuns[0].filter((m: any) => m.role === 'user').map((m: any) => m.content)).toContain('queued prompt')
+    expect(loopRuns[0].filter((m: any) => m.role === 'user').map((m: any) => m.content)).toContain(
+      'queued prompt'
+    )
     // …and the consumer consumed the queue entry instead of starting the
     // follow-up from the transcript alone.
     expect(useConversationRuntimeStore.getState().getQueueDepth(conv.id)).toBe(0)
   })
 
   it('compaction replaces an already-appended queued message with its edited text', async () => {
-    const conv = useConversationStore.getState().createNew('compact-queued-edited', { activate: false })
+    const conv = useConversationStore
+      .getState()
+      .createNew('compact-queued-edited', { activate: false })
     useConversationStore.getState().addMessage(conv.id, createUserMessage('hello'))
     useConversationStore.getState().addMessage(conv.id, createAssistantMessage('first answer'))
 
@@ -2296,12 +2583,18 @@ describe('conversation.store.sqlite tool-call routing', () => {
       enqueuedAt: queued.timestamp,
       persistedMessage: queued,
     })
-
     ;(globalThis as any).__conversationStoreCustomCompact = async (messages: any[]) => messages
     const loopRuns: any[][] = []
     ;(globalThis as any).__conversationStoreCustomRun = async (messages: any[]) => {
       loopRuns.push(messages)
-      return [{ id: `assistant-queued-edited-${loopRuns.length}`, role: 'assistant', content: 'done', timestamp: Date.now() }]
+      return [
+        {
+          id: `assistant-queued-edited-${loopRuns.length}`,
+          role: 'assistant',
+          content: 'done',
+          timestamp: Date.now(),
+        },
+      ]
     }
 
     await useConversationStore.getState().compactConversation(conv.id)
@@ -2310,16 +2603,21 @@ describe('conversation.store.sqlite tool-call routing', () => {
       expect(loopRuns.length).toBe(1)
     })
     // One message, carrying the edit — the enqueue-time text is gone.
-    const messages = useConversationStore.getState().conversations.find((c) => c.id === conv.id)?.messages ?? []
+    const messages =
+      useConversationStore.getState().conversations.find((c) => c.id === conv.id)?.messages ?? []
     const queuedCopies = messages.filter((m) => m.id === queued.id)
     expect(queuedCopies).toHaveLength(1)
     expect(queuedCopies[0].content).toBe('queued prompt (edited)')
     // The turn reads the transcript, so it must see the edit too.
-    expect(loopRuns[0].filter((m: any) => m.id === queued.id).map((m: any) => m.content)).toEqual(['queued prompt (edited)'])
+    expect(loopRuns[0].filter((m: any) => m.id === queued.id).map((m: any) => m.content)).toEqual([
+      'queued prompt (edited)',
+    ])
   })
 
   it('compaction replaces an already-appended queued message when only its attachments changed', async () => {
-    const conv = useConversationStore.getState().createNew('compact-queued-assets', { activate: false })
+    const conv = useConversationStore
+      .getState()
+      .createNew('compact-queued-assets', { activate: false })
     useConversationStore.getState().addMessage(conv.id, createUserMessage('hello'))
     useConversationStore.getState().addMessage(conv.id, createAssistantMessage('first answer'))
 
@@ -2328,19 +2626,32 @@ describe('conversation.store.sqlite tool-call routing', () => {
     // prompt text stays the same.
     const queued = createUserMessage('queued prompt')
     useConversationStore.getState().addMessage(conv.id, queued)
-    const asset = { id: 'asset-new', name: 'chart.png', size: 10, mimeType: 'image/png', direction: 'upload' as const, createdAt: 1_000 }
+    const asset = {
+      id: 'asset-new',
+      name: 'chart.png',
+      size: 10,
+      mimeType: 'image/png',
+      direction: 'upload' as const,
+      createdAt: 1_000,
+    }
     useConversationRuntimeStore.getState().enqueueMessage(conv.id, {
       text: 'queued prompt',
       enqueuedAt: queued.timestamp,
       persistedMessage: queued,
       assets: [asset],
     })
-
     ;(globalThis as any).__conversationStoreCustomCompact = async (messages: any[]) => messages
     const loopRuns: any[][] = []
     ;(globalThis as any).__conversationStoreCustomRun = async (messages: any[]) => {
       loopRuns.push(messages)
-      return [{ id: `assistant-queued-assets-${loopRuns.length}`, role: 'assistant', content: 'done', timestamp: Date.now() }]
+      return [
+        {
+          id: `assistant-queued-assets-${loopRuns.length}`,
+          role: 'assistant',
+          content: 'done',
+          timestamp: Date.now(),
+        },
+      ]
     }
 
     await useConversationStore.getState().compactConversation(conv.id)
@@ -2349,16 +2660,22 @@ describe('conversation.store.sqlite tool-call routing', () => {
       expect(loopRuns.length).toBe(1)
     })
     // The record keeps its identity but carries the edited attachments.
-    const messages = useConversationStore.getState().conversations.find((c) => c.id === conv.id)?.messages ?? []
+    const messages =
+      useConversationStore.getState().conversations.find((c) => c.id === conv.id)?.messages ?? []
     const queuedCopies = messages.filter((m) => m.id === queued.id)
     expect(queuedCopies).toHaveLength(1)
     expect(queuedCopies[0].assets?.map((a) => a.id)).toEqual(['asset-new'])
-    expect(loopRuns[0].filter((m: any) => m.id === queued.id).map((m: any) => (m.assets ?? []).map((a: any) => a.id)))
-      .toEqual([['asset-new']])
+    expect(
+      loopRuns[0]
+        .filter((m: any) => m.id === queued.id)
+        .map((m: any) => (m.assets ?? []).map((a: any) => a.id))
+    ).toEqual([['asset-new']])
   })
 
   it('compaction keeps the queued message timestamp when it appends it', async () => {
-    const conv = useConversationStore.getState().createNew('compact-queued-timestamp', { activate: false })
+    const conv = useConversationStore
+      .getState()
+      .createNew('compact-queued-timestamp', { activate: false })
     useConversationStore.getState().addMessage(conv.id, createUserMessage('hello'))
     useConversationStore.getState().addMessage(conv.id, createAssistantMessage('first answer'))
 
@@ -2371,12 +2688,18 @@ describe('conversation.store.sqlite tool-call routing', () => {
       background: true,
       persistedMessage: queued,
     })
-
     ;(globalThis as any).__conversationStoreCustomCompact = async (messages: any[]) => messages
     const loopRuns: any[][] = []
     ;(globalThis as any).__conversationStoreCustomRun = async (messages: any[]) => {
       loopRuns.push(messages)
-      return [{ id: `assistant-queued-ts-${loopRuns.length}`, role: 'assistant', content: 'done', timestamp: 2_000 }]
+      return [
+        {
+          id: `assistant-queued-ts-${loopRuns.length}`,
+          role: 'assistant',
+          content: 'done',
+          timestamp: 2_000,
+        },
+      ]
     }
 
     await useConversationStore.getState().compactConversation(conv.id)
@@ -2392,7 +2715,9 @@ describe('conversation.store.sqlite tool-call routing', () => {
     // Identity comes from the persisted record, content from the queue entry —
     // an edited queued prompt must reach the turn, not its stale copy.
     expect(appended?.content).toBe('queued prompt (edited)')
-    expect(loopRuns[0].filter((m: any) => m.role === 'user').map((m: any) => m.content)).toContain('queued prompt (edited)')
+    expect(loopRuns[0].filter((m: any) => m.role === 'user').map((m: any) => m.content)).toContain(
+      'queued prompt (edited)'
+    )
   })
 
   // ── Branch conversation persistence (issue #259) ───────────────────────
@@ -2420,7 +2745,9 @@ describe('conversation.store.sqlite tool-call routing', () => {
       const userMsg = createUserMessage('branch from here')
       useConversationStore.getState().addMessage(source.id, userMsg)
 
-      const branched = await useConversationStore.getState().branchConversation(source.id, userMsg.id)
+      const branched = await useConversationStore
+        .getState()
+        .branchConversation(source.id, userMsg.id)
 
       expect(savedConversationIds.has(branched.id)).toBe(true)
       expect(messageRepoInsertBatchMock).toHaveBeenCalledWith(branched.id, expect.any(Array))
@@ -2439,7 +2766,9 @@ describe('conversation.store.sqlite tool-call routing', () => {
         if (conv) conv.messages = [third]
       })
 
-      const branched = await useConversationStore.getState().branchConversation(source.id, second.id)
+      const branched = await useConversationStore
+        .getState()
+        .branchConversation(source.id, second.id)
 
       expect(messageRepoFindMock).toHaveBeenCalledWith(source.id)
       expect(branched.messages.map((msg) => msg.content)).toEqual(['first', 'second'])
@@ -2466,7 +2795,10 @@ describe('queued-prompt transcript mirror', () => {
     } as any)
   })
 
-  function seedQueue(queued: ReturnType<typeof createUserMessage>, other = createUserMessage('keep me')) {
+  function seedQueue(
+    queued: ReturnType<typeof createUserMessage>,
+    other = createUserMessage('keep me')
+  ) {
     const conv = useConversationStore.getState().createNew('queue-mirror', { activate: false })
     useConversationStore.getState().updateMessages(conv.id, [other, queued])
     useConversationRuntimeStore.getState().enqueueMessage(conv.id, {
@@ -2495,7 +2827,9 @@ describe('queued-prompt transcript mirror', () => {
 
     useConversationRuntimeStore.getState().updateQueuedMessage(conv.id, 0, { text: 'edited text' })
 
-    expect(useConversationRuntimeStore.getState().getQueuedMessage(conv.id, 0)?.text).toBe('edited text')
+    expect(useConversationRuntimeStore.getState().getQueuedMessage(conv.id, 0)?.text).toBe(
+      'edited text'
+    )
     const mirrored = messages().find((message) => message.id === queued.id)
     expect(mirrored?.content).toBe('edited text')
     expect(mirrored?.timestamp).toBe(queued.timestamp)
@@ -2510,7 +2844,8 @@ describe('queued-prompt transcript mirror', () => {
       enqueuedAt: 1,
       persistedMessage: queued,
     })
-    const conversation = () => useConversationStore.getState().conversations.find((c) => c.id === conv.id)
+    const conversation = () =>
+      useConversationStore.getState().conversations.find((c) => c.id === conv.id)
     expect(conversation()?.title).toBe('queued first prompt')
 
     useConversationRuntimeStore.getState().removeQueuedMessage(conv.id, 0)
@@ -2540,11 +2875,15 @@ describe('queued-prompt transcript mirror', () => {
       }
     })
 
-    useConversationRuntimeStore.getState().updateQueuedMessage(conv.id, 0, { text: 'edited prompt' })
+    useConversationRuntimeStore
+      .getState()
+      .updateQueuedMessage(conv.id, 0, { text: 'edited prompt' })
 
     const conversation = useConversationStore.getState().conversations.find((c) => c.id === conv.id)
     expect(conversation?.title).toBe('Model-written title')
-    expect(conversation?.messages.find((message) => message.id === queued.id)?.content).toBe('edited prompt')
+    expect(conversation?.messages.find((message) => message.id === queued.id)?.content).toBe(
+      'edited prompt'
+    )
   })
 
   it('applies a removal to an evicted conversation whose transcript is only in SQLite', async () => {
@@ -2570,7 +2909,8 @@ describe('queued-prompt transcript mirror', () => {
     useConversationRuntimeStore.getState().removeQueuedMessage(conv.id, 0)
 
     await vi.waitFor(() => {
-      const messages = useConversationStore.getState().conversations.find((c) => c.id === conv.id)?.messages ?? []
+      const messages =
+        useConversationStore.getState().conversations.find((c) => c.id === conv.id)?.messages ?? []
       expect(messages.map((message) => message.id)).toEqual([earlier.id])
     })
   })

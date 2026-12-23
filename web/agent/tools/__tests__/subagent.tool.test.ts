@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
-import { SubagentError, SubagentErrorCode, type SubagentRuntime, type ToolContext } from '../tool-types'
+import {
+  SubagentError,
+  SubagentErrorCode,
+  type SubagentRuntime,
+  type ToolContext,
+} from '../tool-types'
 import {
   getSubagentStatusDefinition,
   getSubagentStatusExecutor,
@@ -17,7 +22,9 @@ function parseJson(result: string): Record<string, unknown> {
 function createMockRuntime(): SubagentRuntime {
   return {
     acknowledge: vi.fn().mockResolvedValue(undefined),
-    start: vi.fn().mockResolvedValue({ agentId: 'subagent_1', status: 'pending', description: 'task' }),
+    start: vi
+      .fn()
+      .mockResolvedValue({ agentId: 'subagent_1', status: 'pending', description: 'task' }),
     spawn: vi.fn().mockResolvedValue({
       status: 'completed',
       agentId: 'subagent_1',
@@ -77,10 +84,9 @@ describe('subagent tools', () => {
   })
 
   it('returns runtime unavailable when runtime is missing', async () => {
-    const result = await spawnSubagentExecutor(
-      { description: 'task', prompt: 'do it' },
-      { directoryHandle: null } as ToolContext
-    )
+    const result = await spawnSubagentExecutor({ description: 'task', prompt: 'do it' }, {
+      directoryHandle: null,
+    } as ToolContext)
     const parsed = parseJson(result)
     expect(parsed.ok).toBe(false)
     expect((parsed.error as { code: string }).code).toBe('SUBAGENT_RUNTIME_UNAVAILABLE')
@@ -88,10 +94,11 @@ describe('subagent tools', () => {
 
   it('spawns subagent with runtime', async () => {
     const runtime = createMockRuntime()
-    const result = await spawnSubagentExecutor(
-      { description: 'task', prompt: 'do it' },
-      { directoryHandle: null, subagentRuntime: runtime, currentToolCallId: 'spawn-call-a' } as ToolContext
-    )
+    const result = await spawnSubagentExecutor({ description: 'task', prompt: 'do it' }, {
+      directoryHandle: null,
+      subagentRuntime: runtime,
+      currentToolCallId: 'spawn-call-a',
+    } as ToolContext)
     const parsed = parseJson(result)
     expect(parsed.ok).toBe(true)
     expect((runtime.start as ReturnType<typeof vi.fn>).mock.calls).toHaveLength(1)
@@ -101,25 +108,30 @@ describe('subagent tools', () => {
   })
 
   it('exposes an optional timeout_ms in the spawn schema', () => {
-    const properties = spawnSubagentDefinition.function.parameters.properties as Record<string, { type: string }>
+    const properties = spawnSubagentDefinition.function.parameters.properties as Record<
+      string,
+      { type: string }
+    >
     expect(properties.timeout_ms).toMatchObject({ type: 'number' })
   })
 
   it('forwards a valid timeout_ms to runtime.start', async () => {
     const runtime = createMockRuntime()
-    await spawnSubagentExecutor(
-      { description: 'task', prompt: 'work', timeout_ms: 3_600_000 },
-      { directoryHandle: null, subagentRuntime: runtime } as ToolContext
-    )
-    expect((runtime.start as ReturnType<typeof vi.fn>).mock.calls[0][0]).toMatchObject({ timeout_ms: 3_600_000 })
+    await spawnSubagentExecutor({ description: 'task', prompt: 'work', timeout_ms: 3_600_000 }, {
+      directoryHandle: null,
+      subagentRuntime: runtime,
+    } as ToolContext)
+    expect((runtime.start as ReturnType<typeof vi.fn>).mock.calls[0][0]).toMatchObject({
+      timeout_ms: 3_600_000,
+    })
   })
 
   it('leaves timeout_ms undefined when omitted', async () => {
     const runtime = createMockRuntime()
-    await spawnSubagentExecutor(
-      { description: 'task', prompt: 'work' },
-      { directoryHandle: null, subagentRuntime: runtime } as ToolContext
-    )
+    await spawnSubagentExecutor({ description: 'task', prompt: 'work' }, {
+      directoryHandle: null,
+      subagentRuntime: runtime,
+    } as ToolContext)
     expect((runtime.start as ReturnType<typeof vi.fn>).mock.calls[0][0].timeout_ms).toBeUndefined()
   })
 
@@ -149,7 +161,12 @@ describe('subagent tools', () => {
 
   it('returns an accepted receipt without applying completed-output health detection', async () => {
     const runtime = createMockRuntime()
-    const result = parseJson(await spawnSubagentExecutor({ description: 'task', prompt: 'work' }, { directoryHandle: null, subagentRuntime: runtime }))
+    const result = parseJson(
+      await spawnSubagentExecutor(
+        { description: 'task', prompt: 'work' },
+        { directoryHandle: null, subagentRuntime: runtime }
+      )
+    )
     expect(result).toMatchObject({ ok: true, data: { status: 'pending', agentId: 'subagent_1' } })
     expect(result.health).toBeUndefined()
     expect(runtime.spawn).not.toHaveBeenCalled()
@@ -157,11 +174,13 @@ describe('subagent tools', () => {
 
   it('maps status query error to TASK_NOT_FOUND', async () => {
     const runtime = createMockRuntime()
-    ;(runtime.getStatus as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new SubagentError(SubagentErrorCode.TASK_NOT_FOUND, 'not found'))
-    const result = await getSubagentStatusExecutor(
-      { agentId: 'missing' },
-      { directoryHandle: null, subagentRuntime: runtime } as ToolContext
+    ;(runtime.getStatus as ReturnType<typeof vi.fn>).mockRejectedValueOnce(
+      new SubagentError(SubagentErrorCode.TASK_NOT_FOUND, 'not found')
     )
+    const result = await getSubagentStatusExecutor({ agentId: 'missing' }, {
+      directoryHandle: null,
+      subagentRuntime: runtime,
+    } as ToolContext)
     const parsed = parseJson(result)
     expect(parsed.ok).toBe(false)
     expect((parsed.error as { code: string }).code).toBe('TASK_NOT_FOUND')
@@ -169,23 +188,25 @@ describe('subagent tools', () => {
 
   it('reads a child trace through the runtime and returns it', async () => {
     const runtime = createMockRuntime()
-    const result = await getSubagentTraceExecutor(
-      { agentId: 'subagent_1', limit: 2 },
-      { directoryHandle: null, subagentRuntime: runtime } as ToolContext
-    )
+    const result = await getSubagentTraceExecutor({ agentId: 'subagent_1', limit: 2 }, {
+      directoryHandle: null,
+      subagentRuntime: runtime,
+    } as ToolContext)
     const parsed = parseJson(result)
     expect(parsed.ok).toBe(true)
-    expect((runtime.getTrace as ReturnType<typeof vi.fn>).mock.calls[0][0]).toMatchObject({ agentId: 'subagent_1', limit: 2 })
+    expect((runtime.getTrace as ReturnType<typeof vi.fn>).mock.calls[0][0]).toMatchObject({
+      agentId: 'subagent_1',
+      limit: 2,
+    })
     const data = parsed.data as { messages: Array<{ tool_name?: string }>; status: string }
     expect(data.status).toBe('failed')
     expect(data.messages[0].tool_name).toBe('ls')
   })
 
   it('returns runtime unavailable for trace reads without a runtime', async () => {
-    const result = await getSubagentTraceExecutor(
-      { agentId: 'subagent_1' },
-      { directoryHandle: null } as ToolContext
-    )
+    const result = await getSubagentTraceExecutor({ agentId: 'subagent_1' }, {
+      directoryHandle: null,
+    } as ToolContext)
     const parsed = parseJson(result)
     expect(parsed.ok).toBe(false)
     expect((parsed.error as { code: string }).code).toBe('SUBAGENT_RUNTIME_UNAVAILABLE')

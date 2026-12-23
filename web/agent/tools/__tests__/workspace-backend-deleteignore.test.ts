@@ -8,7 +8,9 @@ const resolveNativeDirectoryHandleMock = vi.hoisted(() => vi.fn())
 vi.mock('@/store/opfs.store', () => ({ useOPFSStore: useOPFSStoreMock }))
 vi.mock('@/store/workspace.store', () => ({ useWorkspaceStore: useWorkspaceStoreMock }))
 vi.mock('@/opfs', () => ({ getWorkspaceManager: getWorkspaceManagerMock }))
-vi.mock('@/agent/tools/tool-utils', () => ({ resolveNativeDirectoryHandle: resolveNativeDirectoryHandleMock }))
+vi.mock('@/agent/tools/tool-utils', () => ({
+  resolveNativeDirectoryHandle: resolveNativeDirectoryHandleMock,
+}))
 
 import { WorkspaceBackend } from '@/agent/tools/backends/workspace-backend'
 
@@ -39,11 +41,12 @@ describe('WorkspaceBackend.deleteDir — gitignore protection', () => {
       }),
       diskExec: {
         listDir: vi.fn(async (_root: string, relativePath: string) => {
-          if (relativePath === 'pkg') return [
-            { name: '.gitignore', kind: 'file' as const },
-            { name: 'keep.ts', kind: 'file' as const },
-            { name: 'debug.log', kind: 'file' as const },
-          ]
+          if (relativePath === 'pkg')
+            return [
+              { name: '.gitignore', kind: 'file' as const },
+              { name: 'keep.ts', kind: 'file' as const },
+              { name: 'debug.log', kind: 'file' as const },
+            ]
           return []
         }),
       },
@@ -53,14 +56,18 @@ describe('WorkspaceBackend.deleteDir — gitignore protection', () => {
     const deleteFile = vi.fn<(path: string) => Promise<void>>(async () => {})
     const backend = new WorkspaceBackend('ws-test', null, 'project-test')
     backend.deleteFile = deleteFile
-    ;(backend as unknown as { getWorkspaceForBackend: () => Promise<unknown> }).getWorkspaceForBackend =
-      async () => ({ workspace, workspaceId: 'ws-test' })
+    ;(
+      backend as unknown as { getWorkspaceForBackend: () => Promise<unknown> }
+    ).getWorkspaceForBackend = async () => ({ workspace, workspaceId: 'ws-test' })
 
     const result = await backend.deleteDir('creatorweave/pkg')
 
     expect(result.deletedFiles).toEqual(['creatorweave/pkg/.gitignore', 'creatorweave/pkg/keep.ts'])
     expect(deleteFile).toHaveBeenCalledTimes(2)
-    expect(deleteFile.mock.calls.map((call) => call[0])).toEqual(['creatorweave/pkg/.gitignore', 'creatorweave/pkg/keep.ts'])
+    expect(deleteFile.mock.calls.map((call) => call[0])).toEqual([
+      'creatorweave/pkg/.gitignore',
+      'creatorweave/pkg/keep.ts',
+    ])
   })
 
   it('keeps deleting every file when gitignore checking is unavailable', async () => {
@@ -79,13 +86,16 @@ describe('WorkspaceBackend.deleteDir — gitignore protection', () => {
       getNativeDirectoryHandleForPath: vi.fn(async () => null),
       // Read surface exists but no .gitignore is readable anywhere —
       // ignore state cannot be proven, so deletion must fail open.
-      readFile: vi.fn(async () => { throw new Error('not found') }),
+      readFile: vi.fn(async () => {
+        throw new Error('not found')
+      }),
       diskExec: {
         listDir: vi.fn(async (_root: string, relativePath: string) => {
-          if (relativePath === 'pkg') return [
-            { name: 'keep.ts', kind: 'file' as const },
-            { name: 'debug.log', kind: 'file' as const },
-          ]
+          if (relativePath === 'pkg')
+            return [
+              { name: 'keep.ts', kind: 'file' as const },
+              { name: 'debug.log', kind: 'file' as const },
+            ]
           return []
         }),
       },
@@ -95,8 +105,9 @@ describe('WorkspaceBackend.deleteDir — gitignore protection', () => {
     const deleteFile = vi.fn(async () => {})
     const backend = new WorkspaceBackend('ws-test', null, 'project-test')
     backend.deleteFile = deleteFile
-    ;(backend as unknown as { getWorkspaceForBackend: () => Promise<unknown> }).getWorkspaceForBackend =
-      async () => ({ workspace, workspaceId: 'ws-test' })
+    ;(
+      backend as unknown as { getWorkspaceForBackend: () => Promise<unknown> }
+    ).getWorkspaceForBackend = async () => ({ workspace, workspaceId: 'ws-test' })
 
     const result = await backend.deleteDir('creatorweave/pkg')
 
@@ -124,11 +135,12 @@ describe('WorkspaceBackend.deleteDir — gitignore protection', () => {
       }),
       diskExec: {
         listDir: vi.fn(async (_root: string, relativePath: string) => {
-          if (relativePath === 'pkg') return [
-            { name: '.gitignore', kind: 'file' as const },
-            { name: 'keep.ts', kind: 'file' as const },
-            { name: 'debug.log', kind: 'file' as const },
-          ]
+          if (relativePath === 'pkg')
+            return [
+              { name: '.gitignore', kind: 'file' as const },
+              { name: 'keep.ts', kind: 'file' as const },
+              { name: 'debug.log', kind: 'file' as const },
+            ]
           return []
         }),
       },
@@ -138,12 +150,16 @@ describe('WorkspaceBackend.deleteDir — gitignore protection', () => {
     const deleteFile = vi.fn<(path: string) => Promise<void>>(async () => {})
     const backend = new WorkspaceBackend('ws-test', null, 'project-test')
     backend.deleteFile = deleteFile
-    ;(backend as unknown as { getWorkspaceForBackend: () => Promise<unknown> }).getWorkspaceForBackend =
-      async () => ({ workspace, workspaceId: 'ws-test' })
+    ;(
+      backend as unknown as { getWorkspaceForBackend: () => Promise<unknown> }
+    ).getWorkspaceForBackend = async () => ({ workspace, workspaceId: 'ws-test' })
 
     const result = await backend.deleteDir('creatorweave/pkg')
 
     expect(result.deletedFiles).toEqual(['creatorweave/pkg/.gitignore', 'creatorweave/pkg/keep.ts'])
-    expect(deleteFile.mock.calls.map((call) => call[0])).toEqual(['creatorweave/pkg/.gitignore', 'creatorweave/pkg/keep.ts'])
+    expect(deleteFile.mock.calls.map((call) => call[0])).toEqual([
+      'creatorweave/pkg/.gitignore',
+      'creatorweave/pkg/keep.ts',
+    ])
   })
 })

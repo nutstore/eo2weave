@@ -49,14 +49,17 @@ export const pdfHandler: FormatHandler = {
   label: 'PDF Document',
   binaryMode: true,
   formatHint:
-    'This is a PDF file. For large PDFs, read() returns only the first few pages. '
-    + 'To read specific pages, use the run_python tool with pypdf: '
-    + 'import pypdf; reader = pypdf.PdfReader("path/to/file.pdf"); '
-    + 'page = reader.pages[N]; print(page.extract_text())',
+    'This is a PDF file. For large PDFs, read() returns only the first few pages. ' +
+    'To read specific pages, use the run_python tool with pypdf: ' +
+    'import pypdf; reader = pypdf.PdfReader("path/to/file.pdf"); ' +
+    'page = reader.pages[N]; print(page.extract_text())',
 
   async read(data: ArrayBuffer | Uint8Array, path: string): Promise<FormatReadResult> {
     const input = data instanceof ArrayBuffer ? new Uint8Array(data) : data
-    const buffer = input.buffer.slice(input.byteOffset, input.byteOffset + input.byteLength) as ArrayBuffer
+    const buffer = input.buffer.slice(
+      input.byteOffset,
+      input.byteOffset + input.byteLength
+    ) as ArrayBuffer
 
     const pdfjsLib = await getPdfjs()
     const doc = await pdfjsLib.getDocument({ data: buffer }).promise
@@ -66,10 +69,7 @@ export const pdfHandler: FormatHandler = {
     const metadata = await doc.getMetadata().catch(() => null)
     const info = metadata?.info as Record<string, string> | undefined
 
-    const header: string[] = [
-      `[PDF Document] ${path}`,
-      `Pages: ${totalPages}`,
-    ]
+    const header: string[] = [`[PDF Document] ${path}`, `Pages: ${totalPages}`]
 
     if (info) {
       if (info['Title']) header.push(`Title: ${info['Title']}`)

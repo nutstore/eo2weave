@@ -28,7 +28,7 @@ const settingsState = vi.hoisted(() => ({
       if (catalogStatus === 'failed' || catalogStatus === 'loading') return []
       if (availableIds.length === 0 && catalogStatus !== 'empty') return []
       return []
-    },
+    }
   ),
   pinnedModelsByProvider: { openai: ['dynamic-only-model'] } as Record<string, string[]>,
   modelCredentialStatus: 'unknown',
@@ -70,7 +70,7 @@ const modelStoreMock = vi.hoisted(() => ({
   getCachedModelsResult: vi.fn<(type: string, key?: string) => unknown>(() => null),
   getModelContextWindow: vi.fn(() => 200_000),
   mergeModelLists: vi.fn(
-    (_providerType: string, dynamicModels: Array<{ id: string }>) => dynamicModels,
+    (_providerType: string, dynamicModels: Array<{ id: string }>) => dynamicModels
   ),
 }))
 
@@ -130,9 +130,7 @@ describe('ProviderCard: unobserved refresh-capable catalog is unknown (PR #150 r
     )
 
     expect(modelStoreMock.getCachedModelsResult).toHaveBeenCalledWith('openai', 'openai')
-    const call = settingsState.getStalePinnedModels.mock.calls.find(
-      (c) => c[0] === 'openai'
-    )
+    const call = settingsState.getStalePinnedModels.mock.calls.find((c) => c[0] === 'openai')
     expect(call).toBeDefined()
     // The invariant: the unknown state defers the sweep — no pin flagging.
     expect(call?.[2]).toBe('failed')

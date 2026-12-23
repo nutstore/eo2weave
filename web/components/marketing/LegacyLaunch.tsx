@@ -10,7 +10,11 @@ export function LegacyLaunch() {
     const standalone =
       window.matchMedia('(display-mode: standalone)').matches ||
       (navigator as Navigator & { standalone?: boolean }).standalone === true
-    const destination = legacyWorkspaceLaunch(window.location.search, window.location.hash, standalone)
+    const destination = legacyWorkspaceLaunch(
+      window.location.search,
+      window.location.hash,
+      standalone
+    )
     if (destination) window.location.replace(destination)
   }, [])
   return null

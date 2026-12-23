@@ -70,10 +70,10 @@ export function ImagePreview({ blob, fileName, fileSize }: ImagePreviewProps) {
   }, [])
 
   // Zoom controls
-  const zoomIn = useCallback(() => setScale(s => Math.min(10, +(s + 0.25).toFixed(2))), [])
-  const zoomOut = useCallback(() => setScale(s => Math.max(0.1, +(s - 0.25).toFixed(2))), [])
+  const zoomIn = useCallback(() => setScale((s) => Math.min(10, +(s + 0.25).toFixed(2))), [])
+  const zoomOut = useCallback(() => setScale((s) => Math.max(0.1, +(s - 0.25).toFixed(2))), [])
   const rotate = useCallback(() => {
-    setRotation(r => (r + 90) % 360)
+    setRotation((r) => (r + 90) % 360)
     setOffset({ x: 0, y: 0 })
   }, [])
   const fitToView = useCallback(() => {
@@ -92,10 +92,19 @@ export function ImagePreview({ blob, fileName, fileSize }: ImagePreviewProps) {
   // Keyboard shortcuts
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if (e.key === '+' || e.key === '=') { e.preventDefault(); zoomIn() }
-      else if (e.key === '-') { e.preventDefault(); zoomOut() }
-      else if (e.key === 'r') { e.preventDefault(); rotate() }
-      else if (e.key === '0') { e.preventDefault(); fitToView() }
+      if (e.key === '+' || e.key === '=') {
+        e.preventDefault()
+        zoomIn()
+      } else if (e.key === '-') {
+        e.preventDefault()
+        zoomOut()
+      } else if (e.key === 'r') {
+        e.preventDefault()
+        rotate()
+      } else if (e.key === '0') {
+        e.preventDefault()
+        fitToView()
+      }
     }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
@@ -110,7 +119,7 @@ export function ImagePreview({ blob, fileName, fileSize }: ImagePreviewProps) {
       if (e.ctrlKey || e.metaKey) {
         e.preventDefault()
         const delta = e.deltaY > 0 ? -0.1 : 0.1
-        setScale(s => Math.max(0.1, Math.min(10, +(s + delta).toFixed(2))))
+        setScale((s) => Math.max(0.1, Math.min(10, +(s + delta).toFixed(2))))
       }
     }
     container.addEventListener('wheel', handler, { passive: false })
@@ -118,18 +127,24 @@ export function ImagePreview({ blob, fileName, fileSize }: ImagePreviewProps) {
   }, [])
 
   // Drag to pan
-  const handleMouseDown = useCallback((e: React.MouseEvent) => {
-    if (scale <= 1) return
-    setDragging(true)
-    dragStart.current = { x: e.clientX, y: e.clientY, ox: offset.x, oy: offset.y }
-  }, [scale, offset])
+  const handleMouseDown = useCallback(
+    (e: React.MouseEvent) => {
+      if (scale <= 1) return
+      setDragging(true)
+      dragStart.current = { x: e.clientX, y: e.clientY, ox: offset.x, oy: offset.y }
+    },
+    [scale, offset]
+  )
 
-  const handleMouseMove = useCallback((e: React.MouseEvent) => {
-    if (!dragging || !dragStart.current) return
-    const dx = e.clientX - dragStart.current.x
-    const dy = e.clientY - dragStart.current.y
-    setOffset({ x: dragStart.current.ox + dx, y: dragStart.current.oy + dy })
-  }, [dragging])
+  const handleMouseMove = useCallback(
+    (e: React.MouseEvent) => {
+      if (!dragging || !dragStart.current) return
+      const dx = e.clientX - dragStart.current.x
+      const dy = e.clientY - dragStart.current.y
+      setOffset({ x: dragStart.current.ox + dx, y: dragStart.current.oy + dy })
+    },
+    [dragging]
+  )
 
   const handleMouseUp = useCallback(() => {
     setDragging(false)
@@ -146,7 +161,9 @@ export function ImagePreview({ blob, fileName, fileSize }: ImagePreviewProps) {
   }, [rotation, scale, offset])
 
   // Determine if pixelated rendering should be used (for small/icon images)
-  const isPixelated = /\.(ico|bmp)$/i.test(fileName) || (naturalSize !== null && naturalSize.width <= 64 && naturalSize.height <= 64)
+  const isPixelated =
+    /\.(ico|bmp)$/i.test(fileName) ||
+    (naturalSize !== null && naturalSize.width <= 64 && naturalSize.height <= 64)
 
   return (
     <div className="flex h-full flex-col bg-neutral-100 dark:bg-neutral-900">
@@ -154,7 +171,7 @@ export function ImagePreview({ blob, fileName, fileSize }: ImagePreviewProps) {
       <div className="flex shrink-0 items-center gap-2 border-b border-neutral-200 bg-white px-3 py-1.5 dark:border-neutral-800 dark:bg-neutral-950">
         <div className="flex items-center gap-1.5">
           <ImageIcon className="h-3.5 w-3.5 text-blue-500" />
-          <span className="max-w-[160px] truncate text-[11px] font-medium text-neutral-700 text-neutral-300 text-neutral-300 dark:text-neutral-300">
+          <span className="max-w-[160px] truncate text-[11px] font-medium text-neutral-300 text-neutral-700 dark:text-neutral-300">
             {fileName}
           </span>
           <span className="text-[10px] text-neutral-400">({formatBytes(fileSize)})</span>
@@ -162,14 +179,18 @@ export function ImagePreview({ blob, fileName, fileSize }: ImagePreviewProps) {
 
         {naturalSize && (
           <>
-            <span className="text-[10px] text-neutral-300 text-neutral-700 text-neutral-700 dark:text-neutral-700">|</span>
-            <span className="text-[10px] text-neutral-500 text-neutral-400 text-neutral-400 dark:text-neutral-400">
+            <span className="text-[10px] text-neutral-300 text-neutral-700 dark:text-neutral-700">
+              |
+            </span>
+            <span className="text-[10px] text-neutral-400 text-neutral-500 dark:text-neutral-400">
               {naturalSize.width} × {naturalSize.height}
             </span>
           </>
         )}
 
-        <span className="text-[10px] text-neutral-300 text-neutral-700 text-neutral-700 dark:text-neutral-700">|</span>
+        <span className="text-[10px] text-neutral-300 text-neutral-700 dark:text-neutral-700">
+          |
+        </span>
 
         {/* Zoom controls */}
         <div className="flex items-center gap-1">
@@ -237,7 +258,9 @@ export function ImagePreview({ blob, fileName, fileSize }: ImagePreviewProps) {
               <ImageIcon className="h-5 w-5 text-red-400" />
             </div>
             <div className="text-center">
-              <p className="text-xs font-medium text-red-600 dark:text-red-400">Failed to load image</p>
+              <p className="text-xs font-medium text-red-600 dark:text-red-400">
+                Failed to load image
+              </p>
               <p className="mt-0.5 text-[11px] text-neutral-400">{error}</p>
             </div>
           </div>

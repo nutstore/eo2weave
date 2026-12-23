@@ -19,7 +19,9 @@ vi.mock('@/i18n', () => ({
       'agent.mode.actShort': 'Ask before writing',
       'agent.mode.yoloShort': 'Auto-approve confirmations',
     }
-    return key === 'agent.mode.currentAriaLabel' ? `Current mode: ${values?.mode}` : labels[key] ?? key
+    return key === 'agent.mode.currentAriaLabel'
+      ? `Current mode: ${values?.mode}`
+      : (labels[key] ?? key)
   },
 }))
 

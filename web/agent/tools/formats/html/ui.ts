@@ -14,9 +14,7 @@ registerFormatUI({
     { id: 'text', label: 'Source', labelKey: 'sidebar.fileDiffViewer.code' },
   ],
 
-  PreviewComponent: lazy(() =>
-    import('./Preview').then(m => ({ default: m.HtmlPreview }))
-  ),
+  PreviewComponent: lazy(() => import('./Preview').then((m) => ({ default: m.HtmlPreview }))),
 
   // HTML is text — renderTextContent just decodes UTF-8
   renderTextContent: async (data) => {
@@ -33,9 +31,7 @@ registerFormatUI({
     { id: 'text', label: 'Source', labelKey: 'sidebar.fileDiffViewer.code' },
   ],
 
-  PreviewComponent: lazy(() =>
-    import('./Preview').then(m => ({ default: m.HtmlPreview }))
-  ),
+  PreviewComponent: lazy(() => import('./Preview').then((m) => ({ default: m.HtmlPreview }))),
 
   renderTextContent: async (data) => {
     return new TextDecoder('utf-8').decode(data)

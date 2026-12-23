@@ -114,7 +114,6 @@ export function hasPendingSidePanelProjectRoute(): boolean {
   }
 }
 
-
 //=============================================================================
 // Recovery from sessionStorage
 //=============================================================================
@@ -140,7 +139,9 @@ function recoverFromSessionStorage() {
     const persistedHostname = sessionStorage.getItem(SIDE_PANEL_HOSTNAME_KEY)
     if (persistedHostname) _sidePanelHostname = persistedHostname
     _sidePanelEntry = parseSidePanelEntry(sessionStorage.getItem(SIDE_PANEL_ENTRY_KEY))
-  } catch { /* ignore: sessionStorage unavailable, defaults are fine */ }
+  } catch {
+    /* ignore: sessionStorage unavailable, defaults are fine */
+  }
 }
 recoverFromSessionStorage()
 
@@ -234,7 +235,9 @@ export async function recoverSidePanelSession(): Promise<boolean> {
       if (typeof meta.hostname === 'string' && meta.hostname) {
         sessionStorage.setItem(SIDE_PANEL_HOSTNAME_KEY, meta.hostname)
       }
-    } catch { /* sessionStorage unavailable — in-memory state is enough */ }
+    } catch {
+      /* sessionStorage unavailable — in-memory state is enough */
+    }
     return true
   } catch (err) {
     console.warn('[Workspace Assistant] side-panel session recovery failed:', err)
@@ -253,14 +256,11 @@ export async function fetchSidePanelContext(): Promise<unknown | null> {
     }
   ).__agentWeb
   if (!agentWeb?.fetchBoundPageContext) {
-    console.warn(
-      '[Workspace Assistant] window.__agentWeb.fetchBoundPageContext not available',
-      {
-        hasAgentWeb: !!agentWeb,
-        hasMethod: !!agentWeb?.fetchBoundPageContext,
-        hint: 'Is the eo2weave browser extension installed and active on this origin?',
-      },
-    )
+    console.warn('[Workspace Assistant] window.__agentWeb.fetchBoundPageContext not available', {
+      hasAgentWeb: !!agentWeb,
+      hasMethod: !!agentWeb?.fetchBoundPageContext,
+      hint: 'Is the eo2weave browser extension installed and active on this origin?',
+    })
     return null
   }
 
@@ -268,10 +268,7 @@ export async function fetchSidePanelContext(): Promise<unknown | null> {
     const result = await Promise.race([
       agentWeb.fetchBoundPageContext(_sidePanelBindingId),
       new Promise<unknown>((_, reject) =>
-        setTimeout(
-          () => reject(new Error('context fetch timeout')),
-          CONTEXT_FETCH_TIMEOUT_MS,
-        ),
+        setTimeout(() => reject(new Error('context fetch timeout')), CONTEXT_FETCH_TIMEOUT_MS)
       ),
     ])
     return (result as unknown) ?? null
@@ -303,11 +300,12 @@ function captureTriggerOnLoad() {
   const legacyQueryStart = hash.indexOf('?')
   // Support both normal-query and hash-query launch URLs while migrating
   // extension builds. Both are cleared after this initial capture.
-  const params = url.searchParams.size > 0
-    ? url.searchParams
-    : legacyQueryStart !== -1
-      ? new URLSearchParams(hash.slice(legacyQueryStart + 1))
-      : null
+  const params =
+    url.searchParams.size > 0
+      ? url.searchParams
+      : legacyQueryStart !== -1
+        ? new URLSearchParams(hash.slice(legacyQueryStart + 1))
+        : null
 
   if (!params || params.get('source') !== 'side_panel') return
 
@@ -317,7 +315,9 @@ function captureTriggerOnLoad() {
   try {
     sessionStorage.setItem(SIDE_PANEL_MODE_KEY, '1')
     sessionStorage.setItem(SIDE_PANEL_BINDING_KEY, bindingId)
-  } catch { /* ignore: sessionStorage unavailable, context stays in-memory only */ }
+  } catch {
+    /* ignore: sessionStorage unavailable, context stays in-memory only */
+  }
 
   const hostname = extractHostname(params.get('origin'))
   if (hostname) {
@@ -332,17 +332,15 @@ function captureTriggerOnLoad() {
   if (_sidePanelEntry) {
     try {
       sessionStorage.setItem(SIDE_PANEL_ENTRY_KEY, _sidePanelEntry)
-    } catch { /* ignore: in-memory value is enough for this page load */ }
+    } catch {
+      /* ignore: in-memory value is enough for this page load */
+    }
   }
 
   // The binding is now in sessionStorage. Remove all transient metadata from
   // the URL; `sender.url` is never used as binding state.
   const cleanHash = legacyQueryStart === -1 ? hash : hash.slice(0, legacyQueryStart)
-  window.history.replaceState(
-    {},
-    document.title,
-    window.location.pathname + cleanHash,
-  )
+  window.history.replaceState({}, document.title, window.location.pathname + cleanHash)
 }
 
 captureTriggerOnLoad()
@@ -371,7 +369,7 @@ captureTriggerOnLoad()
 const HOSTNAME_TO_PROJECT_KEY = 'cw_side_panel_hostname_project_map_v1'
 
 export async function handleWorkspaceAssistantOnReady(
-  navigate: (path: string) => void,
+  navigate: (path: string) => void
 ): Promise<void> {
   if (!sessionStorage.getItem(SIDE_PANEL_FLAG_KEY)) return
   sessionStorage.removeItem(SIDE_PANEL_FLAG_KEY)
@@ -404,7 +402,9 @@ export async function handleWorkspaceAssistantOnReady(
           projectId = map[projectKey]
         }
       }
-    } catch { /* ignore: corrupt/unavailable storage, fall through to name lookup */ }
+    } catch {
+      /* ignore: corrupt/unavailable storage, fall through to name lookup */
+    }
 
     if (!projectId) {
       const existing = store.projects.find((p) => p.name === projectKey)
@@ -422,7 +422,9 @@ export async function handleWorkspaceAssistantOnReady(
       const map = raw ? (JSON.parse(raw) as Record<string, string>) : {}
       map[projectKey] = projectId!
       localStorage.setItem(HOSTNAME_TO_PROJECT_KEY, JSON.stringify(map))
-    } catch { /* ignore: best-effort persistence, routing still proceeds */ }
+    } catch {
+      /* ignore: best-effort persistence, routing still proceeds */
+    }
 
     // Resolve the canonical route before mounting the project layout so
     // startup does not navigate through an intermediate project URL.
@@ -479,7 +481,7 @@ export interface PageContextSnapshot {
  */
 async function readWebmcpPageSnapshot(
   hostname: string | null,
-  tabId: number | null,
+  tabId: number | null
 ): Promise<{
   tools: Array<{ name: string; description: string; fullName: string }>
   diagnostics: WebMCPDiscoveryDiagnostics | null
@@ -516,10 +518,7 @@ async function readWebmcpPageSnapshot(
       // so the FIRST message's snapshot doesn't falsely say "none".
       try {
         const { discoverWebMCPCatalog } = await import('@/webmcp/manager')
-        await Promise.race([
-          discoverWebMCPCatalog(),
-          new Promise((r) => setTimeout(r, 1500)),
-        ])
+        await Promise.race([discoverWebMCPCatalog(), new Promise((r) => setTimeout(r, 1500))])
         snapshot = collect()
       } catch {
         // bridge unavailable — keep the empty list
@@ -581,11 +580,12 @@ export async function capturePageContext(): Promise<PageContextSnapshot | null> 
     let webmcpStatus: WebmcpAvailabilityState = 'unavailable'
     if (hostname) {
       try {
-        const [{ useSettingsStore }, { useWebMCPStore }, { deriveWebmcpAvailability }] = await Promise.all([
-          import('@/store/settings.store'),
-          import('@/webmcp/store'),
-          import('@/webmcp/availability'),
-        ])
+        const [{ useSettingsStore }, { useWebMCPStore }, { deriveWebmcpAvailability }] =
+          await Promise.all([
+            import('@/store/settings.store'),
+            import('@/webmcp/store'),
+            import('@/webmcp/availability'),
+          ])
         webmcpStatus = deriveWebmcpAvailability({
           globalEnabled: useSettingsStore.getState().enableWebMCP,
           hostEnabled: useWebMCPStore.getState().isHostEnabled(hostname),
@@ -648,7 +648,7 @@ export async function capturePageUrl(): Promise<string | null> {
       const url = await Promise.race([
         agentWeb.fetchBoundPageUrl(),
         new Promise<null>((_, reject) =>
-          setTimeout(() => reject(new Error('url fetch timeout')), 1500),
+          setTimeout(() => reject(new Error('url fetch timeout')), 1500)
         ),
       ])
       return typeof url === 'string' && url ? url : null
@@ -723,13 +723,16 @@ export function renderPageContextBlock(ctx: PageContextSnapshot | null): string 
         : ''
       block += `- ${tool.fullName}${desc ? ' — ' + desc : ''}\n`
     }
-    block += '\nThese names come straight from the site (native WebMCP or an eo2weave recipe). For the EXACT call_tool names with full schemas, call `get_page_tools` (one cheap local read — no search needed); they are also listed in the system prompt\'s <current_page_webmcp> block. Only use `search_tools` for MCP servers or other websites.\n'
+    block +=
+      "\nThese names come straight from the site (native WebMCP or an eo2weave recipe). For the EXACT call_tool names with full schemas, call `get_page_tools` (one cheap local read — no search needed); they are also listed in the system prompt's <current_page_webmcp> block. Only use `search_tools` for MCP servers or other websites.\n"
   } else {
     block += `\n[WebMCP tools — ${hostname} exposes none at the moment]\n`
   }
 
-  block += '\n**Important — always search before acting (other sites / MCP):** For interacting with OTHER websites or MCP servers, you MUST call `search_tools` first — do NOT guess tool names; they are case-sensitive and vary by provider. For THIS page, prefer the direct path: get_page_tools → call_tool.\n'
-  block += '\nWhen the user says "this", "it", or "that one above", they usually mean an element in the context above. When the user navigates to a different page, URL/title/details refresh automatically — the user does not need to restate.\n'
+  block +=
+    '\n**Important — always search before acting (other sites / MCP):** For interacting with OTHER websites or MCP servers, you MUST call `search_tools` first — do NOT guess tool names; they are case-sensitive and vary by provider. For THIS page, prefer the direct path: get_page_tools → call_tool.\n'
+  block +=
+    '\nWhen the user says "this", "it", or "that one above", they usually mean an element in the context above. When the user navigates to a different page, URL/title/details refresh automatically — the user does not need to restate.\n'
   block += '\nTip: use the `web_fetch` tool on the URL above if you need the full page content.\n'
   block += '</current_page_context>'
   return block

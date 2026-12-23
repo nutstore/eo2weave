@@ -222,8 +222,7 @@ describe('empty turn recovery through pi-agent-core', () => {
     expect(
       sentMessages.some(
         (message) =>
-          message.role === 'assistant' &&
-          JSON.stringify(message.content).includes('earlier answer')
+          message.role === 'assistant' && JSON.stringify(message.content).includes('earlier answer')
       )
     ).toBe(true)
     // The vacuous `id === 'aborted'` check (never copied onto provider

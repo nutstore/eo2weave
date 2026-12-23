@@ -34,11 +34,7 @@ import { useI18nStore } from '@/i18n/store'
 export const DEFAULT_CONVERSATION_NAME = 'New Chat'
 
 /** Tool calls preserved in committed messages even when in-flight (no result) on cancel/refresh. */
-const PRESERVED_IN_FLIGHT_TOOLS = new Set([
-  'spawn_subagent',
-  'batch_spawn',
-  'ask_user_question',
-])
+const PRESERVED_IN_FLIGHT_TOOLS = new Set(['spawn_subagent', 'batch_spawn', 'ask_user_question'])
 
 /**
  * Build a synthetic ask_user_question tool result for interrupted questions.
@@ -66,7 +62,10 @@ export function makeSyntheticAskUserResult(argsJson: string): string {
 }
 
 /** Helper to get or create a runtime in the runtime store (Immer draft) */
-export function ensureRuntime(state: import('./conversation-runtime.store').ConversationRuntimeState, convId: string): ConversationRuntime {
+export function ensureRuntime(
+  state: import('./conversation-runtime.store').ConversationRuntimeState,
+  convId: string
+): ConversationRuntime {
   let rt = state.runtimes.get(convId)
   if (!rt) {
     rt = createEmptyRuntime()
@@ -75,7 +74,11 @@ export function ensureRuntime(state: import('./conversation-runtime.store').Conv
   return rt
 }
 
-export function i18nText(key: string, fallback: string, params?: Record<string, string | number>): string {
+export function i18nText(
+  key: string,
+  fallback: string,
+  params?: Record<string, string | number>
+): string {
   const locale = useI18nStore.getState().locale
   const translated = translateStatic(locale, key, params)
   return translated === key ? fallback : translated
@@ -89,7 +92,11 @@ export function attachReasoningDurations(
   if (!draft) return messages
 
   return messages.map((message) => {
-    if (message.role !== 'assistant' || !message.reasoning || message.reasoningDurationMs !== undefined) {
+    if (
+      message.role !== 'assistant' ||
+      !message.reasoning ||
+      message.reasoningDurationMs !== undefined
+    ) {
       return message
     }
     const step = [...draft.steps]
@@ -101,7 +108,9 @@ export function attachReasoningDurations(
           candidate.content === message.reasoning &&
           candidate.durationMs !== undefined
       )
-    return step?.durationMs === undefined ? message : { ...message, reasoningDurationMs: step.durationMs }
+    return step?.durationMs === undefined
+      ? message
+      : { ...message, reasoningDurationMs: step.durationMs }
   })
 }
 
@@ -224,9 +233,7 @@ export function commitDraftToMessages(conv: {
     }
     // spawn_subagent / batch_spawn path — unchanged.
     const toolName = tc.function.name
-    const step = draft.steps.find(
-      (s) => s.type === 'tool_call' && s.toolCall.id === tc.id
-    )
+    const step = draft.steps.find((s) => s.type === 'tool_call' && s.toolCall.id === tc.id)
     const agentIds =
       step && step.type === 'tool_call' && step.subagentEvents
         ? Array.from(new Set(step.subagentEvents.map((e) => e.agentId)))
@@ -274,15 +281,17 @@ export function commitDraftToMessages(conv: {
  *  immer drafts, and Readonly drafts. Callers that need to mutate the
  *  returned step (e.g. to push into subagentEvents) should do so within an
  *  immer producer where the draft is already mutable. */
-export function findSpawnStepInDraft(draft: {
-  activeToolStepId?: string | null
-  steps: ReadonlyArray<DraftAssistantStep>
-}, parentToolCallId?: string): Extract<DraftAssistantStep, { type: 'tool_call' }> | undefined {
+export function findSpawnStepInDraft(
+  draft: {
+    activeToolStepId?: string | null
+    steps: ReadonlyArray<DraftAssistantStep>
+  },
+  parentToolCallId?: string
+): Extract<DraftAssistantStep, { type: 'tool_call' }> | undefined {
   if (parentToolCallId) {
     const step = draft.steps.find(
       (candidate): candidate is Extract<DraftAssistantStep, { type: 'tool_call' }> =>
-        candidate.type === 'tool_call' &&
-        candidate.toolCall.id === parentToolCallId
+        candidate.type === 'tool_call' && candidate.toolCall.id === parentToolCallId
     )
     // A correlated notification must never be routed to a different card.
     // Matching is by unique tool-call id, so any orchestration tool that spawns
@@ -372,7 +381,8 @@ export function reconcileMessageSnapshot(previous: Message[], incoming: Message[
   const previousById = new Map(previous.map((message) => [message.id, message]))
   const mergeReasoningDuration = (message: Message): Message => {
     const previousMessage = previousById.get(message.id)
-    return previousMessage?.reasoningDurationMs !== undefined && message.reasoningDurationMs === undefined
+    return previousMessage?.reasoningDurationMs !== undefined &&
+      message.reasoningDurationMs === undefined
       ? { ...message, reasoningDurationMs: previousMessage.reasoningDurationMs }
       : message
   }

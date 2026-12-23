@@ -13,16 +13,21 @@ import { useOPFSStore } from '@/store/opfs.store'
 import type { ReadPolicy } from '@/opfs/types/opfs-types'
 import { resolveVfsTarget } from './vfs-resolver'
 import { ensureReadFileState, getReadStateKey } from './read-state'
-import { resolveNativeDirectoryHandleForPath, withToolTimeout, isToolTimeoutError } from './tool-utils'
+import {
+  resolveNativeDirectoryHandleForPath,
+  withToolTimeout,
+  isToolTimeoutError,
+} from './tool-utils'
 import { toolErrorJson, toolOkJson } from './tool-envelope'
 import { rewritePythonMountPathForNonPythonTool, validateRootPrefix } from './path-guards'
-import {
-  checkReadLoop,
-  recordReadMtime,
-  checkContentSizeLimit,
-} from './loop-guard'
+import { checkReadLoop, recordReadMtime, checkContentSizeLimit } from './loop-guard'
 import { getFormatHandler } from './format-registry'
-import { getResolvedPathForLoopGuard, formatToolErrorMessage, isKnownBinaryExtension, tryDecodeAsText } from './io-shared'
+import {
+  getResolvedPathForLoopGuard,
+  formatToolErrorMessage,
+  isKnownBinaryExtension,
+  tryDecodeAsText,
+} from './io-shared'
 import { isSubagentPermissionDenied, SUBAGENT_PERMISSION_DENIED } from './agent-file-protection'
 import {
   GITIGNORED_PATH_ERROR_CODE,
@@ -48,7 +53,8 @@ export const readDefinition: ToolDefinition = {
       properties: {
         path: {
           type: 'string',
-          description: 'File path to read. MUST start with a top-level folder name (a mounted root or a browser-only folder, e.g. "myRoot/src/file.ts"). Do NOT use bare relative paths like "src/file.ts".',
+          description:
+            'File path to read. MUST start with a top-level folder name (a mounted root or a browser-only folder, e.g. "myRoot/src/file.ts"). Do NOT use bare relative paths like "src/file.ts".',
         },
         start_line: {
           type: 'number',
@@ -65,8 +71,7 @@ export const readDefinition: ToolDefinition = {
         },
         read_policy: {
           type: 'string',
-          description:
-            'Optional source strategy: auto (default), prefer_opfs, prefer_native.',
+          description: 'Optional source strategy: auto (default), prefer_opfs, prefer_native.',
           enum: ['auto', 'prefer_opfs', 'prefer_native'],
         },
         timeout: {
@@ -169,7 +174,7 @@ async function tryFormatHandlerRead(
   meta: Record<string, unknown>,
   loopDedupKey: string,
   mtime: number | undefined,
-  context: ToolContext,
+  context: ToolContext
 ): Promise<string | null> {
   const handler = getFormatHandler(path)
   if (!handler) return null
@@ -220,7 +225,7 @@ async function executeSingleRead(
   options: ReadRangeOptions = {},
   maxSize?: number,
   readPolicy?: ReadPolicy,
-  timeoutMs: number = 30_000,
+  timeoutMs: number = 30_000
 ): Promise<string> {
   const { readFile } = useOPFSStore.getState()
   const readFileState = ensureReadFileState(context)
@@ -268,10 +273,14 @@ async function executeSingleRead(
         ...(needsBinary ? { encoding: 'binary' as const } : {}),
       }),
       timeoutMs,
-      'read',
+      'read'
     )
     const content = backendResult.content
-    const metadata = { size: backendResult.size, contentType: backendResult.mimeType, mtime: backendResult.mtime }
+    const metadata = {
+      size: backendResult.size,
+      contentType: backendResult.mimeType,
+      mtime: backendResult.mtime,
+    }
     if (maxSize && metadata.size > maxSize) {
       return toolErrorJson(
         'read',
@@ -333,7 +342,7 @@ async function executeSingleRead(
         buildMeta({ source: backendResult.source || target.backend.label }),
         loopCheckResult!.dedupKey,
         metadata.mtime,
-        context,
+        context
       )
       if (formatResult) return formatResult
 
@@ -427,12 +436,26 @@ async function executeSingleRead(
         await assertAgentMayReadWorkspacePath(context.workspaceId, context.projectId, target.path)
         const readStateKey = getReadStateKey(target)
         const { handle: nativeHandle, nativePath } = await resolveNativeDirectoryHandleForPath(
-          target.path, context.directoryHandle, context.workspaceId
+          target.path,
+          context.directoryHandle,
+          context.workspaceId
         )
         if (nativeHandle) {
           const result = readPolicy
-            ? await readFile(nativePath, nativeHandle, context.workspaceId, readPolicy, context.projectId)
-            : await readFile(nativePath, nativeHandle, context.workspaceId, undefined, context.projectId)
+            ? await readFile(
+                nativePath,
+                nativeHandle,
+                context.workspaceId,
+                readPolicy,
+                context.projectId
+              )
+            : await readFile(
+                nativePath,
+                nativeHandle,
+                context.workspaceId,
+                undefined,
+                context.projectId
+              )
           const { content, metadata } = result
           if (maxSize && metadata.size > maxSize) {
             return toolErrorJson(
@@ -498,14 +521,18 @@ async function executeSingleRead(
               },
               loopCheckResult!.dedupKey,
               metadata.mtime,
-              context,
+              context
             )
             if (formatResult) return formatResult
           }
 
           // Native fallback binary: check known extension, then try text decode
-          const nativeBinary = content instanceof Uint8Array ? content
-            : content instanceof ArrayBuffer ? content : null
+          const nativeBinary =
+            content instanceof Uint8Array
+              ? content
+              : content instanceof ArrayBuffer
+                ? content
+                : null
           if (nativeBinary && !isKnownBinaryExtension(path)) {
             const decoded = tryDecodeAsText(nativeBinary)
             if (decoded !== null) {

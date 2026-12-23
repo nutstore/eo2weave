@@ -7,9 +7,9 @@ const UNTRUSTED_SANDBOX_CSP = [
   "base-uri 'none'",
   "connect-src 'none'",
   "form-action 'none'",
-  "img-src data: blob:",
-  "font-src data: blob:",
-  "media-src data: blob:",
+  'img-src data: blob:',
+  'font-src data: blob:',
+  'media-src data: blob:',
   "object-src 'none'",
   "frame-src 'none'",
   "worker-src 'none'",
@@ -144,8 +144,8 @@ export function HtmlSandboxPreview({
   const restoreFullscreenFocusRef = useRef(false)
   const t = useT()
   const srcDoc = useMemo(
-    () => sandboxProfile === 'untrusted' ? prepareUntrustedHtml(html) : html,
-    [html, sandboxProfile],
+    () => (sandboxProfile === 'untrusted' ? prepareUntrustedHtml(html) : html),
+    [html, sandboxProfile]
   )
 
   const reset = useCallback(() => setFrameKey((value) => value + 1), [])
@@ -176,7 +176,7 @@ export function HtmlSandboxPreview({
       if (event.key !== 'Tab') return
 
       const focusable = dialogRef.current?.querySelectorAll<HTMLElement>(
-        'button:not([disabled]), iframe, [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        'button:not([disabled]), iframe, [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
       )
       if (!focusable?.length) return
 
@@ -210,12 +210,19 @@ export function HtmlSandboxPreview({
         </ActionButton>
       )}
       {downloadFileName && (
-        <ActionButton label={t('htmlPreview.downloadHtml')} onClick={() => downloadHtml(html, downloadFileName)}>
+        <ActionButton
+          label={t('htmlPreview.downloadHtml')}
+          onClick={() => downloadHtml(html, downloadFileName)}
+        >
           <Download className="h-3.5 w-3.5" />
         </ActionButton>
       )}
       {allowFullscreen && includeFullscreen && (
-        <ActionButton label={t('htmlPreview.openFullscreen')} onClick={openFullscreen} buttonRef={fullscreenTriggerRef}>
+        <ActionButton
+          label={t('htmlPreview.openFullscreen')}
+          onClick={openFullscreen}
+          buttonRef={fullscreenTriggerRef}
+        >
           <Maximize2 className="h-3.5 w-3.5" />
         </ActionButton>
       )}
@@ -232,7 +239,9 @@ export function HtmlSandboxPreview({
       >
         {(showReset || showSource || allowFullscreen || downloadFileName || extraActions) && (
           <header className="flex min-h-11 items-center justify-between border-b border-neutral-200 bg-neutral-50 pl-3 dark:border-neutral-700 dark:bg-neutral-800">
-            <span className="truncate text-xs font-medium text-neutral-600 dark:text-neutral-300">{title}</span>
+            <span className="truncate text-xs font-medium text-neutral-600 dark:text-neutral-300">
+              {title}
+            </span>
             {renderActions()}
           </header>
         )}
@@ -242,7 +251,12 @@ export function HtmlSandboxPreview({
               <code>{html}</code>
             </pre>
           ) : (
-            <PreviewFrame srcDoc={srcDoc} title={title} frameKey={frameKey} sandboxProfile={sandboxProfile} />
+            <PreviewFrame
+              srcDoc={srcDoc}
+              title={title}
+              frameKey={frameKey}
+              sandboxProfile={sandboxProfile}
+            />
           )}
         </div>
       </section>
@@ -261,10 +275,16 @@ export function HtmlSandboxPreview({
         >
           <div className="flex h-full w-full max-w-6xl flex-col overflow-hidden rounded-lg bg-white shadow-2xl dark:bg-neutral-900">
             <header className="flex h-12 shrink-0 items-center justify-between border-b border-neutral-200 px-4 dark:border-neutral-700">
-              <h2 className="truncate text-sm font-medium text-neutral-800 dark:text-white">{title}</h2>
+              <h2 className="truncate text-sm font-medium text-neutral-800 dark:text-white">
+                {title}
+              </h2>
               <div className="flex items-center gap-1">
                 {renderActions(false)}
-                <ActionButton label={t('htmlPreview.closeFullscreen')} onClick={closeFullscreen} buttonRef={closeButtonRef}>
+                <ActionButton
+                  label={t('htmlPreview.closeFullscreen')}
+                  onClick={closeFullscreen}
+                  buttonRef={closeButtonRef}
+                >
                   <X className="h-4 w-4" />
                 </ActionButton>
               </div>
@@ -275,7 +295,12 @@ export function HtmlSandboxPreview({
                   <code>{html}</code>
                 </pre>
               ) : (
-                <PreviewFrame srcDoc={srcDoc} title={title} frameKey={frameKey} sandboxProfile={sandboxProfile} />
+                <PreviewFrame
+                  srcDoc={srcDoc}
+                  title={title}
+                  frameKey={frameKey}
+                  sandboxProfile={sandboxProfile}
+                />
               )}
             </div>
           </div>

@@ -102,7 +102,13 @@ import {
   buildAuthorizationUrl,
 } from '@/agent/providers/llm-gateway-auth'
 import { AI_CONSOLE_UTM_SOURCE } from '@/lib/jianguoyun-ai-console'
-import { getModelsForProvider, getProviderCatalogStatus, getProviderConfig, registerDynamicProvider, unregisterDynamicProvider } from '@/agent/providers/types'
+import {
+  getModelsForProvider,
+  getProviderCatalogStatus,
+  getProviderConfig,
+  registerDynamicProvider,
+  unregisterDynamicProvider,
+} from '@/agent/providers/types'
 // The catalog module registers the token-purge listener at import time; the
 // expired-purge cases below only observe a 'failed' status when it is loaded
 // (in the app it always is — AppBootstrap imports it before any auth path).
@@ -120,14 +126,30 @@ it('does not save tokens when a device login is cancelled during session creatio
   localStorage.clear()
   const controller = new AbortController()
   let release!: (response: Response) => void
-  vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((resolve) => { release = resolve })))
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(
+      () =>
+        new Promise<Response>((resolve) => {
+          release = resolve
+        })
+    )
+  )
   try {
     const pending = performDeviceCodeFlow(BASE_URL, CLIENT_ID, undefined, controller.signal)
     controller.abort()
-    release(new Response(JSON.stringify({
-      device_code: 'device', user_code: '123', verification_uri: 'https://example.com',
-      interval: 1, expires_in: 60,
-    }), { status: 200 }))
+    release(
+      new Response(
+        JSON.stringify({
+          device_code: 'device',
+          user_code: '123',
+          verification_uri: 'https://example.com',
+          interval: 1,
+          expires_in: 60,
+        }),
+        { status: 200 }
+      )
+    )
     await expect(pending).rejects.toMatchObject({ name: 'AbortError' })
     expect(localStorage.getItem(TOKENS_KEY)).toBeNull()
   } finally {
@@ -138,15 +160,30 @@ it('does not save tokens when a device login is cancelled during session creatio
 it('defers device token persistence until the login commit', async () => {
   localStorage.clear()
   const token = {
-    access_token: 'new-access', token_type: 'Bearer', expires_in: 60,
-    refresh_token: 'new-refresh', refresh_expires_in: 3600,
+    access_token: 'new-access',
+    token_type: 'Bearer',
+    expires_in: 60,
+    refresh_token: 'new-refresh',
+    refresh_expires_in: 3600,
   }
-  vi.stubGlobal('fetch', vi.fn()
-    .mockResolvedValueOnce(new Response(JSON.stringify({
-      device_code: 'device', user_code: '123', verification_uri: 'https://example.com',
-      interval: 0, expires_in: 60,
-    }), { status: 200 }))
-    .mockResolvedValueOnce(new Response(JSON.stringify(token), { status: 200 })))
+  vi.stubGlobal(
+    'fetch',
+    vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            device_code: 'device',
+            user_code: '123',
+            verification_uri: 'https://example.com',
+            interval: 0,
+            expires_in: 60,
+          }),
+          { status: 200 }
+        )
+      )
+      .mockResolvedValueOnce(new Response(JSON.stringify(token), { status: 200 }))
+  )
   const open = vi.spyOn(window, 'open').mockImplementation(() => null)
   try {
     const result = await performDeviceCodeFlow(BASE_URL, CLIENT_ID)
@@ -160,15 +197,16 @@ it('defers device token persistence until the login commit', async () => {
   }
 })
 
-function seedStoredTokens(overrides: Partial<{
-  refresh_expires_at: number
-  access_expires_at: number
-  refresh_token: string
-}> = {}): { refresh_token: string; refresh_expires_at: number } {
+function seedStoredTokens(
+  overrides: Partial<{
+    refresh_expires_at: number
+    access_expires_at: number
+    refresh_token: string
+  }> = {}
+): { refresh_token: string; refresh_expires_at: number } {
   const now = Date.now()
   const refreshToken = overrides.refresh_token ?? 'refresh-token'
-  const refreshExpiresAt =
-    overrides.refresh_expires_at ?? now + 30 * 24 * 60 * 60 * 1000
+  const refreshExpiresAt = overrides.refresh_expires_at ?? now + 30 * 24 * 60 * 60 * 1000
   localStorage.setItem(
     TOKENS_KEY,
     JSON.stringify({
@@ -243,7 +281,9 @@ describe('llm-gateway-auth token refresh hardening', () => {
     })
 
     it('does not declare a live refresh backup to be an authenticated session', async () => {
-      loadApiKeyMock.mockResolvedValue(JSON.stringify({ refresh_token: 'refresh', refresh_expires_at: Date.now() + 60_000 }))
+      loadApiKeyMock.mockResolvedValue(
+        JSON.stringify({ refresh_token: 'refresh', refresh_expires_at: Date.now() + 60_000 })
+      )
       await seedGatewayCredentialState()
       expect(getGatewayCredentialStatus()).toBe('unknown')
     })
@@ -257,7 +297,12 @@ describe('llm-gateway-auth token refresh hardening', () => {
 
     it('does not discard the seed when an unrelated provider changes', async () => {
       let finish!: (value: string | null) => void
-      loadApiKeyMock.mockImplementation(() => new Promise((resolve) => { finish = resolve }))
+      loadApiKeyMock.mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            finish = resolve
+          })
+      )
       const pending = seedGatewayCredentialState()
       await vi.waitFor(() => expect(loadApiKeyMock).toHaveBeenCalled())
       const { credentialRegistry } = await import('@/agent/providers/credential-state')
@@ -269,7 +314,12 @@ describe('llm-gateway-auth token refresh hardening', () => {
 
     it('does not overwrite a login that commits while the backup is read', async () => {
       let finish!: (value: string | null) => void
-      loadApiKeyMock.mockImplementation(() => new Promise((resolve) => { finish = resolve }))
+      loadApiKeyMock.mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            finish = resolve
+          })
+      )
       const pending = seedGatewayCredentialState()
       await vi.waitFor(() => expect(loadApiKeyMock).toHaveBeenCalled())
       const { credentialRegistry } = await import('@/agent/providers/credential-state')
@@ -286,11 +336,15 @@ describe('llm-gateway-auth token refresh hardening', () => {
       const controller = new AbortController()
       const timeoutSpy = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(controller.signal)
       let refreshSignal: AbortSignal | undefined
-      const fetchMock = vi.fn()
+      const fetchMock = vi
+        .fn()
         .mockImplementationOnce((_url: string, init: RequestInit) => {
           refreshSignal = init.signal as AbortSignal
           return new Promise<Response>((_resolve, reject) =>
-            refreshSignal!.addEventListener('abort', () => reject(refreshSignal!.reason), { once: true }))
+            refreshSignal!.addEventListener('abort', () => reject(refreshSignal!.reason), {
+              once: true,
+            })
+          )
         })
         .mockResolvedValueOnce(refreshResponse('retry-token'))
       vi.stubGlobal('fetch', fetchMock)
@@ -303,7 +357,8 @@ describe('llm-gateway-auth token refresh hardening', () => {
 
         timeoutSpy.mockRestore()
         await expect(refreshAccessTokenWithStatus(BASE_URL, CLIENT_ID)).resolves.toMatchObject({
-          status: 'success', accessToken: 'retry-token',
+          status: 'success',
+          accessToken: 'retry-token',
         })
         expect(fetchMock).toHaveBeenCalledTimes(2)
       } finally {
@@ -319,7 +374,9 @@ describe('llm-gateway-auth token refresh hardening', () => {
         sharedSignal = init.signal as AbortSignal
         return new Promise<Response>((resolve, reject) => {
           complete = resolve
-          sharedSignal!.addEventListener('abort', () => reject(sharedSignal!.reason), { once: true })
+          sharedSignal!.addEventListener('abort', () => reject(sharedSignal!.reason), {
+            once: true,
+          })
         })
       })
       vi.stubGlobal('fetch', fetchMock)
@@ -341,7 +398,10 @@ describe('llm-gateway-auth token refresh hardening', () => {
     it('keeps the stored refresh_token and refresh_expires_at when the response has neither', async () => {
       const seeded = seedStoredTokens()
 
-      vi.stubGlobal('fetch', vi.fn(async () => refreshResponse('new-access', 120)))
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => refreshResponse('new-access', 120))
+      )
 
       const result = await refreshAccessTokenWithStatus(BASE_URL, CLIENT_ID)
       expect(result.status).toBe('success')
@@ -390,17 +450,18 @@ describe('llm-gateway-auth token refresh hardening', () => {
 
       vi.stubGlobal(
         'fetch',
-        vi.fn(async () =>
-          new Response(
-            JSON.stringify({
-              access_token: 'new-access',
-              token_type: 'Bearer',
-              expires_in: 60,
-              refresh_token: 'rotated-refresh',
-              refresh_expires_in: 7 * 24 * 3600,
-            }),
-            { status: 200 }
-          )
+        vi.fn(
+          async () =>
+            new Response(
+              JSON.stringify({
+                access_token: 'new-access',
+                token_type: 'Bearer',
+                expires_in: 60,
+                refresh_token: 'rotated-refresh',
+                refresh_expires_in: 7 * 24 * 3600,
+              }),
+              { status: 200 }
+            )
         )
       )
 
@@ -417,7 +478,10 @@ describe('llm-gateway-auth token refresh hardening', () => {
 
       vi.stubGlobal(
         'fetch',
-        vi.fn(async () => new Response(JSON.stringify({ token_type: 'Bearer', expires_in: 60 }), { status: 200 }))
+        vi.fn(
+          async () =>
+            new Response(JSON.stringify({ token_type: 'Bearer', expires_in: 60 }), { status: 200 })
+        )
       )
 
       const result = await refreshAccessTokenWithStatus(BASE_URL, CLIENT_ID)
@@ -433,8 +497,12 @@ describe('llm-gateway-auth token refresh hardening', () => {
 
       vi.stubGlobal(
         'fetch',
-        vi.fn(async () =>
-          new Response(JSON.stringify({ access_token: 'x', token_type: 'Bearer', expires_in: 0 }), { status: 200 })
+        vi.fn(
+          async () =>
+            new Response(
+              JSON.stringify({ access_token: 'x', token_type: 'Bearer', expires_in: 0 }),
+              { status: 200 }
+            )
         )
       )
 
@@ -453,8 +521,11 @@ describe('llm-gateway-auth token refresh hardening', () => {
 
       vi.stubGlobal(
         'fetch',
-        vi.fn(async () =>
-          new Response(JSON.stringify({ code: 'invalid_grant', message: 'token revoked' }), { status: 400 })
+        vi.fn(
+          async () =>
+            new Response(JSON.stringify({ code: 'invalid_grant', message: 'token revoked' }), {
+              status: 400,
+            })
         )
       )
 
@@ -469,8 +540,13 @@ describe('llm-gateway-auth token refresh hardening', () => {
     it('keeps the shared store when another context replaced the refresh token mid-flight', async () => {
       seedStoredTokens({ refresh_token: 'my-refresh' })
       let resolveRefresh!: (response: Response) => void
-      const refreshResponsePromise = new Promise<Response>((resolve) => { resolveRefresh = resolve })
-      vi.stubGlobal('fetch', vi.fn(() => refreshResponsePromise))
+      const refreshResponsePromise = new Promise<Response>((resolve) => {
+        resolveRefresh = resolve
+      })
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(() => refreshResponsePromise)
+      )
 
       const pending = refreshAccessTokenWithStatus(BASE_URL, CLIENT_ID)
 
@@ -478,7 +554,9 @@ describe('llm-gateway-auth token refresh hardening', () => {
       seedStoredTokens({ refresh_token: 'other-tab-refresh' })
 
       resolveRefresh(
-        new Response(JSON.stringify({ code: 'invalid_grant', message: 'token revoked' }), { status: 400 })
+        new Response(JSON.stringify({ code: 'invalid_grant', message: 'token revoked' }), {
+          status: 400,
+        })
       )
       const result = await pending
 
@@ -561,7 +639,9 @@ describe('llm-gateway-auth token refresh hardening', () => {
 
       vi.stubGlobal(
         'fetch',
-        vi.fn(async () => new Response(JSON.stringify({ message: 'upstream boom' }), { status: 502 }))
+        vi.fn(
+          async () => new Response(JSON.stringify({ message: 'upstream boom' }), { status: 502 })
+        )
       )
 
       const result = await refreshAccessTokenWithStatus(BASE_URL, CLIENT_ID)
@@ -596,7 +676,9 @@ describe('llm-gateway-auth token refresh hardening', () => {
     it('reuses one refresh request for concurrent callers', async () => {
       seedStoredTokens()
       let resolveRefresh!: (response: Response) => void
-      const refreshResponsePromise = new Promise<Response>((resolve) => { resolveRefresh = resolve })
+      const refreshResponsePromise = new Promise<Response>((resolve) => {
+        resolveRefresh = resolve
+      })
       const fetchMock = vi.fn(() => refreshResponsePromise)
       vi.stubGlobal('fetch', fetchMock)
 
@@ -616,8 +698,13 @@ describe('llm-gateway-auth token refresh hardening', () => {
     it('discards a refresh that completes after logout (stale session)', async () => {
       seedStoredTokens()
       let resolveRefresh!: (response: Response) => void
-      const refreshResponsePromise = new Promise<Response>((resolve) => { resolveRefresh = resolve })
-      vi.stubGlobal('fetch', vi.fn(() => refreshResponsePromise))
+      const refreshResponsePromise = new Promise<Response>((resolve) => {
+        resolveRefresh = resolve
+      })
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(() => refreshResponsePromise)
+      )
 
       const pending = refreshAccessTokenWithStatus(BASE_URL, CLIENT_ID)
       await logoutGateway() // session ends while the refresh is in flight
@@ -632,7 +719,15 @@ describe('llm-gateway-auth token refresh hardening', () => {
     it('does not overwrite a newer login committed in another tab', async () => {
       seedStoredTokens()
       let resolveRefresh!: (response: Response) => void
-      vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((resolve) => { resolveRefresh = resolve })))
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(
+          () =>
+            new Promise<Response>((resolve) => {
+              resolveRefresh = resolve
+            })
+        )
+      )
       const pending = refreshAccessTokenWithStatus(BASE_URL, CLIENT_ID)
       await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(1))
       const newer = JSON.parse(localStorage.getItem(TOKENS_KEY)!)
@@ -642,16 +737,26 @@ describe('llm-gateway-auth token refresh hardening', () => {
       resolveRefresh(refreshResponse('old-session-refresh', 60))
 
       await expect(pending).resolves.toMatchObject({ status: 'temporary_error' })
-      expect(JSON.parse(localStorage.getItem(TOKENS_KEY)!).refresh_token).toBe('newer-login-refresh')
+      expect(JSON.parse(localStorage.getItem(TOKENS_KEY)!).refresh_token).toBe(
+        'newer-login-refresh'
+      )
     })
 
     it('does not restore an old SQLite backup over a newer cross-tab login', async () => {
       seedStoredTokens()
-      vi.stubGlobal('fetch', vi.fn(async () => refreshResponse('old-session-refresh')))
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => refreshResponse('old-session-refresh'))
+      )
       const oldBackup = localStorage.getItem(TOKENS_KEY)!
       localStorage.removeItem(TOKENS_KEY)
       let releaseBackup!: (value: string) => void
-      loadApiKeyMock.mockImplementation(() => new Promise<string>((resolve) => { releaseBackup = resolve }))
+      loadApiKeyMock.mockImplementation(
+        () =>
+          new Promise<string>((resolve) => {
+            releaseBackup = resolve
+          })
+      )
       const pending = getValidAccessToken(BASE_URL, CLIENT_ID)
       await vi.waitFor(() => expect(loadApiKeyMock).toHaveBeenCalled())
       const newer = JSON.parse(oldBackup)
@@ -662,7 +767,9 @@ describe('llm-gateway-auth token refresh hardening', () => {
       releaseBackup(oldBackup)
 
       await expect(pending).resolves.toBe('newer-login-access')
-      expect(JSON.parse(localStorage.getItem(TOKENS_KEY)!).refresh_token).toBe('newer-login-refresh')
+      expect(JSON.parse(localStorage.getItem(TOKENS_KEY)!).refresh_token).toBe(
+        'newer-login-refresh'
+      )
     })
 
     it('logout does not hold the credential lock forever on a stalled key-store delete', async () => {
@@ -672,15 +779,17 @@ describe('llm-gateway-auth token refresh hardening', () => {
       let releaseStalledDelete!: () => void
       deleteApiKeyMock.mockImplementation((provider) =>
         provider === '__llm_gateway_refresh_token__'
-          ? new Promise<void>((resolve) => { releaseStalledDelete = resolve }) // never settles until released
-          : Promise.resolve(),
+          ? new Promise<void>((resolve) => {
+              releaseStalledDelete = resolve
+            }) // never settles until released
+          : Promise.resolve()
       )
 
       const logout = logoutGateway()
       const finishedEarly = await Promise.race([
         logout.then(
           () => 'done' as const,
-          () => 'done' as const,
+          () => 'done' as const
         ),
         new Promise<string>((resolve) => setTimeout(() => resolve('pending'), 20)),
       ])
@@ -698,9 +807,15 @@ describe('llm-gateway-auth token refresh hardening', () => {
 
     it('logout rejects instead of reporting success when the purge fails', async () => {
       seedStoredTokens()
-      registerDynamicProvider('llm-gateway',
+      registerDynamicProvider(
+        'llm-gateway',
         { baseURL: BASE_URL, modelName: 'old-model', headers: {} },
-        { category: 'chinese', displayName: 'Nutstore AI', models: [{ id: 'old-model', name: 'Old', capabilities: ['code'] }], catalogStatus: 'ready' },
+        {
+          category: 'chinese',
+          displayName: 'Nutstore AI',
+          models: [{ id: 'old-model', name: 'Old', capabilities: ['code'] }],
+          catalogStatus: 'ready',
+        }
       )
       // The refresh-token backup deletion fails: a surviving backup could be
       // resurrected by the SQLite fallback, so logout must NOT report
@@ -708,7 +823,7 @@ describe('llm-gateway-auth token refresh hardening', () => {
       deleteApiKeyMock.mockImplementation((provider) =>
         provider === '__llm_gateway_refresh_token__'
           ? Promise.reject(new Error('sqlite unavailable'))
-          : Promise.resolve(),
+          : Promise.resolve()
       )
 
       await expect(logoutGateway()).rejects.toThrow()
@@ -780,9 +895,8 @@ describe('llm-gateway-auth token refresh hardening', () => {
       // reporting complete (a "complete" logout that deleted a newer
       // session's credentials would leave the newer tab logged out).
       localStorage.clear()
-      const { __resetGatewayCredentialFencingForTests } = await import(
-        '@/agent/providers/gateway-credential-lock'
-      )
+      const { __resetGatewayCredentialFencingForTests } =
+        await import('@/agent/providers/gateway-credential-lock')
       __resetGatewayCredentialFencingForTests()
       // The lock grant itself stamps the commit sequence (seq=1) inside the
       // logout's critical section; a newer login commit is seq=2. The
@@ -795,7 +909,7 @@ describe('llm-gateway-auth token refresh hardening', () => {
           ? new Promise<void>((resolve) => {
               pendingDeletes.push(() => resolve())
             })
-          : Promise.resolve(),
+          : Promise.resolve()
       )
       const logout = logoutGateway()
       await vi.waitFor(() => expect(deleteApiKeyMock).toHaveBeenCalledTimes(1))
@@ -812,14 +926,17 @@ describe('llm-gateway-auth token refresh hardening', () => {
 
     it('preserves refreshed tokens when an older access-token rejection waits for the credential lock', async () => {
       const stored = seedStoredTokens()
-      const { withGatewayCredentialLock, GATEWAY_CREDENTIAL_LOCK } = await import(
-        '@/agent/providers/gateway-credential-lock'
-      )
+      const { withGatewayCredentialLock, GATEWAY_CREDENTIAL_LOCK } =
+        await import('@/agent/providers/gateway-credential-lock')
       const requests = vi.spyOn(navigator.locks, 'request')
       let release!: () => void
       let entered!: () => void
-      const enteredPromise = new Promise<void>((resolve) => { entered = resolve })
-      const gate = new Promise<void>((resolve) => { release = resolve })
+      const enteredPromise = new Promise<void>((resolve) => {
+        entered = resolve
+      })
+      const gate = new Promise<void>((resolve) => {
+        release = resolve
+      })
       const holder = withGatewayCredentialLock(async () => {
         entered()
         await gate
@@ -829,12 +946,17 @@ describe('llm-gateway-auth token refresh hardening', () => {
       try {
         const refresh = refreshAccessTokenWithStatus(BASE_URL, CLIENT_ID)
         await vi.waitFor(() => {
-          expect(requests.mock.calls.filter((call) => call[0] === GATEWAY_CREDENTIAL_LOCK)).toHaveLength(2)
+          expect(
+            requests.mock.calls.filter((call) => call[0] === GATEWAY_CREDENTIAL_LOCK)
+          ).toHaveLength(2)
         })
         const invalidation = invalidateGatewayAccessToken('stale-access-token')
         release()
         await holder
-        await expect(refresh).resolves.toMatchObject({ status: 'success', accessToken: 'new-valid-access' })
+        await expect(refresh).resolves.toMatchObject({
+          status: 'success',
+          accessToken: 'new-valid-access',
+        })
         await invalidation
         expect(JSON.parse(localStorage.getItem(TOKENS_KEY) || 'null')).toMatchObject({
           access_token: 'new-valid-access',
@@ -859,9 +981,15 @@ describe('llm-gateway-auth token refresh hardening', () => {
     })
 
     it('clears the prior gateway catalog after logout so another account cannot inherit it', async () => {
-      registerDynamicProvider('llm-gateway',
+      registerDynamicProvider(
+        'llm-gateway',
         { baseURL: `${BASE_URL}/v1`, modelName: 'old-model', headers: {} },
-        { category: 'chinese', displayName: 'Nutstore AI', models: [{ id: 'old-model', name: 'Old', capabilities: ['code'] }], catalogStatus: 'ready' },
+        {
+          category: 'chinese',
+          displayName: 'Nutstore AI',
+          models: [{ id: 'old-model', name: 'Old', capabilities: ['code'] }],
+          catalogStatus: 'ready',
+        }
       )
       try {
         await logoutGateway()
@@ -873,12 +1001,20 @@ describe('llm-gateway-auth token refresh hardening', () => {
 
     it('keeps the prior gateway catalog with a failed status when the refresh token expires', async () => {
       seedStoredTokens({ refresh_expires_at: Date.now() - 1000 })
-      registerDynamicProvider('llm-gateway',
+      registerDynamicProvider(
+        'llm-gateway',
         { baseURL: `${BASE_URL}/v1`, modelName: 'old-model', headers: {} },
-        { category: 'chinese', displayName: 'Nutstore AI', models: [{ id: 'old-model', name: 'Old', capabilities: ['code'] }], catalogStatus: 'ready' },
+        {
+          category: 'chinese',
+          displayName: 'Nutstore AI',
+          models: [{ id: 'old-model', name: 'Old', capabilities: ['code'] }],
+          catalogStatus: 'ready',
+        }
       )
       try {
-        await expect(refreshAccessTokenWithStatus(BASE_URL, CLIENT_ID)).resolves.toMatchObject({ status: 'expired' })
+        await expect(refreshAccessTokenWithStatus(BASE_URL, CLIENT_ID)).resolves.toMatchObject({
+          status: 'expired',
+        })
         // An expired session is NOT a logout (#224): the provider stays
         // registered so Retry / re-login remain reachable, and the last usable
         // list stays visible instead of disappearing with the purge.
@@ -901,7 +1037,9 @@ describe('llm-gateway-auth token refresh hardening', () => {
       })
       expect(settingsStoreState.hasApiKey).toBe(true)
 
-      await expect(refreshAccessTokenWithStatus(BASE_URL, CLIENT_ID)).resolves.toMatchObject({ status: 'expired' })
+      await expect(refreshAccessTokenWithStatus(BASE_URL, CLIENT_ID)).resolves.toMatchObject({
+        status: 'expired',
+      })
 
       // checkHasApiKey() answers from a module-level cache that only the
       // login / logout / reconcile paths invalidate. Without this, a cached
@@ -926,7 +1064,9 @@ describe('llm-gateway-auth token refresh hardening', () => {
         if (key === '__llm_gateway_refresh_token__') settingsStoreState.gatewayKeyPresent = false
       })
 
-      await expect(refreshAccessTokenWithStatus(BASE_URL, CLIENT_ID)).resolves.toMatchObject({ status: 'expired' })
+      await expect(refreshAccessTokenWithStatus(BASE_URL, CLIENT_ID)).resolves.toMatchObject({
+        status: 'expired',
+      })
 
       // checkHasApiKey() answers for the SELECTED provider: forcing it here
       // would resolve that provider's status and end its loading state before
@@ -938,14 +1078,25 @@ describe('llm-gateway-auth token refresh hardening', () => {
 
     it('records the outage before the purge awaits the key store, so an in-flight refresh can still commit', async () => {
       seedStoredTokens({ refresh_expires_at: Date.now() - 1000 })
-      registerDynamicProvider('llm-gateway',
+      registerDynamicProvider(
+        'llm-gateway',
         { baseURL: `${BASE_URL}/v1`, modelName: 'old-model', headers: {} },
-        { category: 'chinese', displayName: 'Nutstore AI', models: [{ id: 'old-model', name: 'Old', capabilities: ['code'] }], catalogStatus: 'ready' },
+        {
+          category: 'chinese',
+          displayName: 'Nutstore AI',
+          models: [{ id: 'old-model', name: 'Old', capabilities: ['code'] }],
+          catalogStatus: 'ready',
+        }
       )
       // Catalog work that started BEFORE the purge and is still in flight.
       const inFlightRefresh = beginGatewayCatalogRefresh()
       let releaseDelete!: () => void
-      deleteApiKeyMock.mockImplementationOnce(() => new Promise<void>((resolve) => { releaseDelete = resolve }))
+      deleteApiKeyMock.mockImplementationOnce(
+        () =>
+          new Promise<void>((resolve) => {
+            releaseDelete = resolve
+          })
+      )
 
       const purging = refreshAccessTokenWithStatus(BASE_URL, CLIENT_ID)
       await vi.waitFor(() => expect(deleteApiKeyMock).toHaveBeenCalled())
@@ -963,7 +1114,11 @@ describe('llm-gateway-auth token refresh hardening', () => {
       // ...and it claimed no catalog version of its own, so the work that
       // started before it can still commit.
       expect(isGatewayCatalogRefreshCurrent(inFlightRefresh)).toBe(true)
-      registerGatewayModels([{ id: 'new-model', name: 'New', capabilities: ['code'] }], 'ready', inFlightRefresh)
+      registerGatewayModels(
+        [{ id: 'new-model', name: 'New', capabilities: ['code'] }],
+        'ready',
+        inFlightRefresh
+      )
       expect(getProviderCatalogStatus('llm-gateway')).toBe('ready')
     })
 
@@ -972,8 +1127,11 @@ describe('llm-gateway-auth token refresh hardening', () => {
 
       vi.stubGlobal(
         'fetch',
-        vi.fn(async () =>
-          new Response(JSON.stringify({ code: 'invalid_grant', message: 'token revoked' }), { status: 400 })
+        vi.fn(
+          async () =>
+            new Response(JSON.stringify({ code: 'invalid_grant', message: 'token revoked' }), {
+              status: 400,
+            })
         )
       )
 
@@ -989,8 +1147,11 @@ describe('llm-gateway-auth token refresh hardening', () => {
 
       vi.stubGlobal(
         'fetch',
-        vi.fn(async () =>
-          new Response(JSON.stringify({ code: 'invalid_grant', message: 'token revoked' }), { status: 400 })
+        vi.fn(
+          async () =>
+            new Response(JSON.stringify({ code: 'invalid_grant', message: 'token revoked' }), {
+              status: 400,
+            })
         )
       )
 
@@ -1015,8 +1176,11 @@ describe('llm-gateway-auth token refresh hardening', () => {
 
       vi.stubGlobal(
         'fetch',
-        vi.fn(async () =>
-          new Response(JSON.stringify({ code: 'invalid_grant', message: 'token revoked' }), { status: 400 })
+        vi.fn(
+          async () =>
+            new Response(JSON.stringify({ code: 'invalid_grant', message: 'token revoked' }), {
+              status: 400,
+            })
         )
       )
       await getValidAccessToken(BASE_URL, CLIENT_ID)
@@ -1027,8 +1191,11 @@ describe('llm-gateway-auth token refresh hardening', () => {
       // (browser eviction). The next read must report 'missing' — the
       // expired verdict belonged to the OLD session.
       const token = {
-        access_token: 'new-access', token_type: 'Bearer', expires_in: 60,
-        refresh_token: 'new-refresh', refresh_expires_in: 3600,
+        access_token: 'new-access',
+        token_type: 'Bearer',
+        expires_in: 60,
+        refresh_token: 'new-refresh',
+        refresh_expires_in: 3600,
       }
       persistDeviceLoginTokens(token as never, CLIENT_ID, BASE_URL)
       localStorage.removeItem(TOKENS_KEY)
@@ -1042,8 +1209,11 @@ describe('llm-gateway-auth token refresh hardening', () => {
 
       vi.stubGlobal(
         'fetch',
-        vi.fn(async () =>
-          new Response(JSON.stringify({ code: 'invalid_grant', message: 'token revoked' }), { status: 400 })
+        vi.fn(
+          async () =>
+            new Response(JSON.stringify({ code: 'invalid_grant', message: 'token revoked' }), {
+              status: 400,
+            })
         )
       )
       await getValidAccessToken(BASE_URL, CLIENT_ID)
@@ -1116,12 +1286,10 @@ describe('llm-gateway-auth token refresh hardening', () => {
       // inside the factory (the refresh-token backup awaits a dynamic
       // import before writing). The second fence check must refuse the
       // effectful call: saveApiKey is NEVER invoked for the fenced op.
-      const { runBoundedFencedKeyStoreMutationForTests } = await import(
-        '@/agent/providers/llm-gateway-auth'
-      )
-      const { __resetGatewayCredentialFencingForTests } = await import(
-        '@/agent/providers/gateway-credential-lock'
-      )
+      const { runBoundedFencedKeyStoreMutationForTests } =
+        await import('@/agent/providers/llm-gateway-auth')
+      const { __resetGatewayCredentialFencingForTests } =
+        await import('@/agent/providers/gateway-credential-lock')
       __resetGatewayCredentialFencingForTests()
       saveApiKeyMock.mockResolvedValue(undefined)
       let reachedSave = false
@@ -1131,7 +1299,9 @@ describe('llm-gateway-auth token refresh hardening', () => {
         localStorage.setItem(COMMIT_SEQ_KEY, String(9)) // a newer commit lands
         if (Number(localStorage.getItem(COMMIT_SEQ_KEY)) > 0) {
           reachedSave = true // mirrors the factory's flow: the check below refuses
-          throw new Error('key-store op fenced: a newer credential commit landed while this op was pending')
+          throw new Error(
+            'key-store op fenced: a newer credential commit landed while this op was pending'
+          )
         }
         await saveApiKeyMock('__llm_gateway_refresh_token__', 'blob')
       })
@@ -1151,24 +1321,27 @@ describe('llm-gateway-auth token refresh hardening', () => {
       // simulated by bumping the shared sequence directly (a real
       // withGatewayCredentialLock grant would stall on this op's own
       // quiescence wait — the lock waits for pending ops by design).
-      const { runBoundedFencedKeyStoreMutationForTests } = await import(
-        '@/agent/providers/llm-gateway-auth'
-      )
-      const { __resetGatewayCredentialFencingForTests } = await import(
-        '@/agent/providers/gateway-credential-lock'
-      )
+      const { runBoundedFencedKeyStoreMutationForTests } =
+        await import('@/agent/providers/llm-gateway-auth')
+      const { __resetGatewayCredentialFencingForTests } =
+        await import('@/agent/providers/gateway-credential-lock')
       __resetGatewayCredentialFencingForTests()
       settingsStoreState.modelCredentialStatusError = null
       settingsStoreState.modelCredentialStatus = 'valid'
 
       let releaseWrite!: () => void
       const op = runBoundedFencedKeyStoreMutationForTests(
-        () => new Promise<void>((resolve) => { releaseWrite = resolve }),
+        () =>
+          new Promise<void>((resolve) => {
+            releaseWrite = resolve
+          })
       )
       // The deadline rejects `result` after 10s while the write is pending.
       const deadlineRejection = await op.then(
-        () => { throw new Error('op should have rejected via deadline') },
-        (e: unknown) => e,
+        () => {
+          throw new Error('op should have rejected via deadline')
+        },
+        (e: unknown) => e
       )
       expect((deadlineRejection as Error).message).toMatch(/timed out/)
       // A newer credential commit lands (seq bump), fencing the still-
@@ -1189,12 +1362,10 @@ describe('llm-gateway-auth token refresh hardening', () => {
       // the pre-dispatch check and the effect): the wrapper must throw the
       // fenced error AND escalate — the landed write may have overwritten a
       // newer credential, so the stored state is untrustworthy.
-      const { runBoundedFencedKeyStoreMutationForTests } = await import(
-        '@/agent/providers/llm-gateway-auth'
-      )
-      const { __resetGatewayCredentialFencingForTests } = await import(
-        '@/agent/providers/gateway-credential-lock'
-      )
+      const { runBoundedFencedKeyStoreMutationForTests } =
+        await import('@/agent/providers/llm-gateway-auth')
+      const { __resetGatewayCredentialFencingForTests } =
+        await import('@/agent/providers/gateway-credential-lock')
       __resetGatewayCredentialFencingForTests()
       settingsStoreState.modelCredentialStatusError = null
       settingsStoreState.modelCredentialStatus = 'valid'
@@ -1203,7 +1374,9 @@ describe('llm-gateway-auth token refresh hardening', () => {
       let writeRan = false
       const op = runBoundedFencedKeyStoreMutationForTests(() => {
         writeRan = true
-        return new Promise<void>((resolve) => { releaseWrite = resolve })
+        return new Promise<void>((resolve) => {
+          releaseWrite = resolve
+        })
       })
       // The factory runs on the released gate (a microtask after
       // registration): an unfenced op dispatches its write.
@@ -1224,16 +1397,15 @@ describe('llm-gateway-auth token refresh hardening', () => {
     const PENDING_OPS_KEY = 'eo2weave-gateway-keystore-pending-ops'
 
     it('a credential commit waits for key-store ops still pending in ANOTHER tab', async () => {
-      const { withGatewayCredentialLock } = await import(
-        '@/agent/providers/gateway-credential-lock'
-      )
+      const { withGatewayCredentialLock } =
+        await import('@/agent/providers/gateway-credential-lock')
       // Simulate tab A: it dispatched a key-store op that registered in the
       // SHARED counter registry (exactly what trackPendingKeyStoreOp does
       // there). This tab's own registry is empty — the pre-barrier
       // implementation would admit the commit immediately.
       localStorage.setItem(
         PENDING_OPS_KEY,
-        JSON.stringify({ 'tab-other': { ops: ['op-late-write'], updatedAt: Date.now() } }),
+        JSON.stringify({ 'tab-other': { ops: ['op-late-write'], updatedAt: Date.now() } })
       )
 
       let commitSettled = false
@@ -1254,9 +1426,8 @@ describe('llm-gateway-auth token refresh hardening', () => {
     }, 20_000)
 
     it('a stale registry entry from a crashed tab does not stall commits', async () => {
-      const { withGatewayCredentialLock } = await import(
-        '@/agent/providers/gateway-credential-lock'
-      )
+      const { withGatewayCredentialLock } =
+        await import('@/agent/providers/gateway-credential-lock')
       // A tab died while its entry was registered; the entry's timestamp is
       // past the TTL, so it must be treated as abandoned, not as a pending
       // op blocking every credential commit until the quiescence cap.
@@ -1264,11 +1435,9 @@ describe('llm-gateway-auth token refresh hardening', () => {
         PENDING_OPS_KEY,
         JSON.stringify({
           'tab-crashed': { ops: ['op-ghost'], updatedAt: Date.now() - 61_000 },
-        }),
+        })
       )
-      await expect(
-        withGatewayCredentialLock(async () => 'commit'),
-      ).resolves.toBe('commit')
+      await expect(withGatewayCredentialLock(async () => 'commit')).resolves.toBe('commit')
     }, 20_000)
   })
 
@@ -1300,16 +1469,15 @@ describe('llm-gateway-auth token refresh hardening', () => {
       const opId = 'op-suspended'
       localStorage.setItem(
         PENDING_OPS_KEY,
-        JSON.stringify({ 'tab-suspended': { ops: [opId], updatedAt: Date.now() - 61_000 } }),
+        JSON.stringify({ 'tab-suspended': { ops: [opId], updatedAt: Date.now() - 61_000 } })
       )
       localStorage.setItem(PENDING_OP_SEQ_PREFIX + opId, '0')
 
       // Tab B: the stale entry reads as abandoned, so the commit is
       // admitted — and it bumps the shared commit sequence past tab A's
       // stamp, fencing the still-pending op.
-      const { pendingKeyStoreOpIsFenced, withGatewayCredentialLock } = await import(
-        '@/agent/providers/gateway-credential-lock'
-      )
+      const { pendingKeyStoreOpIsFenced, withGatewayCredentialLock } =
+        await import('@/agent/providers/gateway-credential-lock')
       expect(pendingKeyStoreOpIsFenced(opId)).toBe(false)
       await withGatewayCredentialLock(async () => 'newer-commit')
       expect(pendingKeyStoreOpIsFenced(opId)).toBe(true)
@@ -1337,9 +1505,8 @@ describe('llm-gateway-auth token refresh hardening', () => {
       // stale resumed write could damage newer credentials. With one
       // storage key PER OP, concurrent registrations cannot overwrite each
       // other: each setItem touches only its own key.
-      const { pendingKeyStoreOpIsFenced, withGatewayCredentialLock } = await import(
-        '@/agent/providers/gateway-credential-lock'
-      )
+      const { pendingKeyStoreOpIsFenced, withGatewayCredentialLock } =
+        await import('@/agent/providers/gateway-credential-lock')
       // Direct simulated registrations, exactly what trackPendingKeyStoreOp
       // stamps at registration time (op A at seq 0).
       const opA = 'op-tab-a'
@@ -1379,16 +1546,21 @@ describe('resolveGatewayDispatchCredential (#172 findings 3+4+5)', () => {
     vi.unstubAllGlobals()
   })
 
-  function seed(overrides: Partial<{ access_expires_at: number; refresh_expires_at: number }> = {}) {
+  function seed(
+    overrides: Partial<{ access_expires_at: number; refresh_expires_at: number }> = {}
+  ) {
     const now = Date.now()
-    localStorage.setItem(TOKENS_KEY, JSON.stringify({
-      access_token: 'access-token-1',
-      refresh_token: 'refresh-token',
-      access_expires_at: overrides.access_expires_at ?? now + 10 * 60 * 1000,
-      refresh_expires_at: overrides.refresh_expires_at ?? now + 30 * 24 * 60 * 60 * 1000,
-      client_id: CLIENT_ID,
-      base_url: BASE_URL,
-    }))
+    localStorage.setItem(
+      TOKENS_KEY,
+      JSON.stringify({
+        access_token: 'access-token-1',
+        refresh_token: 'refresh-token',
+        access_expires_at: overrides.access_expires_at ?? now + 10 * 60 * 1000,
+        refresh_expires_at: overrides.refresh_expires_at ?? now + 30 * 24 * 60 * 60 * 1000,
+        client_id: CLIENT_ID,
+        base_url: BASE_URL,
+      })
+    )
   }
 
   it('returns the current access token from the shared token pair WITHOUT the SQLite shadow (#172.5)', async () => {
@@ -1405,13 +1577,23 @@ describe('resolveGatewayDispatchCredential (#172 findings 3+4+5)', () => {
   it('refreshes an expired access token and returns the new token', async () => {
     seed({ access_expires_at: Date.now() - 1000 })
     let refreshCalls = 0
-    vi.stubGlobal('fetch', vi.fn(async (url: RequestInfo | URL) => {
-      if (String(url).includes('/v1/auth/refresh')) {
-        refreshCalls++
-        return new Response(JSON.stringify({ access_token: 'brand-new-access', expires_in: 600, token_type: 'Bearer' }), { status: 200 })
-      }
-      return new Response('{}', { status: 404 })
-    }))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: RequestInfo | URL) => {
+        if (String(url).includes('/v1/auth/refresh')) {
+          refreshCalls++
+          return new Response(
+            JSON.stringify({
+              access_token: 'brand-new-access',
+              expires_in: 600,
+              token_type: 'Bearer',
+            }),
+            { status: 200 }
+          )
+        }
+        return new Response('{}', { status: 404 })
+      })
+    )
 
     const resolved = await resolveGatewayDispatchCredential(BASE_URL, CLIENT_ID)
     expect(resolved).toEqual({ ok: true, accessToken: 'brand-new-access' })
@@ -1431,7 +1613,8 @@ describe('resolveGatewayDispatchCredential (#172 findings 3+4+5)', () => {
   it('reports expired (not missing) when only the refresh-token record of a dead session survives', async () => {
     localStorage.clear()
     loadApiKeyMock.mockImplementation(async (provider: string) =>
-      provider === '__llm_gateway_refresh_token__' ? '{"refresh_token":"dead"}' : null)
+      provider === '__llm_gateway_refresh_token__' ? '{"refresh_token":"dead"}' : null
+    )
 
     const resolved = await resolveGatewayDispatchCredential(BASE_URL, CLIENT_ID)
     expect(resolved.ok).toBe(false)
@@ -1466,9 +1649,12 @@ describe('resolveGatewayDispatchCredential (#172 findings 3+4+5)', () => {
 
   it('reports temporary on a transient refresh failure and keeps the stored tokens', async () => {
     seed({ access_expires_at: Date.now() - 1000 })
-    vi.stubGlobal('fetch', vi.fn(async () => {
-      throw new TypeError('network down')
-    }))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new TypeError('network down')
+      })
+    )
 
     const resolved = await resolveGatewayDispatchCredential(BASE_URL, CLIENT_ID)
     expect(resolved.ok).toBe(false)
@@ -1482,17 +1668,23 @@ describe('resolveGatewayDispatchCredential (#172 findings 3+4+5)', () => {
     // A future access expiry with an EMPTY token previously passed the
     // fresh-token branch and dispatched without Authorization.
     const now = Date.now()
-    localStorage.setItem(TOKENS_KEY, JSON.stringify({
-      access_token: '',
-      refresh_token: 'refresh-token',
-      access_expires_at: now + 10 * 60 * 1000,
-      refresh_expires_at: now + 30 * 24 * 60 * 60 * 1000,
-      client_id: CLIENT_ID,
-      base_url: BASE_URL,
-    }))
-    vi.stubGlobal('fetch', vi.fn(async () => {
-      throw new TypeError('network down')
-    }))
+    localStorage.setItem(
+      TOKENS_KEY,
+      JSON.stringify({
+        access_token: '',
+        refresh_token: 'refresh-token',
+        access_expires_at: now + 10 * 60 * 1000,
+        refresh_expires_at: now + 30 * 24 * 60 * 60 * 1000,
+        client_id: CLIENT_ID,
+        base_url: BASE_URL,
+      })
+    )
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new TypeError('network down')
+      })
+    )
 
     const resolved = await resolveGatewayDispatchCredential(BASE_URL, CLIENT_ID)
     expect(resolved.ok).toBe(false)
@@ -1501,17 +1693,23 @@ describe('resolveGatewayDispatchCredential (#172 findings 3+4+5)', () => {
 
   it('does NOT pass a whitespace-only access token as valid (#175)', async () => {
     const now = Date.now()
-    localStorage.setItem(TOKENS_KEY, JSON.stringify({
-      access_token: '   ',
-      refresh_token: 'refresh-token',
-      access_expires_at: now + 10 * 60 * 1000,
-      refresh_expires_at: now + 30 * 24 * 60 * 60 * 1000,
-      client_id: CLIENT_ID,
-      base_url: BASE_URL,
-    }))
-    vi.stubGlobal('fetch', vi.fn(async () => {
-      throw new TypeError('network down')
-    }))
+    localStorage.setItem(
+      TOKENS_KEY,
+      JSON.stringify({
+        access_token: '   ',
+        refresh_token: 'refresh-token',
+        access_expires_at: now + 10 * 60 * 1000,
+        refresh_expires_at: now + 30 * 24 * 60 * 60 * 1000,
+        client_id: CLIENT_ID,
+        base_url: BASE_URL,
+      })
+    )
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new TypeError('network down')
+      })
+    )
 
     const resolved = await resolveGatewayDispatchCredential(BASE_URL, CLIENT_ID)
     expect(resolved.ok).toBe(false)
@@ -1520,9 +1718,15 @@ describe('resolveGatewayDispatchCredential (#172 findings 3+4+5)', () => {
 
   it('reports expired when the refresh token is definitively invalid', async () => {
     seed({ access_expires_at: Date.now() - 1000 })
-    vi.stubGlobal('fetch', vi.fn(async () =>
-      new Response(JSON.stringify({ code: 'invalid_grant', message: 'revoked' }), { status: 400 })
-    ))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ code: 'invalid_grant', message: 'revoked' }), {
+            status: 400,
+          })
+      )
+    )
 
     const resolved = await resolveGatewayDispatchCredential(BASE_URL, CLIENT_ID)
     expect(resolved.ok).toBe(false)
@@ -1574,7 +1778,10 @@ describe('cross-tab session events (#171 observer subscription)', () => {
     try {
       const generationBefore = getGatewayAuthSessionGeneration()
       // Same refresh identity, new access token: another tab's refresh.
-      emit(tokensValue('same-refresh', 'old-access', true), tokensValue('same-refresh', 'new-access', false))
+      emit(
+        tokensValue('same-refresh', 'old-access', true),
+        tokensValue('same-refresh', 'new-access', false)
+      )
 
       expect(events).toHaveLength(1)
       expect(events[0].type).toBe('access-refresh')
@@ -1616,7 +1823,11 @@ describe('gateway follow-up review regressions', () => {
     deleteApiKeyMock.mockReset().mockResolvedValue(undefined)
     saveApiKeyMock.mockReset().mockResolvedValue(undefined)
   })
-  afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); localStorage.clear() })
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+    localStorage.clear()
+  })
 
   it('treats an unreadable local token store as temporary when no backup exists', async () => {
     vi.stubGlobal('localStorage', {
@@ -1630,7 +1841,11 @@ describe('gateway follow-up review regressions', () => {
   })
 
   it('treats an unreadable local token store and unusable backup as temporary', async () => {
-    vi.stubGlobal('localStorage', { getItem: () => { throw new Error('localStorage unavailable') } })
+    vi.stubGlobal('localStorage', {
+      getItem: () => {
+        throw new Error('localStorage unavailable')
+      },
+    })
     loadApiKeyMock.mockResolvedValue('{invalid')
     const resolved = await resolveGatewayDispatchCredential(BASE_URL, CLIENT_ID)
     expect(resolved).toMatchObject({ ok: false, kind: 'temporary' })
@@ -1638,7 +1853,10 @@ describe('gateway follow-up review regressions', () => {
 
   it('rejects a whitespace-only access token returned by refresh', async () => {
     seedStoredTokens()
-    vi.stubGlobal('fetch', vi.fn(async () => refreshResponse('   ', 600)))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => refreshResponse('   ', 600))
+    )
     const result = await resolveGatewayDispatchCredential(BASE_URL, CLIENT_ID)
     expect(result).toMatchObject({ ok: false, kind: 'temporary' })
     expect(JSON.parse(localStorage.getItem(TOKENS_KEY)!).access_token).toBe('stale-access-token')
@@ -1649,30 +1867,53 @@ describe('gateway follow-up review regressions', () => {
     const fetchMock = vi.fn(async () => refreshResponse('new-access', 600))
     vi.stubGlobal('fetch', fetchMock)
     const existingLocks = navigator.locks
-    vi.stubGlobal('navigator', { locks: { request: async (name: string, callback: () => Promise<unknown>) => {
-      if (name !== 'eo2weave-gateway-refresh') return existingLocks.request(name, callback)
-      await callback()
-      throw new Error('callback failed')
-    } } })
-    await expect(refreshAccessTokenWithStatus(BASE_URL, CLIENT_ID)).rejects.toThrow('callback failed')
+    vi.stubGlobal('navigator', {
+      locks: {
+        request: async (name: string, callback: () => Promise<unknown>) => {
+          if (name !== 'eo2weave-gateway-refresh') return existingLocks.request(name, callback)
+          await callback()
+          throw new Error('callback failed')
+        },
+      },
+    })
+    await expect(refreshAccessTokenWithStatus(BASE_URL, CLIENT_ID)).rejects.toThrow(
+      'callback failed'
+    )
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 })
 
 describe('cross-tab refresh coalescing', () => {
-  afterEach(() => { vi.unstubAllGlobals(); localStorage.clear() })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    localStorage.clear()
+  })
   it('adopts a token refreshed while waiting for the cross-tab lock', async () => {
     seedStoredTokens()
     const initial = JSON.parse(localStorage.getItem(TOKENS_KEY)!)
     const fetchMock = vi.fn(async () => refreshResponse('unnecessary', 600))
     vi.stubGlobal('fetch', fetchMock)
     const existingLocks = navigator.locks
-    vi.stubGlobal('navigator', { locks: { request: async (name: string, callback: () => Promise<unknown>) => {
-      if (name !== 'eo2weave-gateway-refresh') return existingLocks.request(name, callback)
-      localStorage.setItem(TOKENS_KEY, JSON.stringify({ ...initial, access_token: 'peer-token', access_expires_at: Date.now() + 600_000 }))
-      return callback()
-    } } })
-    await expect(refreshAccessTokenWithStatus(BASE_URL, CLIENT_ID)).resolves.toMatchObject({ status: 'success', accessToken: 'peer-token' })
+    vi.stubGlobal('navigator', {
+      locks: {
+        request: async (name: string, callback: () => Promise<unknown>) => {
+          if (name !== 'eo2weave-gateway-refresh') return existingLocks.request(name, callback)
+          localStorage.setItem(
+            TOKENS_KEY,
+            JSON.stringify({
+              ...initial,
+              access_token: 'peer-token',
+              access_expires_at: Date.now() + 600_000,
+            })
+          )
+          return callback()
+        },
+      },
+    })
+    await expect(refreshAccessTokenWithStatus(BASE_URL, CLIENT_ID)).resolves.toMatchObject({
+      status: 'success',
+      accessToken: 'peer-token',
+    })
     expect(fetchMock).not.toHaveBeenCalled()
   })
 })
@@ -1703,8 +1944,10 @@ describe('credential status generation fence (#180)', () => {
     let releaseLoad!: (value: string | null) => void
     loadApiKeyMock.mockImplementation((provider) =>
       provider === '__llm_gateway_refresh_token__'
-        ? new Promise<string | null>((resolve) => { releaseLoad = resolve })
-        : Promise.resolve(null),
+        ? new Promise<string | null>((resolve) => {
+            releaseLoad = resolve
+          })
+        : Promise.resolve(null)
     )
 
     const pending = getValidAccessToken(BASE_URL, CLIENT_ID)
@@ -1719,12 +1962,14 @@ describe('credential status generation fence (#180)', () => {
         refresh_expires_in: 3600,
       },
       CLIENT_ID,
-      BASE_URL,
+      BASE_URL
     )
     expect(localStorage.getItem(TOKENS_KEY)).toContain('new-session-refresh')
     const { credentialRegistry } = await import('@/agent/providers/credential-state')
     const subsequentVerdicts: string[] = []
-    const unsubscribe = credentialRegistry.subscribe('llm-gateway', state => subsequentVerdicts.push(state.kind))
+    const unsubscribe = credentialRegistry.subscribe('llm-gateway', (state) =>
+      subsequentVerdicts.push(state.kind)
+    )
 
     releaseLoad(null)
     await pending
@@ -1745,7 +1990,10 @@ describe('credential status generation fence (#180)', () => {
 
   it('reports valid after a successful refresh commit', async () => {
     seedStoredTokens()
-    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(refreshResponse('refreshed-token', 60))))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(refreshResponse('refreshed-token', 60)))
+    )
 
     const result = await refreshAccessTokenWithStatus(BASE_URL, CLIENT_ID)
     expect(result.status).toBe('success')
@@ -1757,7 +2005,10 @@ describe('credential status generation fence (#180)', () => {
 
   it('treats the refreshed token as current and a replaced one as stale (#214)', async () => {
     seedStoredTokens()
-    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(refreshResponse('refreshed-token', 60))))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(refreshResponse('refreshed-token', 60)))
+    )
 
     const result = await refreshAccessTokenWithStatus(BASE_URL, CLIENT_ID)
     expect(result.status).toBe('success')
@@ -1772,7 +2023,10 @@ describe('credential status generation fence (#180)', () => {
   it('counts a SQLite-recovered credential as current (#214 Sourcery round 3)', async () => {
     // localStorage unreadable → the resolver recovers the pair from the
     // SQLite api-key-store backup. The helper must vouch for THAT token.
-    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(refreshResponse('recovered-token', 600))))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(refreshResponse('recovered-token', 600)))
+    )
     const recovered = JSON.stringify({
       access_token: 'recovered-token',
       refresh_token: 'recovered-refresh',
@@ -1783,7 +2037,7 @@ describe('credential status generation fence (#180)', () => {
       throw new Error('storage unavailable')
     })
     loadApiKeyMock.mockImplementation(async (provider: string) =>
-      provider === '__llm_gateway_refresh_token__' ? recovered : null,
+      provider === '__llm_gateway_refresh_token__' ? recovered : null
     )
 
     try {
@@ -1810,7 +2064,8 @@ describe('hasStoredSession (#277)', () => {
   it('counts the durable refresh record when localStorage was evicted', async () => {
     localStorage.clear()
     loadApiKeyMock.mockImplementation(async (provider: string) =>
-      provider === '__llm_gateway_refresh_token__' ? '{"refresh_token":"r"}' : null)
+      provider === '__llm_gateway_refresh_token__' ? '{"refresh_token":"r"}' : null
+    )
 
     // The pair is gone but the record survives: the next dispatch restores the
     // session from it, so the card must not offer a login.
@@ -1852,7 +2107,9 @@ describe('buildAuthorizationUrl attribution (#520081)', () => {
 
   it('never duplicates user_code when the server already embedded it', () => {
     const url = buildAuthorizationUrl('https://ai.jianguoyun.com/authorize?user_code=SRV', 'LOCAL')
-    expect(url).toBe(`https://ai.jianguoyun.com/authorize?user_code=SRV&utm_source=${AI_CONSOLE_UTM_SOURCE}`)
+    expect(url).toBe(
+      `https://ai.jianguoyun.com/authorize?user_code=SRV&utm_source=${AI_CONSOLE_UTM_SOURCE}`
+    )
     expect(url).not.toContain('LOCAL')
   })
 
@@ -1884,7 +2141,10 @@ describe('buildAuthorizationUrl attribution (#520081)', () => {
     // attribution. The query-key check appends the REAL key; the URL API also
     // normalizes the decoy value (its "=" gets encoded), so exactly ONE
     // literal utm_source= remains — the true attribution key.
-    const url = buildAuthorizationUrl('https://ai.jianguoyun.com/authorize?next=/utm_source=page', 'CODE')
+    const url = buildAuthorizationUrl(
+      'https://ai.jianguoyun.com/authorize?next=/utm_source=page',
+      'CODE'
+    )
     expect(url).toContain(`utm_source=${AI_CONSOLE_UTM_SOURCE}`)
     expect(url.match(/utm_source=/g)).toHaveLength(1)
     expect(url).toContain('user_code=CODE')

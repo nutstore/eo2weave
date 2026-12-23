@@ -127,7 +127,11 @@ export function createSwitchModeExecutor(opts?: {
     //
     // No handler (script agent, nested invocation) → treat as declined. Never
     // assume consent the user never gave.
-    const question = t(useI18nStore.getState().locale, mode === 'act' ? 'agent.mode.switchQuestionAct' : 'agent.mode.switchQuestionPlan', { reason: reason ?? '' })
+    const question = t(
+      useI18nStore.getState().locale,
+      mode === 'act' ? 'agent.mode.switchQuestionAct' : 'agent.mode.switchQuestionPlan',
+      { reason: reason ?? '' }
+    )
     // The card waits for the user: tool-invocation.ts exempts prompt-level tools
     // from the execution timeout, and the executor adds none of its own. A mode
     // switch is a decision only the user can make — an "expired" answer would

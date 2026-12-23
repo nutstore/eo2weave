@@ -31,7 +31,11 @@ export function PwaInstallCard() {
   const [dismissedAtMount] = useState(() => controller.isDismissedPersisted())
 
   // getState returns a cached snapshot → stable across re-renders.
-  const state = useSyncExternalStore(controller.onStateChange, controller.getState, controller.getState)
+  const state = useSyncExternalStore(
+    controller.onStateChange,
+    controller.getState,
+    controller.getState
+  )
 
   // Re-read persisted dismissal + installed display-mode after mount.
   useEffect(() => {
@@ -56,10 +60,18 @@ export function PwaInstallCard() {
       aria-label={t('app.pwaInstall.title')}
     >
       <div className="flex items-start gap-3">
-        <img src="/icons/icon-192.png" alt="" width={40} height={40} className="shrink-0 rounded-lg" />
+        <img
+          src="/icons/icon-192.png"
+          alt=""
+          width={40}
+          height={40}
+          className="shrink-0 rounded-lg"
+        />
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium text-foreground">{t('app.pwaInstall.title')}</p>
-          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{t('app.pwaInstall.description')}</p>
+          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+            {t('app.pwaInstall.description')}
+          </p>
         </div>
       </div>
       <div className="mt-3 flex justify-end gap-2">

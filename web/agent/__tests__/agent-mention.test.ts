@@ -22,10 +22,11 @@ describe('agent mention helpers', () => {
   })
 
   it('extracts mentioned agent ids with canonical ids and dedupe', () => {
-    const result = extractMentionedAgentIds(
-      '先找 @墨染，然后 @NOVEL-editor，重复 @novel-editor',
-      ['default', '墨染', 'novel-editor']
-    )
+    const result = extractMentionedAgentIds('先找 @墨染，然后 @NOVEL-editor，重复 @novel-editor', [
+      'default',
+      '墨染',
+      'novel-editor',
+    ])
     expect(result).toEqual(['墨染', 'novel-editor'])
   })
 })

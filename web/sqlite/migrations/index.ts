@@ -156,7 +156,6 @@ function verifyProjectRootSchema(db: any): void {
   }
 }
 
-
 function fsOpsColumnExists(db: any, column: string): boolean {
   try {
     db.exec(`SELECT ${column} FROM fs_ops LIMIT 0`)
@@ -350,7 +349,8 @@ function repairWorkflowScriptTables(db: any, version = 24): void {
   }) ?? []) as { name?: string }[]
   const hasColumn = (name: string) => columns.some((column) => column.name === name)
   if (!hasColumn('prompt')) db.exec('ALTER TABLE workflow_agent_steps ADD COLUMN prompt TEXT')
-  if (!hasColumn('options_key')) db.exec('ALTER TABLE workflow_agent_steps ADD COLUMN options_key TEXT')
+  if (!hasColumn('options_key'))
+    db.exec('ALTER TABLE workflow_agent_steps ADD COLUMN options_key TEXT')
 
   // Each migration bumps only its own floor: sharing one `up` that floors to 24
   // made the runner's post-migration version check fail while executing v23
@@ -623,8 +623,16 @@ export const migrations: Migration[] = [
     up: repairManagedMcpTasks,
   },
   { version: 22, name: 'add_async_subagent_executions', up: repairSubagentExecutions },
-  { version: 23, name: 'add_workflow_script_tables', up: (db) => repairWorkflowScriptTables(db, 23) },
-  { version: 24, name: 'add_workflow_step_identity_columns', up: (db) => repairWorkflowScriptTables(db, 24) },
+  {
+    version: 23,
+    name: 'add_workflow_script_tables',
+    up: (db) => repairWorkflowScriptTables(db, 23),
+  },
+  {
+    version: 24,
+    name: 'add_workflow_step_identity_columns',
+    up: (db) => repairWorkflowScriptTables(db, 24),
+  },
   {
     version: 25,
     name: 'strip_context_commit_envelopes',

@@ -9,7 +9,14 @@ const fixture = vi.hoisted(() => ({
   visibleRefresh: vi.fn(async () => {}),
   context: { activeWorkspaceId: 'other', workspaces: [{ id: 'original', pendingCount: 0 }] },
 }))
-vi.mock('@/sqlite/repositories/subagent-completion.repository', () => ({ getSubagentCompletionRepository: () => ({ suppressAgent: fixture.suppressAgent, find: fixture.findCompletion, findMetadata: fixture.findCompletion, listProcessing: fixture.listProcessing }) }))
+vi.mock('@/sqlite/repositories/subagent-completion.repository', () => ({
+  getSubagentCompletionRepository: () => ({
+    suppressAgent: fixture.suppressAgent,
+    find: fixture.findCompletion,
+    findMetadata: fixture.findCompletion,
+    listProcessing: fixture.listProcessing,
+  }),
+}))
 vi.mock('@/opfs', () => ({
   getWorkspaceManager: async () => ({ getWorkspace: fixture.getWorkspace }),
 }))
@@ -55,7 +62,20 @@ describe('async child workspace ownership', () => {
 })
 
 it('yields only for unacknowledged pending async returns in the owning conversation', () => {
-  const base: SubagentTaskProjection = { agentId: 'ready', conversationId: 'original', description: 'Inspect', role: 'worker', status: 'completed', createdAt: 1, updatedAt: 2, lastActivity: 2, isAsync: true, executionId: 'attempt', deliveryPhase: 'pending', messages: [] }
+  const base: SubagentTaskProjection = {
+    agentId: 'ready',
+    conversationId: 'original',
+    description: 'Inspect',
+    role: 'worker',
+    status: 'completed',
+    createdAt: 1,
+    updatedAt: 2,
+    lastActivity: 2,
+    isAsync: true,
+    executionId: 'attempt',
+    deliveryPhase: 'pending',
+    messages: [],
+  }
   expect(hasReadySubagentReturns('original')).toBe(false)
   useSubagentTaskStore.getState().publish(base)
   expect(hasReadySubagentReturns('original')).toBe(true)
@@ -71,8 +91,22 @@ it('yields only for unacknowledged pending async returns in the owning conversat
 })
 
 it('suppresses only unhandled terminal background returns in the original conversation', async () => {
-  const base: SubagentTaskProjection = { agentId: 'waiting', conversationId: 'original', description: 'Inspect', role: 'worker', status: 'completed', createdAt: 1, updatedAt: 2, lastActivity: 2, isAsync: true, executionId: 'attempt', deliveryPhase: 'pending', messages: [] }
-  const tasks: SubagentTaskProjection[] = [base,
+  const base: SubagentTaskProjection = {
+    agentId: 'waiting',
+    conversationId: 'original',
+    description: 'Inspect',
+    role: 'worker',
+    status: 'completed',
+    createdAt: 1,
+    updatedAt: 2,
+    lastActivity: 2,
+    isAsync: true,
+    executionId: 'attempt',
+    deliveryPhase: 'pending',
+    messages: [],
+  }
+  const tasks: SubagentTaskProjection[] = [
+    base,
     { ...base, agentId: 'blocked', deliveryPhase: 'blocked' },
     { ...base, agentId: 'handled', deliveryPhase: 'handled' },
     { ...base, agentId: 'processing', deliveryPhase: 'processing' },
@@ -81,9 +115,12 @@ it('suppresses only unhandled terminal background returns in the original conver
     { ...base, agentId: 'sync', isAsync: false },
     { ...base, agentId: 'other', conversationId: 'other' },
   ]
-  tasks.forEach(task => useSubagentTaskStore.getState().publish(task))
+  tasks.forEach((task) => useSubagentTaskStore.getState().publish(task))
   await stopPendingSubagentReturns('original')
-  expect(fixture.suppressAgent.mock.calls).toEqual([['original', 'waiting', 'attempt'], ['original', 'blocked', 'attempt']])
+  expect(fixture.suppressAgent.mock.calls).toEqual([
+    ['original', 'waiting', 'attempt'],
+    ['original', 'blocked', 'attempt'],
+  ])
   expect(useSubagentTaskStore.getState().tasks.waiting.deliveryPhase).toBe('suppressed')
   expect(useSubagentTaskStore.getState().tasks.blocked.deliveryPhase).toBe('suppressed')
   expect(useSubagentTaskStore.getState().tasks.processing.deliveryPhase).toBe('processing')
@@ -91,7 +128,20 @@ it('suppresses only unhandled terminal background returns in the original conver
 })
 
 it('suppresses just the selected execution and ignores a stale task selection', async () => {
-  const base: SubagentTaskProjection = { agentId: 'selected', conversationId: 'original', description: 'Inspect', role: 'worker', status: 'completed', createdAt: 1, updatedAt: 2, lastActivity: 2, isAsync: true, executionId: 'attempt', deliveryPhase: 'pending', messages: [] }
+  const base: SubagentTaskProjection = {
+    agentId: 'selected',
+    conversationId: 'original',
+    description: 'Inspect',
+    role: 'worker',
+    status: 'completed',
+    createdAt: 1,
+    updatedAt: 2,
+    lastActivity: 2,
+    isAsync: true,
+    executionId: 'attempt',
+    deliveryPhase: 'pending',
+    messages: [],
+  }
   useSubagentTaskStore.getState().publish(base)
   useSubagentTaskStore.getState().publish({ ...base, agentId: 'other' })
   await stopPendingSubagentReturns('original', { agentId: 'selected', executionId: 'old-attempt' })
@@ -109,18 +159,22 @@ describe('hydration keeps transcripts out of memory', () => {
     const { recoverSubagentContinuations } = await import('../subagent-continuation')
     const { getSubagentRepository } = await import('@/sqlite/repositories/subagent.repository')
     const repository = await getSubagentRepository()
-    vi.spyOn(repository, 'findMetadataByWorkspaceId').mockResolvedValue([{
-      agentId: 'historic',
-      workspaceId: 'conv-hydrate',
-      name: 'historic',
-      description: 'Past work',
-      status: 'completed',
-      subagent_type: 'explorer',
-      messages: [{ id: 'm1', role: 'assistant', content: 'a very large past transcript', timestamp: 1 }],
-      created_at: 1,
-      updated_at: 2,
-      last_activity_at: 2,
-    } as never])
+    vi.spyOn(repository, 'findMetadataByWorkspaceId').mockResolvedValue([
+      {
+        agentId: 'historic',
+        workspaceId: 'conv-hydrate',
+        name: 'historic',
+        description: 'Past work',
+        status: 'completed',
+        subagent_type: 'explorer',
+        messages: [
+          { id: 'm1', role: 'assistant', content: 'a very large past transcript', timestamp: 1 },
+        ],
+        created_at: 1,
+        updated_at: 2,
+        last_activity_at: 2,
+      } as never,
+    ])
 
     await recoverSubagentContinuations(['conv-hydrate'])
 

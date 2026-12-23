@@ -57,7 +57,10 @@ export type {
 export { ProjectRepository, getProjectRepository } from './repositories/project.repository'
 export type { Project } from './repositories/project.repository'
 
-export { ProjectRootRepository, getProjectRootRepository } from './repositories/project-root.repository'
+export {
+  ProjectRootRepository,
+  getProjectRootRepository,
+} from './repositories/project-root.repository'
 export type { ProjectRoot } from './repositories/project-root.repository'
 
 export { ApiKeyRepository, getApiKeyRepository } from './repositories/api-key.repository'
@@ -68,4 +71,7 @@ export type { StoredMCPServer } from './repositories/mcp.repository'
 export { SubagentRepository, getSubagentRepository } from './repositories/subagent.repository'
 export type { StoredSubagentTask } from './repositories/subagent.repository'
 
-export { SubagentCompletionRepository, getSubagentCompletionRepository } from './repositories/subagent-completion.repository'
+export {
+  SubagentCompletionRepository,
+  getSubagentCompletionRepository,
+} from './repositories/subagent-completion.repository'

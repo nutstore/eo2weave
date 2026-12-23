@@ -11,7 +11,9 @@
 import { describe, expect, it } from 'vitest'
 import { resolveDefaultModelSelection, type AvailableProviderLike } from '@/store/model-selection'
 
-function provider(partial: Partial<AvailableProviderLike> & { providerType: string }): AvailableProviderLike {
+function provider(
+  partial: Partial<AvailableProviderLike> & { providerType: string }
+): AvailableProviderLike {
   return {
     models: [],
     authoritativeIds: [],
@@ -26,7 +28,11 @@ describe('resolveDefaultModelSelection: failed vs authoritative-empty catalogs',
   it('defers when the CURRENT provider catalog failed, even with another provider available', () => {
     const providers = [
       provider({ providerType: 'p1', catalogStatus: 'failed' }),
-      provider({ providerType: 'p2', models: [{ id: 'a-1', name: 'A' }], authoritativeIds: ['a-1'] }),
+      provider({
+        providerType: 'p2',
+        models: [{ id: 'a-1', name: 'A' }],
+        authoritativeIds: ['a-1'],
+      }),
     ]
     expect(resolveDefaultModelSelection(providers, current)).toEqual({
       action: 'defer',
@@ -50,7 +56,11 @@ describe('resolveDefaultModelSelection: failed vs authoritative-empty catalogs',
   it('switches to the alternative on an AUTHORITATIVE empty current catalog', () => {
     const providers = [
       provider({ providerType: 'p1', catalogStatus: 'empty' }),
-      provider({ providerType: 'p2', models: [{ id: 'a-1', name: 'A' }], authoritativeIds: ['a-1'] }),
+      provider({
+        providerType: 'p2',
+        models: [{ id: 'a-1', name: 'A' }],
+        authoritativeIds: ['a-1'],
+      }),
     ]
     expect(resolveDefaultModelSelection(providers, current)).toEqual({
       action: 'switch',
@@ -63,9 +73,15 @@ describe('resolveDefaultModelSelection: failed vs authoritative-empty catalogs',
   it('defers a gateway selection after a successful empty response', () => {
     const providers = [
       provider({ providerType: 'llm-gateway', catalogStatus: 'empty' }),
-      provider({ providerType: 'p2', models: [{ id: 'a-1', name: 'A' }], authoritativeIds: ['a-1'] }),
+      provider({
+        providerType: 'p2',
+        models: [{ id: 'a-1', name: 'A' }],
+        authoritativeIds: ['a-1'],
+      }),
     ]
-    expect(resolveDefaultModelSelection(providers, { providerType: 'llm-gateway', modelName: 'm-gone' })).toMatchObject({
+    expect(
+      resolveDefaultModelSelection(providers, { providerType: 'llm-gateway', modelName: 'm-gone' })
+    ).toMatchObject({
       action: 'defer',
       providerType: 'llm-gateway',
       modelName: 'm-gone',

@@ -60,13 +60,23 @@ export class MessageRepository {
     await db.execute(
       `INSERT OR IGNORE INTO messages (id, conversation_id, role, content_json, meta_json, timestamp, seq, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      [message.id, convId, message.role, contentJson, metaJson, message.timestamp, seq, message.timestamp || Date.now()]
+      [
+        message.id,
+        convId,
+        message.role,
+        contentJson,
+        metaJson,
+        message.timestamp,
+        seq,
+        message.timestamp || Date.now(),
+      ]
     )
   }
 
   async hasMessage(convId: string, messageId: string): Promise<boolean> {
     return !!(await getSQLiteDB().queryFirst(
-      'SELECT id FROM messages WHERE conversation_id = ? AND id = ?', [convId, messageId]
+      'SELECT id FROM messages WHERE conversation_id = ? AND id = ?',
+      [convId, messageId]
     ))
   }
 
@@ -82,7 +92,16 @@ export class MessageRepository {
         await tx.execute(
           `INSERT OR IGNORE INTO messages (id, conversation_id, role, content_json, meta_json, timestamp, seq, created_at)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-          [msg.id, convId, msg.role, contentJson, metaJson, msg.timestamp, i, msg.timestamp || Date.now()]
+          [
+            msg.id,
+            convId,
+            msg.role,
+            contentJson,
+            metaJson,
+            msg.timestamp,
+            i,
+            msg.timestamp || Date.now(),
+          ]
         )
       }
     })
@@ -158,7 +177,16 @@ export class MessageRepository {
         await tx.execute(
           `INSERT INTO messages (id, conversation_id, role, content_json, meta_json, timestamp, seq, created_at)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-          [msg.id, convId, msg.role, contentJson, metaJson, msg.timestamp, i, msg.timestamp || Date.now()]
+          [
+            msg.id,
+            convId,
+            msg.role,
+            contentJson,
+            metaJson,
+            msg.timestamp,
+            i,
+            msg.timestamp || Date.now(),
+          ]
         )
       }
     })
@@ -193,7 +221,16 @@ export class MessageRepository {
              meta_json = excluded.meta_json,
              timestamp = excluded.timestamp,
              seq = excluded.seq`,
-          [message.id, convId, message.role, contentJson, metaJson, message.timestamp, seq, message.timestamp || Date.now()]
+          [
+            message.id,
+            convId,
+            message.role,
+            contentJson,
+            metaJson,
+            message.timestamp,
+            seq,
+            message.timestamp || Date.now(),
+          ]
         )
       }
     })
@@ -324,7 +361,16 @@ export class MessageRepository {
           await tx.execute(
             `INSERT OR IGNORE INTO messages (id, conversation_id, role, content_json, meta_json, timestamp, seq, created_at)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-            [msg.id, row.id, msg.role, contentJson, metaJson, msg.timestamp, i, msg.timestamp || Date.now()]
+            [
+              msg.id,
+              row.id,
+              msg.role,
+              contentJson,
+              metaJson,
+              msg.timestamp,
+              i,
+              msg.timestamp || Date.now(),
+            ]
           )
         }
         const after = await tx.queryFirst<{ count: number }>(
@@ -351,7 +397,11 @@ export class MessageRepository {
    * Recovery fallback: import conversations/messages from legacy AppSessions IndexedDB snapshots.
    * This fills missing rows conversation-by-conversation and is safe to re-run.
    */
-  async recoverFromAppSessions(): Promise<{ sessions: number; conversations: number; messages: number }> {
+  async recoverFromAppSessions(): Promise<{
+    sessions: number
+    conversations: number
+    messages: number
+  }> {
     if (typeof indexedDB === 'undefined') {
       return { sessions: 0, conversations: 0, messages: 0 }
     }
@@ -364,7 +414,8 @@ export class MessageRepository {
     let restoredMessages = 0
 
     for (const session of sessions) {
-      const conversations = (session as { conversations?: AppSessionSerializedConversation[] }).conversations
+      const conversations = (session as { conversations?: AppSessionSerializedConversation[] })
+        .conversations
       if (!Array.isArray(conversations)) continue
 
       for (const conv of conversations) {
@@ -377,61 +428,71 @@ export class MessageRepository {
         const existingCount = existing?.count ?? 0
         if (existingCount >= conv.messages.length) continue
 
-        await db.transaction(async (tx) => {
-          await tx.execute(
-            `INSERT INTO conversations (id, title, title_mode, context_usage_json, created_at, updated_at)
+        await db
+          .transaction(async (tx) => {
+            await tx.execute(
+              `INSERT INTO conversations (id, title, title_mode, context_usage_json, created_at, updated_at)
              VALUES (?, ?, ?, ?, ?, ?)
              ON CONFLICT(id) DO UPDATE SET
                title = excluded.title,
                updated_at = excluded.updated_at`,
-            [
-              conv.id,
-              conv.title || 'New Chat',
-              'manual',
-              null,
-              conv.createdAt || Date.now(),
-              conv.updatedAt || Date.now(),
-            ]
-          )
-
-          for (let i = 0; i < conv.messages.length; i++) {
-            const msg = conv.messages[i]
-            if (!msg?.id || !msg.role) continue
-
-            const normalized = this.deserializeAppSessionMessage(msg)
-            const { contentJson, metaJson } = this.serializeMessage(normalized)
-            await tx.execute(
-              `INSERT OR IGNORE INTO messages (id, conversation_id, role, content_json, meta_json, timestamp, seq, created_at)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
               [
-                normalized.id,
                 conv.id,
-                normalized.role,
-                contentJson,
-                metaJson,
-                normalized.timestamp,
-                i,
-                normalized.timestamp || Date.now(),
+                conv.title || 'New Chat',
+                'manual',
+                null,
+                conv.createdAt || Date.now(),
+                conv.updatedAt || Date.now(),
               ]
             )
-          }
 
-          const finalCount = await tx.queryFirst<{ count: number }>(
-            'SELECT COUNT(*) as count FROM messages WHERE conversation_id = ?',
-            [conv.id]
-          )
-          const added = Math.max(0, (finalCount?.count || 0) - existingCount)
-          if (added > 0) {
-            restoredConversations++
-            restoredMessages += added
-          }
-        }).catch((error) => {
-          console.warn('[MessageRepo] AppSessions recovery failed for conversation', conv.id, error)
-        })
+            for (let i = 0; i < conv.messages.length; i++) {
+              const msg = conv.messages[i]
+              if (!msg?.id || !msg.role) continue
+
+              const normalized = this.deserializeAppSessionMessage(msg)
+              const { contentJson, metaJson } = this.serializeMessage(normalized)
+              await tx.execute(
+                `INSERT OR IGNORE INTO messages (id, conversation_id, role, content_json, meta_json, timestamp, seq, created_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+                [
+                  normalized.id,
+                  conv.id,
+                  normalized.role,
+                  contentJson,
+                  metaJson,
+                  normalized.timestamp,
+                  i,
+                  normalized.timestamp || Date.now(),
+                ]
+              )
+            }
+
+            const finalCount = await tx.queryFirst<{ count: number }>(
+              'SELECT COUNT(*) as count FROM messages WHERE conversation_id = ?',
+              [conv.id]
+            )
+            const added = Math.max(0, (finalCount?.count || 0) - existingCount)
+            if (added > 0) {
+              restoredConversations++
+              restoredMessages += added
+            }
+          })
+          .catch((error) => {
+            console.warn(
+              '[MessageRepo] AppSessions recovery failed for conversation',
+              conv.id,
+              error
+            )
+          })
       }
     }
 
-    return { sessions: sessions.length, conversations: restoredConversations, messages: restoredMessages }
+    return {
+      sessions: sessions.length,
+      conversations: restoredConversations,
+      messages: restoredMessages,
+    }
   }
 
   private deserializeAppSessionMessage(data: AppSessionSerializedMessage): Message {
@@ -483,7 +544,8 @@ export class MessageRepository {
           const store = tx.objectStore('sessions')
           const getAllReq = store.getAll()
           getAllReq.onerror = () => resolve([])
-          getAllReq.onsuccess = () => resolve(Array.isArray(getAllReq.result) ? getAllReq.result : [])
+          getAllReq.onsuccess = () =>
+            resolve(Array.isArray(getAllReq.result) ? getAllReq.result : [])
         }
       } catch {
         resolve([])

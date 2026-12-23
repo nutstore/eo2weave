@@ -21,7 +21,12 @@ vi.mock('@/store/skills.store', () => ({
   useSkillsStore: { getState: () => ({ skills: [] }) },
 }))
 
-import { importUserSkillFolder, importUserSkillZip, previewUserSkillZip, ZIP_IMPORT_LIMITS } from '@/skills/user-skills-scanner'
+import {
+  importUserSkillFolder,
+  importUserSkillZip,
+  previewUserSkillZip,
+  ZIP_IMPORT_LIMITS,
+} from '@/skills/user-skills-scanner'
 import { installSkillFromUrl } from '@/skills/skill-store'
 
 // ── In-memory OPFS test double ───────────────────────────────────────
@@ -74,7 +79,10 @@ const writeInstalled = (dirName: string, md: string): void => {
 function makeOpfsRoot(
   failWritesFor?: string,
   failReadsFor?: string,
-  opts?: { failWritesTimes?: number; onGetDirectory?: (path: string, name: string) => Promise<void> | void },
+  opts?: {
+    failWritesTimes?: number
+    onGetDirectory?: (path: string, name: string) => Promise<void> | void
+  }
 ): FileSystemDirectoryHandle {
   let failedWrites = 0
   const shouldFailWrite = (targetPath: string): boolean => {
@@ -106,15 +114,14 @@ function makeOpfsRoot(
           arrayBuffer: async () =>
             file.data.buffer.slice(
               file.data.byteOffset,
-              file.data.byteOffset + file.data.byteLength,
+              file.data.byteOffset + file.data.byteLength
             ) as ArrayBuffer,
           text: async () => new TextDecoder().decode(file.data),
           // Blob.slice semantics — the version lookup reads only the head of
           // the file so an oversized local SKILL.md is never buffered whole.
           slice: (start = 0, end = file.data.byteLength) => ({
             size: Math.max(0, end - start),
-            text: async () =>
-              new TextDecoder().decode(file.data.subarray(start, end)),
+            text: async () => new TextDecoder().decode(file.data.subarray(start, end)),
           }),
         }
       },
@@ -122,7 +129,13 @@ function makeOpfsRoot(
         const chunks: Uint8Array[] = []
         return {
           write: async (d: Uint8Array | string | Blob) => {
-            chunks.push(typeof d === 'string' ? new TextEncoder().encode(d) : d instanceof Uint8Array ? d : new Uint8Array(await d.arrayBuffer()))
+            chunks.push(
+              typeof d === 'string'
+                ? new TextEncoder().encode(d)
+                : d instanceof Uint8Array
+                  ? d
+                  : new Uint8Array(await d.arrayBuffer())
+            )
           },
           close: async () => {
             if (shouldFailWrite(`${path}/${name}`)) {
@@ -222,7 +235,6 @@ const previewEntry = (dirName: string, commonRoot: string, fileCount: number) =>
   _commonRoot: commonRoot,
 })
 
-
 /** Write a backup run directory as a crashed import would leave it. */
 const stageAbandonedBackup = (runId: string, dirName: string, md: string, marked = true): void => {
   const backups = dirOf(userRoot, '.skills/.import-backups', true)!
@@ -257,26 +269,37 @@ describe('importUserSkillZip cleanup safety (issue #128)', () => {
     const firstTab = await import('@/skills/user-skills-scanner')
     vi.resetModules()
     const secondTab = await import('@/skills/user-skills-scanner')
-    const first = firstTab.importUserSkillZip({
-      isBundle: false,
-      skill: previewEntry('skill-a', 'first/skill-a/', 1),
-      _raw: { 'first/skill-a/SKILL.md': new TextEncoder().encode('# First') },
-    }, { ifAbsent: true })
-    const second = secondTab.importUserSkillZip({
-      isBundle: false,
-      skill: previewEntry('skill-a', 'second/skill-a/', 1),
-      _raw: { 'second/skill-a/SKILL.md': new TextEncoder().encode('# Second') },
-    }, { ifAbsent: true })
+    const first = firstTab.importUserSkillZip(
+      {
+        isBundle: false,
+        skill: previewEntry('skill-a', 'first/skill-a/', 1),
+        _raw: { 'first/skill-a/SKILL.md': new TextEncoder().encode('# First') },
+      },
+      { ifAbsent: true }
+    )
+    const second = secondTab.importUserSkillZip(
+      {
+        isBundle: false,
+        skill: previewEntry('skill-a', 'second/skill-a/', 1),
+        _raw: { 'second/skill-a/SKILL.md': new TextEncoder().encode('# Second') },
+      },
+      { ifAbsent: true }
+    )
 
     expect(await Promise.all([first, second])).toEqual([1, 0])
     expect(contentOf('skill-a', 'SKILL.md')).toBe('# First')
     // Even a local edit after the first install remains untouched on retry.
     writeInstalled('skill-a', '# Local edit')
-    expect(await importUserSkillZip({
-      isBundle: false,
-      skill: previewEntry('skill-a', 'third/skill-a/', 1),
-      _raw: { 'third/skill-a/SKILL.md': new TextEncoder().encode('# Third') },
-    }, { ifAbsent: true })).toBe(0)
+    expect(
+      await importUserSkillZip(
+        {
+          isBundle: false,
+          skill: previewEntry('skill-a', 'third/skill-a/', 1),
+          _raw: { 'third/skill-a/SKILL.md': new TextEncoder().encode('# Third') },
+        },
+        { ifAbsent: true }
+      )
+    ).toBe(0)
     expect(contentOf('skill-a', 'SKILL.md')).toBe('# Local edit')
   })
 
@@ -292,7 +315,10 @@ describe('importUserSkillZip cleanup safety (issue #128)', () => {
       onGetDirectory: async (path, name) => {
         if (path === '.skills' && name === '.import-backups') {
           backupAccesses++
-          if (backupAccesses === 1) await new Promise<void>((resolve) => { releaseFirst = resolve })
+          if (backupAccesses === 1)
+            await new Promise<void>((resolve) => {
+              releaseFirst = resolve
+            })
         }
       },
     })
@@ -307,7 +333,11 @@ describe('importUserSkillZip cleanup safety (issue #128)', () => {
     const first = firstTab.importUserSkillZip(makePreview('First'), { ifAbsent: true })
     await vi.waitFor(() => expect(backupAccesses).toBe(1))
     const second = secondTab.importUserSkillZip(makePreview('Second'), { ifAbsent: true })
-    await vi.waitFor(() => expect(lockRequests.mock.calls.filter(([name]) => name === 'eo2weave-skill-import-recovery')).toHaveLength(2))
+    await vi.waitFor(() =>
+      expect(
+        lockRequests.mock.calls.filter(([name]) => name === 'eo2weave-skill-import-recovery')
+      ).toHaveLength(2)
+    )
     for (let i = 0; i < 10; i++) await Promise.resolve()
     expect(backupAccesses).toBe(1)
     releaseFirst()
@@ -321,7 +351,9 @@ describe('importUserSkillZip cleanup safety (issue #128)', () => {
     source.files.set('SKILL.md', { data: new TextEncoder().encode('# Replacement') })
     const root = makeOpfsRoot('user/skill-a/SKILL.md', undefined, { failWritesTimes: 1 })
     ;(navigator as unknown as { storage: unknown }).storage = { getDirectory: async () => root }
-    const sourceHandle = await (await root.getDirectoryHandle('.source')).getDirectoryHandle('skill-a')
+    const sourceHandle = await (
+      await root.getDirectoryHandle('.source')
+    ).getDirectoryHandle('skill-a')
 
     await expect(importUserSkillFolder(sourceHandle)).rejects.toThrow('OPFS write failed')
     expect(contentOf('skill-a', 'SKILL.md')).toBe('# Previous')
@@ -341,11 +373,16 @@ describe('importUserSkillZip cleanup safety (issue #128)', () => {
       onGetDirectory: async (path, name) => {
         if (path === '.skills' && name === '.import-backups') {
           backupAccesses++
-          if (backupAccesses === 1) await new Promise<void>((resolve) => { releaseFolder = resolve })
+          if (backupAccesses === 1)
+            await new Promise<void>((resolve) => {
+              releaseFolder = resolve
+            })
         }
       },
     })
-    const sourceHandle = await (await root.getDirectoryHandle('.source')).getDirectoryHandle('skill-a')
+    const sourceHandle = await (
+      await root.getDirectoryHandle('.source')
+    ).getDirectoryHandle('skill-a')
     ;(navigator as unknown as { storage: unknown }).storage = {
       getDirectory: async () => root,
     }
@@ -356,7 +393,11 @@ describe('importUserSkillZip cleanup safety (issue #128)', () => {
       skill: previewEntry('skill-a', 'zip/skill-a/', 1),
       _raw: { 'zip/skill-a/SKILL.md': new TextEncoder().encode('# ZIP') },
     })
-    await vi.waitFor(() => expect(lockRequests.mock.calls.filter(([name]) => name === 'eo2weave-skill-import-recovery')).toHaveLength(2))
+    await vi.waitFor(() =>
+      expect(
+        lockRequests.mock.calls.filter(([name]) => name === 'eo2weave-skill-import-recovery')
+      ).toHaveLength(2)
+    )
     for (let i = 0; i < 10; i++) await Promise.resolve()
     expect(backupAccesses).toBe(1)
     releaseFolder()
@@ -437,11 +478,13 @@ describe('importUserSkillZip cleanup safety (issue #128)', () => {
       getDirectory: async () => makeOpfsRoot(undefined, 'skill-a/SKILL.md'),
     }
 
-    await expect(importUserSkillZip({
-      isBundle: false,
-      skill: previewEntry('skill-a', 'b/skill-a/', 1),
-      _raw: raw,
-    })).rejects.toThrow(/read failed/)
+    await expect(
+      importUserSkillZip({
+        isBundle: false,
+        skill: previewEntry('skill-a', 'b/skill-a/', 1),
+        _raw: raw,
+      })
+    ).rejects.toThrow(/read failed/)
 
     // The existing skill must be untouched — no removal without a backup.
     expect(installed('skill-a')).toBe(true)
@@ -463,11 +506,13 @@ describe('importUserSkillZip cleanup safety (issue #128)', () => {
         makeOpfsRoot('.skills/user/skill-a', undefined, { failWritesTimes: 1 }),
     }
 
-    await expect(importUserSkillZip({
-      isBundle: false,
-      skill: previewEntry('skill-a', 'bundle/skill-a/', 1),
-      _raw: raw,
-    })).rejects.toThrow('OPFS write failed')
+    await expect(
+      importUserSkillZip({
+        isBundle: false,
+        skill: previewEntry('skill-a', 'bundle/skill-a/', 1),
+        _raw: raw,
+      })
+    ).rejects.toThrow('OPFS write failed')
 
     // After rollback, the backup staging is cleaned up...
     const backups = dirOf(userRoot, '.skills/.import-backups', false)
@@ -492,14 +537,16 @@ describe('importUserSkillZip cleanup safety (issue #128)', () => {
       getDirectory: async () => makeOpfsRoot(undefined, 'skill-b/SKILL.md'),
     }
 
-    await expect(importUserSkillZip({
-      isBundle: true,
-      skills: [
-        previewEntry('skill-a', 'bundle/skill-a/', 1),
-        previewEntry('skill-b', 'bundle/skill-b/', 1),
-      ],
-      _raw: raw,
-    })).rejects.toThrow(/read failed/)
+    await expect(
+      importUserSkillZip({
+        isBundle: true,
+        skills: [
+          previewEntry('skill-a', 'bundle/skill-a/', 1),
+          previewEntry('skill-b', 'bundle/skill-b/', 1),
+        ],
+        _raw: raw,
+      })
+    ).rejects.toThrow(/read failed/)
 
     // skill-a was pre-removed, then restored from its staged backup.
     expect(installed('skill-a')).toBe(true)
@@ -526,11 +573,13 @@ describe('importUserSkillZip cleanup safety (issue #128)', () => {
         makeOpfsRoot('.skills/user/skill-a', undefined, { failWritesTimes: 2 }),
     }
 
-    await expect(importUserSkillZip({
-      isBundle: false,
-      skill: previewEntry('skill-a', 'bundle/skill-a/', 1),
-      _raw: raw,
-    })).rejects.toThrow('OPFS write failed')
+    await expect(
+      importUserSkillZip({
+        isBundle: false,
+        skill: previewEntry('skill-a', 'bundle/skill-a/', 1),
+        _raw: raw,
+      })
+    ).rejects.toThrow('OPFS write failed')
 
     // The staging run directory is retained with the skill's backup...
     const backups = dirOf(userRoot, '.skills/.import-backups', false)
@@ -538,7 +587,7 @@ describe('importUserSkillZip cleanup safety (issue #128)', () => {
     const run = [...backups!.dirs.values()][0]
     expect(run.dirs.has('skill-a')).toBe(true)
     expect(new TextDecoder().decode(run.dirs.get('skill-a')!.files.get('SKILL.md')!.data)).toBe(
-      '# Old A\nkeep me',
+      '# Old A\nkeep me'
     )
   })
 })
@@ -553,7 +602,7 @@ describe('abandoned import-backup recovery', () => {
     stageAbandonedBackup(
       '1710000000-abcd',
       'skill-a',
-      '---\nname: Skill A\ndescription: restored\n---\n\n# Old A\nkeep me',
+      '---\nname: Skill A\ndescription: restored\n---\n\n# Old A\nkeep me'
     )
     expect(installed('skill-a')).toBe(false)
 
@@ -584,7 +633,6 @@ describe('abandoned import-backup recovery', () => {
     // Make skill-c's staged file unreadable via a read-failure root: we
     // re-point storage AFTER staging so only reads fail for skill-c.
     backupsRoot.dirs.set('run-2', poisoned)
-
     ;(navigator as unknown as { storage: unknown }).storage = {
       getDirectory: async () => makeOpfsRoot(undefined, '.import-backups/run-2/skill-c/SKILL.md'),
     }
@@ -657,11 +705,13 @@ describe('abandoned import-backup recovery', () => {
     const locks = (navigator as Navigator & { locks?: unknown }).locks
     Object.defineProperty(navigator, 'locks', { value: undefined, configurable: true })
     try {
-      await expect(importUserSkillZip({
-        isBundle: false,
-        skill: previewEntry('skill-a', 'b/skill-a/', 1),
-        _raw: { 'b/skill-a/SKILL.md': new TextEncoder().encode('# New') },
-      })).rejects.toThrow(/Web Locks|cross-tab/i)
+      await expect(
+        importUserSkillZip({
+          isBundle: false,
+          skill: previewEntry('skill-a', 'b/skill-a/', 1),
+          _raw: { 'b/skill-a/SKILL.md': new TextEncoder().encode('# New') },
+        })
+      ).rejects.toThrow(/Web Locks|cross-tab/i)
       expect(installed('skill-a')).toBe(false)
     } finally {
       Object.defineProperty(navigator, 'locks', { value: locks, configurable: true })
@@ -741,24 +791,58 @@ describe('previewUserSkillZip size caps (issue #128)', () => {
       const nameBytes = new TextEncoder().encode(f.name)
       const crc = crc32Of(f.data)
       const local = [
-        u32(0x04034b50), u16(20), u16(0), // sig, version, flags
+        u32(0x04034b50),
+        u16(20),
+        u16(0), // sig, version, flags
         u16(0), // method 0 = STORE
-        u16(0), u16(0), u32(crc), u32(f.data.length), u32(f.data.length),
-        u16(nameBytes.length), u16(0), nameBytes,
+        u16(0),
+        u16(0),
+        u32(crc),
+        u32(f.data.length),
+        u32(f.data.length),
+        u16(nameBytes.length),
+        u16(0),
+        nameBytes,
       ]
       for (const part of local) chunks.push(part)
-      central.push([
-        u32(0x02014b50), u16(20), u16(20), u16(0), u16(0),
-        u16(0), u16(0), u32(crc), u32(f.data.length), u32(f.data.length),
-        u16(nameBytes.length), u16(0), u16(0), u16(0), u16(0), u32(0), u32(offset), nameBytes,
-      ].reduce<Uint8Array[]>((acc, p) => { acc.push(p); return acc }, []))
+      central.push(
+        [
+          u32(0x02014b50),
+          u16(20),
+          u16(20),
+          u16(0),
+          u16(0),
+          u16(0),
+          u16(0),
+          u32(crc),
+          u32(f.data.length),
+          u32(f.data.length),
+          u16(nameBytes.length),
+          u16(0),
+          u16(0),
+          u16(0),
+          u16(0),
+          u32(0),
+          u32(offset),
+          nameBytes,
+        ].reduce<Uint8Array[]>((acc, p) => {
+          acc.push(p)
+          return acc
+        }, [])
+      )
       offset += local.reduce((n, p) => n + p.length, 0)
     }
     let centralSize = 0
     for (const c of central) centralSize += c.length
     const eocd = [
-      u32(0x06054b50), u16(0), u16(0), u16(files.length), u16(files.length),
-      u32(centralSize), u32(offset), u16(0),
+      u32(0x06054b50),
+      u16(0),
+      u16(0),
+      u16(files.length),
+      u16(files.length),
+      u32(centralSize),
+      u32(offset),
+      u16(0),
     ]
     const all = [...chunks, ...central.flat(), ...eocd]
     const total = all.reduce((n, p) => n + p.length, 0)
@@ -814,12 +898,11 @@ describe('installSkillFromUrl download cap (issue #128)', () => {
         new Response(archive, { status: 200 })) as typeof fetch
       writeInstalled(
         'versioned-skill',
-        '---\nname: versioned-skill\nversion: "1.1.2"\n---\n\n# Old guidance',
+        '---\nname: versioned-skill\nversion: "1.1.2"\n---\n\n# Old guidance'
       )
       const progress: Array<{ phase: string; message: string }> = []
-      const result = await installSkillFromUrl(
-        'https://store.example/versioned-skill.zip',
-        (p) => progress.push(p),
+      const result = await installSkillFromUrl('https://store.example/versioned-skill.zip', (p) =>
+        progress.push(p)
       )
       expect(result.count).toBe(2)
       expect(contentOf('versioned-skill', 'SKILL.md')).toContain('v1.1.3')
@@ -840,16 +923,15 @@ describe('installSkillFromUrl download cap (issue #128)', () => {
         new Response(archive, { status: 200 })) as typeof fetch
       writeInstalled(
         'versioned-skill',
-        '---\nname: versioned-skill\nversion: "1.1.2"\n---\n\n# Local customization',
+        '---\nname: versioned-skill\nversion: "1.1.2"\n---\n\n# Local customization'
       )
       const progress: Array<{ phase: string; message: string }> = []
-      const result = await installSkillFromUrl(
-        'https://store.example/versioned-skill.zip',
-        (p) => progress.push(p),
+      const result = await installSkillFromUrl('https://store.example/versioned-skill.zip', (p) =>
+        progress.push(p)
       )
       expect(result.count).toBe(0)
       expect(contentOf('versioned-skill', 'SKILL.md')).toBe(
-        '---\nname: versioned-skill\nversion: "1.1.2"\n---\n\n# Local customization',
+        '---\nname: versioned-skill\nversion: "1.1.2"\n---\n\n# Local customization'
       )
       const done = progress.find((p) => p.phase === 'done')
       expect(done?.message).toContain('Already installed')
@@ -867,12 +949,11 @@ describe('installSkillFromUrl download cap (issue #128)', () => {
         new Response(archive, { status: 200 })) as typeof fetch
       writeInstalled(
         'versioned-skill',
-        '---\nname: versioned-skill\nversion: "1.2.0"\n---\n\n# Newer local copy',
+        '---\nname: versioned-skill\nversion: "1.2.0"\n---\n\n# Newer local copy'
       )
       const progress: Array<{ phase: string; message: string }> = []
-      const result = await installSkillFromUrl(
-        'https://store.example/versioned-skill.zip',
-        (p) => progress.push(p),
+      const result = await installSkillFromUrl('https://store.example/versioned-skill.zip', (p) =>
+        progress.push(p)
       )
       expect(result.count).toBe(0)
       expect(contentOf('versioned-skill', 'SKILL.md')).toContain('# Newer local copy')
@@ -898,7 +979,7 @@ describe('installSkillFromUrl download cap (issue #128)', () => {
       // Older installed copy → update.
       writeInstalled(
         'versioned-skill',
-        '---\nname: versioned-skill\nversion: "1.1.2"\n---\n\n# Old',
+        '---\nname: versioned-skill\nversion: "1.1.2"\n---\n\n# Old'
       )
       const updated = await installSkillFromUrl('https://store.example/versioned-skill.zip')
       expect(updated.outcome).toBe('updated')
@@ -910,7 +991,7 @@ describe('installSkillFromUrl download cap (issue #128)', () => {
       // Newer installed copy → keep, never downgrade.
       writeInstalled(
         'versioned-skill',
-        '---\nname: versioned-skill\nversion: "2.0.0"\n---\n\n# Newer',
+        '---\nname: versioned-skill\nversion: "2.0.0"\n---\n\n# Newer'
       )
       const newer = await installSkillFromUrl('https://store.example/versioned-skill.zip')
       expect(newer.outcome).toBe('installed-newer')
@@ -928,7 +1009,7 @@ describe('installSkillFromUrl download cap (issue #128)', () => {
         new Response(archive, { status: 200 })) as typeof fetch
       writeInstalled(
         'versioned-skill',
-        '---\nname: versioned-skill\nversion: "1.1.2"\n---\n\n# Old',
+        '---\nname: versioned-skill\nversion: "1.1.2"\n---\n\n# Old'
       )
       // The installed SKILL.md cannot be read (OPFS access error). The flow
       // must NOT degrade to "unknown version" and silently keep the stale
@@ -937,7 +1018,7 @@ describe('installSkillFromUrl download cap (issue #128)', () => {
         getDirectory: async () => makeOpfsRoot(undefined, 'versioned-skill/SKILL.md'),
       }
       await expect(
-        installSkillFromUrl('https://store.example/versioned-skill.zip'),
+        installSkillFromUrl('https://store.example/versioned-skill.zip')
       ).rejects.toThrow(/PermissionDeniedError|read failed/i)
     } finally {
       globalThis.fetch = realFetch
@@ -955,7 +1036,7 @@ describe('installSkillFromUrl download cap (issue #128)', () => {
       // rest is bulk. The lookup must not buffer the whole file.
       writeInstalled(
         'versioned-skill',
-        `---\nname: versioned-skill\nversion: "1.1.2"\n---\n\n${'x'.repeat(2 * 1024 * 1024)}`,
+        `---\nname: versioned-skill\nversion: "1.1.2"\n---\n\n${'x'.repeat(2 * 1024 * 1024)}`
       )
       const result = await installSkillFromUrl('https://store.example/versioned-skill.zip')
       // The version was still found → the update happened.
@@ -981,7 +1062,7 @@ describe('installSkillFromUrl download cap (issue #128)', () => {
       const sub = makeDir()
       sub.files.set('skill.md', {
         data: new TextEncoder().encode(
-          '---\nname: versioned-skill\nversion: "1.1.2"\n---\n\n# Old',
+          '---\nname: versioned-skill\nversion: "1.1.2"\n---\n\n# Old'
         ),
       })
       dir.dirs.set('versioned-skill', sub)
@@ -1007,10 +1088,7 @@ describe('installSkillFromUrl download cap (issue #128)', () => {
     try {
       ;(globalThis as { fetch: typeof fetch }).fetch = (async () =>
         new Response(archive, { status: 200 })) as typeof fetch
-      writeInstalled(
-        'lower-skill',
-        '---\nname: lower-skill\nversion: "1.0.0"\n---\n\n# Lower v1',
-      )
+      writeInstalled('lower-skill', '---\nname: lower-skill\nversion: "1.0.0"\n---\n\n# Lower v1')
       const result = await installSkillFromUrl('https://store.example/lower-skill.zip')
       expect(result.outcome).toBe('updated')
       // The written entry MUST be uppercase `SKILL.md` — the only filename
@@ -1045,7 +1123,9 @@ describe('installSkillFromUrl download cap (issue #128)', () => {
       expect(result.outcome).toBe('updated')
       expect(contentOf('bundle-a', 'SKILL.md')).toContain('# A2')
       // …the sibling kept its installed copy, and the result names it.
-      expect(contentOf('bundle-b', 'SKILL.md')).toBe('---\nname: bundle-b\nversion: "1.0.0"\n---\n\n# B1-local-edits')
+      expect(contentOf('bundle-b', 'SKILL.md')).toBe(
+        '---\nname: bundle-b\nversion: "1.0.0"\n---\n\n# B1-local-edits'
+      )
       expect(result.bundleUpdates).toEqual({ updated: [], skipped: ['bundle-b'] })
     } finally {
       globalThis.fetch = realFetch
@@ -1109,7 +1189,9 @@ describe('installSkillFromUrl download cap (issue #128)', () => {
       // ONE aggregated prompt listing every affected sibling.
       expect(prompted).toEqual([['bundle-b', 'bundle-c']])
       expect(contentOf('bundle-a', 'SKILL.md')).toContain('# A2')
-      expect(contentOf('bundle-b', 'SKILL.md')).toBe('---\nname: bundle-b\nversion: "1.0.0"\n---\n\n# B1')
+      expect(contentOf('bundle-b', 'SKILL.md')).toBe(
+        '---\nname: bundle-b\nversion: "1.0.0"\n---\n\n# B1'
+      )
       expect(contentOf('bundle-c', 'SKILL.md')).toContain('# C2')
       expect(result.bundleUpdates).toEqual({ updated: ['bundle-c'], skipped: ['bundle-b'] })
     } finally {
@@ -1131,13 +1213,19 @@ describe('installSkillFromUrl download cap (issue #128)', () => {
       writeInstalled('bundle-b', '---\nname: bundle-b\nversion: "1.0.0"\n---\n\n# B1')
 
       const progress: Array<{ phase: string; message: string }> = []
-      const result = await installSkillFromUrl('https://store.example/bundle.zip', (p) => progress.push(p), {
-        focusDirName: 'bundle-a',
-        confirmBundleUpdates: async () => ['bundle-b'],
-      })
+      const result = await installSkillFromUrl(
+        'https://store.example/bundle.zip',
+        (p) => progress.push(p),
+        {
+          focusDirName: 'bundle-a',
+          confirmBundleUpdates: async () => ['bundle-b'],
+        }
+      )
 
       // The requested skill was kept — its copy still says so.
-      expect(contentOf('bundle-a', 'SKILL.md')).toBe('---\nname: bundle-a\nversion: "1.0.0"\n---\n\n# A-local')
+      expect(contentOf('bundle-a', 'SKILL.md')).toBe(
+        '---\nname: bundle-a\nversion: "1.0.0"\n---\n\n# A-local'
+      )
       // …so the outcome must not be "updated" (the selected skill did not change).
       expect(result.outcome).toBe('current')
       expect(result.bundleUpdates).toEqual({ updated: ['bundle-b'], skipped: [] })
@@ -1164,14 +1252,17 @@ describe('installSkillFromUrl download cap (issue #128)', () => {
         focusDirName: 'bundle-a',
         confirmBundleUpdates: async () => {
           // Another actor rewrites the approved sibling AFTER the user said yes.
-          writeInstalled('bundle-b', '---\nname: bundle-b\nversion: "1.5.0"\n---\n\n# B1-changed-by-other-tab')
+          writeInstalled(
+            'bundle-b',
+            '---\nname: bundle-b\nversion: "1.5.0"\n---\n\n# B1-changed-by-other-tab'
+          )
           return ['bundle-b']
         },
       })
 
       // The copy the user actually approved is gone — keep what replaced it.
       expect(contentOf('bundle-b', 'SKILL.md')).toBe(
-        '---\nname: bundle-b\nversion: "1.5.0"\n---\n\n# B1-changed-by-other-tab',
+        '---\nname: bundle-b\nversion: "1.5.0"\n---\n\n# B1-changed-by-other-tab'
       )
       expect(result.bundleUpdates?.updated).toEqual([])
       expect(result.bundleUpdates?.skipped).toEqual(['bundle-b'])
@@ -1189,14 +1280,8 @@ describe('installSkillFromUrl download cap (issue #128)', () => {
     try {
       ;(globalThis as { fetch: typeof fetch }).fetch = (async () =>
         new Response(archive, { status: 200 })) as typeof fetch
-      writeInstalled(
-        'bundle-a',
-        '---\nname: bundle-a\nversion: "1.0.0"\n---\n\n# A1',
-      )
-      writeInstalled(
-        'bundle-b',
-        '---\nname: bundle-b\nversion: "1.0.0"\n---\n\n# B1',
-      )
+      writeInstalled('bundle-a', '---\nname: bundle-a\nversion: "1.0.0"\n---\n\n# A1')
+      writeInstalled('bundle-b', '---\nname: bundle-b\nversion: "1.0.0"\n---\n\n# B1')
       const result = await installSkillFromUrl('https://store.example/bundle.zip', undefined, {
         // #183: sibling updates require consent; this test asserts the
         // per-member update path itself.
@@ -1223,14 +1308,8 @@ describe('installSkillFromUrl download cap (issue #128)', () => {
     try {
       ;(globalThis as { fetch: typeof fetch }).fetch = (async () =>
         new Response(archive, { status: 200 })) as typeof fetch
-      writeInstalled(
-        'bundle-a',
-        '---\nname: bundle-a\nversion: "1.0.0"\n---\n\n# A1',
-      )
-      writeInstalled(
-        'bundle-b',
-        '---\nname: bundle-b\nversion: "3.0.0"\n---\n\n# B-local-newer',
-      )
+      writeInstalled('bundle-a', '---\nname: bundle-a\nversion: "1.0.0"\n---\n\n# A1')
+      writeInstalled('bundle-b', '---\nname: bundle-b\nversion: "3.0.0"\n---\n\n# B-local-newer')
       const result = await installSkillFromUrl('https://store.example/bundle.zip', undefined, {
         confirmBundleUpdates: approveAll,
       })
@@ -1301,7 +1380,7 @@ describe('installSkillFromUrl download cap (issue #128)', () => {
           headers: { 'content-length': String(ZIP_IMPORT_LIMITS.MAX_TOTAL_SIZE + 1) },
         })) as typeof fetch
       await expect(installSkillFromUrl('https://store.example/huge.zip')).rejects.toThrow(
-        /too large/i,
+        /too large/i
       )
     } finally {
       globalThis.fetch = realFetch
@@ -1323,7 +1402,6 @@ describe('installSkillFromUrl download cap (issue #128)', () => {
   })
 })
 
-
 // ── Round 3 (Sourcery) regression tests ──────────────────────────────
 
 describe('import staging durability + recovery state (round 3)', () => {
@@ -1341,7 +1419,8 @@ describe('import staging durability + recovery state (round 3)', () => {
     // because the fake's read of the STAGED file is made to fail below by
     // deleting it, simulating an unreadable backup.
     ;(navigator as unknown as { storage: unknown }).storage = {
-      getDirectory: async () => makeOpfsRoot('.skills/user/skill-a', undefined, { failWritesTimes: 1 }),
+      getDirectory: async () =>
+        makeOpfsRoot('.skills/user/skill-a', undefined, { failWritesTimes: 1 }),
     }
 
     // Wrap the staged backup dir so its read fails during rollback: easiest
@@ -1352,11 +1431,13 @@ describe('import staging durability + recovery state (round 3)', () => {
     // SECOND write (the restore writes into .skills/user/skill-a again).
     // Simpler: after the import fails, delete the staged file and assert
     // the run dir survives (the destructive-cleanup regression).
-    await expect(importUserSkillZip({
-      isBundle: false,
-      skill: previewEntry('skill-a', 'b/skill-a/', 1),
-      _raw: raw,
-    })).rejects.toThrow(/OPFS write failed/)
+    await expect(
+      importUserSkillZip({
+        isBundle: false,
+        skill: previewEntry('skill-a', 'b/skill-a/', 1),
+        _raw: raw,
+      })
+    ).rejects.toThrow(/OPFS write failed/)
 
     // Rollback ran from the staged (disk) copy: the old content is back,
     // and no staging leftovers remain after a SUCCESSFUL rollback.
@@ -1376,14 +1457,17 @@ describe('import staging durability + recovery state (round 3)', () => {
       'b/skill-a/SKILL.md': new TextEncoder().encode('# New A'),
     }
     ;(navigator as unknown as { storage: unknown }).storage = {
-      getDirectory: async () => makeOpfsRoot('.skills/user/skill-a', undefined, { failWritesTimes: 2 }),
+      getDirectory: async () =>
+        makeOpfsRoot('.skills/user/skill-a', undefined, { failWritesTimes: 2 }),
     }
 
-    await expect(importUserSkillZip({
-      isBundle: false,
-      skill: previewEntry('skill-a', 'b/skill-a/', 1),
-      _raw: raw,
-    })).rejects.toThrow('OPFS write failed')
+    await expect(
+      importUserSkillZip({
+        isBundle: false,
+        skill: previewEntry('skill-a', 'b/skill-a/', 1),
+        _raw: raw,
+      })
+    ).rejects.toThrow('OPFS write failed')
 
     // The run directory (with the staged backup) survives for recovery.
     const backups = dirOf(userRoot, '.skills/.import-backups', false)
@@ -1398,7 +1482,12 @@ describe('import staging durability + recovery state (round 3)', () => {
   it('drops unmarked staging (interrupted staging) WITHOUT restoring partial backups', async () => {
     // Simulate a crash DURING staging: a staged dir exists but no
     // <dirName>.done marker was written yet (the target was never removed).
-    stageAbandonedBackup('run-stage', 'skill-x', '---\nname: X\ndescription: x\n---\n\n# PARTIAL', false)
+    stageAbandonedBackup(
+      'run-stage',
+      'skill-x',
+      '---\nname: X\ndescription: x\n---\n\n# PARTIAL',
+      false
+    )
     // The target skill exists and is INTACT — recovery must NOT clobber it.
     writeInstalled('skill-x', '---\nname: X\ndescription: intact\n---\n\n# INTACT')
 
@@ -1471,14 +1560,13 @@ describe('import staging durability + recovery state (round 3)', () => {
       'pack-a/dupe/SKILL.md': new TextEncoder().encode('# from a'),
       'pack-b/dupe/SKILL.md': new TextEncoder().encode('# from b'),
     }
-    await expect(importUserSkillZip({
-      isBundle: true,
-      skills: [
-        previewEntry('dupe', 'pack-a/dupe/', 1),
-        previewEntry('dupe', 'pack-b/dupe/', 1),
-      ],
-      _raw: raw,
-    })).rejects.toThrow(/duplicate/i)
+    await expect(
+      importUserSkillZip({
+        isBundle: true,
+        skills: [previewEntry('dupe', 'pack-a/dupe/', 1), previewEntry('dupe', 'pack-b/dupe/', 1)],
+        _raw: raw,
+      })
+    ).rejects.toThrow(/duplicate/i)
 
     // Nothing was staged or written.
     expect(installed('dupe')).toBe(false)
@@ -1496,11 +1584,13 @@ describe('import staging durability + recovery state (round 3)', () => {
     const raw = {
       'b/skill-huge/SKILL.md': new TextEncoder().encode('# New'),
     }
-    await expect(importUserSkillZip({
-      isBundle: false,
-      skill: previewEntry('skill-huge', 'b/skill-huge/', 1),
-      _raw: raw,
-    })).rejects.toThrow(/backup size limit/)
+    await expect(
+      importUserSkillZip({
+        isBundle: false,
+        skill: previewEntry('skill-huge', 'b/skill-huge/', 1),
+        _raw: raw,
+      })
+    ).rejects.toThrow(/backup size limit/)
 
     // The oversized existing skill is untouched.
     expect(contentOf('skill-huge', 'SKILL.md')).toBe('# Old')
@@ -1541,7 +1631,9 @@ describe('scanUserSkills overlapping-refresh serialization (round 3)', () => {
     let gated = false
     ;(navigator as unknown as { storage: unknown }).storage = {
       getDirectory: async () => {
-        const root = await (realStorage as { getDirectory: () => Promise<FileSystemDirectoryHandle> }).getDirectory()
+        const root = await (
+          realStorage as { getDirectory: () => Promise<FileSystemDirectoryHandle> }
+        ).getDirectory()
         if (!gated) {
           gated = true
           await gate
@@ -1690,8 +1782,7 @@ describe('fresh-target record failure rolls back stage-1 removals', () => {
     // final target writes must succeed so the failure is isolated to the
     // bookkeeping step.
     ;(navigator as unknown as { storage: unknown }).storage = {
-      getDirectory: async () =>
-        makeOpfsRoot('.import-backups/rt-fail/fresh-targets.json'),
+      getDirectory: async () => makeOpfsRoot('.import-backups/rt-fail/fresh-targets.json'),
     }
     // The run id is time-based; inject the failure against ANY run dir's
     // fresh-targets.json by matching the file name instead.
@@ -1700,14 +1791,16 @@ describe('fresh-target record failure rolls back stage-1 removals', () => {
       getDirectory: async () => opfsRoot2,
     }
 
-    await expect(importUserSkillZip({
-      isBundle: true,
-      skills: [
-        previewEntry('skill-a', 'bundle/skill-a/', 1),
-        previewEntry('skill-b', 'bundle/skill-b/', 1),
-      ],
-      _raw: raw,
-    })).rejects.toThrow(/Failed to record fresh-import targets/)
+    await expect(
+      importUserSkillZip({
+        isBundle: true,
+        skills: [
+          previewEntry('skill-a', 'bundle/skill-a/', 1),
+          previewEntry('skill-b', 'bundle/skill-b/', 1),
+        ],
+        _raw: raw,
+      })
+    ).rejects.toThrow(/Failed to record fresh-import targets/)
 
     // skill-a was removed in stage 1 → restored from its staged backup.
     expect(installed('skill-a')).toBe(true)
@@ -1724,7 +1817,7 @@ describe('importUserSkillFolder uses the serialized import pipeline', () => {
   /** Build a source-folder handle over an in-memory tree. */
   const makeSourceFolder = (
     name: string,
-    tree: Record<string, string>,
+    tree: Record<string, string>
   ): FileSystemDirectoryHandle => {
     const root = makeDir()
     for (const [path, content] of Object.entries(tree)) {
@@ -1752,14 +1845,21 @@ describe('importUserSkillFolder uses the serialized import pipeline', () => {
             yield [n, dirHandleFor(path ? `${path}/${n}` : n)] as const
           }
           for (const [n, f] of d.files.entries()) {
-            yield [n, {
-              kind: 'file',
-              name: n,
-              getFile: async () => ({
-                size: f.data.byteLength,
-                arrayBuffer: async () => f.data.buffer.slice(f.data.byteOffset, f.data.byteOffset + f.data.byteLength) as ArrayBuffer,
-              }),
-            }] as const
+            yield [
+              n,
+              {
+                kind: 'file',
+                name: n,
+                getFile: async () => ({
+                  size: f.data.byteLength,
+                  arrayBuffer: async () =>
+                    f.data.buffer.slice(
+                      f.data.byteOffset,
+                      f.data.byteOffset + f.data.byteLength
+                    ) as ArrayBuffer,
+                }),
+              },
+            ] as const
           }
         },
         values: async function* () {
@@ -1885,15 +1985,19 @@ describe('installSkillFromUrl per-member path guards (round 5)', () => {
     // folder name — is identical: `group-a/shared-skill` and
     // `group-b/shared-skill` both infer dirName `shared-skill`.
     const archive = zipSync({
-      'group-a/shared-skill/SKILL.md': strToU8('---\nname: shared-a\nversion: "1.0.0"\n---\n\n# From group A'),
-      'group-b/shared-skill/SKILL.md': strToU8('---\nname: shared-b\nversion: "2.0.0"\n---\n\n# From group B'),
+      'group-a/shared-skill/SKILL.md': strToU8(
+        '---\nname: shared-a\nversion: "1.0.0"\n---\n\n# From group A'
+      ),
+      'group-b/shared-skill/SKILL.md': strToU8(
+        '---\nname: shared-b\nversion: "2.0.0"\n---\n\n# From group B'
+      ),
     })
     try {
       ;(globalThis as { fetch: typeof fetch }).fetch = (async () =>
         new Response(archive, { status: 200 })) as typeof fetch
-      await expect(
-        installSkillFromUrl('https://store.example/collide.zip'),
-      ).rejects.toThrow(/duplicate skill folders/)
+      await expect(installSkillFromUrl('https://store.example/collide.zip')).rejects.toThrow(
+        /duplicate skill folders/
+      )
       // Neither member was written — the guard fires before ANY import.
       expect(installed('shared-skill')).toBe(false)
     } finally {
@@ -1910,7 +2014,9 @@ describe('installSkillFromUrl per-member path guards (round 5)', () => {
     const archive = zipSync({
       'SKILL.md': strToU8('---\nname: root-skill\nversion: "2.0.0"\n---\n\n# Root v2'),
       'README.md': strToU8('# Root readme'),
-      'nested-skill/SKILL.md': strToU8('---\nname: nested-skill\nversion: "1.0.0"\n---\n\n# Nested'),
+      'nested-skill/SKILL.md': strToU8(
+        '---\nname: nested-skill\nversion: "1.0.0"\n---\n\n# Nested'
+      ),
     })
     try {
       ;(globalThis as { fetch: typeof fetch }).fetch = (async () =>
@@ -1947,7 +2053,9 @@ describe('installSkillFromUrl per-member path guards (round 5)', () => {
     const archive = zipSync({
       'pkg/SKILL.md': strToU8('---\nname: pkg\nversion: "2.0.0"\n---\n\n# Pkg v2'),
       'pkg/README.md': strToU8('# Pkg readme'),
-      'pkg/nested-skill/SKILL.md': strToU8('---\nname: nested-skill\nversion: "1.0.0"\n---\n\n# Nested'),
+      'pkg/nested-skill/SKILL.md': strToU8(
+        '---\nname: nested-skill\nversion: "1.0.0"\n---\n\n# Nested'
+      ),
     })
     try {
       ;(globalThis as { fetch: typeof fetch }).fetch = (async () =>

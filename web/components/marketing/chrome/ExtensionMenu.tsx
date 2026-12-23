@@ -8,8 +8,10 @@ import { track } from '@/lib/analytics'
 /** Page-wide "a control menu opened" signal — the static header's closeMenus(). */
 const MENU_OPEN_EVENT = 'eo2weave:extension-menu-open'
 
-export const CHROME_STORE = 'https://chromewebstore.google.com/detail/eo2weave/canpcddlognjbengiodekfbbfnjafeml'
-export const EDGE_STORE = 'https://microsoftedge.microsoft.com/addons/detail/eo2weave/hnndljbngdmcldojkaedhpehlghkljdm'
+export const CHROME_STORE =
+  'https://chromewebstore.google.com/detail/eo2weave/canpcddlognjbengiodekfbbfnjafeml'
+export const EDGE_STORE =
+  'https://microsoftedge.microsoft.com/addons/detail/eo2weave/hnndljbngdmcldojkaedhpehlghkljdm'
 export const OFFLINE_ZIP = '/chrome-extension.zip'
 /** Where a plain click on the offline option goes: guide screen + auto-download. */
 export const OFFLINE_GUIDE = '/experience?from=manual&download=1'
@@ -61,7 +63,7 @@ export type AnalyticsPage = 'home' | 'download'
 /** Report an install-route choice. Expanding the menu itself is not an event. */
 function reportInstallChoice(
   page: AnalyticsPage | undefined,
-  buttonType: 'chrome_store' | 'chrome_offline' | 'edge_install',
+  buttonType: 'chrome_store' | 'chrome_offline' | 'edge_install'
 ): void {
   if (!page) return
   track('weblp_eo2weave_install_btn', { button_type: buttonType, page })
@@ -165,15 +167,30 @@ export function ExtensionMenu({
   return (
     <div className={classes} data-extension-control="" ref={rootRef}>
       <a
-        className={variant === 'header' ? 'header-cta' : variant === 'install' ? 'install-button' : 'button primary'}
+        className={
+          variant === 'header'
+            ? 'header-cta'
+            : variant === 'install'
+              ? 'install-button'
+              : 'button primary'
+        }
         {...(variant === 'install' ? { 'data-browser': 'chrome', 'data-always-menu': '' } : {})}
         href={href}
         data-extension-trigger=""
         {...(showsMenu ? { 'aria-haspopup': true, 'aria-expanded': open } : {})}
         {...(checking ? { 'aria-disabled': true } : {})}
-        {...(opensStore ? { target: '_blank', rel: 'noopener noreferrer', ...(isEdge ? { 'data-store-install': '' } : {}) } : {})}
+        {...(opensStore
+          ? {
+              target: '_blank',
+              rel: 'noopener noreferrer',
+              ...(isEdge ? { 'data-store-install': '' } : {}),
+            }
+          : {})}
         onClick={(event) => {
-          if (checking) { event.preventDefault(); return }
+          if (checking) {
+            event.preventDefault()
+            return
+          }
           if (connected) {
             // The CTA reads "立即使用" once the extension is detected; the
             // standalone "在线使用" link covers the not-installed case.
@@ -195,7 +212,13 @@ export function ExtensionMenu({
       >
         <img
           className="browser-icon"
-          src={isEdge ? '/marketing/assets/microsoft-edge.svg' : variant === 'header' ? '/marketing/assets/chrome-color.svg' : '/marketing/assets/chrome-white.svg'}
+          src={
+            isEdge
+              ? '/marketing/assets/microsoft-edge.svg'
+              : variant === 'header'
+                ? '/marketing/assets/chrome-color.svg'
+                : '/marketing/assets/chrome-white.svg'
+          }
           alt=""
         />
         <span data-extension-label="">{label}</span>

@@ -143,7 +143,14 @@ export class SubagentCompletionRepository {
     return this.transition(id, ['processing'], 'handled', undefined, undefined, runId)
   }
   suppress(id: string, expectedRunId?: string): Promise<boolean> {
-    return this.transition(id, ['pending', 'delivered', 'processing', 'blocked', 'error'], 'suppressed', undefined, undefined, expectedRunId)
+    return this.transition(
+      id,
+      ['pending', 'delivered', 'processing', 'blocked', 'error'],
+      'suppressed',
+      undefined,
+      undefined,
+      expectedRunId
+    )
   }
   markBlocked(id: string, error: string, expectedStatus?: 'delivered'): Promise<boolean> {
     return this.transition(
@@ -166,7 +173,11 @@ export class SubagentCompletionRepository {
   }
 
   /** The task flag and existing outbox rows change together; a later finish sees the flag. */
-  async suppressAgent(conversationId: string, agentId: string, executionId?: string): Promise<void> {
+  async suppressAgent(
+    conversationId: string,
+    agentId: string,
+    executionId?: string
+  ): Promise<void> {
     await getSQLiteDB().transaction(async (tx) => {
       await tx.execute(
         `UPDATE subagent_tasks SET stopped = 1 WHERE workspace_id = ? AND agent_id = ?${executionId ? " AND json_extract(execution_json, '$.executionId') = ?" : ''}`,
@@ -175,7 +186,9 @@ export class SubagentCompletionRepository {
       await tx.execute(
         `UPDATE subagent_completions SET status = 'suppressed', updated_at = ?
          WHERE conversation_id = ? AND agent_id = ? AND status IN ('pending', 'delivered', 'blocked', 'error')${executionId ? ' AND execution_id = ?' : ''}`,
-        executionId ? [Date.now(), conversationId, agentId, executionId] : [Date.now(), conversationId, agentId]
+        executionId
+          ? [Date.now(), conversationId, agentId, executionId]
+          : [Date.now(), conversationId, agentId]
       )
     })
   }

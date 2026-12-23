@@ -99,7 +99,9 @@ export function MCPSettings() {
   const [formErrors, setFormErrors] = useState<Record<string, string>>({})
   const [connectingServerId, setConnectingServerId] = useState<string | null>(null)
   // Server awaiting delete confirmation in the anchored bubble
-  const [pendingDelete, setPendingDelete] = useState<{ id: string; anchor: HTMLElement } | null>(null)
+  const [pendingDelete, setPendingDelete] = useState<{ id: string; anchor: HTMLElement } | null>(
+    null
+  )
 
   // Global default-trust switch state — only for the per-server status
   // badge; the switch itself lives in the shared ExternalTrustCard above.
@@ -145,11 +147,7 @@ export function MCPSettings() {
           (server.tools?.length || 0) !== nextTools.length ||
           (server.tools || []).some((name, index) => name !== nextTools[index])
 
-        if (
-          server.connectionStatus !== nextStatus ||
-          server.error !== nextError ||
-          toolsChanged
-        ) {
+        if (server.connectionStatus !== nextStatus || server.error !== nextError || toolsChanged) {
           changed = true
         }
 
@@ -281,7 +279,9 @@ export function MCPSettings() {
       closeForm()
     } catch (error) {
       console.error('[MCPSettings] Failed to save server:', error)
-      toast.error(error instanceof Error ? error.message : tf('mcp.toast.saveFailed', 'Save failed'))
+      toast.error(
+        error instanceof Error ? error.message : tf('mcp.toast.saveFailed', 'Save failed')
+      )
     } finally {
       setSaving(false)
     }
@@ -316,7 +316,8 @@ export function MCPSettings() {
       toast.success(tf('mcp.toast.connected', 'Connected successfully'))
     } catch (error) {
       console.error('[MCPSettings] Failed to connect server:', error)
-      const msg = error instanceof Error ? error.message : tf('mcp.toast.connectFailed', 'Connection failed')
+      const msg =
+        error instanceof Error ? error.message : tf('mcp.toast.connectFailed', 'Connection failed')
       toast.error(msg)
       refreshConnectionStatuses()
     } finally {
@@ -359,7 +360,9 @@ export function MCPSettings() {
     a.download = `mcp-servers-${new Date().toISOString().slice(0, 10)}.json`
     a.click()
     URL.revokeObjectURL(url)
-    toast.success(tf('mcp.toast.exported', 'Exported {count} servers', { count: exportData.length }))
+    toast.success(
+      tf('mcp.toast.exported', 'Exported {count} servers', { count: exportData.length })
+    )
   }, [servers, tf])
 
   const handleImport = useCallback(() => {
@@ -412,7 +415,9 @@ export function MCPSettings() {
         }
 
         await loadServers()
-        toast.success(tf('mcp.toast.imported', 'Imported {imported}, skipped {skipped}', { imported, skipped }))
+        toast.success(
+          tf('mcp.toast.imported', 'Imported {imported}, skipped {skipped}', { imported, skipped })
+        )
       } catch {
         toast.error(tf('mcp.toast.importFailed', 'Failed to parse import file'))
       }
@@ -430,7 +435,11 @@ export function MCPSettings() {
       return <p className="mt-1 text-xs text-danger">{validation.error}</p>
     }
     if (servers.some((s) => s.id === formData.id && s.id !== editingServer)) {
-      return <p className="mt-1 text-xs text-danger">{tf('mcp.validation.serverIdExists', 'Server ID already exists')}</p>
+      return (
+        <p className="mt-1 text-xs text-danger">
+          {tf('mcp.validation.serverIdExists', 'Server ID already exists')}
+        </p>
+      )
     }
     return <p className="mt-1 text-xs text-success">✓</p>
   }
@@ -440,19 +449,27 @@ export function MCPSettings() {
   const statusDot = (s?: MCPConnectionState) => {
     const base = 'inline-block h-2 w-2 rounded-full shrink-0'
     switch (s) {
-      case 'connected': return `${base} bg-success`
-      case 'connecting': return `${base} bg-muted animate-pulse`
-      case 'error': return `${base} bg-danger`
-      default: return `${base} bg-neutral-300 dark:bg-neutral-600`
+      case 'connected':
+        return `${base} bg-success`
+      case 'connecting':
+        return `${base} bg-muted animate-pulse`
+      case 'error':
+        return `${base} bg-danger`
+      default:
+        return `${base} bg-neutral-300 dark:bg-neutral-600`
     }
   }
 
   const statusLabel = (s?: MCPConnectionState) => {
     switch (s) {
-      case 'connected': return tf('mcp.status.connected', 'Connected')
-      case 'connecting': return tf('mcp.status.connecting', 'Connecting…')
-      case 'error': return tf('mcp.status.error', 'Error')
-      default: return tf('mcp.status.disconnected', 'Disconnected')
+      case 'connected':
+        return tf('mcp.status.connected', 'Connected')
+      case 'connecting':
+        return tf('mcp.status.connecting', 'Connecting…')
+      case 'error':
+        return tf('mcp.status.error', 'Error')
+      default:
+        return tf('mcp.status.disconnected', 'Disconnected')
     }
   }
 
@@ -460,10 +477,16 @@ export function MCPSettings() {
 
   return (
     <div className="mcp-settings space-y-4">
-
       {/* Global trust switch (shared card, always first) */}
       <ExternalTrustCard t={(key) => tf(key, key)} />
-      {extensionInstalled && !hasMCPNetworkV2() ? <p role="status" className="rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-300">{t('mcp.tasks.extensionUpgrade')}</p> : null}
+      {extensionInstalled && !hasMCPNetworkV2() ? (
+        <p
+          role="status"
+          className="rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-300"
+        >
+          {t('mcp.tasks.extensionUpgrade')}
+        </p>
+      ) : null}
 
       {/* ── Header ──────────────────────────────────────────────────── */}
       <div className="flex items-center justify-between">
@@ -488,12 +511,21 @@ export function MCPSettings() {
           )}
           <button
             onClick={async () => {
-              const enabled = servers.filter((s) => s.enabled && s.connectionStatus !== 'connected' && s.connectionStatus !== 'connecting')
+              const enabled = servers.filter(
+                (s) =>
+                  s.enabled &&
+                  s.connectionStatus !== 'connected' &&
+                  s.connectionStatus !== 'connecting'
+              )
               if (enabled.length === 0) {
                 toast.info(tf('mcp.toast.noServersToConnect', 'No enabled servers to connect'))
                 return
               }
-              toast.info(tf('mcp.toast.connectingAll', 'Connecting {count} servers…', { count: enabled.length }))
+              toast.info(
+                tf('mcp.toast.connectingAll', 'Connecting {count} servers…', {
+                  count: enabled.length,
+                })
+              )
               try {
                 await mcpManager.connectAllEnabled()
                 await loadServers()
@@ -502,7 +534,14 @@ export function MCPSettings() {
                 await loadServers()
               }
             }}
-            disabled={servers.filter((s) => s.enabled && s.connectionStatus !== 'connected' && s.connectionStatus !== 'connecting').length === 0}
+            disabled={
+              servers.filter(
+                (s) =>
+                  s.enabled &&
+                  s.connectionStatus !== 'connected' &&
+                  s.connectionStatus !== 'connecting'
+              ).length === 0
+            }
             className="text-tertiary flex h-8 w-8 items-center justify-center rounded-md transition-colors hover:bg-muted hover:text-primary disabled:opacity-30"
             title={tf('mcp.connectAll', 'Connect All')}
           >
@@ -538,9 +577,14 @@ export function MCPSettings() {
         <div className="space-y-3 rounded-lg border border-neutral-200 bg-white p-4 dark:border-neutral-700 dark:bg-neutral-800/50">
           <div className="flex items-center justify-between">
             <h4 className="text-xs font-semibold uppercase tracking-wider text-secondary dark:text-muted">
-              {editingServer ? tf('mcp.editServer', 'Edit Server') : tf('mcp.addServer', 'New Server')}
+              {editingServer
+                ? tf('mcp.editServer', 'Edit Server')
+                : tf('mcp.addServer', 'New Server')}
             </h4>
-            <button onClick={closeForm} className="text-tertiary rounded p-1 hover:bg-muted hover:text-primary">
+            <button
+              onClick={closeForm}
+              className="text-tertiary rounded p-1 hover:bg-muted hover:text-primary"
+            >
               <X className="h-4 w-4" />
             </button>
           </div>
@@ -554,7 +598,9 @@ export function MCPSettings() {
               <input
                 type="text"
                 value={formData.id}
-                onChange={(e) => setFormData({ ...formData, id: e.target.value.replace(/\s/g, '') })}
+                onChange={(e) =>
+                  setFormData({ ...formData, id: e.target.value.replace(/\s/g, '') })
+                }
                 placeholder="my-server"
                 disabled={!!editingServer}
                 className={`w-full rounded-md border bg-transparent px-3 py-1.5 font-mono text-sm focus:border-primary-500 focus:outline-none disabled:opacity-50 dark:text-primary-foreground ${
@@ -605,7 +651,9 @@ export function MCPSettings() {
               </label>
               <select
                 value={formData.transport}
-                onChange={(e) => setFormData({ ...formData, transport: e.target.value as TransportType })}
+                onChange={(e) =>
+                  setFormData({ ...formData, transport: e.target.value as TransportType })
+                }
                 className="w-full rounded-md border border-neutral-200 bg-transparent px-3 py-1.5 text-sm focus:border-primary-500 focus:outline-none dark:border-neutral-700 dark:text-primary-foreground"
               >
                 <option value="streamable_http">{transportLabels.streamable_http}</option>
@@ -615,8 +663,16 @@ export function MCPSettings() {
 
             <label className="space-y-1 text-xs font-medium">
               <span>{t('mcp.tasks.protocolMode')}</span>
-              <select value={formData.protocolMode} onChange={event => setFormData({ ...formData, protocolMode: event.target.value as 'auto' | 'legacy' })}
-                className="w-full rounded-md border border-neutral-200 bg-transparent px-3 py-1.5 dark:border-neutral-700">
+              <select
+                value={formData.protocolMode}
+                onChange={(event) =>
+                  setFormData({
+                    ...formData,
+                    protocolMode: event.target.value as 'auto' | 'legacy',
+                  })
+                }
+                className="w-full rounded-md border border-neutral-200 bg-transparent px-3 py-1.5 dark:border-neutral-700"
+              >
                 <option value="auto">{t('mcp.tasks.protocolAuto')}</option>
                 <option value="legacy">{t('mcp.tasks.protocolLegacy')}</option>
               </select>
@@ -635,7 +691,9 @@ export function MCPSettings() {
                 max="300000"
                 step="1000"
                 className={`w-full rounded-md border bg-transparent px-3 py-1.5 text-sm focus:border-primary-500 focus:outline-none dark:text-primary-foreground ${
-                  formErrors.timeout ? 'border-danger' : 'border-neutral-200 dark:border-neutral-700'
+                  formErrors.timeout
+                    ? 'border-danger'
+                    : 'border-neutral-200 dark:border-neutral-700'
                 }`}
               />
               {formErrors.timeout && <p className="text-xs text-danger">{formErrors.timeout}</p>}
@@ -650,7 +708,10 @@ export function MCPSettings() {
                 type="text"
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                placeholder={tf('mcp.form.descriptionPlaceholder', 'Optional description of this server')}
+                placeholder={tf(
+                  'mcp.form.descriptionPlaceholder',
+                  'Optional description of this server'
+                )}
                 className="w-full rounded-md border border-neutral-200 bg-transparent px-3 py-1.5 text-sm focus:border-primary-500 focus:outline-none dark:border-neutral-700 dark:text-primary-foreground"
               />
             </div>
@@ -717,7 +778,10 @@ export function MCPSettings() {
               {tf('mcp.extensionRequired', 'Browser extension required')}
             </p>
             <p className="mt-1 text-xs text-amber-700 dark:text-amber-400/80">
-              {tf('mcp.extensionRequiredHint', 'MCP service connections require the eo2weave browser extension. Go to the Extension tab in Settings to install it.')}
+              {tf(
+                'mcp.extensionRequiredHint',
+                'MCP service connections require the eo2weave browser extension. Go to the Extension tab in Settings to install it.'
+              )}
             </p>
           </div>
         </div>
@@ -731,9 +795,13 @@ export function MCPSettings() {
         </div>
       ) : servers.length === 0 && !showAddForm ? (
         <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-neutral-200 py-12 dark:border-neutral-700">
-          <Globe className="mb-3 h-8 w-8 text-neutral-300 text-neutral-600 text-neutral-600 dark:text-neutral-600" />
-          <p className="text-sm font-medium text-secondary">{tf('mcp.empty.title', 'No MCP servers yet')}</p>
-          <p className="mt-1 text-xs text-tertiary">{tf('mcp.empty.hint', 'Add a server to get started')}</p>
+          <Globe className="mb-3 h-8 w-8 text-neutral-300 text-neutral-600 dark:text-neutral-600" />
+          <p className="text-sm font-medium text-secondary">
+            {tf('mcp.empty.title', 'No MCP servers yet')}
+          </p>
+          <p className="text-tertiary mt-1 text-xs">
+            {tf('mcp.empty.hint', 'Add a server to get started')}
+          </p>
           <button
             onClick={openAddForm}
             className="mt-4 flex items-center gap-1.5 rounded-md bg-primary-600 px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-primary-700"
@@ -766,12 +834,17 @@ export function MCPSettings() {
                 {/* Main row */}
                 <div className="flex items-center gap-3 px-3 py-2.5">
                   {/* Status dot */}
-                  <span className={statusDot(server.connectionStatus)} title={statusLabel(server.connectionStatus)} />
+                  <span
+                    className={statusDot(server.connectionStatus)}
+                    title={statusLabel(server.connectionStatus)}
+                  />
 
                   {/* Name + meta */}
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <span className={`truncate text-sm font-medium ${!server.enabled ? 'text-tertiary line-through' : 'text-secondary dark:text-foreground'}`}>
+                      <span
+                        className={`truncate text-sm font-medium ${!server.enabled ? 'text-tertiary line-through' : 'text-secondary dark:text-foreground'}`}
+                      >
                         {server.name}
                       </span>
                       {server.type === 'builtin' && (
@@ -779,7 +852,13 @@ export function MCPSettings() {
                           {tf('mcp.badge.builtin', 'Builtin')}
                         </span>
                       )}
-                      <label className="ml-1 flex shrink-0 items-center gap-1 text-[11px] text-tertiary" title={tf('settings.externalTrustToggle', 'Trust external tools by default')}>
+                      <label
+                        className="text-tertiary ml-1 flex shrink-0 items-center gap-1 text-[11px]"
+                        title={tf(
+                          'settings.externalTrustToggle',
+                          'Trust external tools by default'
+                        )}
+                      >
                         <ShieldCheck
                           className={`h-3 w-3 ${
                             defaultTrustExternal
@@ -792,13 +871,19 @@ export function MCPSettings() {
                           : tf('settings.externalTrustOffShort', 'Prompts')}
                       </label>
                     </div>
-                    <div className="mt-0.5 flex items-center gap-2 text-xs text-tertiary">
+                    <div className="text-tertiary mt-0.5 flex items-center gap-2 text-xs">
                       <span className="truncate font-mono">{server.url}</span>
-                      <span className="shrink-0 text-neutral-300 text-neutral-600 text-neutral-600 dark:text-neutral-600">·</span>
-                      <span className="shrink-0">{transportLabels[server.transport as TransportType] || server.transport}</span>
+                      <span className="shrink-0 text-neutral-300 text-neutral-600 dark:text-neutral-600">
+                        ·
+                      </span>
+                      <span className="shrink-0">
+                        {transportLabels[server.transport as TransportType] || server.transport}
+                      </span>
                       {isConnected && toolCount > 0 && (
                         <>
-                          <span className="shrink-0 text-neutral-300 text-neutral-600 text-neutral-600 dark:text-neutral-600">·</span>
+                          <span className="shrink-0 text-neutral-300 text-neutral-600 dark:text-neutral-600">
+                            ·
+                          </span>
                           <span className="flex shrink-0 items-center gap-0.5 text-success">
                             <Zap className="h-3 w-3" />
                             {toolCount} {tf('mcp.toolsLabel', 'tools')}
@@ -816,9 +901,13 @@ export function MCPSettings() {
                       className={`flex h-7 w-7 items-center justify-center rounded-md transition-all ${
                         server.enabled
                           ? 'text-success hover:bg-success/10'
-                          : 'text-neutral-300 hover:bg-neutral-100 text-neutral-600 text-neutral-600 dark:text-neutral-600 dark:hover:bg-neutral-700'
+                          : 'text-neutral-300 text-neutral-600 hover:bg-neutral-100 dark:text-neutral-600 dark:hover:bg-neutral-700'
                       }`}
-                      title={server.enabled ? tf('mcp.actions.clickToDisable', 'Disable') : tf('mcp.actions.clickToEnable', 'Enable')}
+                      title={
+                        server.enabled
+                          ? tf('mcp.actions.clickToDisable', 'Disable')
+                          : tf('mcp.actions.clickToEnable', 'Enable')
+                      }
                     >
                       <Power className="h-3.5 w-3.5" />
                     </button>
@@ -829,20 +918,30 @@ export function MCPSettings() {
                         onClick={() => handleConnect(server.id)}
                         disabled={connectingServerId === server.id}
                         className="flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium text-success transition-colors hover:bg-success/10 disabled:opacity-50"
-                        title={isError ? tf('mcp.actions.reconnect', 'Reconnect') : tf('mcp.actions.connect', 'Connect')}
+                        title={
+                          isError
+                            ? tf('mcp.actions.reconnect', 'Reconnect')
+                            : tf('mcp.actions.connect', 'Connect')
+                        }
                       >
                         {connectingServerId === server.id ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
                         ) : (
                           <RefreshCw className="h-3.5 w-3.5" />
                         )}
-                        <span className="hidden sm:inline">{isError ? tf('mcp.actions.reconnect', 'Reconnect') : tf('mcp.actions.connect', 'Connect')}</span>
+                        <span className="hidden sm:inline">
+                          {isError
+                            ? tf('mcp.actions.reconnect', 'Reconnect')
+                            : tf('mcp.actions.connect', 'Connect')}
+                        </span>
                       </button>
                     )}
                     {isConnecting && (
                       <span className="flex items-center gap-1 px-2 text-xs text-muted">
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        <span className="hidden sm:inline">{tf('mcp.status.connecting', 'Connecting…')}</span>
+                        <span className="hidden sm:inline">
+                          {tf('mcp.status.connecting', 'Connecting…')}
+                        </span>
                       </span>
                     )}
                     {isConnected && (
@@ -852,7 +951,9 @@ export function MCPSettings() {
                         title={tf('mcp.actions.disconnect', 'Disconnect')}
                       >
                         <Power className="h-3.5 w-3.5" />
-                        <span className="hidden sm:inline">{tf('mcp.actions.disconnect', 'Disconnect')}</span>
+                        <span className="hidden sm:inline">
+                          {tf('mcp.actions.disconnect', 'Disconnect')}
+                        </span>
                       </button>
                     )}
 

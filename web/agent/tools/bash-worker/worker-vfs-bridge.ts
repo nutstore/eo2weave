@@ -16,11 +16,7 @@
  *   /bin, /home...             → in-memory system map (local)
  */
 
-import type {
-  VfsRpcRequest,
-  VfsRpcResponse,
-  VfsRpcMethod,
-} from './protocol'
+import type { VfsRpcRequest, VfsRpcResponse, VfsRpcMethod } from './protocol'
 import {
   type FsStat,
   type DirentEntry,
@@ -29,15 +25,12 @@ import {
   DEFAULT_DIR_MODE,
   WORKSPACE_MOUNT,
   ASSETS_MOUNT,
-
   AGENTS_MOUNT,
   normalizeAbsolutePath,
   dirnameOf as dirname,
   isSystemPath,
-
   isAgentsPath,
   toWorkspaceRelative,
-
   toAgentsRelative,
   normalizeWriteEncoding,
   latin1StringToBytes,
@@ -80,7 +73,7 @@ export class WorkerVfsBridgeFs {
     rootNames: string[] = [],
     hasAssets: boolean = false,
     hasAgent: boolean = false,
-    options: WorkerVfsBridgeFsOptions = { readOnly: false, restrictAgentCoreFiles: false },
+    options: WorkerVfsBridgeFsOptions = { readOnly: false, restrictAgentCoreFiles: false }
   ) {
     this.readOnly = options.readOnly ?? false
     this.restrictAgentCoreFiles = options.restrictAgentCoreFiles ?? false
@@ -125,7 +118,7 @@ export class WorkerVfsBridgeFs {
   private async rpcCall(
     backend: string,
     method: VfsRpcMethod,
-    payload: Partial<VfsRpcRequest> = {},
+    payload: Partial<VfsRpcRequest> = {}
   ): Promise<VfsRpcResponse> {
     // rpcId is assigned by the injected rpcInvoker (single source of truth).
     return this.rpc({
@@ -177,7 +170,7 @@ export class WorkerVfsBridgeFs {
   async writeFile(
     path: string,
     content: string | Uint8Array,
-    options?: { encoding?: string } | string,
+    options?: { encoding?: string } | string
   ): Promise<void> {
     if (path === '/dev/null' || path === '/dev/zero') return
 
@@ -229,14 +222,15 @@ export class WorkerVfsBridgeFs {
   async appendFile(
     path: string,
     content: string | Uint8Array,
-    options?: { encoding?: string } | string,
+    options?: { encoding?: string } | string
   ): Promise<void> {
     if (path === '/dev/null' || path === '/dev/zero') return
 
     if (isSystemPath(path)) {
       const normalized = normalizeAbsolutePath(path)
       const existing = this.sysFs.get(normalized)
-      const existingContent = existing && existing.type === 'file' ? existing.content : new Uint8Array(0)
+      const existingContent =
+        existing && existing.type === 'file' ? existing.content : new Uint8Array(0)
       const encoding = normalizeWriteEncoding(options)
       const toAppend =
         typeof content === 'string'
@@ -341,13 +335,16 @@ export class WorkerVfsBridgeFs {
     }
     if (this.readOnly) throw new Error(`bash: ${path}: mkdir blocked (read-only mode)`)
     const { backend, relPath } = this.route(normalized)
-    const resp = await this.rpcCall(backend, 'mkdir', { path: relPath, recursive: _options?.recursive })
+    const resp = await this.rpcCall(backend, 'mkdir', {
+      path: relPath,
+      recursive: _options?.recursive,
+    })
     if (!resp.ok) throw new Error(resp.error ?? `mkdir failed: '${path}'`)
   }
 
   async readdir(path: string): Promise<string[]> {
     const entries = await this.readdirWithFileTypes(path)
-    return entries.map(e => e.name)
+    return entries.map((e) => e.name)
   }
 
   async readdirWithFileTypes(path: string): Promise<DirentEntry[]> {
@@ -362,7 +359,7 @@ export class WorkerVfsBridgeFs {
     if (normalized === WORKSPACE_MOUNT && this._rootNames.length > 0) {
       // Merge rootNames with any sysFs entries (e.g. mount-point dirs)
       const sysEntries = this.readdirSys(normalized)
-      const sysNames = new Set(sysEntries.map(e => e.name))
+      const sysNames = new Set(sysEntries.map((e) => e.name))
       const merged = [...sysEntries]
       for (const name of this._rootNames) {
         if (!sysNames.has(name)) {
@@ -433,7 +430,8 @@ export class WorkerVfsBridgeFs {
         dest: destRoute.relPath,
         recursive: options?.recursive,
       })
-      if (!resp.ok) throw new Error(resp.error ?? `cp: cannot stat '${src}': No such file or directory`)
+      if (!resp.ok)
+        throw new Error(resp.error ?? `cp: cannot stat '${src}': No such file or directory`)
     } else {
       // Cross-mount copy retains the existing binary channel. Each request
       // resolves and authorizes its canonical path independently.
@@ -451,7 +449,9 @@ export class WorkerVfsBridgeFs {
         // the readFile RPC forces encoding:'text' on the main thread, which
         // UTF-8-decodes arbitrary bytes into U+FFFD replacement chars and
         // corrupts binary files (e.g. a JPEG's ffd8ff header becomes efbfbd...).
-        const readResp = await this.rpcCall(srcRoute.backend, 'readFileBuffer', { path: srcRoute.relPath })
+        const readResp = await this.rpcCall(srcRoute.backend, 'readFileBuffer', {
+          path: srcRoute.relPath,
+        })
         if (!readResp.ok) throw new Error(`cp: cannot stat '${src}': No such file or directory`)
         const writeResp = await this.rpcCall(destRoute.backend, 'writeFile', {
           path: destRoute.relPath,
@@ -469,7 +469,7 @@ export class WorkerVfsBridgeFs {
    */
   private async cpCrossBackend(
     srcRoute: { backend: string; relPath: string },
-    destRoute: { backend: string; relPath: string },
+    destRoute: { backend: string; relPath: string }
   ): Promise<void> {
     // Stat source to determine if it's a directory
     const statResp = await this.rpcCall(srcRoute.backend, 'stat', { path: srcRoute.relPath })
@@ -477,7 +477,9 @@ export class WorkerVfsBridgeFs {
     if (!(statResp.result as { isDirectory: boolean })?.isDirectory) {
       // Not a directory — fall back to single-file copy (binary channel;
       // see cp() for why a readFile text roundtrip corrupts binary files)
-      const readResp = await this.rpcCall(srcRoute.backend, 'readFileBuffer', { path: srcRoute.relPath })
+      const readResp = await this.rpcCall(srcRoute.backend, 'readFileBuffer', {
+        path: srcRoute.relPath,
+      })
       if (!readResp.ok) throw new Error(`cp: cannot stat '${srcRoute.relPath}'`)
       const writeResp = await this.rpcCall(destRoute.backend, 'writeFile', {
         path: destRoute.relPath,
@@ -488,10 +490,16 @@ export class WorkerVfsBridgeFs {
       return
     }
 
-    const mkdirResp = await this.rpcCall(destRoute.backend, 'mkdir', { path: destRoute.relPath, recursive: true })
-    if (!mkdirResp.ok) throw new Error(mkdirResp.error ?? `cp: cannot create '${destRoute.relPath}'`)
+    const mkdirResp = await this.rpcCall(destRoute.backend, 'mkdir', {
+      path: destRoute.relPath,
+      recursive: true,
+    })
+    if (!mkdirResp.ok)
+      throw new Error(mkdirResp.error ?? `cp: cannot create '${destRoute.relPath}'`)
     // List directory entries and copy recursively, including empty directories.
-    const listResp = await this.rpcCall(srcRoute.backend, 'readdirWithFileTypes', { path: srcRoute.relPath })
+    const listResp = await this.rpcCall(srcRoute.backend, 'readdirWithFileTypes', {
+      path: srcRoute.relPath,
+    })
     if (!listResp.ok) throw new Error(`cp: cannot read directory '${srcRoute.relPath}'`)
     const entries = listResp.result as DirentEntry[]
     for (const entry of entries) {
@@ -500,18 +508,20 @@ export class WorkerVfsBridgeFs {
       if (entry.isFile) {
         // Binary channel — see cp() for why a readFile text roundtrip
         // corrupts binary files
-        const readResp = await this.rpcCall(srcRoute.backend, 'readFileBuffer', { path: childSrcRel })
+        const readResp = await this.rpcCall(srcRoute.backend, 'readFileBuffer', {
+          path: childSrcRel,
+        })
         if (!readResp.ok) throw new Error(readResp.error ?? `cp: cannot read '${childSrcRel}'`)
         const writeResp = await this.rpcCall(destRoute.backend, 'writeFile', {
-            path: childDestRel,
-            content: readResp.result as string,
-            encoding: 'binary',
+          path: childDestRel,
+          content: readResp.result as string,
+          encoding: 'binary',
         })
         if (!writeResp.ok) throw new Error(writeResp.error ?? `cp: cannot write '${childDestRel}'`)
       } else if (entry.isDirectory) {
         await this.cpCrossBackend(
           { backend: srcRoute.backend, relPath: childSrcRel },
-          { backend: destRoute.backend, relPath: childDestRel },
+          { backend: destRoute.backend, relPath: childDestRel }
         )
       }
     }
@@ -610,10 +620,7 @@ export class WorkerVfsBridgeFs {
   }
 
   private isWorkspacePath(normalized: string): boolean {
-    return (
-      normalized === WORKSPACE_MOUNT ||
-      normalized.startsWith(WORKSPACE_MOUNT + '/')
-    )
+    return normalized === WORKSPACE_MOUNT || normalized.startsWith(WORKSPACE_MOUNT + '/')
   }
 
   private assertAgentPathAllowed(path: string, options?: { denyRoot?: boolean }): void {
@@ -666,6 +673,8 @@ export class WorkerVfsBridgeFs {
       }
     }
 
-    return Array.from(entries.values()).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
+    return Array.from(entries.values()).sort((a, b) =>
+      a.name < b.name ? -1 : a.name > b.name ? 1 : 0
+    )
   }
 }

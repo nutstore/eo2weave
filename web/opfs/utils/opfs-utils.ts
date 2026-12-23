@@ -17,10 +17,10 @@ export { formatBytes }
  * Covers OS-generated metadata files that should never appear as pending changes.
  */
 export const SCAN_IGNORED_NAMES = new Set([
-  '.DS_Store',      // macOS folder metadata
-  'Thumbs.db',      // Windows thumbnail cache
-  'desktop.ini',    // Windows folder settings
-  '.localized',     // macOS localization marker
+  '.DS_Store', // macOS folder metadata
+  'Thumbs.db', // Windows thumbnail cache
+  'desktop.ini', // Windows folder settings
+  '.localized', // macOS localization marker
 ])
 
 /**

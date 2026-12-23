@@ -20,10 +20,7 @@ import { bytesToBase64 } from '@/lib/base64'
  * @param path - File path relative to workspace root
  * @returns File content as string or null if not found
  */
-export async function readFileFromOPFS(
-  workspaceId: string,
-  path: string
-): Promise<string | null> {
+export async function readFileFromOPFS(workspaceId: string, path: string): Promise<string | null> {
   try {
     const manager = await getWorkspaceManager()
     const workspace = await manager.getWorkspace(workspaceId)
@@ -174,7 +171,11 @@ export async function readFileFromNativeFSMultiRoot(
       }
     }
   } catch (err) {
-    console.warn('[readFileFromNativeFSMultiRoot] multi-root resolution failed for path:', path, err)
+    console.warn(
+      '[readFileFromNativeFSMultiRoot] multi-root resolution failed for path:',
+      path,
+      err
+    )
   }
   if (directoryHandle) {
     return await readFileFromNativeFS(directoryHandle, path)
@@ -188,12 +189,16 @@ export async function readFileFromNativeFSMultiRoot(
  */
 async function stripRootPrefix(path: string, projectId: string): Promise<string> {
   try {
-    const { getProjectRootRepository } = await import('@/sqlite/repositories/project-root.repository')
+    const { getProjectRootRepository } =
+      await import('@/sqlite/repositories/project-root.repository')
     const roots = await getProjectRootRepository().findByProject(projectId)
     if (roots.length > 0) {
-      const normalized = path.replace(/\\/g, '/').replace(/^\/?mnt\/?/, '').replace(/^\//, '')
+      const normalized = path
+        .replace(/\\/g, '/')
+        .replace(/^\/?mnt\/?/, '')
+        .replace(/^\//, '')
       const firstSegment = normalized.split('/')[0]
-      const match = roots.find(r => r.name === firstSegment)
+      const match = roots.find((r) => r.name === firstSegment)
       if (match) {
         return normalized.slice(firstSegment.length + 1)
       }
@@ -251,10 +256,7 @@ export async function readFileFromOPFSWithMeta(
 /**
  * Check if file exists in OPFS
  */
-export async function fileExistsInOPFS(
-  workspaceId: string,
-  path: string
-): Promise<boolean> {
+export async function fileExistsInOPFS(workspaceId: string, path: string): Promise<boolean> {
   try {
     const manager = await getWorkspaceManager()
     const workspace = await manager.getWorkspace(workspaceId)

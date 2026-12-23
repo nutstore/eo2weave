@@ -50,9 +50,7 @@ describe('pi-events', () => {
         type: 'toolcall_start',
         contentIndex: 0,
         partial: {
-          content: [
-            { type: 'toolCall', id: '', name: 'read', arguments: { path: 'a' } },
-          ],
+          content: [{ type: 'toolCall', id: '', name: 'read', arguments: { path: 'a' } }],
         },
       } as never,
       callbacks as never,
@@ -72,7 +70,10 @@ describe('pi-events', () => {
     )
 
     expect(onToolCallStart).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 'pending_tool_0', function: expect.objectContaining({ name: 'read' }) })
+      expect.objectContaining({
+        id: 'pending_tool_0',
+        function: expect.objectContaining({ name: 'read' }),
+      })
     )
     expect(callbacks.onToolCallDelta).toHaveBeenCalledWith(0, '{"path":"b"}', 'pending_tool_0')
   })

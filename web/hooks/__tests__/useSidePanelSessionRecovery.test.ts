@@ -32,11 +32,15 @@ describe('side-panel navigation', () => {
     const { useSidePanelSessionRecovery } = await import('../useSidePanelSessionRecovery')
     const { getSidePanelBindingId } = await import('@/agent/workspace-assistant-context')
     const { rerender } = renderHook(() => useSidePanelSessionRecovery())
-    await act(async () => { await Promise.resolve() })
+    await act(async () => {
+      await Promise.resolve()
+    })
 
     route.pathname = '/projects/project-a/workspaces/new-conversation'
     rerender()
-    await act(async () => { await Promise.resolve() })
+    await act(async () => {
+      await Promise.resolve()
+    })
 
     expect(getSidePanelBindingId()).toBe('panel-binding')
     expect(registeredPaths).toEqual([])
@@ -46,11 +50,14 @@ describe('side-panel navigation', () => {
     window.history.replaceState({}, '', '/projects/project-a/workspaces/first')
     vi.stubGlobal('__agentWeb', {
       getSidePanelLaunchMetadata: async () => ({
-        ok: true, binding: 'recovered-binding', hostname: 'docs.example.com',
+        ok: true,
+        binding: 'recovered-binding',
+        hostname: 'docs.example.com',
       }),
     })
     const { useSidePanelSessionRecovery } = await import('../useSidePanelSessionRecovery')
-    const { getSidePanelBindingId, getSidePanelHostname } = await import('@/agent/workspace-assistant-context')
+    const { getSidePanelBindingId, getSidePanelHostname } =
+      await import('@/agent/workspace-assistant-context')
     renderHook(() => useSidePanelSessionRecovery())
 
     await waitFor(() => expect(getSidePanelBindingId()).toBe('recovered-binding'))

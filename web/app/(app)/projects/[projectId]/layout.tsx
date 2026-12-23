@@ -27,11 +27,7 @@ const WorkspaceRouteView = dynamic(() => import('@/components/workspace/Workspac
  * Recover side-panel bindings after reloads. Route changes stay inside the
  * web app and do not reconfigure the browser's side-panel entry URL.
  */
-export default function ProjectWorkspaceLayout({
-  children,
-}: {
-  children: React.ReactNode
-}) {
+export default function ProjectWorkspaceLayout({ children }: { children: React.ReactNode }) {
   useSidePanelSessionRecovery()
   return (
     <>

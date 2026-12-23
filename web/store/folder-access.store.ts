@@ -53,7 +53,6 @@ function i18nText(key: string, fallback: string, params?: Record<string, string 
   return translated === key ? fallback : translated
 }
 
-
 const DEV = process.env.NODE_ENV !== 'production'
 /**
  * Map a folder-pick failure to a user-facing message (i18n).
@@ -62,7 +61,10 @@ const DEV = process.env.NODE_ENV !== 'production'
  */
 function pickDirectoryErrorText(error: unknown): string {
   if (error instanceof DOMException && error.name === 'SecurityError') {
-    return i18nText('projectRoots.clickButtonAgain', 'Please click the button again to restore permission')
+    return i18nText(
+      'projectRoots.clickButtonAgain',
+      'Please click the button again to restore permission'
+    )
   }
   if (error instanceof DOMException && error.name === 'NotAllowedError') {
     return i18nText('projectRoots.permissionDenied', 'Permission denied')
@@ -103,7 +105,9 @@ function probeKey(projectId: string, rootName: string): string {
   return `${projectId}:${rootName}`
 }
 
-async function notifyWorkspaceNativeDirectoryGranted(handle: FileSystemDirectoryHandle): Promise<void> {
+async function notifyWorkspaceNativeDirectoryGranted(
+  handle: FileSystemDirectoryHandle
+): Promise<void> {
   try {
     const { useWorkspaceStore } = await import('./workspace.store')
     await useWorkspaceStore.getState().onNativeDirectoryGranted(handle)
@@ -174,10 +178,7 @@ const MAX_CACHED_PROJECTS = 10
 /** Insertion-order of project IDs (most recent at the end) */
 const _cacheOrder: string[] = []
 
-function evictLRU(
-  state: { allFilePaths: Record<string, string[]> },
-  justWrittenId: string
-): void {
+function evictLRU(state: { allFilePaths: Record<string, string[]> }, justWrittenId: string): void {
   // Move just-written ID to the end (most recently used)
   const idx = _cacheOrder.indexOf(justWrittenId)
   if (idx >= 0) _cacheOrder.splice(idx, 1)
@@ -241,7 +242,7 @@ export const useFolderAccessStore = create<FolderAccessStore>()(
       const startedAt = performance.now()
       const at = () => Math.round(performance.now() - startedAt)
       if (DEV) {
-      console.log('[FolderAccessActivation] start', { projectId, prevId })
+        console.log('[FolderAccessActivation] start', { projectId, prevId })
       }
 
       // Same-project fast path:
@@ -255,7 +256,10 @@ export const useFolderAccessStore = create<FolderAccessStore>()(
           }
           await get().loadRoots()
           if (DEV) {
-          console.log('[FolderAccessActivation] same-project fast path done', { projectId, atMs: at() })
+            console.log('[FolderAccessActivation] same-project fast path done', {
+              projectId,
+              atMs: at(),
+            })
           }
           return
         }
@@ -278,13 +282,13 @@ export const useFolderAccessStore = create<FolderAccessStore>()(
 
       await get().hydrateProject(projectId)
       if (DEV) {
-      console.log('[FolderAccessActivation] hydrateProject done', { projectId, atMs: at() })
+        console.log('[FolderAccessActivation] hydrateProject done', { projectId, atMs: at() })
       }
 
       // Load multi-root state
       await get().loadRoots()
       if (DEV) {
-      console.log('[FolderAccessActivation] loadRoots done', { projectId, atMs: at() })
+        console.log('[FolderAccessActivation] loadRoots done', { projectId, atMs: at() })
       }
     },
 
@@ -304,11 +308,11 @@ export const useFolderAccessStore = create<FolderAccessStore>()(
         const loadStartedAt = performance.now()
         const existing = await folderAccessRepo.load(projectId)
         if (DEV) {
-        console.log('[FolderAccessActivation] hydrateProject: IndexedDB record loaded', {
-          projectId,
-          found: Boolean(existing),
-          elapsedMs: Math.round(performance.now() - loadStartedAt),
-        })
+          console.log('[FolderAccessActivation] hydrateProject: IndexedDB record loaded', {
+            projectId,
+            found: Boolean(existing),
+            elapsedMs: Math.round(performance.now() - loadStartedAt),
+          })
         }
 
         if (!existing || !existing.persistedHandle) {
@@ -326,11 +330,11 @@ export const useFolderAccessStore = create<FolderAccessStore>()(
           const permissionQueryStartedAt = performance.now()
           const permission = await queryPermissionWithDeadline(handle)
           if (DEV) {
-          console.log('[FolderAccessActivation] hydrateProject: permission queried', {
-            projectId,
-            permission,
-            elapsedMs: Math.round(performance.now() - permissionQueryStartedAt),
-          })
+            console.log('[FolderAccessActivation] hydrateProject: permission queried', {
+              projectId,
+              permission,
+              elapsedMs: Math.round(performance.now() - permissionQueryStartedAt),
+            })
           }
 
           if (permission === 'timeout') {
@@ -338,7 +342,9 @@ export const useFolderAccessStore = create<FolderAccessStore>()(
             // waiting: fall back to the re-authorization state, whose banner
             // re-requests the permission under a real user gesture. Remember the
             // verdict so loadRoots does not pay the same deadline again.
-            permissionProbeTimeouts.add(probeKey(projectId, handle.name ?? existing.rootName ?? projectId))
+            permissionProbeTimeouts.add(
+              probeKey(projectId, handle.name ?? existing.rootName ?? projectId)
+            )
             console.warn(
               `[FolderAccessStore] Permission query did not answer within ${PERMISSION_QUERY_DEADLINE_MS}ms; falling back to re-authorization for "${handle.name}"`
             )
@@ -379,7 +385,7 @@ export const useFolderAccessStore = create<FolderAccessStore>()(
             // routes to the wrong root. reconcileProjectRoots is idempotent.
             await reconcileProjectRoots(projectId)
             if (DEV) {
-            console.log('[FolderAccessStore] Permission granted, handle ready:', handle.name)
+              console.log('[FolderAccessStore] Permission granted, handle ready:', handle.name)
             }
           } else if (permission === 'prompt') {
             // Needs user activation -> needs_user_activation
@@ -392,12 +398,12 @@ export const useFolderAccessStore = create<FolderAccessStore>()(
               }
             })
             if (DEV) {
-            console.log('[FolderAccessStore] Permission prompt, needs activation:', handle.name)
+              console.log('[FolderAccessStore] Permission prompt, needs activation:', handle.name)
             }
           } else {
             // Permission denied -> delete record, back to idle
             if (DEV) {
-            console.log('[FolderAccessStore] Permission denied, clearing record')
+              console.log('[FolderAccessStore] Permission denied, clearing record')
             }
             await folderAccessRepo.delete(projectId)
             set((state) => {
@@ -477,7 +483,11 @@ export const useFolderAccessStore = create<FolderAccessStore>()(
           state.records[projectId] = record
         })
 
-        toast.success(i18nText('projectRoots.folderSelected', `Folder selected: ${handle.name}`, { name: handle.name }))
+        toast.success(
+          i18nText('projectRoots.folderSelected', `Folder selected: ${handle.name}`, {
+            name: handle.name,
+          })
+        )
 
         // Ensure a ProjectRoot record exists so loadRoots() can find it
         const rootRepo = getProjectRootRepository()
@@ -561,7 +571,7 @@ export const useFolderAccessStore = create<FolderAccessStore>()(
       })
 
       if (DEV) {
-      console.log('[FolderAccessStore] Handle set directly:', handle.name)
+        console.log('[FolderAccessStore] Handle set directly:', handle.name)
       }
 
       // Ensure a ProjectRoot record exists so loadRoots() can find it
@@ -601,11 +611,11 @@ export const useFolderAccessStore = create<FolderAccessStore>()(
         const requestedAt = performance.now()
         const result = await requestPermissionWithDeadline(handle)
         if (DEV) {
-        console.log('[FolderAccessStore] requestPermission settled', {
-          projectId,
-          result,
-          elapsedMs: Math.round(performance.now() - requestedAt),
-        })
+          console.log('[FolderAccessStore] requestPermission settled', {
+            projectId,
+            result,
+            elapsedMs: Math.round(performance.now() - requestedAt),
+          })
         }
 
         if (result === 'timeout') {
@@ -613,10 +623,14 @@ export const useFolderAccessStore = create<FolderAccessStore>()(
             `[FolderAccessStore] requestPermission did not answer within ${PERMISSION_REQUEST_DEADLINE_MS}ms for "${record.folderName ?? record.rootName ?? projectId}"`
           )
           if (record.persistedHandle) {
-            console.warn('[FolderAccessStore] Handle diagnosis', await describeHandle(record.persistedHandle), {
-              visibilityState: typeof document === 'undefined' ? 'n/a' : document.visibilityState,
-              hadFocus: typeof document === 'undefined' ? 'n/a' : document.hasFocus(),
-            })
+            console.warn(
+              '[FolderAccessStore] Handle diagnosis',
+              await describeHandle(record.persistedHandle),
+              {
+                visibilityState: typeof document === 'undefined' ? 'n/a' : document.visibilityState,
+                hadFocus: typeof document === 'undefined' ? 'n/a' : document.hasFocus(),
+              }
+            )
           }
           toast.error(
             i18nText(
@@ -674,7 +688,12 @@ export const useFolderAccessStore = create<FolderAccessStore>()(
             const r = state.records[projectId]
             if (r) r.status = 'needs_user_activation'
           })
-          toast.info(i18nText('projectRoots.clickButtonAgain', 'Please click the button again to restore permission'))
+          toast.info(
+            i18nText(
+              'projectRoots.clickButtonAgain',
+              'Please click the button again to restore permission'
+            )
+          )
         } else {
           set((state) => {
             const r = state.records[projectId]
@@ -715,7 +734,7 @@ export const useFolderAccessStore = create<FolderAccessStore>()(
         get().clearFilePaths()
         toast.success(i18nText('projectRoots.permissionReleased', 'Folder permission released'))
         if (DEV) {
-        console.log('[FolderAccessStore] Released and deleted record for project:', projectId)
+          console.log('[FolderAccessStore] Released and deleted record for project:', projectId)
         }
       } catch (error) {
         console.error('[FolderAccessStore] Release failed:', error)
@@ -793,9 +812,11 @@ export const useFolderAccessStore = create<FolderAccessStore>()(
       if (existing && existing.length > 0) return existing
       // Dedup: concurrent calls share the same traversal Promise
       if (_filePathPromises.has(projectId)) return _filePathPromises.get(projectId)!
-      const promise = get().refreshFilePaths().finally(() => {
-        _filePathPromises.delete(projectId)
-      })
+      const promise = get()
+        .refreshFilePaths()
+        .finally(() => {
+          _filePathPromises.delete(projectId)
+        })
       _filePathPromises.set(projectId, promise)
       return promise
     },
@@ -864,7 +885,8 @@ export const useFolderAccessStore = create<FolderAccessStore>()(
      */
     refreshFilePathsNativeHost: async (projectId: string) => {
       try {
-        const { getProjectRootRepository } = await import('@/sqlite/repositories/project-root.repository')
+        const { getProjectRootRepository } =
+          await import('@/sqlite/repositories/project-root.repository')
         const repo = getProjectRootRepository()
         const roots = await repo.findByProject(projectId)
         const nativeHostRoots = roots.filter((r) => r.backend === 'native-host')
@@ -885,7 +907,10 @@ export const useFolderAccessStore = create<FolderAccessStore>()(
           if (!workspace) continue
           try {
             // Pass root name as path prefix so resolvePath can match it
-            const entries = await workspace.scanDiskTree(root.name, 10, projectId, { maxEntries: 5000, respectGitignore: true })
+            const entries = await workspace.scanDiskTree(root.name, 10, projectId, {
+              maxEntries: 5000,
+              respectGitignore: true,
+            })
             if (entries) {
               for (const entry of entries) {
                 if (entry.type === 'file') {
@@ -899,7 +924,13 @@ export const useFolderAccessStore = create<FolderAccessStore>()(
           }
         }
         if (DEV) {
-        console.log('[folder-access] refreshFilePathsNativeHost found', paths.length, 'paths for', nativeHostRoots.length, 'native-host roots')
+          console.log(
+            '[folder-access] refreshFilePathsNativeHost found',
+            paths.length,
+            'paths for',
+            nativeHostRoots.length,
+            'native-host roots'
+          )
         }
         return paths
       } catch {
@@ -943,7 +974,12 @@ export const useFolderAccessStore = create<FolderAccessStore>()(
 
       const capability = getRuntimeCapability()
       if (!capability.canPickDirectory) {
-        toast.error(i18nText('projectRoots.directoryPickerUnavailable', 'Directory picker not available in this browser'))
+        toast.error(
+          i18nText(
+            'projectRoots.directoryPickerUnavailable',
+            'Directory picker not available in this browser'
+          )
+        )
         return false
       }
 
@@ -963,9 +999,13 @@ export const useFolderAccessStore = create<FolderAccessStore>()(
 
       if (handle.name !== rootName) {
         toast.error(
-          i18nText('projectRoots.pickDifferentFolder', `Please choose the folder named "${rootName}"`, {
-            name: rootName,
-          })
+          i18nText(
+            'projectRoots.pickDifferentFolder',
+            `Please choose the folder named "${rootName}"`,
+            {
+              name: rootName,
+            }
+          )
         )
         return false
       }
@@ -996,7 +1036,9 @@ export const useFolderAccessStore = create<FolderAccessStore>()(
       try {
         const { useAgentStore } = await import('./agent.store')
         useAgentStore.setState({ directoryHandle: handle, directoryName: rootName })
-      } catch { /* ignore */ }
+      } catch {
+        /* ignore */
+      }
 
       get().clearFilePaths()
       toast.success(i18nText('projectRoots.permissionRestored', 'Folder permission restored'))
@@ -1029,9 +1071,10 @@ export const useFolderAccessStore = create<FolderAccessStore>()(
         const roots: RootInfo[] = await Promise.all(
           dbRoots.map(async (dbRoot) => {
             if (dbRoot.backend === 'native-host') {
-              const ready = dbRoot.scopeId && isNativeHostAvailable()
-                ? await new NativeHostExecutor().hydrateRoot(projectId, dbRoot.scopeId)
-                : false
+              const ready =
+                dbRoot.scopeId && isNativeHostAvailable()
+                  ? await new NativeHostExecutor().hydrateRoot(projectId, dbRoot.scopeId)
+                  : false
               return {
                 id: dbRoot.id,
                 name: dbRoot.name,
@@ -1042,7 +1085,9 @@ export const useFolderAccessStore = create<FolderAccessStore>()(
                 handle: null,
                 persistedHandle: null,
                 status: ready ? 'ready' : 'idle',
-                error: ready ? undefined : 'Native Host is unavailable or this folder authorization no longer exists',
+                error: ready
+                  ? undefined
+                  : 'Native Host is unavailable or this folder authorization no longer exists',
               }
             }
 
@@ -1083,10 +1128,15 @@ export const useFolderAccessStore = create<FolderAccessStore>()(
                       console.warn(
                         `[FolderAccessStore] Permission query did not answer within ${PERMISSION_QUERY_DEADLINE_MS}ms for root "${dbRoot.name}"; marking it for re-authorization`
                       )
-                      console.warn('[FolderAccessStore] Handle diagnosis', await describeHandle(persistedHandle), {
-                        visibilityState: typeof document === 'undefined' ? 'n/a' : document.visibilityState,
-                        hadFocus: typeof document === 'undefined' ? 'n/a' : document.hasFocus(),
-                      })
+                      console.warn(
+                        '[FolderAccessStore] Handle diagnosis',
+                        await describeHandle(persistedHandle),
+                        {
+                          visibilityState:
+                            typeof document === 'undefined' ? 'n/a' : document.visibilityState,
+                          hadFocus: typeof document === 'undefined' ? 'n/a' : document.hasFocus(),
+                        }
+                      )
                     } else {
                       permissionProbeTimeouts.delete(key)
                     }
@@ -1133,7 +1183,9 @@ export const useFolderAccessStore = create<FolderAccessStore>()(
               directoryHandle: firstReady.handle,
               directoryName: firstReady.name,
             })
-          } catch { /* ignore */ }
+          } catch {
+            /* ignore */
+          }
         }
       } finally {
         // Always mark hydration complete on exit (success or failure), so the
@@ -1150,7 +1202,12 @@ export const useFolderAccessStore = create<FolderAccessStore>()(
       // Check if we have directory picker capability
       const capability = getRuntimeCapability()
       if (!capability.canPickDirectory) {
-        toast.error(i18nText('projectRoots.directoryPickerUnavailable', 'Directory picker not available in this browser'))
+        toast.error(
+          i18nText(
+            'projectRoots.directoryPickerUnavailable',
+            'Directory picker not available in this browser'
+          )
+        )
         return false
       }
 
@@ -1195,7 +1252,13 @@ export const useFolderAccessStore = create<FolderAccessStore>()(
       // Check for duplicate name
       const existing = get().roots
       if (existing.some((r) => r.name === rootName)) {
-        toast.error(i18nText('projectRoots.rootAlreadyExists', `A folder named "${rootName}" already exists`, { name: rootName }))
+        toast.error(
+          i18nText(
+            'projectRoots.rootAlreadyExists',
+            `A folder named "${rootName}" already exists`,
+            { name: rootName }
+          )
+        )
         return false
       }
 
@@ -1206,9 +1269,16 @@ export const useFolderAccessStore = create<FolderAccessStore>()(
       try {
         await getProjectRootRepository().createRoot({ projectId, name: rootName })
       } catch (createError) {
-        console.error('[FolderAccessStore] addRoot: createRoot failed, aborting before handle bind:', createError)
+        console.error(
+          '[FolderAccessStore] addRoot: createRoot failed, aborting before handle bind:',
+          createError
+        )
         console.error('[FolderAccessStore] addRoot: database error details:', createError)
-        toast.error(i18nText('projectRoots.addRootFailed', `Failed to add folder "${rootName}"`, { name: rootName }))
+        toast.error(
+          i18nText('projectRoots.addRootFailed', `Failed to add folder "${rootName}"`, {
+            name: rootName,
+          })
+        )
         return false
       }
 
@@ -1253,18 +1323,23 @@ export const useFolderAccessStore = create<FolderAccessStore>()(
           directoryHandle: handle,
           directoryName: rootName,
         })
-      } catch { /* ignore */ }
+      } catch {
+        /* ignore */
+      }
 
       // Clear the local file path cache after adding a root.
       get().clearFilePaths()
 
-      toast.success(i18nText('projectRoots.rootAdded', `Added folder "${rootName}"`, { name: rootName }))
+      toast.success(
+        i18nText('projectRoots.rootAdded', `Added folder "${rootName}"`, { name: rootName })
+      )
       return true
     },
 
     adoptPickedRoot: async (name: string, pickId: string, pickedProjectId: string | null) => {
       const projectId = get().activeProjectId
-      if (!projectId || !pickId || (pickedProjectId !== null && pickedProjectId !== projectId)) return false
+      if (!projectId || !pickId || (pickedProjectId !== null && pickedProjectId !== projectId))
+        return false
 
       // Consume only this handoff; mounted-root records remain untouched.
       let handle: FileSystemDirectoryHandle | null = null
@@ -1286,9 +1361,11 @@ export const useFolderAccessStore = create<FolderAccessStore>()(
       const existingRoot = existingRoots.find((r) => r.name === rootName)
       if (existingRoot) {
         const runtimeRoot = get().roots.find((r) => r.id === existingRoot.id)
-        const previousHandle = runtimeRoot?.handle ?? runtimeRoot?.persistedHandle
-          ?? getRuntimeHandlesForProject(projectId).get(rootName)
-          ?? (await folderAccessRepo.findByProjectAndRoot(projectId, rootName))?.persistedHandle
+        const previousHandle =
+          runtimeRoot?.handle ??
+          runtimeRoot?.persistedHandle ??
+          getRuntimeHandlesForProject(projectId).get(rootName) ??
+          (await folderAccessRepo.findByProjectAndRoot(projectId, rootName))?.persistedHandle
         let sameDirectory = false
         let identityUnknown = false
         if (previousHandle && (existingRoot.backend ?? 'fsaccess') === 'fsaccess') {
@@ -1296,7 +1373,9 @@ export const useFolderAccessStore = create<FolderAccessStore>()(
             const same = await isSameEntryWithDeadline(previousHandle, handle)
             identityUnknown = same === 'timeout'
             sameDirectory = same === true
-          } catch { /* Cannot establish directory identity; do not replace it. */ }
+          } catch {
+            /* Cannot establish directory identity; do not replace it. */
+          }
         }
         if (!sameDirectory) {
           // A previous handle that cannot answer at all (the field case: the
@@ -1310,7 +1389,13 @@ export const useFolderAccessStore = create<FolderAccessStore>()(
               `[FolderAccessStore] adoptPickedRoot: previous handle for "${rootName}" never answered isSameEntry; accepting the re-picked directory`
             )
           } else {
-            toast.error(i18nText('projectRoots.rootAlreadyExists', `A folder named "${rootName}" already exists`, { name: rootName }))
+            toast.error(
+              i18nText(
+                'projectRoots.rootAlreadyExists',
+                `A folder named "${rootName}" already exists`,
+                { name: rootName }
+              )
+            )
             return false
           }
         }
@@ -1322,10 +1407,15 @@ export const useFolderAccessStore = create<FolderAccessStore>()(
       // runtime handle and persist, so a failed create never leaves an
       // orphaned handle.
       try {
-        if (!existingRoot) await getProjectRootRepository().createRoot({ projectId, name: rootName })
+        if (!existingRoot)
+          await getProjectRootRepository().createRoot({ projectId, name: rootName })
       } catch (createError) {
         console.error('[FolderAccessStore] adoptPickedRoot: createRoot failed:', createError)
-        toast.error(i18nText('projectRoots.addRootFailed', `Failed to add folder "${rootName}"`, { name: rootName }))
+        toast.error(
+          i18nText('projectRoots.addRootFailed', `Failed to add folder "${rootName}"`, {
+            name: rootName,
+          })
+        )
         return false
       }
 
@@ -1354,19 +1444,25 @@ export const useFolderAccessStore = create<FolderAccessStore>()(
           directoryHandle: handle,
           directoryName: rootName,
         })
-      } catch { /* ignore */ }
+      } catch {
+        /* ignore */
+      }
 
       get().clearFilePaths()
 
-      toast.success(existingRoot
-        ? i18nText('projectRoots.permissionRestored', 'Folder permission restored')
-        : i18nText('projectRoots.rootAdded', `Added folder "${rootName}"`, { name: rootName }))
+      toast.success(
+        existingRoot
+          ? i18nText('projectRoots.permissionRestored', 'Folder permission restored')
+          : i18nText('projectRoots.rootAdded', `Added folder "${rootName}"`, { name: rootName })
+      )
       return true
     },
 
     pickNativeHostRoot: async () => {
       if (!isNativeHostAvailable()) {
-        toast.error(i18nText('projectRoots.nativeHostUnavailable', 'Local connection is unavailable'))
+        toast.error(
+          i18nText('projectRoots.nativeHostUnavailable', 'Local connection is unavailable')
+        )
         return null
       }
 
@@ -1379,7 +1475,13 @@ export const useFolderAccessStore = create<FolderAccessStore>()(
         return { scopeId: root.id, displayName: root.displayName } satisfies NativeHostPickedRoot
       } catch (error) {
         const errorMessage = error instanceof Error ? error.message : 'unknown error'
-        toast.error(i18nText('projectRoots.nativeRootAddFailed', `Failed to add local connection: ${errorMessage}`, { error: errorMessage }))
+        toast.error(
+          i18nText(
+            'projectRoots.nativeRootAddFailed',
+            `Failed to add local connection: ${errorMessage}`,
+            { error: errorMessage }
+          )
+        )
         return null
       }
     },
@@ -1392,7 +1494,13 @@ export const useFolderAccessStore = create<FolderAccessStore>()(
         // project the UI pointer has already left).
         const existingRoots = await getProjectRootRepository().findByProject(projectId)
         if (existingRoots.some((root) => root.name === picked.displayName)) {
-          toast.error(i18nText('projectRoots.rootAlreadyExists', `A folder named "${picked.displayName}" already exists`, { name: picked.displayName }))
+          toast.error(
+            i18nText(
+              'projectRoots.rootAlreadyExists',
+              `A folder named "${picked.displayName}" already exists`,
+              { name: picked.displayName }
+            )
+          )
           return false
         }
         // Host-side scopes are GLOBAL: if another project already added this
@@ -1415,13 +1523,27 @@ export const useFolderAccessStore = create<FolderAccessStore>()(
         try {
           const { getWorkspaceManager } = await import('@/opfs')
           ;(await getWorkspaceManager()).invalidateRootMapCache(projectId)
-        } catch { /* manager not ready */ }
+        } catch {
+          /* manager not ready */
+        }
         get().clearFilePaths()
-        toast.success(i18nText('projectRoots.nativeRootAdded', `Added "${picked.displayName}" through local connection`, { name: picked.displayName }))
+        toast.success(
+          i18nText(
+            'projectRoots.nativeRootAdded',
+            `Added "${picked.displayName}" through local connection`,
+            { name: picked.displayName }
+          )
+        )
         return true
       } catch (error) {
         const errorMessage = error instanceof Error ? error.message : 'unknown error'
-        toast.error(i18nText('projectRoots.nativeRootAddFailed', `Failed to add local connection: ${errorMessage}`, { error: errorMessage }))
+        toast.error(
+          i18nText(
+            'projectRoots.nativeRootAddFailed',
+            `Failed to add local connection: ${errorMessage}`,
+            { error: errorMessage }
+          )
+        )
         return false
       }
     },
@@ -1433,7 +1555,9 @@ export const useFolderAccessStore = create<FolderAccessStore>()(
       // resolveScopeId). Falls back to the UI pointer for direct user clicks.
       const projectId = projectIdOverride ?? get().activeProjectId
       if (!projectId || !isNativeHostAvailable()) {
-        toast.error(i18nText('projectRoots.nativeHostUnavailable', 'Local connection is unavailable'))
+        toast.error(
+          i18nText('projectRoots.nativeHostUnavailable', 'Local connection is unavailable')
+        )
         return false
       }
       const picked = await get().pickNativeHostRoot()
@@ -1460,10 +1584,12 @@ export const useFolderAccessStore = create<FolderAccessStore>()(
           '[FolderAccessStore] removeRoot: native-host root has no scopeId, removing locally only:',
           root.name
         )
-        toast.info(i18nText(
-          'projectRoots.nativeRootRemovedLocalOnly',
-          'Removed this folder from the project (no local-connection authorization to revoke)'
-        ))
+        toast.info(
+          i18nText(
+            'projectRoots.nativeRootRemovedLocalOnly',
+            'Removed this folder from the project (no local-connection authorization to revoke)'
+          )
+        )
       }
 
       // Unbind handle
@@ -1478,10 +1604,14 @@ export const useFolderAccessStore = create<FolderAccessStore>()(
       // the next scan (which would hit the real disk files if the same folder
       // is mounted again).
       try {
-        const { clearRootPendingState, removeRootMirrorDirs } = await import('@/opfs/workspace/root-mirror-cleanup')
+        const { clearRootPendingState, removeRootMirrorDirs } =
+          await import('@/opfs/workspace/root-mirror-cleanup')
         const dropped = await clearRootPendingState(projectId, root.name)
         if (dropped > 0) {
-          console.warn(`[FolderAccessStore] removeRoot: dropped ${dropped} unsynced change(s) of removed root:`, root.name)
+          console.warn(
+            `[FolderAccessStore] removeRoot: dropped ${dropped} unsynced change(s) of removed root:`,
+            root.name
+          )
         }
         await removeRootMirrorDirs(projectId, root.name)
         // The active runtime caches the files index in memory — rebuild it so
@@ -1520,16 +1650,20 @@ export const useFolderAccessStore = create<FolderAccessStore>()(
           const allBindings = await getProjectRootRepository().findByScopeId(root.scopeId)
           if (allBindings.length === 0) {
             await new NativeHostExecutor().revokeRoot(projectId, root.scopeId)
-            toast.info(i18nText(
-              'projectRoots.nativeRootScopeRevoked',
-              'Local-connection authorization revoked for this folder (no other project was using it)'
-            ))
+            toast.info(
+              i18nText(
+                'projectRoots.nativeRootScopeRevoked',
+                'Local-connection authorization revoked for this folder (no other project was using it)'
+              )
+            )
           } else {
-            toast.info(i18nText(
-              'projectRoots.nativeRootScopeStillShared',
-              'Removed this folder from the project. Its local-connection authorization is kept because {count} other project(s) still use it.',
-              { count: allBindings.length }
-            ))
+            toast.info(
+              i18nText(
+                'projectRoots.nativeRootScopeStillShared',
+                'Removed this folder from the project. Its local-connection authorization is kept because {count} other project(s) still use it.',
+                { count: allBindings.length }
+              )
+            )
           }
         } catch (error) {
           const errorMessage = error instanceof Error ? error.message : 'unknown error'
@@ -1537,11 +1671,13 @@ export const useFolderAccessStore = create<FolderAccessStore>()(
             '[FolderAccessStore] removeRoot: revokeRoot failed, continuing with local removal:',
             errorMessage
           )
-          toast.warning(i18nText(
-            'projectRoots.nativeRootRevokeFailedRemovedLocally',
-            'Removed this folder from the project, but revoking its local-connection authorization failed: {error}',
-            { error: errorMessage }
-          ))
+          toast.warning(
+            i18nText(
+              'projectRoots.nativeRootRevokeFailedRemovedLocally',
+              'Removed this folder from the project, but revoking its local-connection authorization failed: {error}',
+              { error: errorMessage }
+            )
+          )
         }
       }
 
@@ -1582,12 +1718,16 @@ export const useFolderAccessStore = create<FolderAccessStore>()(
             directoryName: null,
           })
         }
-      } catch { /* ignore */ }
+      } catch {
+        /* ignore */
+      }
 
       // Clear the local file path cache after removing a root.
       get().clearFilePaths()
 
-      toast.success(i18nText('projectRoots.rootRemoved', `Removed folder "${root.name}"`, { name: root.name }))
+      toast.success(
+        i18nText('projectRoots.rootRemoved', `Removed folder "${root.name}"`, { name: root.name })
+      )
     },
 
     setDefaultRoot: async (rootId: string) => {
@@ -1642,26 +1782,26 @@ function runHydrationInBackground(
         await useFolderAccessStore.getState().hydrateProject(projectId)
         if (superseded()) {
           if (DEV) {
-          console.log('[FolderAccessActivation] background hydration superseded', {
-            projectId,
-            stage: 'hydrateProject',
-            atMs: at(),
-          })
+            console.log('[FolderAccessActivation] background hydration superseded', {
+              projectId,
+              stage: 'hydrateProject',
+              atMs: at(),
+            })
           }
           return
         }
         if (DEV) {
-        console.log('[FolderAccessActivation] background hydrateProject done', {
-          projectId,
-          atMs: at(),
-        })
+          console.log('[FolderAccessActivation] background hydrateProject done', {
+            projectId,
+            atMs: at(),
+          })
         }
       }
 
       if (superseded()) return
       await useFolderAccessStore.getState().loadRoots()
       if (DEV) {
-      console.log('[FolderAccessActivation] background loadRoots done', { projectId, atMs: at() })
+        console.log('[FolderAccessActivation] background loadRoots done', { projectId, atMs: at() })
       }
     } catch (error) {
       console.warn('[FolderAccessActivation] background hydration failed:', error)

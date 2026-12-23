@@ -68,7 +68,11 @@ interface GitShowResult {
 function parseEnvelope(ctx: ToolRenderCtx): Record<string, unknown> | null {
   if (ctx.result && typeof ctx.result === 'object') return ctx.result
   if (ctx.rawResult) {
-    try { return JSON.parse(ctx.rawResult) as Record<string, unknown> } catch { /* ignore */ }
+    try {
+      return JSON.parse(ctx.rawResult) as Record<string, unknown>
+    } catch {
+      /* ignore */
+    }
   }
   return null
 }
@@ -120,29 +124,41 @@ function shortId(id: string): string {
 /** Op type to short status character */
 function opTypeToCode(t: string): string {
   switch (t) {
-    case 'create': return 'A'
-    case 'modify': return 'M'
-    case 'delete': return 'D'
-    default: return '?'
+    case 'create':
+      return 'A'
+    case 'modify':
+      return 'M'
+    case 'delete':
+      return 'D'
+    default:
+      return '?'
   }
 }
 
 function opTypeColor(t: string): string {
   switch (t) {
-    case 'create': return 'text-green-500'
-    case 'delete': return 'text-red-500'
-    case 'modify': return 'text-yellow-500'
-    default: return 'text-neutral-400'
+    case 'create':
+      return 'text-green-500'
+    case 'delete':
+      return 'text-red-500'
+    case 'modify':
+      return 'text-yellow-500'
+    default:
+      return 'text-neutral-400'
   }
 }
 
 /** Status badge color */
 function statusColor(status: string): string {
   switch (status) {
-    case 'approved': return 'text-green-500'
-    case 'committed': return 'text-blue-500'
-    case 'rolled_back': return 'text-neutral-400 line-through'
-    default: return 'text-neutral-400'
+    case 'approved':
+      return 'text-green-500'
+    case 'committed':
+      return 'text-blue-500'
+    case 'rolled_back':
+      return 'text-neutral-400 line-through'
+    default:
+      return 'text-neutral-400'
   }
 }
 
@@ -173,8 +189,14 @@ registerRenderer({
       return (
         <>
           <code className="font-medium text-neutral-700 dark:text-foreground">snapshot_log</code>
-          {path && <span className="max-w-[200px] truncate font-mono text-[11px] text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">{path}</span>}
-          {ctx.isExecuting && <span className="ml-auto text-xs text-blue-500 shrink-0">{t('common.loading')}</span>}
+          {path && (
+            <span className="max-w-[200px] truncate font-mono text-[11px] text-neutral-400 text-neutral-500 dark:text-neutral-500">
+              {path}
+            </span>
+          )}
+          {ctx.isExecuting && (
+            <span className="ml-auto shrink-0 text-xs text-blue-500">{t('common.loading')}</span>
+          )}
         </>
       )
     }
@@ -182,9 +204,16 @@ registerRenderer({
     return (
       <>
         <code className="font-medium text-neutral-700 dark:text-foreground">snapshot_log</code>
-        {path && <span className="max-w-[200px] truncate font-mono text-[11px] text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">{path}</span>}
-        <span className="ml-auto flex items-center gap-1.5 shrink-0">
-          <span className="text-xs text-neutral-400">{log.commits.length}{log.hasMore ? '+' : ''} commits</span>
+        {path && (
+          <span className="max-w-[200px] truncate font-mono text-[11px] text-neutral-400 text-neutral-500 dark:text-neutral-500">
+            {path}
+          </span>
+        )}
+        <span className="ml-auto flex shrink-0 items-center gap-1.5">
+          <span className="text-xs text-neutral-400">
+            {log.commits.length}
+            {log.hasMore ? '+' : ''} commits
+          </span>
         </span>
       </>
     )
@@ -195,29 +224,38 @@ registerRenderer({
 
     if (!log) {
       if (ctx.isExecuting) return <StreamingSkeleton widths={[60, 80, 50, 70, 55]} />
-      return <div className="px-3 py-2 text-xs text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">No commits found</div>
+      return (
+        <div className="px-3 py-2 text-xs text-neutral-400 text-neutral-500 dark:text-neutral-500">
+          No commits found
+        </div>
+      )
     }
 
     if (log.commits.length === 0) {
-      return <div className="px-3 py-2 text-xs text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">No commits yet</div>
+      return (
+        <div className="px-3 py-2 text-xs text-neutral-400 text-neutral-500 dark:text-neutral-500">
+          No commits yet
+        </div>
+      )
     }
 
     const outputText = extractOutputText(ctx)
 
     return (
-      <div className="px-3 py-2 space-y-0.5">
+      <div className="space-y-0.5 px-3 py-2">
         {log.commits.map((commit, i) => (
           <div
             key={commit.id}
-            className="flex items-start gap-2 text-xs py-1 border-b border-neutral-100 dark:border-neutral-800 last:border-0"
+            className="flex items-start gap-2 border-b border-neutral-100 py-1 text-xs last:border-0 dark:border-neutral-800"
             style={{ animation: `tool-row-in .2s ease-out ${i * 30}ms backwards` }}
           >
             {/* Commit icon / current marker */}
-            <span className="shrink-0 mt-0.5">
-              {commit.isCurrent
-                ? <span className="inline-block w-1.5 h-1.5 rounded-full bg-green-500 mt-1" />
-                : <span className="inline-block w-1.5 h-1.5 rounded-full bg-neutral-300 dark:bg-neutral-600 mt-1" />
-              }
+            <span className="mt-0.5 shrink-0">
+              {commit.isCurrent ? (
+                <span className="mt-1 inline-block h-1.5 w-1.5 rounded-full bg-green-500" />
+              ) : (
+                <span className="mt-1 inline-block h-1.5 w-1.5 rounded-full bg-neutral-300 dark:bg-neutral-600" />
+              )}
             </span>
 
             {/* Main content */}
@@ -230,11 +268,11 @@ registerRenderer({
                 <span className={statusColor(commit.status)}>{commit.status}</span>
               </div>
               {/* Second line: meta */}
-              <div className="flex items-center gap-2 mt-0.5 text-[10px] text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">
+              <div className="mt-0.5 flex items-center gap-2 text-[10px] text-neutral-400 text-neutral-500 dark:text-neutral-500">
                 <span className="font-mono">{shortId(commit.id)}</span>
                 <span>{fmtDate(commit.createdAt)}</span>
                 {commit.workspaceName && (
-                  <span className="px-1 py-0 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-500 text-neutral-400 text-neutral-400 dark:text-neutral-400 truncate max-w-[150px]">
+                  <span className="max-w-[150px] truncate rounded bg-neutral-100 px-1 py-0 text-neutral-400 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400">
                     {commit.workspaceName}
                   </span>
                 )}
@@ -246,8 +284,8 @@ registerRenderer({
         ))}
 
         {log.hasMore && (
-          <div className="flex items-center gap-1 text-[10px] text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500 pt-1">
-            <MoreHorizontal className="w-3 h-3" />
+          <div className="flex items-center gap-1 pt-1 text-[10px] text-neutral-400 text-neutral-500 dark:text-neutral-500">
+            <MoreHorizontal className="h-3 w-3" />
             <span>more commits available</span>
           </div>
         )}
@@ -278,11 +316,13 @@ registerRenderer({
         <>
           <code className="font-medium text-neutral-700 dark:text-foreground">snapshot_show</code>
           {snapshotId && (
-            <span className="max-w-[120px] truncate font-mono text-[11px] text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">
+            <span className="max-w-[120px] truncate font-mono text-[11px] text-neutral-400 text-neutral-500 dark:text-neutral-500">
               {shortId(snapshotId)}
             </span>
           )}
-          {ctx.isExecuting && <span className="ml-auto text-xs text-blue-500 shrink-0">{t('common.loading')}</span>}
+          {ctx.isExecuting && (
+            <span className="ml-auto shrink-0 text-xs text-blue-500">{t('common.loading')}</span>
+          )}
         </>
       )
     }
@@ -293,13 +333,19 @@ registerRenderer({
     return (
       <>
         <code className="font-medium text-neutral-700 dark:text-foreground">snapshot_show</code>
-        <span className="max-w-[120px] truncate font-mono text-[11px] text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">
+        <span className="max-w-[120px] truncate font-mono text-[11px] text-neutral-400 text-neutral-500 dark:text-neutral-500">
           {shortId(show.id)}
         </span>
-        <span className="ml-auto flex items-center gap-1 shrink-0">
-          <span className="text-xs text-neutral-400">{show.files.length} file{show.files.length !== 1 ? 's' : ''}</span>
-          {totalIns != null && totalIns > 0 && <span className="text-xs text-green-500 dark:text-green-400">+{totalIns}</span>}
-          {totalDel != null && totalDel > 0 && <span className="text-xs text-red-400 dark:text-red-500">-{totalDel}</span>}
+        <span className="ml-auto flex shrink-0 items-center gap-1">
+          <span className="text-xs text-neutral-400">
+            {show.files.length} file{show.files.length !== 1 ? 's' : ''}
+          </span>
+          {totalIns != null && totalIns > 0 && (
+            <span className="text-xs text-green-500 dark:text-green-400">+{totalIns}</span>
+          )}
+          {totalDel != null && totalDel > 0 && (
+            <span className="text-xs text-red-400 dark:text-red-500">-{totalDel}</span>
+          )}
         </span>
       </>
     )
@@ -310,14 +356,18 @@ registerRenderer({
 
     if (!show) {
       if (ctx.isExecuting) return <StreamingSkeleton widths={[60, 80, 50, 70, 55]} />
-      return <div className="px-3 py-2 text-xs text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">Commit not found</div>
+      return (
+        <div className="px-3 py-2 text-xs text-neutral-400 text-neutral-500 dark:text-neutral-500">
+          Commit not found
+        </div>
+      )
     }
 
     const outputText = extractOutputText(ctx)
     const hasDiff = show.diff && show.diff.files.length > 0
 
     return (
-      <div className="px-3 py-2 space-y-2">
+      <div className="space-y-2 px-3 py-2">
         {/* Commit header */}
         <div className="space-y-1">
           <div className="flex items-center gap-2 text-xs">
@@ -325,13 +375,13 @@ registerRenderer({
             <span className={statusColor(show.status)}>{show.status}</span>
             <span className="text-[10px]">{sourceIcon(show.source)}</span>
           </div>
-          <div className="text-xs text-neutral-700 dark:text-foreground whitespace-pre-wrap">
+          <div className="whitespace-pre-wrap text-xs text-neutral-700 dark:text-foreground">
             {getSnapshotDisplayTitle(show.summary, show.opCount).split('\n')[0]}
           </div>
-          <div className="flex items-center gap-2 text-[10px] text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">
+          <div className="flex items-center gap-2 text-[10px] text-neutral-400 text-neutral-500 dark:text-neutral-500">
             <span>{fmtDate(show.createdAt)}</span>
             {show.workspaceName && (
-              <span className="px-1 py-0 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-500 text-neutral-400 text-neutral-400 dark:text-neutral-400">
+              <span className="rounded bg-neutral-100 px-1 py-0 text-neutral-400 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400">
                 {show.workspaceName}
               </span>
             )}
@@ -340,29 +390,39 @@ registerRenderer({
 
         {/* Changed files */}
         <div className="space-y-0.5">
-          <div className="text-[10px] text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500 mb-0.5">
+          <div className="mb-0.5 text-[10px] text-neutral-400 text-neutral-500 dark:text-neutral-500">
             Changed files ({show.files.length})
           </div>
           {show.files.map((f, i) => {
             const code = opTypeToCode(f.opType)
-            const diffFile = hasDiff ? show.diff!.files.find(df => df.path === f.path) : undefined
+            const diffFile = hasDiff ? show.diff!.files.find((df) => df.path === f.path) : undefined
             return (
               <div
                 key={i}
-                className="flex items-center gap-2 text-xs font-mono"
+                className="flex items-center gap-2 font-mono text-xs"
                 style={{ animation: `tool-row-in .2s ease-out ${i * 30}ms backwards` }}
               >
                 <span className={opTypeColor(f.opType)}>{code}</span>
-                <span className="truncate text-neutral-600 text-neutral-300 text-neutral-300 dark:text-neutral-300">{f.path}</span>
+                <span className="truncate text-neutral-300 text-neutral-600 dark:text-neutral-300">
+                  {f.path}
+                </span>
                 {/* Size change or diff stats */}
                 {diffFile ? (
                   <>
-                    {(diffFile.additions ?? 0) > 0 && <span className="text-green-500 text-[10px] ml-auto">+{diffFile.additions}</span>}
-                    {(diffFile.deletions ?? 0) > 0 && <span className="text-red-400 text-[10px]">-{diffFile.deletions}</span>}
+                    {(diffFile.additions ?? 0) > 0 && (
+                      <span className="ml-auto text-[10px] text-green-500">
+                        +{diffFile.additions}
+                      </span>
+                    )}
+                    {(diffFile.deletions ?? 0) > 0 && (
+                      <span className="text-[10px] text-red-400">-{diffFile.deletions}</span>
+                    )}
                   </>
                 ) : (
-                  f.beforeSize != null && f.afterSize != null && f.beforeSize !== f.afterSize && (
-                    <span className="text-[10px] text-neutral-400 ml-auto">
+                  f.beforeSize != null &&
+                  f.afterSize != null &&
+                  f.beforeSize !== f.afterSize && (
+                    <span className="ml-auto text-[10px] text-neutral-400">
                       {f.beforeSize} → {f.afterSize}
                     </span>
                   )

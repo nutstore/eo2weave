@@ -43,12 +43,18 @@ vi.mock('@/skills/builtin-slash-exec', () => ({
   matchesBuiltinCommand: vi.fn(() => false),
 }))
 
-const { writeAssets, encodeImage, hasVision } = vi.hoisted(() => ({ writeAssets: vi.fn(), encodeImage: vi.fn(async () => 'image-data'), hasVision: vi.fn(() => false) }))
+const { writeAssets, encodeImage, hasVision } = vi.hoisted(() => ({
+  writeAssets: vi.fn(),
+  encodeImage: vi.fn(async () => 'image-data'),
+  hasVision: vi.fn(() => false),
+}))
 vi.mock('@/services/asset.service', () => ({
   removeAssetsFromOPFS: vi.fn(async () => undefined),
   writePendingAssetsToOPFS: writeAssets,
 }))
-vi.mock('@/store/workspace.store', () => ({ useWorkspaceStore: { getState: () => ({ activeWorkspaceId: 'conv-draft-unmount' }) } }))
+vi.mock('@/store/workspace.store', () => ({
+  useWorkspaceStore: { getState: () => ({ activeWorkspaceId: 'conv-draft-unmount' }) },
+}))
 
 vi.mock('@/services/ocr.service', () => ({
   performOcr: vi.fn(async () => ''),
@@ -61,7 +67,13 @@ vi.mock('@/agent/llm/pi-ai-model-resolver', () => ({
 }))
 
 vi.mock('@/agent/message-types', () => ({
-  createUserMessage: vi.fn((content, assets) => ({ id: 'm', role: 'user', content, assets, timestamp: 0 })),
+  createUserMessage: vi.fn((content, assets) => ({
+    id: 'm',
+    role: 'user',
+    content,
+    assets,
+    timestamp: 0,
+  })),
 }))
 
 vi.mock('@/store/conversation.store', () => {
@@ -101,28 +113,35 @@ vi.mock('@/store/conversation-runtime.store', () => {
   }
   const useConversationRuntimeStore = (selector?: (s: typeof state) => unknown) =>
     selector ? selector(state) : state
-  ;(useConversationRuntimeStore as unknown as { getState: () => typeof state }).getState = () => state
+  ;(useConversationRuntimeStore as unknown as { getState: () => typeof state }).getState = () =>
+    state
   return { useConversationRuntimeStore }
 })
 
 const { settingsState, gatewayStatus } = vi.hoisted(() => ({
   settingsState: {
-    hasApiKey: true, hasApiKeyLoaded: true, enableThinking: false,
-    thinkingLevel: 'medium', modelName: 'gpt-5.4', providerType: 'openai',
-    modelCredentialStatus: 'unknown', setEnableThinking: vi.fn(), setThinkingLevel: vi.fn(),
+    hasApiKey: true,
+    hasApiKeyLoaded: true,
+    enableThinking: false,
+    thinkingLevel: 'medium',
+    modelName: 'gpt-5.4',
+    providerType: 'openai',
+    modelCredentialStatus: 'unknown',
+    setEnableThinking: vi.fn(),
+    setThinkingLevel: vi.fn(),
   },
   gatewayStatus: { value: 'unknown' as 'unknown' | 'valid' | 'expired' | 'missing' },
 }))
 
 vi.mock('@/agent/providers/llm-gateway-auth', async (importOriginal) => ({
-  ...await importOriginal<typeof import('@/agent/providers/llm-gateway-auth')>(),
+  ...(await importOriginal<typeof import('@/agent/providers/llm-gateway-auth')>()),
   getGatewayCredentialStatus: () => gatewayStatus.value,
 }))
 
 vi.mock('@/store/settings.store', () => ({
   useSettingsStore: Object.assign(
     (selector?: (s: typeof settingsState) => unknown) => selector?.(settingsState) ?? {},
-    { getState: () => settingsState, subscribe: vi.fn() },
+    { getState: () => settingsState, subscribe: vi.fn() }
   ),
 }))
 
@@ -130,7 +149,7 @@ vi.mock('@/store/workspace-preferences.store', () => ({
   useWorkspacePreferencesStore: Object.assign(
     (selector?: (s: Record<string, unknown>) => unknown) =>
       selector?.({ agentMode: 'act', setAgentMode: vi.fn() }) ?? {},
-    { getState: () => ({ agentMode: 'act', setAgentMode: vi.fn() }) },
+    { getState: () => ({ agentMode: 'act', setAgentMode: vi.fn() }) }
   ),
 }))
 
@@ -163,9 +182,7 @@ function seedActiveConversation() {
     }
   }
   store.getState().activeConversationId = CONV_ID
-  store.getState().conversations = [
-    { id: CONV_ID, messages: [], lastContextWindowUsage: null },
-  ]
+  store.getState().conversations = [{ id: CONV_ID, messages: [], lastContextWindowUsage: null }]
 }
 
 /** Fresh draft store per test (module state is shared across tests in a file). */
@@ -176,7 +193,13 @@ function resetDraftStore() {
 describe('pending attachment sending', () => {
   beforeEach(() => {
     seedActiveConversation()
-    Object.assign(settingsState, { hasApiKey: true, hasApiKeyLoaded: true, modelName: 'gpt-5.4', providerType: 'openai', modelCredentialStatus: 'unknown' })
+    Object.assign(settingsState, {
+      hasApiKey: true,
+      hasApiKeyLoaded: true,
+      modelName: 'gpt-5.4',
+      providerType: 'openai',
+      modelCredentialStatus: 'unknown',
+    })
     gatewayStatus.value = 'unknown'
     vi.mocked(conversationStoreModule.getState().updateMessages).mockClear()
     resetDraftStore()
@@ -188,59 +211,120 @@ describe('pending attachment sending', () => {
     encodeImage.mockResolvedValue('image-data')
   })
 
-  it.each(['', 'Please inspect'])('sends the snapshot for message %j while keeping a later attachment', async (message) => {
-    let finish!: (value: unknown[]) => void
-    writeAssets.mockImplementation(() => new Promise((resolve) => { finish = resolve }))
-    const first = new File(['pasted content'], 'first.txt', { type: 'text/plain' })
-    useAssetStore.getState().addFiles([first])
-    const { result } = renderHook(() => useConversationLogic())
-    act(() => result.current.setInput(message))
-    await act(async () => { await result.current.handleSend() })
-    await waitFor(() => expect(writeAssets).toHaveBeenCalled())
-    expect(writeAssets.mock.calls[0][0][0].file).toBe(first)
-    act(() => useAssetStore.getState().addFiles([new File(['later'], 'later.txt', { type: 'text/plain' })]))
-    const metadata = [{ name: 'first.txt', mimeType: 'text/plain', size: first.size }]
-    await act(async () => finish(metadata))
-    await waitFor(() => expect(conversationStoreModule.getState().updateMessages).toHaveBeenCalledWith(CONV_ID, expect.arrayContaining([expect.objectContaining({ content: message, assets: metadata })])))
-    expect(useAssetStore.getState().pendingAssets.map((a) => a.name)).toEqual(['later.txt'])
-  })
+  it.each(['', 'Please inspect'])(
+    'sends the snapshot for message %j while keeping a later attachment',
+    async (message) => {
+      let finish!: (value: unknown[]) => void
+      writeAssets.mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            finish = resolve
+          })
+      )
+      const first = new File(['pasted content'], 'first.txt', { type: 'text/plain' })
+      useAssetStore.getState().addFiles([first])
+      const { result } = renderHook(() => useConversationLogic())
+      act(() => result.current.setInput(message))
+      await act(async () => {
+        await result.current.handleSend()
+      })
+      await waitFor(() => expect(writeAssets).toHaveBeenCalled())
+      expect(writeAssets.mock.calls[0][0][0].file).toBe(first)
+      act(() =>
+        useAssetStore
+          .getState()
+          .addFiles([new File(['later'], 'later.txt', { type: 'text/plain' })])
+      )
+      const metadata = [{ name: 'first.txt', mimeType: 'text/plain', size: first.size }]
+      await act(async () => finish(metadata))
+      await waitFor(() =>
+        expect(conversationStoreModule.getState().updateMessages).toHaveBeenCalledWith(
+          CONV_ID,
+          expect.arrayContaining([expect.objectContaining({ content: message, assets: metadata })])
+        )
+      )
+      expect(useAssetStore.getState().pendingAssets.map((a) => a.name)).toEqual(['later.txt'])
+    }
+  )
 
   it('restores a failed send alongside an attachment staged later', async () => {
     let fail!: (reason: Error) => void
-    writeAssets.mockImplementation(() => new Promise((_resolve, reject) => { fail = reject }))
+    writeAssets.mockImplementation(
+      () =>
+        new Promise((_resolve, reject) => {
+          fail = reject
+        })
+    )
     useAssetStore.getState().addFiles([new File(['original'], 'first.txt', { type: 'text/plain' })])
     const { result } = renderHook(() => useConversationLogic())
-    await act(async () => { await result.current.handleSend() })
+    await act(async () => {
+      await result.current.handleSend()
+    })
     await waitFor(() => expect(writeAssets).toHaveBeenCalled())
-    act(() => useAssetStore.getState().addFiles([new File(['later'], 'later.txt', { type: 'text/plain' })]))
+    act(() =>
+      useAssetStore.getState().addFiles([new File(['later'], 'later.txt', { type: 'text/plain' })])
+    )
     await act(async () => fail(new Error('write failed')))
-    await waitFor(() => expect(useAssetStore.getState().pendingAssets.map((a) => a.name)).toEqual(['later.txt', 'first.txt']))
+    await waitFor(() =>
+      expect(useAssetStore.getState().pendingAssets.map((a) => a.name)).toEqual([
+        'later.txt',
+        'first.txt',
+      ])
+    )
   })
   it('includes image data even when conversion is still pending at send time', async () => {
-    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:image'), revokeObjectURL: vi.fn() }))
+    vi.stubGlobal(
+      'URL',
+      Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:image'), revokeObjectURL: vi.fn() })
+    )
     hasVision.mockReturnValue(true)
     let encode!: (data: string) => void
-    encodeImage.mockImplementation(() => new Promise((resolve) => { encode = resolve }))
+    encodeImage.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          encode = resolve
+        })
+    )
     writeAssets.mockResolvedValue([{ name: 'image.png', mimeType: 'image/png', size: 1 }])
     useAssetStore.getState().addFiles([new File(['x'], 'image.png', { type: 'image/png' })])
     const { result } = renderHook(() => useConversationLogic())
-    await act(async () => { await result.current.handleSend() })
+    await act(async () => {
+      await result.current.handleSend()
+    })
     await waitFor(() => expect(encodeImage).toHaveBeenCalled())
     await act(async () => encode('image-data'))
-    await waitFor(() => expect(conversationStoreModule.getState().updateMessages).toHaveBeenCalledWith(CONV_ID, expect.arrayContaining([expect.objectContaining({ assets: [expect.objectContaining({ ocrBase64: 'image-data' })] })])))
+    await waitFor(() =>
+      expect(conversationStoreModule.getState().updateMessages).toHaveBeenCalledWith(
+        CONV_ID,
+        expect.arrayContaining([
+          expect.objectContaining({
+            assets: [expect.objectContaining({ ocrBase64: 'image-data' })],
+          }),
+        ])
+      )
+    )
   })
 
   it('does not return a failed attachment to a different active conversation', async () => {
     let fail!: (reason: Error) => void
-    writeAssets.mockImplementation(() => new Promise((_resolve, reject) => { fail = reject }))
+    writeAssets.mockImplementation(
+      () =>
+        new Promise((_resolve, reject) => {
+          fail = reject
+        })
+    )
     useAssetStore.getState().addFiles([new File(['original'], 'first.txt', { type: 'text/plain' })])
     const { result } = renderHook(() => useConversationLogic())
-    await act(async () => { await result.current.handleSend() })
+    await act(async () => {
+      await result.current.handleSend()
+    })
     await waitFor(() => expect(writeAssets).toHaveBeenCalled())
     conversationStoreModule.getState().activeConversationId = 'other-conversation'
     await act(async () => fail(new Error('write failed')))
     expect(useAssetStore.getState().pendingAssets).toHaveLength(0)
-    expect(useAssetStore.getState().deferredAssets[CONV_ID].map((a) => a.name)).toEqual(['first.txt'])
+    expect(useAssetStore.getState().deferredAssets[CONV_ID].map((a) => a.name)).toEqual([
+      'first.txt',
+    ])
     act(() => useAssetStore.getState().restoreDeferredAssets(CONV_ID))
     expect(useAssetStore.getState().pendingAssets.map((a) => a.name)).toEqual(['first.txt'])
   })
@@ -248,67 +332,130 @@ describe('pending attachment sending', () => {
   it('uses the attachment filename for a new attachment-only conversation', async () => {
     const state = conversationStoreModule.getState()
     state.activeConversationId = null
-    vi.mocked(state.createNew).mockReturnValue({ id: CONV_ID } as ReturnType<typeof state.createNew>)
+    vi.mocked(state.createNew).mockReturnValue({ id: CONV_ID } as ReturnType<
+      typeof state.createNew
+    >)
     writeAssets.mockResolvedValue([{ name: 'first.txt', mimeType: 'text/plain', size: 1 }])
     useAssetStore.getState().addFiles([new File(['x'], 'first.txt', { type: 'text/plain' })])
     const { result } = renderHook(() => useConversationLogic())
-    await act(async () => { await result.current.handleSend() })
+    await act(async () => {
+      await result.current.handleSend()
+    })
     expect(state.createNew).toHaveBeenCalledWith('first.txt')
   })
 
   it('retains cached image data when restoring a failed send', async () => {
-    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:image'), revokeObjectURL: vi.fn() }))
+    vi.stubGlobal(
+      'URL',
+      Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:image'), revokeObjectURL: vi.fn() })
+    )
     writeAssets.mockRejectedValue(new Error('write failed'))
     useAssetStore.getState().addFiles([new File(['x'], 'cached.png', { type: 'image/png' })])
     const id = useAssetStore.getState().pendingAssets[0].id
-    useAssetStore.getState()._updateOcrResult(id, { status: 'done', text: 'recognized', base64: 'cached-data' })
+    useAssetStore
+      .getState()
+      ._updateOcrResult(id, { status: 'done', text: 'recognized', base64: 'cached-data' })
     const { result } = renderHook(() => useConversationLogic())
-    await act(async () => { await result.current.handleSend() })
-    await waitFor(() => expect(useAssetStore.getState().pendingAssets[0]).toEqual(expect.objectContaining({ name: 'cached.png', ocrText: 'recognized', ocrBase64: 'cached-data' })))
+    await act(async () => {
+      await result.current.handleSend()
+    })
+    await waitFor(() =>
+      expect(useAssetStore.getState().pendingAssets[0]).toEqual(
+        expect.objectContaining({
+          name: 'cached.png',
+          ocrText: 'recognized',
+          ocrBase64: 'cached-data',
+        })
+      )
+    )
   })
 
   it('does not block non-vision sends when image base64 conversion fails', async () => {
-    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:image'), revokeObjectURL: vi.fn() }))
+    vi.stubGlobal(
+      'URL',
+      Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:image'), revokeObjectURL: vi.fn() })
+    )
     encodeImage.mockRejectedValue(new Error('read failed'))
     writeAssets.mockResolvedValue([{ name: 'image.png', mimeType: 'image/png', size: 1 }])
     useAssetStore.getState().addFiles([new File(['x'], 'image.png', { type: 'image/png' })])
     const { result } = renderHook(() => useConversationLogic())
-    await act(async () => { await result.current.handleSend() })
-    await waitFor(() => expect(conversationStoreModule.getState().updateMessages).toHaveBeenCalledWith(CONV_ID, expect.arrayContaining([expect.objectContaining({ assets: [expect.objectContaining({ name: 'image.png' })] })])))
+    await act(async () => {
+      await result.current.handleSend()
+    })
+    await waitFor(() =>
+      expect(conversationStoreModule.getState().updateMessages).toHaveBeenCalledWith(
+        CONV_ID,
+        expect.arrayContaining([
+          expect.objectContaining({ assets: [expect.objectContaining({ name: 'image.png' })] }),
+        ])
+      )
+    )
   })
 
   it('defers failed files when the asset scope has not caught up with the active conversation', async () => {
     let fail!: (reason: Error) => void
-    writeAssets.mockImplementation(() => new Promise((_resolve, reject) => { fail = reject }))
+    writeAssets.mockImplementation(
+      () =>
+        new Promise((_resolve, reject) => {
+          fail = reject
+        })
+    )
     useAssetStore.getState().addFiles([new File(['original'], 'first.txt', { type: 'text/plain' })])
     const { result } = renderHook(() => useConversationLogic())
-    await act(async () => { await result.current.handleSend() })
+    await act(async () => {
+      await result.current.handleSend()
+    })
     await waitFor(() => expect(writeAssets).toHaveBeenCalled())
     useAssetStore.getState().switchConversation('other')
     conversationStoreModule.getState().activeConversationId = CONV_ID
     await act(async () => fail(new Error('write failed')))
     expect(useAssetStore.getState().pendingAssets).toHaveLength(0)
-    expect(useAssetStore.getState().deferredAssets[CONV_ID].map((a) => a.name)).toEqual(['first.txt'])
+    expect(useAssetStore.getState().deferredAssets[CONV_ID].map((a) => a.name)).toEqual([
+      'first.txt',
+    ])
   })
 
-  it.each([false, true])('sends with an unknown gateway session even if loaded is %s', async (loaded) => {
-    const { registerDynamicProvider } = await import('@/agent/providers/types')
-    registerDynamicProvider('llm-gateway', { baseURL: 'https://gateway.test/v1', modelName: 'model' }, { category: 'custom', displayName: 'Gateway', models: [] })
-    Object.assign(settingsState, { providerType: 'llm-gateway', modelName: 'model', hasApiKey: false, hasApiKeyLoaded: loaded })
-    const { result } = renderHook(() => useConversationLogic())
-    await act(async () => { await result.current.sendMessage('hello') })
-    expect(conversationStoreModule.getState().updateMessages).toHaveBeenCalled()
-  })
+  it.each([false, true])(
+    'sends with an unknown gateway session even if loaded is %s',
+    async (loaded) => {
+      const { registerDynamicProvider } = await import('@/agent/providers/types')
+      registerDynamicProvider(
+        'llm-gateway',
+        { baseURL: 'https://gateway.test/v1', modelName: 'model' },
+        { category: 'custom', displayName: 'Gateway', models: [] }
+      )
+      Object.assign(settingsState, {
+        providerType: 'llm-gateway',
+        modelName: 'model',
+        hasApiKey: false,
+        hasApiKeyLoaded: loaded,
+      })
+      const { result } = renderHook(() => useConversationLogic())
+      await act(async () => {
+        await result.current.sendMessage('hello')
+      })
+      expect(conversationStoreModule.getState().updateMessages).toHaveBeenCalled()
+    }
+  )
 
   it('accepts a message while the selected provider credential is being checked', async () => {
     const { credentialRegistry } = await import('@/agent/providers/credential-state')
     credentialRegistry.commit('openai', { kind: 'unknown' })
-    Object.assign(settingsState, { providerType: 'openai', modelName: 'gpt-5.4', hasApiKey: false, hasApiKeyLoaded: false })
+    Object.assign(settingsState, {
+      providerType: 'openai',
+      modelName: 'gpt-5.4',
+      hasApiKey: false,
+      hasApiKeyLoaded: false,
+    })
     try {
       const { result } = renderHook(() => useConversationLogic())
-      await act(async () => { await result.current.sendMessage('hello') })
+      await act(async () => {
+        await result.current.sendMessage('hello')
+      })
       expect(conversationStoreModule.getState().updateMessages).toHaveBeenCalled()
-    } finally { credentialRegistry.reset() }
+    } finally {
+      credentialRegistry.reset()
+    }
   })
 
   it('defers a temporary API key read failure to dispatch', async () => {
@@ -317,7 +464,9 @@ describe('pending attachment sending', () => {
     Object.assign(settingsState, { hasApiKey: false, hasApiKeyLoaded: true })
     try {
       const { result } = renderHook(() => useConversationLogic())
-      await act(async () => { await result.current.sendMessage('hello') })
+      await act(async () => {
+        await result.current.sendMessage('hello')
+      })
       expect(conversationStoreModule.getState().updateMessages).toHaveBeenCalled()
     } finally {
       credentialRegistry.reset()
@@ -326,21 +475,43 @@ describe('pending attachment sending', () => {
 
   it('sends with a valid gateway session even when the old key state is false', async () => {
     const { registerDynamicProvider } = await import('@/agent/providers/types')
-    registerDynamicProvider('llm-gateway', { baseURL: 'https://gateway.test/v1', modelName: 'model' }, { category: 'custom', displayName: 'Gateway', models: [] })
-    Object.assign(settingsState, { providerType: 'llm-gateway', modelName: 'model', hasApiKey: false, hasApiKeyLoaded: true })
+    registerDynamicProvider(
+      'llm-gateway',
+      { baseURL: 'https://gateway.test/v1', modelName: 'model' },
+      { category: 'custom', displayName: 'Gateway', models: [] }
+    )
+    Object.assign(settingsState, {
+      providerType: 'llm-gateway',
+      modelName: 'model',
+      hasApiKey: false,
+      hasApiKeyLoaded: true,
+    })
     gatewayStatus.value = 'valid'
     const { result } = renderHook(() => useConversationLogic())
-    await act(async () => { await result.current.sendMessage('hello') })
+    await act(async () => {
+      await result.current.sendMessage('hello')
+    })
     expect(conversationStoreModule.getState().updateMessages).toHaveBeenCalled()
   })
 
   it('does not send with a missing gateway session even if the old key state is true', async () => {
     const { registerDynamicProvider } = await import('@/agent/providers/types')
-    registerDynamicProvider('llm-gateway', { baseURL: 'https://gateway.test/v1', modelName: 'model' }, { category: 'custom', displayName: 'Gateway', models: [] })
-    Object.assign(settingsState, { providerType: 'llm-gateway', modelName: 'model', hasApiKey: true, hasApiKeyLoaded: true })
+    registerDynamicProvider(
+      'llm-gateway',
+      { baseURL: 'https://gateway.test/v1', modelName: 'model' },
+      { category: 'custom', displayName: 'Gateway', models: [] }
+    )
+    Object.assign(settingsState, {
+      providerType: 'llm-gateway',
+      modelName: 'model',
+      hasApiKey: true,
+      hasApiKeyLoaded: true,
+    })
     gatewayStatus.value = 'missing'
     const { result } = renderHook(() => useConversationLogic())
-    await act(async () => { await result.current.sendMessage('hello') })
+    await act(async () => {
+      await result.current.sendMessage('hello')
+    })
     expect(conversationStoreModule.getState().updateMessages).not.toHaveBeenCalled()
   })
 
@@ -356,8 +527,8 @@ describe('pending attachment sending', () => {
     await waitFor(() =>
       expect(conversationStoreModule.getState().updateMessages).toHaveBeenCalledWith(
         CONV_ID,
-        expect.arrayContaining([expect.objectContaining({ content: '继续' })]),
-      ),
+        expect.arrayContaining([expect.objectContaining({ content: '继续' })])
+      )
     )
     // The staged file was neither written to OPFS nor removed from the store —
     // it stays staged for the user's next real message.

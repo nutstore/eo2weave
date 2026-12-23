@@ -127,8 +127,9 @@ function normalizeHandoff(raw: JsonValue): TeamTaskHandoff | undefined {
     typeof value === 'string' && value.trim() ? value.trim().slice(0, 500) : undefined
   const list = (value: JsonValue): string[] | undefined => {
     if (!Array.isArray(value)) return undefined
-    const kept = value.filter((item): item is string => typeof item === 'string' && !!item.trim())
-      .map(item => item.trim().slice(0, 200))
+    const kept = value
+      .filter((item): item is string => typeof item === 'string' && !!item.trim())
+      .map((item) => item.trim().slice(0, 200))
     return kept.length ? kept : undefined
   }
   const handoff: TeamTaskHandoff = {}
@@ -141,7 +142,10 @@ function normalizeHandoff(raw: JsonValue): TeamTaskHandoff | undefined {
   return Object.keys(handoff).length ? handoff : undefined
 }
 
-function normalizeOptions(raw: JsonValue | undefined, agentMode?: 'plan' | 'act'): NormalizedOptions {
+function normalizeOptions(
+  raw: JsonValue | undefined,
+  agentMode?: 'plan' | 'act'
+): NormalizedOptions {
   // `agent(prompt)` with no options is a valid call — absent means "no
   // overrides", not a caller mistake. Keeping it strict here would reject the
   // plainest form of the call while the tool description advertises it.
@@ -151,17 +155,27 @@ function normalizeOptions(raw: JsonValue | undefined, agentMode?: 'plan' | 'act'
   }
   const record = rawOptions as Record<string, JsonValue>
   const resolved: Omit<NormalizedOptions, 'optionsKey'> = {}
-  if (typeof record.name === 'string' && record.name.trim()) resolved.name = record.name.trim().slice(0, 80)
-  if (typeof record.subagent_type === 'string' && SUBAGENT_TYPES.includes(record.subagent_type as SubagentType)) {
+  if (typeof record.name === 'string' && record.name.trim())
+    resolved.name = record.name.trim().slice(0, 80)
+  if (
+    typeof record.subagent_type === 'string' &&
+    SUBAGENT_TYPES.includes(record.subagent_type as SubagentType)
+  ) {
     resolved.subagent_type = record.subagent_type as SubagentType
   }
   if (record.mode === 'plan' || record.mode === 'act') resolved.mode = record.mode
-  if (typeof record.timeout_ms === 'number' && Number.isFinite(record.timeout_ms) && record.timeout_ms > 0) {
+  if (
+    typeof record.timeout_ms === 'number' &&
+    Number.isFinite(record.timeout_ms) &&
+    record.timeout_ms > 0
+  ) {
     resolved.timeout_ms = Math.min(record.timeout_ms, 3_600_000)
   }
   if (record.as === null) resolved.as = null
-  else if (typeof record.as === 'string' && record.as.trim()) resolved.as = record.as.trim().slice(0, 64)
-  if (typeof record.role === 'string' && record.role.trim()) resolved.role = record.role.trim().slice(0, 500)
+  else if (typeof record.as === 'string' && record.as.trim())
+    resolved.as = record.as.trim().slice(0, 64)
+  if (typeof record.role === 'string' && record.role.trim())
+    resolved.role = record.role.trim().slice(0, 500)
   if (record.retry === true) resolved.retry = true
   // Team binding. `task_id` also names the step, so a team run reads as one card
   // with one row per member instead of N indistinguishable "agent step" rows.
@@ -171,9 +185,15 @@ function normalizeOptions(raw: JsonValue | undefined, agentMode?: 'plan' | 'act'
   resolved.handoff = normalizeHandoff(record.handoff)
   // Capability boundary requested by the script. Class names are validated in
   // the runtime (unknown names throw), so only shape normalization happens here.
-  if (record.capabilities && typeof record.capabilities === 'object' && !Array.isArray(record.capabilities)) {
+  if (
+    record.capabilities &&
+    typeof record.capabilities === 'object' &&
+    !Array.isArray(record.capabilities)
+  ) {
     const raw = record.capabilities as { classes?: unknown; readonly?: unknown }
-    const classes = Array.isArray(raw.classes) ? raw.classes.filter((value): value is string => typeof value === 'string') : undefined
+    const classes = Array.isArray(raw.classes)
+      ? raw.classes.filter((value): value is string => typeof value === 'string')
+      : undefined
     const readonly = raw.readonly === true
     if (classes || readonly) {
       resolved.capabilities = {
@@ -227,12 +247,14 @@ export function hashText(text: string): string {
 async function spawnWithUniqueName(
   runtime: Pick<SubagentRuntime, 'spawn'>,
   input: Parameters<SubagentRuntime['spawn']>[0],
-  signal?: AbortSignal,
+  signal?: AbortSignal
 ): Promise<Awaited<ReturnType<SubagentRuntime['spawn']>>> {
   if (!input.name) return runtime.spawn(input, { signal })
   const isNameConflict = (error: unknown): boolean => {
     const message = error instanceof Error ? error.message : String(error)
-    return /already exists/i.test(message) || /UNIQUE constraint failed: subagent_tasks/i.test(message)
+    return (
+      /already exists/i.test(message) || /UNIQUE constraint failed: subagent_tasks/i.test(message)
+    )
   }
   const candidates = [input.name, ...[2, 3, 4, 5].map((suffix) => `${input.name}~${suffix}`)]
   let lastError: unknown
@@ -248,7 +270,11 @@ async function spawnWithUniqueName(
 }
 
 export interface AgentRunner {
-  runAgent: (prompt: string, rawOptions?: JsonValue, signal?: AbortSignal) => Promise<AgentRunOutcome>
+  runAgent: (
+    prompt: string,
+    rawOptions?: JsonValue,
+    signal?: AbortSignal
+  ) => Promise<AgentRunOutcome>
   /** Trace in start order, including cached steps. */
   steps: AgentStepTrace[]
 }
@@ -300,11 +326,17 @@ export function createAgentRunner(options: AgentRunnerOptions): AgentRunner {
    * answer.
    */
   const findCachedStep = (
-    prior: Map<number, AgentStepRecord>, index: number, prompt: string, optionsKey: string,
+    prior: Map<number, AgentStepRecord>,
+    index: number,
+    prompt: string,
+    optionsKey: string
   ): AgentStepRecord | undefined => {
     const matches = (record: AgentStepRecord | undefined): record is AgentStepRecord =>
-      !!record && record.status === 'completed' && !consumedPrior.has(record.stepIndex) &&
-      record.prompt === prompt && record.optionsKey === optionsKey
+      !!record &&
+      record.status === 'completed' &&
+      !consumedPrior.has(record.stepIndex) &&
+      record.prompt === prompt &&
+      record.optionsKey === optionsKey
     const exact = prior.get(index)
     if (matches(exact)) return exact
     // A retried computation's older copies are stale. An exact-index row still
@@ -317,7 +349,11 @@ export function createAgentRunner(options: AgentRunnerOptions): AgentRunner {
     return undefined
   }
 
-  const runAgent = async (prompt: string, rawOptions?: JsonValue, signal?: AbortSignal): Promise<AgentRunOutcome> => {
+  const runAgent = async (
+    prompt: string,
+    rawOptions?: JsonValue,
+    signal?: AbortSignal
+  ): Promise<AgentRunOutcome> => {
     if (typeof prompt !== 'string' || !prompt.trim()) {
       throw new Error('agent(prompt, options?) — prompt must be a non-empty string')
     }
@@ -337,7 +373,10 @@ export function createAgentRunner(options: AgentRunnerOptions): AgentRunner {
       // row is consumed so the "any unconsumed prior step" fallback cannot hand
       // this stale answer to a later step with the same prompt.
       const forced = normalized.retry === true
-      const prior = forced || diverged ? undefined : findCachedStep(await loadPrior(), index, prompt, normalized.optionsKey)
+      const prior =
+        forced || diverged
+          ? undefined
+          : findCachedStep(await loadPrior(), index, prompt, normalized.optionsKey)
       if (prior) {
         consumedPrior.add(prior.stepIndex)
         steps.push({ index, status: 'cached', agentId: prior.agentId ?? undefined })
@@ -357,20 +396,24 @@ export function createAgentRunner(options: AgentRunnerOptions): AgentRunner {
 
     const startedAt = now()
     try {
-      const spawned = await spawnWithUniqueName(options.runtime, {
-        description: normalized.name || normalized.taskId || `agent step ${index + 1}`,
-        prompt,
-        name: normalized.name ?? normalized.taskId,
-        mode: options.agentMode === 'plan' ? 'plan' : normalized.mode,
-        subagent_type: normalized.subagent_type,
-        timeout_ms: normalized.timeout_ms,
-        as: normalized.as,
-        role: normalized.role,
-        capabilities: normalized.capabilities,
-        task_id: normalized.taskId,
-        handoff: normalized.handoff,
-        parentToolCallId: options.parentToolCallId,
-      }, signal)
+      const spawned = await spawnWithUniqueName(
+        options.runtime,
+        {
+          description: normalized.name || normalized.taskId || `agent step ${index + 1}`,
+          prompt,
+          name: normalized.name ?? normalized.taskId,
+          mode: options.agentMode === 'plan' ? 'plan' : normalized.mode,
+          subagent_type: normalized.subagent_type,
+          timeout_ms: normalized.timeout_ms,
+          as: normalized.as,
+          role: normalized.role,
+          capabilities: normalized.capabilities,
+          task_id: normalized.taskId,
+          handoff: normalized.handoff,
+          parentToolCallId: options.parentToolCallId,
+        },
+        signal
+      )
       const usage = spawned.usage as unknown as JsonValue | undefined
       // Cancellation between the child finishing and the write would otherwise
       // persist a `completed` row for a run the user already stopped, and the
@@ -407,7 +450,12 @@ export function createAgentRunner(options: AgentRunnerOptions): AgentRunner {
         startedAt,
         finishedAt: now(),
       })
-      return { content: spawned.content, agentId: spawned.agentId, usage: usage ?? null, cached: false }
+      return {
+        content: spawned.content,
+        agentId: spawned.agentId,
+        usage: usage ?? null,
+        cached: false,
+      }
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
       // A canceled step is not a failed step: writing it would poison the cache
@@ -433,7 +481,14 @@ export function createAgentRunner(options: AgentRunnerOptions): AgentRunner {
           // Keep the original failure.
         }
       }
-      steps.push({ index, status: 'failed', name: normalized.name, error: message, startedAt, finishedAt: now() })
+      steps.push({
+        index,
+        status: 'failed',
+        name: normalized.name,
+        error: message,
+        startedAt,
+        finishedAt: now(),
+      })
       throw error
     }
   }

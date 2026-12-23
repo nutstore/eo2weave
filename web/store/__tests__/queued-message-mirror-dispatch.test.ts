@@ -26,7 +26,11 @@ describe('queued message transcript mirror dispatch', () => {
   it('drops the transcript record of a discarded app-tool prompt', () => {
     const persisted = createUserMessage('queued prompt')
     const runtime = useConversationRuntimeStore.getState()
-    runtime.enqueueMessage(conversationId, { text: 'queued prompt', enqueuedAt: 1, persistedMessage: persisted })
+    runtime.enqueueMessage(conversationId, {
+      text: 'queued prompt',
+      enqueuedAt: 1,
+      persistedMessage: persisted,
+    })
 
     runtime.removeQueuedMessage(conversationId, 0)
 
@@ -49,7 +53,11 @@ describe('queued message transcript mirror dispatch', () => {
   it('mirrors an edit onto the persisted message identity', () => {
     const persisted = createUserMessage('enqueue-time text')
     const runtime = useConversationRuntimeStore.getState()
-    runtime.enqueueMessage(conversationId, { text: 'enqueue-time text', enqueuedAt: 1, persistedMessage: persisted })
+    runtime.enqueueMessage(conversationId, {
+      text: 'enqueue-time text',
+      enqueuedAt: 1,
+      persistedMessage: persisted,
+    })
 
     runtime.updateQueuedMessage(conversationId, 0, { text: 'edited text' })
 
@@ -64,7 +72,11 @@ describe('queued message transcript mirror dispatch', () => {
   it('accumulates successive partial edits', () => {
     const persisted = createUserMessage('enqueue-time text')
     const runtime = useConversationRuntimeStore.getState()
-    runtime.enqueueMessage(conversationId, { text: 'enqueue-time text', enqueuedAt: 1, persistedMessage: persisted })
+    runtime.enqueueMessage(conversationId, {
+      text: 'enqueue-time text',
+      enqueuedAt: 1,
+      persistedMessage: persisted,
+    })
 
     runtime.updateQueuedMessage(conversationId, 0, { text: 'edited text' })
     runtime.updateQueuedMessage(conversationId, 0, { assets: [] })
@@ -73,7 +85,7 @@ describe('queued message transcript mirror dispatch', () => {
     // text the first patch installed, not the enqueue-time value.
     expect(mirror.replace).toHaveBeenLastCalledWith(
       conversationId,
-      expect.objectContaining({ content: 'edited text', assets: [] }),
+      expect.objectContaining({ content: 'edited text', assets: [] })
     )
   })
 
@@ -94,7 +106,7 @@ describe('queued message transcript mirror dispatch', () => {
     // must fall back to the persisted record or the edit would drop them.
     expect(mirror.replace).toHaveBeenCalledWith(
       conversationId,
-      expect.objectContaining({ content: 'edited text', assets: [asset] }),
+      expect.objectContaining({ content: 'edited text', assets: [asset] })
     )
     expect(runtime.getQueuedMessage(conversationId, 0)?.persistedMessage?.assets).toEqual([asset])
   })

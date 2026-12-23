@@ -122,13 +122,17 @@ describe('useAgentsStore.updateAgentDiary', () => {
   it('returns false when the project manager is missing', async () => {
     useAgentsStore.setState({ projectManager: null })
 
-    expect(await useAgentsStore.getState().updateAgentDiary('default', '2026-10-21', 'x')).toBe(false)
+    expect(await useAgentsStore.getState().updateAgentDiary('default', '2026-10-21', 'x')).toBe(
+      false
+    )
   })
 
   it('returns false when the write fails', async () => {
     writePath.mockRejectedValueOnce(new Error('boom'))
 
-    expect(await useAgentsStore.getState().updateAgentDiary('default', '2026-10-21', 'x')).toBe(false)
+    expect(await useAgentsStore.getState().updateAgentDiary('default', '2026-10-21', 'x')).toBe(
+      false
+    )
   })
 })
 

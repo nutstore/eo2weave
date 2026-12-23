@@ -7,15 +7,7 @@
  */
 
 import { useState, useMemo, useEffect } from 'react'
-import {
-  X,
-  Search,
-  ChevronDown,
-  ChevronRight,
-  Info,
-  Code,
-  Wrench,
-} from 'lucide-react'
+import { X, Search, ChevronDown, ChevronRight, Info, Code, Wrench } from 'lucide-react'
 import { getToolRegistry, getToolCategoryMap, onToolsChanged } from '@/agent/tool-registry'
 import { useSettingsStore } from '@/store/settings.store'
 import { useT } from '@/i18n'
@@ -106,7 +98,7 @@ export function ToolsPanel({ isOpen, onClose }: ToolsPanelProps) {
       name: section.replace(/^###\s*/, ''),
       tools: groupMap.get(section)!,
     }))
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [providerType, toolVersion])
 
   // Filter categories based on search
@@ -145,7 +137,10 @@ export function ToolsPanel({ isOpen, onClose }: ToolsPanelProps) {
   return (
     <>
       {/* Backdrop */}
-      <div className="fixed inset-0 z-40 bg-black/20 backdrop-blur-sm transition-opacity" onClick={onClose} />
+      <div
+        className="fixed inset-0 z-40 bg-black/20 backdrop-blur-sm transition-opacity"
+        onClick={onClose}
+      />
 
       {/* Panel */}
       <div className="fixed right-0 top-0 z-50 flex h-full w-full max-w-md flex-col bg-card shadow-2xl dark:bg-card">
@@ -159,14 +154,14 @@ export function ToolsPanel({ isOpen, onClose }: ToolsPanelProps) {
               <h2 className="text-base font-semibold text-secondary dark:text-foreground">
                 {t('tools.availableTools')}
               </h2>
-              <p className="text-xs text-tertiary dark:text-muted">
+              <p className="text-tertiary text-xs dark:text-muted">
                 {t('tools.toolCount', { count: totalFilteredTools })}
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="rounded-lg p-2 text-tertiary transition-colors hover:bg-muted hover:text-secondary dark:text-muted dark:hover:bg-muted dark:hover:text-muted"
+            className="text-tertiary rounded-lg p-2 transition-colors hover:bg-muted hover:text-secondary dark:text-muted dark:hover:bg-muted dark:hover:text-muted"
           >
             <X className="h-5 w-5" />
           </button>
@@ -175,13 +170,13 @@ export function ToolsPanel({ isOpen, onClose }: ToolsPanelProps) {
         {/* Search */}
         <div className="border-b border-border px-5 py-3">
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-tertiary" />
+            <Search className="text-tertiary absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t('tools.searchTools')}
-              className="w-full rounded-lg border border-border bg-muted py-2 pl-10 pr-4 text-sm text-primary placeholder:text-tertiary focus:border-primary-100 focus:bg-card focus:outline-none focus:ring-2 focus:ring-primary-100 dark:border-border dark:bg-muted dark:text-primary-foreground dark:placeholder:text-muted dark:focus:bg-card"
+              className="placeholder:text-tertiary w-full rounded-lg border border-border bg-muted py-2 pl-10 pr-4 text-sm text-primary focus:border-primary-100 focus:bg-card focus:outline-none focus:ring-2 focus:ring-primary-100 dark:border-border dark:bg-muted dark:text-primary-foreground dark:placeholder:text-muted dark:focus:bg-card"
             />
           </div>
         </div>
@@ -190,8 +185,8 @@ export function ToolsPanel({ isOpen, onClose }: ToolsPanelProps) {
         <div className="flex-1 overflow-y-auto px-5 py-4">
           {filteredCategories.length === 0 ? (
             <div className="py-12 text-center">
-              <Search className="mx-auto mb-3 h-8 w-8 text-tertiary/40" />
-              <p className="text-sm text-tertiary dark:text-muted">
+              <Search className="text-tertiary/40 mx-auto mb-3 h-8 w-8" />
+              <p className="text-tertiary text-sm dark:text-muted">
                 {t('tools.noToolsFound', { query: searchQuery })}
               </p>
             </div>
@@ -215,16 +210,18 @@ export function ToolsPanel({ isOpen, onClose }: ToolsPanelProps) {
                           <Code className="h-4 w-4 text-primary-600 dark:text-primary-500" />
                         </div>
                         <div>
-                          <h3 className="text-sm font-medium text-secondary dark:text-foreground">{category.name}</h3>
-                          <p className="text-xs text-tertiary dark:text-muted">
+                          <h3 className="text-sm font-medium text-secondary dark:text-foreground">
+                            {category.name}
+                          </h3>
+                          <p className="text-tertiary text-xs dark:text-muted">
                             {t('tools.toolCountInCategory', { count: category.tools.length })}
                           </p>
                         </div>
                       </div>
                       {isExpanded ? (
-                        <ChevronDown className="h-4 w-4 text-tertiary" />
+                        <ChevronDown className="text-tertiary h-4 w-4" />
                       ) : (
-                        <ChevronRight className="h-4 w-4 text-tertiary" />
+                        <ChevronRight className="text-tertiary h-4 w-4" />
                       )}
                     </button>
 
@@ -232,15 +229,12 @@ export function ToolsPanel({ isOpen, onClose }: ToolsPanelProps) {
                     {isExpanded && (
                       <div className="border-t border-border bg-muted/30 dark:bg-muted/30">
                         {category.tools.map((tool) => (
-                          <div
-                            key={tool.name}
-                            className="border-b border-border last:border-b-0"
-                          >
+                          <div key={tool.name} className="border-b border-border last:border-b-0">
                             <button
                               onClick={() => setSelectedTool(tool)}
                               className="flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-card dark:hover:bg-card"
                             >
-                              <Code className="mt-0.5 h-4 w-4 flex-shrink-0 text-tertiary" />
+                              <Code className="text-tertiary mt-0.5 h-4 w-4 flex-shrink-0" />
                               <div className="min-w-0 flex-1">
                                 <div className="flex items-center gap-2">
                                   <span className="font-mono text-sm font-medium text-secondary dark:text-foreground">
@@ -251,7 +245,7 @@ export function ToolsPanel({ isOpen, onClose }: ToolsPanelProps) {
                                   {tool.description}
                                 </p>
                               </div>
-                              <Info className="mt-0.5 h-4 w-4 flex-shrink-0 text-tertiary" />
+                              <Info className="text-tertiary mt-0.5 h-4 w-4 flex-shrink-0" />
                             </button>
                           </div>
                         ))}
@@ -266,7 +260,7 @@ export function ToolsPanel({ isOpen, onClose }: ToolsPanelProps) {
 
         {/* Footer */}
         <div className="border-t border-border bg-muted/50 px-5 py-3 dark:bg-muted/50">
-          <p className="text-center text-xs text-tertiary dark:text-muted">
+          <p className="text-tertiary text-center text-xs dark:text-muted">
             {t('tools.toolsAvailableHint')}
           </p>
         </div>
@@ -306,11 +300,13 @@ function ToolDetailModal({ tool, onClose }: ToolDetailModalProps) {
               <div className="shrink-0 rounded-lg bg-primary-50 p-2 dark:bg-primary-100/30">
                 <Code className="h-4 w-4 text-primary-600 dark:text-primary-500" />
               </div>
-              <h3 className="truncate font-mono text-sm font-semibold text-secondary dark:text-foreground">{tool.name}</h3>
+              <h3 className="truncate font-mono text-sm font-semibold text-secondary dark:text-foreground">
+                {tool.name}
+              </h3>
             </div>
             <button
               onClick={onClose}
-              className="rounded-lg p-2 text-tertiary transition-colors hover:bg-muted hover:text-secondary dark:text-muted dark:hover:bg-muted dark:hover:text-muted"
+              className="text-tertiary rounded-lg p-2 transition-colors hover:bg-muted hover:text-secondary dark:text-muted dark:hover:bg-muted dark:hover:text-muted"
             >
               <X className="h-5 w-5" />
             </button>
@@ -320,16 +316,18 @@ function ToolDetailModal({ tool, onClose }: ToolDetailModalProps) {
           <div className="flex-1 overflow-y-auto px-5 py-4">
             {/* Description */}
             <div className="mb-6">
-              <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-tertiary dark:text-muted">
+              <h4 className="text-tertiary mb-2 text-xs font-semibold uppercase tracking-wide dark:text-muted">
                 {t('tools.description')}
               </h4>
-              <p className="text-sm leading-relaxed text-secondary dark:text-tertiary">{tool.description}</p>
+              <p className="dark:text-tertiary text-sm leading-relaxed text-secondary">
+                {tool.description}
+              </p>
             </div>
 
             {/* Parameters */}
             {Object.keys(tool.parameters).length > 0 && (
               <div>
-                <h4 className="mb-3 text-xs font-semibold uppercase tracking-wide text-tertiary dark:text-muted">
+                <h4 className="text-tertiary mb-3 text-xs font-semibold uppercase tracking-wide dark:text-muted">
                   {t('tools.parameters')}
                 </h4>
                 <div className="space-y-2">
@@ -339,8 +337,10 @@ function ToolDetailModal({ tool, onClose }: ToolDetailModalProps) {
                       className="rounded-lg border border-border bg-muted/50 px-4 py-3 dark:bg-muted/50"
                     >
                       <div className="mb-1 flex items-center gap-2">
-                        <code className="text-sm font-medium text-secondary dark:text-foreground">{name}</code>
-                        <span className="rounded bg-muted px-1.5 py-0.5 text-xs text-tertiary dark:bg-muted dark:text-muted">
+                        <code className="text-sm font-medium text-secondary dark:text-foreground">
+                          {name}
+                        </code>
+                        <span className="text-tertiary rounded bg-muted px-1.5 py-0.5 text-xs dark:bg-muted dark:text-muted">
                           {param.type}
                         </span>
                         {param.required && (

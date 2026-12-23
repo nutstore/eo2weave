@@ -78,12 +78,16 @@ describe('exec × yolo mode', () => {
     useYoloModeStore.getState().setYolo(CONV_A, true)
     checkPolicyMock.mockResolvedValueOnce({ ok: true, decision: 'prompt' })
     nativeHostCallMock.mockResolvedValueOnce({
-      ok: true, exit_code: 0, stdout: 'ran', stderr: '', truncated: false,
+      ok: true,
+      exit_code: 0,
+      stdout: 'ran',
+      stderr: '',
+      truncated: false,
     })
 
     const result = await execExecutor(
       { command: ['pnpm', 'run', 'typecheck'] },
-      makeContext(CONV_A),
+      makeContext(CONV_A)
     )
     const parsed = parseEnvelope(result)
 
@@ -91,7 +95,7 @@ describe('exec × yolo mode', () => {
     expect(requestMock).not.toHaveBeenCalled()
     expect(checkPolicyMock).toHaveBeenCalledWith(['pnpm', 'run', 'typecheck'])
     expect(nativeHostCallMock).toHaveBeenCalledWith(
-      expect.objectContaining({ action: 'exec_sync', scope_id: 'scope-1' }),
+      expect.objectContaining({ action: 'exec_sync', scope_id: 'scope-1' })
     )
   })
 
@@ -99,19 +103,20 @@ describe('exec × yolo mode', () => {
     checkPolicyMock.mockResolvedValueOnce({ ok: true, decision: 'prompt' })
     requestMock.mockResolvedValueOnce({ approved: true, remembered: false })
     nativeHostCallMock.mockResolvedValueOnce({
-      ok: true, exit_code: 0, stdout: 'ran', stderr: '', truncated: false,
+      ok: true,
+      exit_code: 0,
+      stdout: 'ran',
+      stderr: '',
+      truncated: false,
     })
 
-    const result = await execExecutor(
-      { command: ['pnpm', 'run', 'build'] },
-      makeContext(CONV_A),
-    )
+    const result = await execExecutor({ command: ['pnpm', 'run', 'build'] }, makeContext(CONV_A))
     const parsed = parseEnvelope(result)
 
     expect(parsed.ok).toBe(true)
     expect(requestMock).toHaveBeenCalledTimes(1)
     expect(requestMock).toHaveBeenCalledWith(
-      expect.objectContaining({ toolName: 'exec', memoryKey: null }),
+      expect.objectContaining({ toolName: 'exec', memoryKey: null })
     )
   })
 
@@ -120,12 +125,16 @@ describe('exec × yolo mode', () => {
     checkPolicyMock.mockResolvedValueOnce({ ok: true, decision: 'prompt' })
     requestMock.mockResolvedValueOnce({ approved: true, remembered: false })
     nativeHostCallMock.mockResolvedValueOnce({
-      ok: true, exit_code: 0, stdout: 'ran', stderr: '', truncated: false,
+      ok: true,
+      exit_code: 0,
+      stdout: 'ran',
+      stderr: '',
+      truncated: false,
     })
 
     const result = await execExecutor(
       { command: ['pnpm', 'run', 'build'] },
-      makeContext(CONV_B), // yolo is only on for CONV_A
+      makeContext(CONV_B) // yolo is only on for CONV_A
     )
     const parsed = parseEnvelope(result)
 
@@ -137,10 +146,7 @@ describe('exec × yolo mode', () => {
     useYoloModeStore.getState().setYolo(CONV_A, true)
     checkPolicyMock.mockResolvedValueOnce({ ok: true, decision: 'forbidden' })
 
-    const result = await execExecutor(
-      { command: ['sudo', 'rm', '-rf', '/'] },
-      makeContext(CONV_A),
-    )
+    const result = await execExecutor({ command: ['sudo', 'rm', '-rf', '/'] }, makeContext(CONV_A))
     const parsed = parseEnvelope(result)
 
     expect(parsed.ok).toBe(false)
@@ -168,7 +174,7 @@ describe('exec × yolo mode', () => {
 
     const result = await execExecutor(
       { command: ['pnpm', 'dev'], background: true, name: 'web', port: 5173 },
-      makeContext(CONV_A),
+      makeContext(CONV_A)
     )
     const parsed = parseEnvelope(result)
 
@@ -196,7 +202,7 @@ describe('exec × yolo mode', () => {
 
     const result = await execExecutor(
       { command: ['pnpm', 'dev'], background: true, name: 'web', port: 5173 },
-      makeContext(CONV_A),
+      makeContext(CONV_A)
     )
     const parsed = parseEnvelope(result)
 

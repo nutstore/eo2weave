@@ -83,20 +83,24 @@ async function readStored(id: string): Promise<Schedule> {
 }
 
 describe('reconcileStoredSchedules', () => {
-  it.each(['*/15/30', '*/15/30 * * * *', '*/15/30 * * * * *'])('marks an enabled legacy schedule with an invalid expression and stops its alarm (%s)', async (expression) => {
-    await seedSchedules([makeSchedule({ schedule: { type: 'cron', expression } })])
+  it.each(['*/15/30', '*/15/30 * * * *', '*/15/30 * * * * *'])(
+    'marks an enabled legacy schedule with an invalid expression and stops its alarm (%s)',
+    async (expression) => {
+      await seedSchedules([makeSchedule({ schedule: { type: 'cron', expression } })])
 
-    const { reconcileStoredSchedules, SCHEDULE_ERROR_INVALID_CRON } = await import('@/services/schedule-storage')
-    await reconcileStoredSchedules()
+      const { reconcileStoredSchedules, SCHEDULE_ERROR_INVALID_CRON } =
+        await import('@/services/schedule-storage')
+      await reconcileStoredSchedules()
 
-    const saved = await readStored('sched_1')
-    expect(saved.enabled).toBe(true)
-    expect(saved.error).toBe(SCHEDULE_ERROR_INVALID_CRON)
-    // The alarm must stop: the error branch of _syncScheduleAlarm clears it.
-    expect(mocks.clearAlarm).toHaveBeenCalledWith('sched_1')
-    expect(mocks.registerAlarm).not.toHaveBeenCalled()
-    expect(mocks.notify).toHaveBeenCalledTimes(1)
-  })
+      const saved = await readStored('sched_1')
+      expect(saved.enabled).toBe(true)
+      expect(saved.error).toBe(SCHEDULE_ERROR_INVALID_CRON)
+      // The alarm must stop: the error branch of _syncScheduleAlarm clears it.
+      expect(mocks.clearAlarm).toHaveBeenCalledWith('sched_1')
+      expect(mocks.registerAlarm).not.toHaveBeenCalled()
+      expect(mocks.notify).toHaveBeenCalledTimes(1)
+    }
+  )
 
   it('marks a valid-parse but impossible expression (Feb 30) as INVALID_CRON', async () => {
     // "0 0 30 2 *" parses (isValidCron === true) but Feb 30 never exists, so
@@ -104,11 +108,10 @@ describe('reconcileStoredSchedules', () => {
     // This is an impossible schedule, not a far-away one: reconciliation must
     // mark it (stopping alarm + heartbeat dispatch) and notify, not silently
     // just clear a stale alarm.
-    await seedSchedules([
-      makeSchedule({ schedule: { type: 'cron', expression: '0 0 30 2 *' } }),
-    ])
+    await seedSchedules([makeSchedule({ schedule: { type: 'cron', expression: '0 0 30 2 *' } })])
 
-    const { reconcileStoredSchedules, SCHEDULE_ERROR_INVALID_CRON } = await import('@/services/schedule-storage')
+    const { reconcileStoredSchedules, SCHEDULE_ERROR_INVALID_CRON } =
+      await import('@/services/schedule-storage')
     await reconcileStoredSchedules()
 
     expect(mocks.registerAlarm).not.toHaveBeenCalled()
@@ -139,10 +142,15 @@ describe('reconcileStoredSchedules', () => {
   it('marks a disabled schedule with an invalid expression without notifying', async () => {
     // A disabled schedule with a now-invalid expression must still be marked:
     // the user would otherwise hit the silent stop the moment they re-enable it.
-    const disabled = makeSchedule({ id: 'sched_off', enabled: false, schedule: { type: 'cron', expression: '*/15/30' } })
+    const disabled = makeSchedule({
+      id: 'sched_off',
+      enabled: false,
+      schedule: { type: 'cron', expression: '*/15/30' },
+    })
     await seedSchedules([disabled])
 
-    const { reconcileStoredSchedules, SCHEDULE_ERROR_INVALID_CRON } = await import('@/services/schedule-storage')
+    const { reconcileStoredSchedules, SCHEDULE_ERROR_INVALID_CRON } =
+      await import('@/services/schedule-storage')
     await reconcileStoredSchedules()
 
     const saved = await readStored('sched_off')
@@ -162,7 +170,8 @@ describe('reconcileStoredSchedules', () => {
       }),
     ])
 
-    const { reconcileStoredSchedules, SCHEDULE_ERROR_INVALID_CRON } = await import('@/services/schedule-storage')
+    const { reconcileStoredSchedules, SCHEDULE_ERROR_INVALID_CRON } =
+      await import('@/services/schedule-storage')
     await reconcileStoredSchedules()
 
     expect((await readStored('sched_1')).error).toBe(SCHEDULE_ERROR_INVALID_CRON)
@@ -204,10 +213,12 @@ describe('reconcileStoredSchedules', () => {
     // Make the in-memory OPFS write itself fail for sched_bad so the failure
     // is raised from saveSchedule's write (the alarm bridge swallows its own
     // errors by design, which would mask the intended failure).
-    vi.spyOn(rootHandle as unknown as { getFileHandle: typeof rootHandle.getFileHandle }, 'getFileHandle')
-      .mockImplementationOnce(async () => {
-        throw new Error('disk full')
-      })
+    vi.spyOn(
+      rootHandle as unknown as { getFileHandle: typeof rootHandle.getFileHandle },
+      'getFileHandle'
+    ).mockImplementationOnce(async () => {
+      throw new Error('disk full')
+    })
 
     const { reconcileStoredSchedules } = await import('@/services/schedule-storage')
     await reconcileStoredSchedules()

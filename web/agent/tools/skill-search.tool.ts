@@ -58,8 +58,7 @@ function formatSkillsForPrompt(skills: SkillStoreEntry[]): string {
   return skills
     .map(
       (s) =>
-        `- ${s.name}: ${s.description}` +
-        (s.tags.length > 0 ? ` [tags: ${s.tags.join(', ')}]` : ''),
+        `- ${s.name}: ${s.description}` + (s.tags.length > 0 ? ` [tags: ${s.tags.join(', ')}]` : '')
     )
     .join('\n')
 }
@@ -68,7 +67,7 @@ function enrichWithCatalog(
   picks: Array<{ skill_name: string; description: string; relevance_reason: string }>,
   catalog: SkillStoreEntry[],
   installed: Set<string>,
-  limit: number,
+  limit: number
 ): { results: SkillSearchResult[]; notFound: string[] } {
   const catalogMap = new Map(catalog.map((s) => [s.name, s]))
   const notFound: string[] = []
@@ -99,7 +98,7 @@ function enrichWithCatalog(
 
 function bm25ResultsToSearchResults(
   scored: Array<{ item: SkillStoreEntry; score: number }>,
-  installed: Set<string>,
+  installed: Set<string>
 ): SkillSearchResult[] {
   return scored.map(({ item, score }) => ({
     name: item.name,
@@ -160,7 +159,7 @@ export const searchSkillsDefinition: ToolDefinition = {
 
 export async function searchSkillsExecutor(
   args: Record<string, unknown>,
-  context: ToolContext,
+  context: ToolContext
 ): Promise<string> {
   const query = typeof args.query === 'string' ? args.query : ''
   const intent = typeof args.intent === 'string' ? args.intent : ''
@@ -177,7 +176,7 @@ export async function searchSkillsExecutor(
     return toolErrorJson(
       'search_skills',
       'fetch_failed',
-      err instanceof Error ? err.message : 'Failed to fetch Skill Store manifest',
+      err instanceof Error ? err.message : 'Failed to fetch Skill Store manifest'
     )
   }
 
@@ -200,7 +199,7 @@ export async function searchSkillsExecutor(
     searchIntent,
     RERANK_TOP_N,
     (s) => `${s.name} ${s.description} ${s.category} ${s.tags.join(' ')}`,
-    (s) => s.name,
+    (s) => s.name
   )
   const bm25Top1Score = bm25Candidates[0]?.score ?? 0
   const bm25Top2Score = bm25Candidates[1]?.score ?? 0
@@ -245,10 +244,7 @@ export async function searchSkillsExecutor(
   const provider = context.provider
   if (!provider) {
     // Fallback: BM25 only
-    const results = bm25ResultsToSearchResults(
-      bm25Candidates.slice(0, FALLBACK_TOP_K),
-      installed,
-    )
+    const results = bm25ResultsToSearchResults(bm25Candidates.slice(0, FALLBACK_TOP_K), installed)
     return toolOkJson('search_skills', {
       results,
       total: bm25Candidates.length,
@@ -276,7 +272,7 @@ export async function searchSkillsExecutor(
         })),
         topK: limit,
       },
-      { provider, signal: context.abortSignal },
+      { provider, signal: context.abortSignal }
     )
 
     if (rerankResult && rerankResult.skills.length > 0) {
@@ -284,7 +280,7 @@ export async function searchSkillsExecutor(
         rerankResult.skills,
         catalog,
         installed,
-        limit,
+        limit
       )
       return toolOkJson('search_skills', {
         results,
@@ -307,7 +303,7 @@ export async function searchSkillsExecutor(
       query: intent,
       allSkillDescriptionsText: formatSkillsForPrompt(catalog),
     },
-    { provider, signal: context.abortSignal },
+    { provider, signal: context.abortSignal }
   )
 
   if (semanticResult && semanticResult.skills.length > 0) {
@@ -315,7 +311,7 @@ export async function searchSkillsExecutor(
       semanticResult.skills,
       catalog,
       installed,
-      limit,
+      limit
     )
     return toolOkJson('search_skills', {
       results,
@@ -330,10 +326,7 @@ export async function searchSkillsExecutor(
   }
 
   // Fallback: BM25 best-effort
-  const results = bm25ResultsToSearchResults(
-    bm25Candidates.slice(0, FALLBACK_TOP_K),
-    installed,
-  )
+  const results = bm25ResultsToSearchResults(bm25Candidates.slice(0, FALLBACK_TOP_K), installed)
   return toolOkJson('search_skills', {
     results,
     total: bm25Candidates.length,
@@ -356,6 +349,6 @@ export const searchSkillsPromptDoc: ToolPromptDoc = {
   category: 'skills',
   section: '### Skill Tools',
   lines: [
-    '- `search_skills(query?, intent?, limit?)` — Search the Skill Store for installable skills. Results show interactive install buttons in the chat. Use when the user needs a capability that might exist as a skill but isn\'t installed yet.',
+    "- `search_skills(query?, intent?, limit?)` — Search the Skill Store for installable skills. Results show interactive install buttons in the chat. Use when the user needs a capability that might exist as a skill but isn't installed yet.",
   ],
 }

@@ -47,7 +47,10 @@ const boardMutations = new Map<string, Promise<void>>()
 export const teamBoardQueuePolicy = { waitTimeoutMs: 15_000 }
 
 /** Serialize complete read-modify-write operations for the same project/run. */
-async function withTeamBoardMutation<T>(context: ToolContext, operation: () => Promise<T>): Promise<T> {
+async function withTeamBoardMutation<T>(
+  context: ToolContext,
+  operation: () => Promise<T>
+): Promise<T> {
   const key = JSON.stringify([context.projectId?.trim(), runKeyOf(context)])
   const previous = boardMutations.get(key) ?? Promise.resolve()
   // Claim the slot synchronously: a caller that arrives while we are still
@@ -59,7 +62,10 @@ async function withTeamBoardMutation<T>(context: ToolContext, operation: () => P
     return operation()
   })
   // A failed write must not prevent the next mutation from running.
-  const tail = run.then(() => undefined, () => undefined)
+  const tail = run.then(
+    () => undefined,
+    () => undefined
+  )
   boardMutations.set(key, tail)
 
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -109,16 +115,23 @@ export async function readTeamManifest(context: ToolContext): Promise<TeamManife
   return parseTeamManifest(raw)
 }
 
-export async function writeTeamManifest(context: ToolContext, manifest: TeamManifest): Promise<void> {
+export async function writeTeamManifest(
+  context: ToolContext,
+  manifest: TeamManifest
+): Promise<void> {
   return withTeamBoardMutation(context, () => writeTeamManifestUnlocked(context, manifest))
 }
 
 /** Called only while the run's mutation queue is held. */
-async function writeTeamManifestUnlocked(context: ToolContext, manifest: TeamManifest): Promise<void> {
+async function writeTeamManifestUnlocked(
+  context: ToolContext,
+  manifest: TeamManifest
+): Promise<void> {
   const runKey = runKeyOf(context)
   if (!runKey) throw new Error('cannot write a team manifest without a run key')
   const target = await resolveVfsTarget(teamManifestPath(runKey), context, 'write')
-  if (target.kind !== 'team') throw new Error('team manifest path did not resolve to the team backend')
+  if (target.kind !== 'team')
+    throw new Error('team manifest path did not resolve to the team backend')
   await target.backend.writeFile(target.path, serializeTeamManifest(manifest))
 }
 
@@ -134,7 +147,11 @@ export async function readTeamBrief(context: ToolContext): Promise<string | null
   const runKey = runKeyOf(context)
   if (!runKey) return null
   try {
-    const target = await resolveVfsTarget(`vfs://team/${runKey}/${TEAM_BRIEF_FILE}`, context, 'read')
+    const target = await resolveVfsTarget(
+      `vfs://team/${runKey}/${TEAM_BRIEF_FILE}`,
+      context,
+      'read'
+    )
     if (target.kind !== 'team') return null
     const result = await target.backend.readFile(target.path, { encoding: 'text' })
     const raw = typeof result.content === 'string' ? result.content.trim() : ''
@@ -183,11 +200,11 @@ export interface AssignTeamTaskOutcome {
  */
 export function findOutOfScopeWrites(
   writes: readonly string[] | undefined,
-  slot: string | null,
+  slot: string | null
 ): string[] {
   if (!writes?.length) return []
   if (!slot) return [...writes]
-  return writes.filter(path => {
+  return writes.filter((path) => {
     const normalized = path.replace(/^\/+/, '')
     return !normalized.startsWith(`${slot}/`)
   })
@@ -204,7 +221,7 @@ export function findOutOfScopeWrites(
  */
 export async function assignTeamTask(
   context: ToolContext,
-  input: AssignTeamTaskInput,
+  input: AssignTeamTaskInput
 ): Promise<AssignTeamTaskOutcome> {
   const runKey = runKeyOf(context)
   if (!runKey) return { error: 'no team run key in this context' }
@@ -221,7 +238,7 @@ export async function assignTeamTask(
   const outOfScope = findOutOfScopeWrites(input.handoff?.writes, slot)
   if (outOfScope.length) {
     return {
-      error: `handoff.writes must stay inside ${slot}/; not allowed: ${outOfScope.map(path => `"${path}"`).join(', ')}`,
+      error: `handoff.writes must stay inside ${slot}/; not allowed: ${outOfScope.map((path) => `"${path}"`).join(', ')}`,
       fatal: true,
     }
   }
@@ -258,7 +275,14 @@ export async function assignTeamTask(
       } catch {
         // ignore: the manifest above is the record that matters
       }
-      return { result: { task, manifest: next, brief: renderTeamTask(next, taskId), runGoal: await readTeamBrief(context) } }
+      return {
+        result: {
+          task,
+          manifest: next,
+          brief: renderTeamTask(next, taskId),
+          runGoal: await readTeamBrief(context),
+        },
+      }
     })
   } catch (error) {
     return { error: error instanceof Error ? error.message : String(error) }
@@ -276,7 +300,7 @@ export async function assignTeamTask(
  */
 export async function readTeamTaskView(
   context: ToolContext,
-  taskId: string,
+  taskId: string
 ): Promise<{ brief: string | null; runGoal: string | null; error?: string }> {
   try {
     const manifest = await readTeamManifest(context)
@@ -312,7 +336,7 @@ export interface TeamTaskOutcomeInput {
  */
 export async function recordTeamTaskOutcome(
   context: ToolContext,
-  input: TeamTaskOutcomeInput,
+  input: TeamTaskOutcomeInput
 ): Promise<TeamManifest> {
   return withTeamBoardMutation(context, async () => {
     const manifest = (await readTeamManifest(context)) ?? emptyTeamManifest()
@@ -345,17 +369,24 @@ export interface TeamLedgerEntry {
  * The backend has no append mode, so the full read-modify-write shares the run's
  * mutation queue with manifest updates.
  */
-export async function appendTeamLedger(context: ToolContext, entry: TeamLedgerEntry): Promise<void> {
+export async function appendTeamLedger(
+  context: ToolContext,
+  entry: TeamLedgerEntry
+): Promise<void> {
   return withTeamBoardMutation(context, () => appendTeamLedgerUnlocked(context, entry))
 }
 
 /** Called only while the run's mutation queue is held. */
-async function appendTeamLedgerUnlocked(context: ToolContext, entry: TeamLedgerEntry): Promise<void> {
+async function appendTeamLedgerUnlocked(
+  context: ToolContext,
+  entry: TeamLedgerEntry
+): Promise<void> {
   const runKey = runKeyOf(context)
   if (!runKey) throw new Error('cannot append to a team ledger without a run key')
   const path = `vfs://team/${runKey}/${TEAM_LEDGER_FILE}`
   const target = await resolveVfsTarget(path, context, 'write')
-  if (target.kind !== 'team') throw new Error('team ledger path did not resolve to the team backend')
+  if (target.kind !== 'team')
+    throw new Error('team ledger path did not resolve to the team backend')
   let existing = ''
   try {
     const current = await resolveVfsTarget(path, context, 'read')
@@ -383,14 +414,15 @@ export async function listTeamSlotFiles(context: ToolContext, slot: string): Pro
     const target = await resolveVfsTarget(`vfs://team/${runKey}/${slot}`, context, 'list')
     if (target.kind !== 'team') return []
     const entries = await target.backend.listDir(target.path)
-    return entries.filter(entry => entry.kind === 'file').map(entry => `${slot}/${entry.name}`)
+    return entries.filter((entry) => entry.kind === 'file').map((entry) => `${slot}/${entry.name}`)
   } catch {
     return []
   }
 }
 
-function mergeHandoff(previous: TeamTaskHandoff | undefined,
-  next: TeamTaskHandoff | undefined,
+function mergeHandoff(
+  previous: TeamTaskHandoff | undefined,
+  next: TeamTaskHandoff | undefined
 ): TeamTaskHandoff | undefined {
   if (!previous && !next) return undefined
   const merged: TeamTaskHandoff = { ...previous, ...next }
@@ -424,6 +456,7 @@ export function buildTeamTaskSection(input: {
     ? `Board: vfs://team/${input.runKey}/ — you may read any file there, and write only under ${slot}/.`
     : `Board: vfs://team/${input.runKey}/ — you may read any file there but have no write area; return your findings in your final message.`
   lines.push(scope)
-  if (input.boardError) lines.push('', `The board could not be updated (${input.boardError}); report this to the lead.`)
+  if (input.boardError)
+    lines.push('', `The board could not be updated (${input.boardError}); report this to the lead.`)
   return lines.join('\n')
 }

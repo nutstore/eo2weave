@@ -128,10 +128,7 @@ async function recognizeImage(file: File): Promise<OcrResult> {
 
   try {
     // Get base64 data in parallel with worker init
-    const [base64Data, worker] = await Promise.all([
-      fileToBase64(file),
-      getWorker(),
-    ])
+    const [base64Data, worker] = await Promise.all([fileToBase64(file), getWorker()])
 
     // Create a timeout race
     const recognizePromise = worker.recognize(file)
@@ -206,18 +203,20 @@ async function processQueue(): Promise<void> {
 export function performOcr(file: File): Promise<OcrResult> {
   if (!isOcrCompatibleImage(file.type)) {
     // Not a supported image — skip OCR, still get base64
-    return fileToBase64(file).then((base64Data) => ({
-      text: '',
-      base64Data,
-      mimeType: file.type,
-      status: 'idle' as OcrStatus,
-    })).catch(() => ({
-      text: '',
-      base64Data: '',
-      mimeType: file.type,
-      status: 'failed' as OcrStatus,
-      error: 'Failed to read file',
-    }))
+    return fileToBase64(file)
+      .then((base64Data) => ({
+        text: '',
+        base64Data,
+        mimeType: file.type,
+        status: 'idle' as OcrStatus,
+      }))
+      .catch(() => ({
+        text: '',
+        base64Data: '',
+        mimeType: file.type,
+        status: 'failed' as OcrStatus,
+        error: 'Failed to read file',
+      }))
   }
 
   return new Promise<OcrResult>((resolve, reject) => {

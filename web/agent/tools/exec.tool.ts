@@ -58,9 +58,10 @@ interface AgentWebBridge {
  * existing for the model.
  */
 export function isExecBridgeAvailable(): boolean {
-  const w = typeof window !== 'undefined'
-    ? (window as unknown as { __agentWeb?: Partial<AgentWebBridge> })
-    : undefined
+  const w =
+    typeof window !== 'undefined'
+      ? (window as unknown as { __agentWeb?: Partial<AgentWebBridge> })
+      : undefined
   if (!w?.__agentWeb) return false
   const bridgePresent =
     typeof w.__agentWeb.nativeHostCall === 'function' &&
@@ -72,7 +73,6 @@ export function isExecBridgeAvailable(): boolean {
   void probeNativeHost()
   return isNativeHostReachable()
 }
-
 
 function getExecBridge(): AgentWebBridge | null {
   if (!isExecBridgeAvailable()) return null
@@ -115,36 +115,44 @@ export const execDefinition: ToolDefinition = {
       properties: {
         command: {
           type: 'array',
-          description: 'Required argv array. First element is the executable; each later element is one literal argument. Do not pass a shell string, bash/sh/zsh, or shell syntax (cd, &&, pipes, redirects). Prefer read-only inspection and verification commands. Example: ["pnpm", "run", "typecheck"].',
+          description:
+            'Required argv array. First element is the executable; each later element is one literal argument. Do not pass a shell string, bash/sh/zsh, or shell syntax (cd, &&, pipes, redirects). Prefer read-only inspection and verification commands. Example: ["pnpm", "run", "typecheck"].',
           items: { type: 'string' },
         },
         root: {
           type: 'string',
-          description: 'Authorized Native Host root name (for example, "<root-name>"). The command runs inside this root. Provide it whenever more than one root is available; never pass a file path or an absolute disk path. If omitted, the first available native-host root is used.',
+          description:
+            'Authorized Native Host root name (for example, "<root-name>"). The command runs inside this root. Provide it whenever more than one root is available; never pass a file path or an absolute disk path. If omitted, the first available native-host root is used.',
         },
         cwd: {
           type: 'string',
-          description: 'Optional working directory RELATIVE to root (for example, "packages/app"). Defaults to the root directory. Must not be absolute and must not escape root; use this instead of a cd command.',
+          description:
+            'Optional working directory RELATIVE to root (for example, "packages/app"). Defaults to the root directory. Must not be absolute and must not escape root; use this instead of a cd command.',
         },
         timeout: {
           type: 'number',
-          description: 'Timeout in milliseconds. Defaults to 120000 (2 min). Max 600000 (10 min). Commands that exceed the timeout are killed.',
+          description:
+            'Timeout in milliseconds. Defaults to 120000 (2 min). Max 600000 (10 min). Commands that exceed the timeout are killed.',
         },
         background: {
           type: 'boolean',
-          description: 'Run as a detached background process (dev server). One call = start + wait until ready, returns { process_id, state: ready|timeout|exited, url, log_tail }. Requires user approval unless YOLO mode is on.',
+          description:
+            'Run as a detached background process (dev server). One call = start + wait until ready, returns { process_id, state: ready|timeout|exited, url, log_tail }. Requires user approval unless YOLO mode is on.',
         },
         name: {
           type: 'string',
-          description: 'Short unique name for a background process (for example "web"). Required with background; later logs/stop calls reference the process by this name.',
+          description:
+            'Short unique name for a background process (for example "web"). Required with background; later logs/stop calls reference the process by this name.',
         },
         port: {
           type: 'number',
-          description: 'Expected localhost port for readiness detection of a background process (for example 5173). If omitted, the port is parsed from the process log output.',
+          description:
+            'Expected localhost port for readiness detection of a background process (for example 5173). If omitted, the port is parsed from the process log output.',
         },
         ready_timeout: {
           type: 'number',
-          description: 'Max milliseconds to wait for a background process port to become ready. Defaults to 60000. On timeout the process keeps running; the result says state=timeout with the log tail.',
+          description:
+            'Max milliseconds to wait for a background process port to become ready. Defaults to 60000. On timeout the process keeps running; the result says state=timeout with the log tail.',
         },
       },
       required: ['command'],
@@ -169,7 +177,7 @@ function serializeExecExecution<T>(scopeId: string, operation: () => Promise<T>)
   const execution = previous.then(operation, operation)
   const next = execution.then(
     () => undefined,
-    () => undefined,
+    () => undefined
   )
   execExecutionTails.set(scopeId, next)
   void next.finally(() => {
@@ -193,9 +201,12 @@ export const execExecutor: ToolExecutor = async (args, context) => {
 
   // --- Validate command ---
   if (!Array.isArray(command) || command.length === 0) {
-    return toolErrorJson('exec', 'INVALID_INPUT',
+    return toolErrorJson(
+      'exec',
+      'INVALID_INPUT',
       'Parameter "command" must be a non-empty array of strings.',
-      { retryable: true })
+      { retryable: true }
+    )
   }
   const cmdStrings = command.map(String)
   const cmdDisplay = cmdStrings.join(' ')
@@ -203,9 +214,12 @@ export const execExecutor: ToolExecutor = async (args, context) => {
   // --- Check bridge availability ---
   const bridge = getExecBridge()
   if (!bridge) {
-    return toolErrorJson('exec', 'bridge_unavailable',
+    return toolErrorJson(
+      'exec',
+      'bridge_unavailable',
       'Native Host exec bridge is not available. Install the Native Host and authorize a native-host root first.',
-      { hint: 'Use ls() without arguments to check if native-host roots are authorized.' })
+      { hint: 'Use ls() without arguments to check if native-host roots are authorized.' }
+    )
   }
 
   // --- Resolve scope_id from root name ---
@@ -218,17 +232,25 @@ export const execExecutor: ToolExecutor = async (args, context) => {
     // picker (native host `pick_folder`) and retry the resolution. This
     // turns the former dead end ("no root → exec unusable, agent must tell
     // the user to find the cable icon") into a two-click flow.
-    scopeId = rootName
-      ? null
-      : await authorizeRootInFlow(context, cmdDisplay)
+    scopeId = rootName ? null : await authorizeRootInFlow(context, cmdDisplay)
     if (!scopeId) {
       return rootName
-        ? toolErrorJson('exec', 'no_scope',
+        ? toolErrorJson(
+            'exec',
+            'no_scope',
             `No native-host root named "${rootName}" found. Use ls() to list available roots.`,
-            { hint: 'Only native-host roots (marked with the cable icon) support command execution.' })
-        : toolErrorJson('exec', 'no_scope',
+            {
+              hint: 'Only native-host roots (marked with the cable icon) support command execution.',
+            }
+          )
+        : toolErrorJson(
+            'exec',
+            'no_scope',
             'No native-host root authorized. Authorize a directory via native host first.',
-            { hint: 'Only native-host roots (marked with the cable icon) support command execution. The user can add one via the cable icon ("Local connection") next to the folder selector, or approve the in-flow authorization prompt when exec is called again without an explicit root.' })
+            {
+              hint: 'Only native-host roots (marked with the cable icon) support command execution. The user can add one via the cable icon ("Local connection") next to the folder selector, or approve the in-flow authorization prompt when exec is called again without an explicit root.',
+            }
+          )
     }
   }
 
@@ -237,22 +259,31 @@ export const execExecutor: ToolExecutor = async (args, context) => {
   try {
     const policyResp = await bridge.nativeHostCheckPolicy(cmdStrings)
     if (!policyResp.ok || !policyResp.decision) {
-      return toolErrorJson('exec', 'policy_check_failed',
-        `Failed to check command policy: ${policyResp.error ?? 'unknown error'}`)
+      return toolErrorJson(
+        'exec',
+        'policy_check_failed',
+        `Failed to check command policy: ${policyResp.error ?? 'unknown error'}`
+      )
     }
     decision = policyResp.decision
   } catch (err) {
-    return toolErrorJson('exec', 'policy_check_failed',
-      `Failed to check command policy: ${err instanceof Error ? err.message : String(err)}`)
+    return toolErrorJson(
+      'exec',
+      'policy_check_failed',
+      `Failed to check command policy: ${err instanceof Error ? err.message : String(err)}`
+    )
   }
 
   // --- Step 2: Handle forbidden ---
   if (decision === 'forbidden') {
-    return toolErrorJson('exec', 'forbidden',
+    return toolErrorJson(
+      'exec',
+      'forbidden',
       `Command "${cmdDisplay}" is forbidden by the exec policy.`,
       {
         hint: 'Dangerous commands (rm, sudo, curl, etc.) are blocked. If this is a false positive, edit ~/.creatorweave/execpolicy.json.',
-      })
+      }
+    )
   }
 
   // Background processes always require explicit user approval in normal
@@ -309,9 +340,9 @@ export const execExecutor: ToolExecutor = async (args, context) => {
     // was already aborted/interrupted. Never let that execute. Mirrors the
     // guard in page-write.tool.ts.
     if (!approved || context.abortSignal?.aborted) {
-      return toolErrorJson('exec', 'user_denied',
-        `User denied execution of "${cmdDisplay}".`,
-        { retryable: false })
+      return toolErrorJson('exec', 'user_denied', `User denied execution of "${cmdDisplay}".`, {
+        retryable: false,
+      })
     }
   }
 
@@ -326,81 +357,91 @@ export const execExecutor: ToolExecutor = async (args, context) => {
     // the command result depends on fresh content.
 
     // --- Step 4a: Background process start ---
-  // exec_start ALWAYS required user approval above (decision 'prompt' is
-  // forced for background: true — see policy check above), the child is
-  // detached from the host, and this call waits for readiness internally so
-  // the model gets one single result.
-  if (background) {
-    // Stale-disk check at START time: a dev server/build runs for minutes
-    // reading from disk — if the root holds unsynced pending changes, the
-    // process (and any test/build result it produces) sees stale content.
+    // exec_start ALWAYS required user approval above (decision 'prompt' is
+    // forced for background: true — see policy check above), the child is
+    // detached from the host, and this call waits for readiness internally so
+    // the model gets one single result.
+    if (background) {
+      // Stale-disk check at START time: a dev server/build runs for minutes
+      // reading from disk — if the root holds unsynced pending changes, the
+      // process (and any test/build result it produces) sees stale content.
+      const staleDiskNotice = await buildStaleDiskNotice(context.workspaceId, rootName)
+      return startBackgroundProcess({
+        scopeId,
+        cmdStrings,
+        cmdDisplay,
+        name: procName,
+        cwd,
+        port: typeof args.port === 'number' ? args.port : undefined,
+        readyTimeout: typeof args.ready_timeout === 'number' ? args.ready_timeout : 60_000,
+        abortSignal: context.abortSignal,
+        staleDiskNotice,
+      })
+    }
+
+    // --- Step 4: Execute via stateless exec_sync (sendNativeMessage) ---
+    // Uses the same stateless channel as file IO (nativeHostCall → sendNativeMessage).
+    // The streaming relay (connectNative) is not yet reliable; this avoids it entirely.
+    const agentWeb = (window as any).__agentWeb
+    let result: any
+    try {
+      result = await agentWeb.nativeHostCall({
+        action: 'exec_sync',
+        scope_id: scopeId,
+        command: cmdStrings,
+        ...(cwd ? { cwd } : {}),
+        ...(typeof timeout === 'number' ? { timeout: Math.floor(timeout / 1000) } : {}),
+      })
+    } catch (err) {
+      return toolErrorJson(
+        'exec',
+        'execution_error',
+        `Command "${cmdDisplay}" failed: ${err instanceof Error ? err.message : String(err)}`
+      )
+    }
+
+    if (!result || !result.ok) {
+      return toolErrorJson(
+        'exec',
+        'execution_error',
+        `Command "${cmdDisplay}" failed: ${result?.error ?? 'unknown error'}`
+      )
+    }
+
+    // --- Build result ---
+    const stdout = (result.stdout as string) || ''
+    const stderr = (result.stderr as string) || ''
+    const fullOutput = [stdout, stderr ? `\n[stderr]\n${stderr}` : ''].filter(Boolean).join('')
+
+    // Post-execution stale-disk check for the FOREGROUND result only (the
+    // background branch computes its own notice at start time).
     const staleDiskNotice = await buildStaleDiskNotice(context.workspaceId, rootName)
-    return startBackgroundProcess({
-      scopeId,
-      cmdStrings,
-      cmdDisplay,
-      name: procName,
-      cwd,
-      port: typeof args.port === 'number' ? args.port : undefined,
-      readyTimeout: typeof args.ready_timeout === 'number' ? args.ready_timeout : 60_000,
-      abortSignal: context.abortSignal,
-      staleDiskNotice,
-    })
-  }
 
-  // --- Step 4: Execute via stateless exec_sync (sendNativeMessage) ---
-  // Uses the same stateless channel as file IO (nativeHostCall → sendNativeMessage).
-  // The streaming relay (connectNative) is not yet reliable; this avoids it entirely.
-  const agentWeb = (window as any).__agentWeb
-  let result: any
-  try {
-    result = await agentWeb.nativeHostCall({
-      action: 'exec_sync',
-      scope_id: scopeId,
-      command: cmdStrings,
-      ...(cwd ? { cwd } : {}),
-      ...(typeof timeout === 'number' ? { timeout: Math.floor(timeout / 1000) } : {}),
-    })
-  } catch (err) {
-    return toolErrorJson('exec', 'execution_error',
-      `Command "${cmdDisplay}" failed: ${err instanceof Error ? err.message : String(err)}`)
-  }
-
-  if (!result || !result.ok) {
-    return toolErrorJson('exec', 'execution_error',
-      `Command "${cmdDisplay}" failed: ${result?.error ?? 'unknown error'}`)
-  }
-
-  // --- Build result ---
-  const stdout = (result.stdout as string) || ''
-  const stderr = (result.stderr as string) || ''
-  const fullOutput = [stdout, stderr ? `\n[stderr]\n${stderr}` : '']
-    .filter(Boolean)
-    .join('')
-
-  // Post-execution stale-disk check for the FOREGROUND result only (the
-  // background branch computes its own notice at start time).
-  const staleDiskNotice = await buildStaleDiskNotice(context.workspaceId, rootName)
-
-    return toolOkJson('exec', {
-      command: cmdStrings,
-      exit_code: result.exit_code ?? null,
-      signal: result.signal ?? null,
-      timed_out: result.timed_out === true,
-      stdout: stdout || undefined,
-      stderr: stderr || undefined,
-      output: fullOutput || undefined,
-      truncated: result.truncated === true,
-      scope_id: scopeId,
-      ...(staleDiskNotice ? { stale_disk: staleDiskNotice } : {}),
-      ...(cwd ? { cwd } : {}),
-      ...(rootName ? { root: rootName } : {}),
-    }, {
-      ...(staleDiskNotice ? { hint: staleDiskNotice.hint } : {}),
-      ...(result.exit_code != null && result.exit_code !== 0
-        ? { hint: `Command exited with code ${result.exit_code}. Check stdout/stderr above for errors.` }
-        : {}),
-    })
+    return toolOkJson(
+      'exec',
+      {
+        command: cmdStrings,
+        exit_code: result.exit_code ?? null,
+        signal: result.signal ?? null,
+        timed_out: result.timed_out === true,
+        stdout: stdout || undefined,
+        stderr: stderr || undefined,
+        output: fullOutput || undefined,
+        truncated: result.truncated === true,
+        scope_id: scopeId,
+        ...(staleDiskNotice ? { stale_disk: staleDiskNotice } : {}),
+        ...(cwd ? { cwd } : {}),
+        ...(rootName ? { root: rootName } : {}),
+      },
+      {
+        ...(staleDiskNotice ? { hint: staleDiskNotice.hint } : {}),
+        ...(result.exit_code != null && result.exit_code !== 0
+          ? {
+              hint: `Command exited with code ${result.exit_code}. Check stdout/stderr above for errors.`,
+            }
+          : {}),
+      }
+    )
   })
 }
 
@@ -419,9 +460,8 @@ async function resolveScopeId(
   context: { projectId?: string | null; workspaceId?: string | null }
 ): Promise<string | null> {
   try {
-    const { getProjectRootRepository } = await import(
-      '@/sqlite/repositories/project-root.repository'
-    )
+    const { getProjectRootRepository } =
+      await import('@/sqlite/repositories/project-root.repository')
     const repo = getProjectRootRepository()
     const roots = await repo.findByProject(context.projectId ?? '')
 
@@ -567,14 +607,24 @@ async function startBackgroundProcess(params: {
   staleDiskNotice?: StaleDiskNotice | null
 }) {
   const {
-    scopeId, cmdStrings, cmdDisplay, name, cwd, port, readyTimeout,
-    abortSignal, staleDiskNotice,
+    scopeId,
+    cmdStrings,
+    cmdDisplay,
+    name,
+    cwd,
+    port,
+    readyTimeout,
+    abortSignal,
+    staleDiskNotice,
   } = params
 
   if (!name) {
-    return toolErrorJson('exec', 'INVALID_INPUT',
+    return toolErrorJson(
+      'exec',
+      'INVALID_INPUT',
       'Parameter "name" is required with background: true (a short process name such as "web").',
-      { retryable: true })
+      { retryable: true }
+    )
   }
 
   // --- Start ---
@@ -588,12 +638,18 @@ async function startBackgroundProcess(params: {
       ...(cwd ? { cwd } : {}),
     })
   } catch (err) {
-    return toolErrorJson('exec', 'start_failed',
-      `Failed to start "${cmdDisplay}": ${err instanceof Error ? err.message : String(err)}`)
+    return toolErrorJson(
+      'exec',
+      'start_failed',
+      `Failed to start "${cmdDisplay}": ${err instanceof Error ? err.message : String(err)}`
+    )
   }
   if (!startResp?.ok) {
-    return toolErrorJson('exec', 'start_failed',
-      `Failed to start "${cmdDisplay}": ${startResp?.error ?? 'unknown error'}`)
+    return toolErrorJson(
+      'exec',
+      'start_failed',
+      `Failed to start "${cmdDisplay}": ${startResp?.error ?? 'unknown error'}`
+    )
   }
   const processId: string = startResp.process_id
 
@@ -621,41 +677,51 @@ async function startBackgroundProcess(params: {
         // Process died before becoming ready — surface the log for diagnosis.
         const log = await readLogTail(processId).catch(() => '')
         window.dispatchEvent(new CustomEvent('cw:bg-processes-changed'))
-        return toolOkJson('exec', {
-          background: true,
-          process_id: processId,
-          name,
-          state: 'exited',
-          exit_code: status.exit_code ?? null,
-          log_tail: log.slice(-4000) || undefined,
-          ...(staleDiskNotice ? { stale_disk: staleDiskNotice } : {}),
-
-        }, {
-          hint: [
-            'The background process exited before its port became ready. Read log_tail for the error.',
-            staleDiskNotice?.hint,
-          ].filter(Boolean).join(' '),
-        })
+        return toolOkJson(
+          'exec',
+          {
+            background: true,
+            process_id: processId,
+            name,
+            state: 'exited',
+            exit_code: status.exit_code ?? null,
+            log_tail: log.slice(-4000) || undefined,
+            ...(staleDiskNotice ? { stale_disk: staleDiskNotice } : {}),
+          },
+          {
+            hint: [
+              'The background process exited before its port became ready. Read log_tail for the error.',
+              staleDiskNotice?.hint,
+            ]
+              .filter(Boolean)
+              .join(' '),
+          }
+        )
       }
       if (status.port_ready === true) {
         const log = await readLogTail(processId).catch(() => '')
         window.dispatchEvent(new CustomEvent('cw:bg-processes-changed'))
-        return toolOkJson('exec', {
-          background: true,
-          process_id: processId,
-          name,
-          state: 'ready',
-          url: `http://localhost:${detectedPort}`,
-          port: detectedPort,
-          log_tail: log.slice(-4000) || undefined,
-          ...(staleDiskNotice ? { stale_disk: staleDiskNotice } : {}),
-
-        }, {
-          hint: [
-            `The dev server is running in the background. The user can open the URL directly. Stop it later with the processes tool: processes({ action: "stop", process: "${name}" }).`,
-            staleDiskNotice?.hint,
-          ].filter(Boolean).join(' '),
-        })
+        return toolOkJson(
+          'exec',
+          {
+            background: true,
+            process_id: processId,
+            name,
+            state: 'ready',
+            url: `http://localhost:${detectedPort}`,
+            port: detectedPort,
+            log_tail: log.slice(-4000) || undefined,
+            ...(staleDiskNotice ? { stale_disk: staleDiskNotice } : {}),
+          },
+          {
+            hint: [
+              `The dev server is running in the background. The user can open the URL directly. Stop it later with the processes tool: processes({ action: "stop", process: "${name}" }).`,
+              staleDiskNotice?.hint,
+            ]
+              .filter(Boolean)
+              .join(' '),
+          }
+        )
       }
     }
 
@@ -671,21 +737,26 @@ async function startBackgroundProcess(params: {
   // Ready timeout — the process keeps running; report state with logs.
   const log = lastLog || (await readLogTail(processId).catch(() => ''))
   window.dispatchEvent(new CustomEvent('cw:bg-processes-changed'))
-  return toolOkJson('exec', {
-    background: true,
-    process_id: processId,
-    name,
-    state: 'timeout',
-    ...(detectedPort ? { port: detectedPort } : {}),
-    log_tail: log.slice(-4000) || undefined,
-    ...(staleDiskNotice ? { stale_disk: staleDiskNotice } : {}),
-
-  }, {
-    hint: [
-      `Port not ready after ${Math.round(readyTimeout / 1000)}s; the process is still running. Check log_tail, or read more with processes({ action: "logs", process: "${name}" }).`,
-      staleDiskNotice?.hint,
-    ].filter(Boolean).join(' '),
-  })
+  return toolOkJson(
+    'exec',
+    {
+      background: true,
+      process_id: processId,
+      name,
+      state: 'timeout',
+      ...(detectedPort ? { port: detectedPort } : {}),
+      log_tail: log.slice(-4000) || undefined,
+      ...(staleDiskNotice ? { stale_disk: staleDiskNotice } : {}),
+    },
+    {
+      hint: [
+        `Port not ready after ${Math.round(readyTimeout / 1000)}s; the process is still running. Check log_tail, or read more with processes({ action: "logs", process: "${name}" }).`,
+        staleDiskNotice?.hint,
+      ]
+        .filter(Boolean)
+        .join(' '),
+    }
+  )
 }
 
 // ─── Stale-disk notice (replaces the removed exec auto-flush) ──────────
@@ -718,7 +789,7 @@ const STALE_DISK_PATH_LIMIT = 10
  */
 async function buildStaleDiskNotice(
   workspaceId: string | null | undefined,
-  rootName: string | undefined,
+  rootName: string | undefined
 ): Promise<StaleDiskNotice | null> {
   try {
     if (!workspaceId) return null
@@ -751,9 +822,7 @@ async function buildStaleDiskNotice(
     if (targetPaths.length === 0) return null
 
     const pendingByPath = new Map(pending.map((c) => [c.path, c]))
-    const pendingDeletions = targetPaths.filter(
-      (p) => pendingByPath.get(p)?.type === 'delete',
-    )
+    const pendingDeletions = targetPaths.filter((p) => pendingByPath.get(p)?.type === 'delete')
     const displayPaths = targetPaths.slice(0, STALE_DISK_PATH_LIMIT)
     const suffix =
       targetPaths.length > STALE_DISK_PATH_LIMIT
@@ -789,9 +858,8 @@ async function defaultNativeHostRootName(workspaceId: string): Promise<string | 
     if (!workspace) return null
     const projectId = await (workspace as any).resolveProjectId?.()
     if (!projectId) return null
-    const { getProjectRootRepository } = await import(
-      '@/sqlite/repositories/project-root.repository'
-    )
+    const { getProjectRootRepository } =
+      await import('@/sqlite/repositories/project-root.repository')
     const roots = await getProjectRootRepository().findByProject(projectId)
     const nativeHostRoots = roots.filter((r: any) => r.backend === 'native-host')
     const defaultRoot = nativeHostRoots.find((r: any) => r.isDefault) ?? nativeHostRoots[0]

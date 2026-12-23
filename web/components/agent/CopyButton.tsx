@@ -39,11 +39,7 @@ export function CopyButton({ content, className, title }: CopyButtonProps) {
       title={copied ? t('common.copied') : (title ?? t('common.copy'))}
       aria-label={copied ? t('common.copied') : (title ?? t('common.copy'))}
     >
-      {copied ? (
-        <Check className="h-3.5 w-3.5" />
-      ) : (
-        <Copy className="h-3.5 w-3.5" />
-      )}
+      {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
     </button>
   )
 }

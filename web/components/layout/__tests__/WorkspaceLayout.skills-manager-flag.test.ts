@@ -25,7 +25,9 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
 }))
 vi.mock('@/components/layout/TopBar', () => ({ TopBar: () => null }))
-vi.mock('@/components/layout/Sidebar', () => ({ Sidebar: () => React.createElement('div', { 'data-testid': 'project-sidebar' }) }))
+vi.mock('@/components/layout/Sidebar', () => ({
+  Sidebar: () => React.createElement('div', { 'data-testid': 'project-sidebar' }),
+}))
 vi.mock('@/components/layout/FolderPermissionBanner', () => ({
   FolderPermissionBanner: () => null,
 }))
@@ -129,7 +131,11 @@ vi.mock('@/store/conversation.store', () => {
     setActive: vi.fn(async () => {}),
   }
   const useConversationStoreMock = ((selector?: (s: typeof conversationState) => unknown) =>
-    selector ? selector(conversationState) : { ...conversationState }) as unknown as typeof import('@/store/conversation.store').useConversationStore
+    selector
+      ? selector(conversationState)
+      : {
+          ...conversationState,
+        }) as unknown as typeof import('@/store/conversation.store').useConversationStore
   ;(useConversationStoreMock as unknown as { getState: () => typeof conversationState }).getState =
     () => conversationState
   return { useConversationStore: useConversationStoreMock }
@@ -138,15 +144,20 @@ vi.mock('@/store/conversation.store', () => {
 vi.mock('@/store/asset.store', () => {
   const assetState = { pendingAssets: [] as Array<{ name: string }> }
   const useAssetStoreMock = ((selector?: (s: typeof assetState) => unknown) =>
-    selector ? selector(assetState) : { ...assetState }) as unknown as typeof import('@/store/asset.store').useAssetStore
-  ;(useAssetStoreMock as unknown as { getState: () => typeof assetState }).getState = () => assetState
+    selector
+      ? selector(assetState)
+      : { ...assetState }) as unknown as typeof import('@/store/asset.store').useAssetStore
+  ;(useAssetStoreMock as unknown as { getState: () => typeof assetState }).getState = () =>
+    assetState
   return { useAssetStore: useAssetStoreMock }
 })
 
 vi.mock('@/store/flow.store', () => {
   const flowState = { setPanelOpen: vi.fn() }
   const useFlowStoreMock = ((selector?: (s: typeof flowState) => unknown) =>
-    selector ? selector(flowState) : { ...flowState }) as unknown as typeof import('@/store/flow.store').useFlowStore
+    selector
+      ? selector(flowState)
+      : { ...flowState }) as unknown as typeof import('@/store/flow.store').useFlowStore
   ;(useFlowStoreMock as unknown as { getState: () => typeof flowState }).getState = () => flowState
   return { useFlowStore: useFlowStoreMock }
 })
@@ -154,16 +165,22 @@ vi.mock('@/store/flow.store', () => {
 vi.mock('@/store/agent.store', () => {
   const agentState = { directoryHandle: null as FileSystemDirectoryHandle | null }
   const useAgentStoreMock = ((selector?: (s: typeof agentState) => unknown) =>
-    selector ? selector(agentState) : { ...agentState }) as unknown as typeof import('@/store/agent.store').useAgentStore
-  ;(useAgentStoreMock as unknown as { getState: () => typeof agentState }).getState = () => agentState
+    selector
+      ? selector(agentState)
+      : { ...agentState }) as unknown as typeof import('@/store/agent.store').useAgentStore
+  ;(useAgentStoreMock as unknown as { getState: () => typeof agentState }).getState = () =>
+    agentState
   return { useAgentStore: useAgentStoreMock }
 })
 
 vi.mock('@/store/project.store', () => {
   const projectState = { activeProjectId: null as string | null, isLoading: false }
   const useProjectStoreMock = ((selector?: (s: typeof projectState) => unknown) =>
-    selector ? selector(projectState) : { ...projectState }) as unknown as typeof import('@/store/project.store').useProjectStore
-  ;(useProjectStoreMock as unknown as { getState: () => typeof projectState }).getState = () => projectState
+    selector
+      ? selector(projectState)
+      : { ...projectState }) as unknown as typeof import('@/store/project.store').useProjectStore
+  ;(useProjectStoreMock as unknown as { getState: () => typeof projectState }).getState = () =>
+    projectState
   return { useProjectStore: useProjectStoreMock }
 })
 
@@ -177,8 +194,11 @@ vi.mock('@/store/settings.store', () => {
     getAvailableProviders: vi.fn(async () => []),
   }
   const useSettingsStoreMock = ((selector?: (s: typeof settingsState) => unknown) =>
-    selector ? selector(settingsState) : { ...settingsState }) as unknown as typeof import('@/store/settings.store').useSettingsStore
-  ;(useSettingsStoreMock as unknown as { getState: () => typeof settingsState }).getState = () => settingsState
+    selector
+      ? selector(settingsState)
+      : { ...settingsState }) as unknown as typeof import('@/store/settings.store').useSettingsStore
+  ;(useSettingsStoreMock as unknown as { getState: () => typeof settingsState }).getState = () =>
+    settingsState
   return { useSettingsStore: useSettingsStoreMock }
 })
 
@@ -191,7 +211,11 @@ vi.mock('@/store/conversation-context.store', () => {
     filePreviewRequestPath: null as string | null,
   }
   const useConversationContextStoreMock = ((selector?: (s: typeof ctxState) => unknown) =>
-    selector ? selector(ctxState) : { ...ctxState }) as unknown as typeof import('@/store/conversation-context.store').useConversationContextStore
+    selector
+      ? selector(ctxState)
+      : {
+          ...ctxState,
+        }) as unknown as typeof import('@/store/conversation-context.store').useConversationContextStore
   ;(useConversationContextStoreMock as unknown as { getState: () => typeof ctxState }).getState =
     () => ctxState
   return { useConversationContextStore: useConversationContextStoreMock }
@@ -200,58 +224,86 @@ vi.mock('@/store/conversation-context.store', () => {
 vi.mock('@/store/agent-profile.store', () => {
   const profileState = { isOpen: false, close: vi.fn() }
   const useAgentProfileStoreMock = ((selector?: (s: typeof profileState) => unknown) =>
-    selector ? selector(profileState) : { ...profileState }) as unknown as typeof import('@/store/agent-profile.store').useAgentProfileStore
-  ;(useAgentProfileStoreMock as unknown as { getState: () => typeof profileState }).getState =
-    () => profileState
+    selector
+      ? selector(profileState)
+      : {
+          ...profileState,
+        }) as unknown as typeof import('@/store/agent-profile.store').useAgentProfileStore
+  ;(useAgentProfileStoreMock as unknown as { getState: () => typeof profileState }).getState = () =>
+    profileState
   return { useAgentProfileStore: useAgentProfileStoreMock }
 })
 
 vi.mock('@/store/yolo-mode.store', () => {
   const yoloState = { yoloByConversation: {} as Record<string, boolean>, setYolo: vi.fn() }
   const useYoloModeStoreMock = ((selector?: (s: typeof yoloState) => unknown) =>
-    selector ? selector(yoloState) : { ...yoloState }) as unknown as typeof import('@/store/yolo-mode.store').useYoloModeStore
-  ;(useYoloModeStoreMock as unknown as { getState: () => typeof yoloState }).getState = () => yoloState
+    selector
+      ? selector(yoloState)
+      : { ...yoloState }) as unknown as typeof import('@/store/yolo-mode.store').useYoloModeStore
+  ;(useYoloModeStoreMock as unknown as { getState: () => typeof yoloState }).getState = () =>
+    yoloState
   return { useYoloModeStore: useYoloModeStoreMock, YOLO_WELCOME_SENTINEL: '__welcome__' }
 })
 
 vi.mock('@/store/page-action-session.store', () => {
   const pageActionState = { pageActionYolo: false }
   const usePageActionSessionStoreMock = ((selector?: (s: typeof pageActionState) => unknown) =>
-    selector ? selector(pageActionState) : { ...pageActionState }) as unknown as typeof import('@/store/page-action-session.store').usePageActionSessionStore
-  ;(usePageActionSessionStoreMock as unknown as { getState: () => typeof pageActionState }).getState =
-    () => pageActionState
+    selector
+      ? selector(pageActionState)
+      : {
+          ...pageActionState,
+        }) as unknown as typeof import('@/store/page-action-session.store').usePageActionSessionStore
+  ;(
+    usePageActionSessionStoreMock as unknown as { getState: () => typeof pageActionState }
+  ).getState = () => pageActionState
   return { usePageActionSessionStore: usePageActionSessionStoreMock }
 })
 
 vi.mock('@/store/skills.store', () => {
   const skillsState = { skillsScanVersion: 0, loaded: true, loadSkills: vi.fn(async () => {}) }
   const useSkillsStoreMock = ((selector?: (s: typeof skillsState) => unknown) =>
-    selector ? selector(skillsState) : { ...skillsState }) as unknown as typeof import('@/store/skills.store').useSkillsStore
-  ;(useSkillsStoreMock as unknown as { getState: () => typeof skillsState }).getState = () => skillsState
+    selector
+      ? selector(skillsState)
+      : { ...skillsState }) as unknown as typeof import('@/store/skills.store').useSkillsStore
+  ;(useSkillsStoreMock as unknown as { getState: () => typeof skillsState }).getState = () =>
+    skillsState
   return { useSkillsStore: useSkillsStoreMock }
 })
 
 vi.mock('@/store/theme.store', () => {
   const themeState = { mode: 'dark' as 'dark' | 'light', setTheme: vi.fn() }
   const useThemeStoreMock = ((selector?: (s: typeof themeState) => unknown) =>
-    selector ? selector(themeState) : { ...themeState }) as unknown as typeof import('@/store/theme.store').useThemeStore
-  ;(useThemeStoreMock as unknown as { getState: () => typeof themeState }).getState = () => themeState
+    selector
+      ? selector(themeState)
+      : { ...themeState }) as unknown as typeof import('@/store/theme.store').useThemeStore
+  ;(useThemeStoreMock as unknown as { getState: () => typeof themeState }).getState = () =>
+    themeState
   return { useThemeStore: useThemeStoreMock, initializeTheme: () => () => {} }
 })
 
 vi.mock('@/store/extension.store', () => {
   const extensionState = { openInstallGuide: vi.fn() }
   const useExtensionStoreMock = ((selector?: (s: typeof extensionState) => unknown) =>
-    selector ? selector(extensionState) : { ...extensionState }) as unknown as typeof import('@/store/extension.store').useExtensionStore
-  ;(useExtensionStoreMock as unknown as { getState: () => typeof extensionState }).getState =
-    () => extensionState
+    selector
+      ? selector(extensionState)
+      : {
+          ...extensionState,
+        }) as unknown as typeof import('@/store/extension.store').useExtensionStore
+  ;(useExtensionStoreMock as unknown as { getState: () => typeof extensionState }).getState = () =>
+    extensionState
   return { useExtensionStore: useExtensionStoreMock }
 })
 
 vi.mock('@/store/folder-access.store', () => {
-  const folderAccessState = { roots: [] as Array<{ name: string; status: string; handle: FileSystemDirectoryHandle | null }> }
+  const folderAccessState = {
+    roots: [] as Array<{ name: string; status: string; handle: FileSystemDirectoryHandle | null }>,
+  }
   const useFolderAccessStoreMock = ((selector?: (s: typeof folderAccessState) => unknown) =>
-    selector ? selector(folderAccessState) : { ...folderAccessState }) as unknown as typeof import('@/store/folder-access.store').useFolderAccessStore
+    selector
+      ? selector(folderAccessState)
+      : {
+          ...folderAccessState,
+        }) as unknown as typeof import('@/store/folder-access.store').useFolderAccessStore
   ;(useFolderAccessStoreMock as unknown as { getState: () => typeof folderAccessState }).getState =
     () => folderAccessState
   return { useFolderAccessStore: useFolderAccessStoreMock }

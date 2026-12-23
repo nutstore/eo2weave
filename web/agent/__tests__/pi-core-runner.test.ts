@@ -128,12 +128,16 @@ describe('pi-core-runner', () => {
     expect(buildSpy).toHaveBeenLastCalledWith(expect.objectContaining({ mode: 'plan' }))
 
     mode = 'act'
-    const update = await prepareNextTurn!({
-      message: { role: 'assistant', content: [{ type: 'text', text: 'switched' }], stopReason: 'stop' },
+    const update = (await prepareNextTurn!({
+      message: {
+        role: 'assistant',
+        content: [{ type: 'text', text: 'switched' }],
+        stopReason: 'stop',
+      },
       toolResults: [],
       context: { systemPrompt: 'sys', messages: [], tools: initialTools },
       newMessages: [],
-    }) as { context: { tools: unknown } }
+    })) as { context: { tools: unknown } }
 
     expect(buildSpy).toHaveBeenCalledTimes(2)
     expect(buildSpy).toHaveBeenLastCalledWith(expect.objectContaining({ mode: 'act' }))
@@ -254,9 +258,9 @@ describe('pi-core-runner', () => {
       (msg) => msg.role === 'user' && msg.kind === 'context_summary'
     )
     expect(hasSummary).toBe(true)
-    expect(result.allMessages.some((msg) => msg.role === 'assistant' && msg.content === 'done')).toBe(
-      true
-    )
+    expect(
+      result.allMessages.some((msg) => msg.role === 'assistant' && msg.content === 'done')
+    ).toBe(true)
   })
 
   it('forwards the settings temperature into the loop config (and keeps model maxTokens)', async () => {
@@ -331,19 +335,83 @@ describe('pi-core-runner', () => {
     // streamFn onPayload applies to the outgoing payload.
     const cases: Array<{ model: Record<string, unknown>; expectStrip: boolean }> = [
       // Native OpenAI api-type models, o-series/gpt-5 → stripped (400 on temperature)
-      { model: { id: 'o3', api: 'openai-completions', provider: 'openai', baseUrl: 'https://api.openai.com/v1' }, expectStrip: true },
-      { model: { id: 'o4-mini-2025-04-16', api: 'openai-responses', provider: 'openai', baseUrl: 'https://api.openai.com/v1' }, expectStrip: true },
-      { model: { id: 'gpt-5-mini', api: 'openai-completions', provider: 'openai', baseUrl: 'https://api.openai.com/v1' }, expectStrip: true },
+      {
+        model: {
+          id: 'o3',
+          api: 'openai-completions',
+          provider: 'openai',
+          baseUrl: 'https://api.openai.com/v1',
+        },
+        expectStrip: true,
+      },
+      {
+        model: {
+          id: 'o4-mini-2025-04-16',
+          api: 'openai-responses',
+          provider: 'openai',
+          baseUrl: 'https://api.openai.com/v1',
+        },
+        expectStrip: true,
+      },
+      {
+        model: {
+          id: 'gpt-5-mini',
+          api: 'openai-completions',
+          provider: 'openai',
+          baseUrl: 'https://api.openai.com/v1',
+        },
+        expectStrip: true,
+      },
       // Regression guard for P2: custom provider (cw-openai-fetch api) pointed
       // at api.openai.com + gpt-5 → still stripped (an api-type guard missed this)
-      { model: { id: 'gpt-5-mini', api: 'cw-openai-fetch', provider: 'custom-123', baseUrl: 'https://api.openai.com/v1' }, expectStrip: true },
+      {
+        model: {
+          id: 'gpt-5-mini',
+          api: 'cw-openai-fetch',
+          provider: 'custom-123',
+          baseUrl: 'https://api.openai.com/v1',
+        },
+        expectStrip: true,
+      },
       // Proxy endpoints keep temperature (valid param there), even for o-series ids
-      { model: { id: 'openai/o3-mini', api: 'cw-openai-fetch', provider: 'custom-123', baseUrl: 'https://openrouter.ai/api/v1' }, expectStrip: false },
+      {
+        model: {
+          id: 'openai/o3-mini',
+          api: 'cw-openai-fetch',
+          provider: 'custom-123',
+          baseUrl: 'https://openrouter.ai/api/v1',
+        },
+        expectStrip: false,
+      },
       // Native OpenAI non-reasoning models keep temperature
-      { model: { id: 'gpt-4o', api: 'openai-completions', provider: 'openai', baseUrl: 'https://api.openai.com/v1' }, expectStrip: false },
-      { model: { id: 'gpt-4.1', api: 'openai-completions', provider: 'openai', baseUrl: 'https://api.openai.com/v1' }, expectStrip: false },
+      {
+        model: {
+          id: 'gpt-4o',
+          api: 'openai-completions',
+          provider: 'openai',
+          baseUrl: 'https://api.openai.com/v1',
+        },
+        expectStrip: false,
+      },
+      {
+        model: {
+          id: 'gpt-4.1',
+          api: 'openai-completions',
+          provider: 'openai',
+          baseUrl: 'https://api.openai.com/v1',
+        },
+        expectStrip: false,
+      },
       // Non-OpenAI providers never strip (anthropic/google/…)
-      { model: { id: 'o3', api: 'openai-completions', provider: 'anthropic', baseUrl: 'https://api.anthropic.com' }, expectStrip: false },
+      {
+        model: {
+          id: 'o3',
+          api: 'openai-completions',
+          provider: 'anthropic',
+          baseUrl: 'https://api.anthropic.com',
+        },
+        expectStrip: false,
+      },
     ]
     for (const { model, expectStrip } of cases) {
       expect(shouldStripTemperatureForModel(model as never)).toBe(expectStrip)
@@ -430,7 +498,12 @@ describe('pi-core-runner', () => {
     )
 
     await streamFn(
-      { id: 'gpt-4o', api: 'openai-completions', provider: 'openai', baseUrl: 'https://api.openai.com/v1' },
+      {
+        id: 'gpt-4o',
+        api: 'openai-completions',
+        provider: 'openai',
+        baseUrl: 'https://api.openai.com/v1',
+      },
       { messages: [] },
       {}
     )

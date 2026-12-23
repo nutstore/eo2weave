@@ -51,7 +51,10 @@ import type { RootInfo } from '@/types/folder-access'
  * Returns `null` when the count could not be taken: unknown is not zero, and
  * showing the plain confirmation would hide changes about to be discarded.
  */
-async function countUnsyncedChanges(rootName: string, projectId: string | null): Promise<number | null> {
+async function countUnsyncedChanges(
+  rootName: string,
+  projectId: string | null
+): Promise<number | null> {
   try {
     const { useWorkspaceStore } = await import('@/store/workspace.store')
     // Refresh first: the store copy may predate the agent's last edit, and the
@@ -80,8 +83,16 @@ export function FolderSelector() {
   const triggerRef = useRef<HTMLButtonElement>(null)
 
   // Multi-root state
-  const { roots, activeProjectId, addRoot, adoptPickedRoot, addNativeHostRoot, removeRoot, loadRoots, toggleReadOnly } =
-    useFolderAccessStore()
+  const {
+    roots,
+    activeProjectId,
+    addRoot,
+    adoptPickedRoot,
+    addNativeHostRoot,
+    removeRoot,
+    loadRoots,
+    toggleReadOnly,
+  } = useFolderAccessStore()
 
   // UI state
   const [isRootsOpen, setIsRootsOpen] = useState(false)
@@ -131,7 +142,12 @@ export function FolderSelector() {
       return
     }
     channel.onmessage = (event: MessageEvent) => {
-      const data = event.data as { type?: string; name?: string; pickId?: string; projectId?: string | null } | null
+      const data = event.data as {
+        type?: string
+        name?: string
+        pickId?: string
+        projectId?: string | null
+      } | null
       if (data?.type !== 'folder-picked' || !data.name || !data.pickId) return
       if (data.projectId !== null && data.projectId !== activeProjectId) return
       void adoptPickedRoot(data.name, data.pickId, data.projectId ?? null)
@@ -176,18 +192,21 @@ export function FolderSelector() {
     }
   }, [addNativeHostRoot, isAddingNativeHost, nativeHostAvailable])
 
-  const handleRemoveRoot = useCallback((root: RootInfo) => {
-    // Close the folder popover first so the confirmation dialog is the only
-    // layer on screen (and the only role="dialog" in the DOM).
-    setIsRootsOpen(false)
-    setPendingRemoval(root)
-    setRemovalPendingCount(null)
-    const token = ++removalCountTokenRef.current
-    void countUnsyncedChanges(root.name, activeProjectId).then((count) => {
-      if (removalCountTokenRef.current !== token) return
-      setRemovalPendingCount(count === null ? 'unknown' : count)
-    })
-  }, [activeProjectId])
+  const handleRemoveRoot = useCallback(
+    (root: RootInfo) => {
+      // Close the folder popover first so the confirmation dialog is the only
+      // layer on screen (and the only role="dialog" in the DOM).
+      setIsRootsOpen(false)
+      setPendingRemoval(root)
+      setRemovalPendingCount(null)
+      const token = ++removalCountTokenRef.current
+      void countUnsyncedChanges(root.name, activeProjectId).then((count) => {
+        if (removalCountTokenRef.current !== token) return
+        setRemovalPendingCount(count === null ? 'unknown' : count)
+      })
+    },
+    [activeProjectId]
+  )
 
   const handleConfirmRemove = useCallback(async () => {
     if (!pendingRemoval) return
@@ -266,7 +285,11 @@ export function FolderSelector() {
           }}
           className={addFolderActionClass}
         >
-          {isAdding ? <Loader2 className="h-4 w-4 animate-spin" /> : <FolderOpen className="h-4 w-4" />}
+          {isAdding ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <FolderOpen className="h-4 w-4" />
+          )}
           <span>{t('projectRoots.openLocalFolder')}</span>
         </button>
       )}
@@ -280,7 +303,11 @@ export function FolderSelector() {
           }}
           className={addFolderActionClass}
         >
-          {isAddingNativeHost ? <Loader2 className="h-4 w-4 animate-spin" /> : <HardDrive className="h-4 w-4" />}
+          {isAddingNativeHost ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <HardDrive className="h-4 w-4" />
+          )}
           <span>{t('projectRoots.openViaNativeHost')}</span>
         </button>
       )}
@@ -296,7 +323,7 @@ export function FolderSelector() {
         disabled
         title={t('folderSelector.sandboxMode')}
         aria-label={t('folderSelector.sandboxMode')}
-        className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-medium text-neutral-500 opacity-70 max-sm:w-7 max-sm:px-0 dark:text-neutral-400"
+        className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-medium text-neutral-500 opacity-70 dark:text-neutral-400 max-sm:w-7 max-sm:px-0"
       >
         <FolderOpen className="h-3.5 w-3.5" />
         <span className="hidden sm:inline">{t('projectRoots.chooseFolder')}</span>
@@ -370,7 +397,7 @@ export function FolderSelector() {
             <ChevronDown
               aria-hidden="true"
               className={cn(
-                'hidden h-3 w-3 shrink-0 text-neutral-400 transition-transform sm:block dark:text-neutral-500',
+                'hidden h-3 w-3 shrink-0 text-neutral-400 transition-transform dark:text-neutral-500 sm:block',
                 isRootsOpen && 'rotate-180'
               )}
             />
@@ -378,7 +405,12 @@ export function FolderSelector() {
         </PopoverTrigger>
         {/* Opens upward: the trigger lives at the bottom of the composer, so a
             downward popover would fall off the viewport. */}
-        <PopoverContent side="top" align="start" sideOffset={8} className="w-[min(22rem,calc(100vw-2rem))] p-0">
+        <PopoverContent
+          side="top"
+          align="start"
+          sideOffset={8}
+          className="w-[min(22rem,calc(100vw-2rem))] p-0"
+        >
           <div className="max-h-72 overflow-y-auto p-1.5">
             {roots.length === 0 ? (
               <div className="px-2.5 py-3 text-xs leading-relaxed text-muted-foreground">
@@ -472,10 +504,12 @@ function RootRow({
         needsActivation ? 'bg-amber-50 dark:bg-amber-900/20' : 'hover:bg-muted/70'
       )}
     >
-      <FolderOpen className={cn(
-        'h-5 w-5 flex-shrink-0',
-        isReady ? 'text-secondary' : needsActivation ? 'text-amber-600' : 'text-muted-foreground'
-      )} />
+      <FolderOpen
+        className={cn(
+          'h-5 w-5 flex-shrink-0',
+          isReady ? 'text-secondary' : needsActivation ? 'text-amber-600' : 'text-muted-foreground'
+        )}
+      />
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 items-center gap-1.5 text-sm text-foreground">
           <span className="truncate">{root.name}</span>
@@ -499,11 +533,19 @@ function RootRow({
           )}
         </div>
         <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-          <span className={cn(
-            'h-1.5 w-1.5 rounded-full',
-            isReady ? 'bg-success' : needsActivation ? 'bg-amber-400' : 'bg-gray-300'
-          )} />
-          <span>{needsActivation ? t('projectRoots.restorePermission') : root.readOnly ? t('projectRoots.readOnly') : t('projectRoots.title')}</span>
+          <span
+            className={cn(
+              'h-1.5 w-1.5 rounded-full',
+              isReady ? 'bg-success' : needsActivation ? 'bg-amber-400' : 'bg-gray-300'
+            )}
+          />
+          <span>
+            {needsActivation
+              ? t('projectRoots.restorePermission')
+              : root.readOnly
+                ? t('projectRoots.readOnly')
+                : t('projectRoots.title')}
+          </span>
         </div>
       </div>
       <DropdownMenu modal={false}>
@@ -529,7 +571,9 @@ function RootRow({
           )}
           <DropdownMenuItem onSelect={() => void onToggleReadOnly()}>
             <Lock className="h-4 w-4" />
-            <span>{root.readOnly ? t('projectRoots.enableWrite') : t('projectRoots.makeReadOnly')}</span>
+            <span>
+              {root.readOnly ? t('projectRoots.enableWrite') : t('projectRoots.makeReadOnly')}
+            </span>
           </DropdownMenuItem>
           <DropdownMenuItem
             onSelect={() => void onRemove()}

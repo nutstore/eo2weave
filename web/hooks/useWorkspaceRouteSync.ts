@@ -104,7 +104,10 @@ export function useWorkspaceRouteSync(projectId: string, workspaceId?: string) {
       // Step 2: Switch project if needed (this clears workspace state & loads new list)
       if (_activeProjectId !== projectId) {
         if (process.env.NODE_ENV !== 'production') {
-          console.log('[syncFromRoute] switching project', { from: _activeProjectId, to: projectId })
+          console.log('[syncFromRoute] switching project', {
+            from: _activeProjectId,
+            to: projectId,
+          })
         }
         const switchStartedAt = performance.now()
         const switched = await setActiveProject(projectId)
@@ -165,7 +168,9 @@ export function useWorkspaceRouteSync(projectId: string, workspaceId?: string) {
         if (activeWorkspaceId && scopedWorkspaceIds.includes(activeWorkspaceId)) {
           targetWorkspaceId = activeWorkspaceId
         } else if (scopedWorkspaceIds.length > 0) {
-          const sorted = [...workspaces].sort((a, b) => (b.lastAccessedAt ?? 0) - (a.lastAccessedAt ?? 0))
+          const sorted = [...workspaces].sort(
+            (a, b) => (b.lastAccessedAt ?? 0) - (a.lastAccessedAt ?? 0)
+          )
           targetWorkspaceId = sorted[0].id
         }
       }
@@ -187,7 +192,10 @@ export function useWorkspaceRouteSync(projectId: string, workspaceId?: string) {
       // Step 4: Update URL to include the resolved workspace (replace, not push)
       if (targetWorkspaceId !== workspaceId) {
         if (process.env.NODE_ENV !== 'production') {
-          console.log('[syncFromRoute] replacing URL workspace', { from: workspaceId, to: targetWorkspaceId })
+          console.log('[syncFromRoute] replacing URL workspace', {
+            from: workspaceId,
+            to: targetWorkspaceId,
+          })
         }
         router.replace(projectWorkspacePath(projectId, targetWorkspaceId))
       }
@@ -234,8 +242,10 @@ export function useWorkspaceRouteSync(projectId: string, workspaceId?: string) {
           willCall: activeConversationId !== targetWorkspaceId,
         })
       }
-      if (activeConversationId !== targetWorkspaceId &&
-          pendingActivation.current?.workspaceId !== targetWorkspaceId) {
+      if (
+        activeConversationId !== targetWorkspaceId &&
+        pendingActivation.current?.workspaceId !== targetWorkspaceId
+      ) {
         pendingActivation.current = {
           workspaceId: targetWorkspaceId,
           promise: useConversationStore.getState().setActive(targetWorkspaceId),

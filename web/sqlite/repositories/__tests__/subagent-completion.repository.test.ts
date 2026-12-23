@@ -113,7 +113,7 @@ describe('durable subagent completions', () => {
         capabilityClasses: classes,
         acknowledged: true,
       })
-    },
+    }
   )
 
   it('reads completion metadata without materializing its transcript and preserves the full snapshot', async () => {
@@ -126,7 +126,10 @@ describe('durable subagent completions', () => {
     expect(reserved[0].messages).toHaveLength(0)
     await outbox.markDelivered('a1:e1')
     expect(await outbox.findMetadata('a1:e1')).toMatchObject({
-      id: 'a1:e1', status: 'delivered', result: 'full result', messages: [],
+      id: 'a1:e1',
+      status: 'delivered',
+      result: 'full result',
+      messages: [],
     })
     await outbox.claim('a1:e1', 'parent-run')
     expect((await outbox.listProcessing('c1'))[0].messages).toHaveLength(0)
@@ -142,24 +145,39 @@ describe('durable subagent completions', () => {
     await outbox.claim('a1:e1', 'other-owner')
     await outbox.markError('a1:e1', 'Actual provider failure', 'other-owner')
     expect(await outbox.markBlocked('a1:e1', 'No receipt claimed', 'delivered')).toBe(false)
-    expect(await outbox.find('a1:e1')).toMatchObject({ status: 'error', deliveryError: 'Actual provider failure' })
+    expect(await outbox.find('a1:e1')).toMatchObject({
+      status: 'error',
+      deliveryError: 'Actual provider failure',
+    })
   })
   it('scopes suppression to the selected execution while preserving a later attempt and other task results', async () => {
     const tasks = new SubagentRepository()
     const outbox = new SubagentCompletionRepository()
     await tasks.saveBatch('c1', [task()])
     await outbox.finishExecution({ task: task(), completion: completion() })
-    const later = { ...task(), updated_at: 3, execution: { ...task().execution!, executionId: 'e2' } }
+    const later = {
+      ...task(),
+      updated_at: 3,
+      execution: { ...task().execution!, executionId: 'e2' },
+    }
     await tasks.saveBatch('c1', [later])
-    await outbox.finishExecution({ task: later, completion: { ...completion(), id: 'a1:e2', executionId: 'e2' } })
+    await outbox.finishExecution({
+      task: later,
+      completion: { ...completion(), id: 'a1:e2', executionId: 'e2' },
+    })
     const other = { ...task(), agentId: 'other' }
     await tasks.saveBatch('c1', [other])
-    await outbox.finishExecution({ task: other, completion: { ...completion(), agentId: 'other', id: 'other:e1' } })
+    await outbox.finishExecution({
+      task: other,
+      completion: { ...completion(), agentId: 'other', id: 'other:e1' },
+    })
     await outbox.suppressAgent('c1', 'a1', 'e1')
     expect((await outbox.find('a1:e1'))?.status).toBe('suppressed')
     expect((await outbox.find('a1:e2'))?.status).toBe('pending')
     expect((await outbox.find('other:e1'))?.status).toBe('pending')
-    expect((await tasks.findByWorkspaceId('c1')).find(row => row.agentId === 'a1')?.stopped).toBe(false)
+    expect((await tasks.findByWorkspaceId('c1')).find((row) => row.agentId === 'a1')?.stopped).toBe(
+      false
+    )
   })
 
   it('persists acknowledgement per attempt without changing completion delivery or losing it to a later save', async () => {
@@ -171,7 +189,9 @@ describe('durable subagent completions', () => {
     await tasks.saveBatch('c1', [{ ...task(), updated_at: 3 }])
     expect((await tasks.findByWorkspaceId('c1'))[0].execution?.acknowledged).toBe(true)
     expect((await outbox.find('a1:e1'))?.status).toBe('pending')
-    await tasks.saveBatch('c1', [{ ...task(), updated_at: 4, execution: { ...task().execution!, executionId: 'e2' } }])
+    await tasks.saveBatch('c1', [
+      { ...task(), updated_at: 4, execution: { ...task().execution!, executionId: 'e2' } },
+    ])
     await tasks.acknowledge('c1', 'a1', 'e1')
     expect((await tasks.findByWorkspaceId('c1'))[0].execution?.acknowledged).toBeUndefined()
   })
@@ -287,7 +307,8 @@ describe('durable subagent completions', () => {
     const outbox = new SubagentCompletionRepository()
     await new SubagentRepository().saveBatch('c1', [task()])
     await outbox.finishExecution({ task: task(), completion: completion() })
-    await outbox.markDelivered('a1:e1'); await outbox.claim('a1:e1', 'new-run')
+    await outbox.markDelivered('a1:e1')
+    await outbox.claim('a1:e1', 'new-run')
     expect(await outbox.markError('a1:e1', 'Old failure', 'old-run')).toBe(false)
     expect(await outbox.suppress('a1:e1', 'old-run')).toBe(false)
     expect((await outbox.find('a1:e1'))?.status).toBe('processing')
@@ -323,7 +344,9 @@ describe('durable subagent completions', () => {
     db.exec('ALTER TABLE subagent_tasks DROP COLUMN execution_json')
     db.exec('PRAGMA user_version = 21')
     await initializeSchema(db)
-    expect(db.exec({ sql: 'PRAGMA user_version', returnValue: 'resultRows' })).toEqual([[LATEST_SCHEMA_VERSION]])
+    expect(db.exec({ sql: 'PRAGMA user_version', returnValue: 'resultRows' })).toEqual([
+      [LATEST_SCHEMA_VERSION],
+    ])
     const upgradedTasks = db.exec({
       sql: 'PRAGMA table_info(subagent_tasks)',
       returnValue: 'resultRows',

@@ -74,7 +74,11 @@ function createMockContextManager() {
       droppedGroups: 0,
     })),
     setSystemPrompt: vi.fn(),
-    getConfig: vi.fn(() => ({ systemPrompt: 'sys', maxContextTokens: 128000, reserveTokens: 4096 })),
+    getConfig: vi.fn(() => ({
+      systemPrompt: 'sys',
+      maxContextTokens: 128000,
+      reserveTokens: 4096,
+    })),
   } as any
 }
 
@@ -298,7 +302,7 @@ describe('AgentLoop', () => {
 
       expect(callbacks.onMessageStart).toHaveBeenCalledOnce()
       expect(callbacks.onComplete).toHaveBeenCalledOnce()
-      const turns = result.filter(message => message.kind !== 'context_update')
+      const turns = result.filter((message) => message.kind !== 'context_update')
       expect(turns).toHaveLength(2)
       expect(turns[1].role).toBe('assistant')
       expect(turns[1].content).toBe('Hello!')
@@ -331,7 +335,10 @@ describe('AgentLoop', () => {
       mockAgentLoopContinue.mockImplementation(() => {
         return (async function* () {
           yield { type: 'message_update', assistantMessageEvent: { type: 'text_start' } }
-          yield { type: 'message_update', assistantMessageEvent: { type: 'text_delta', delta: 'Hello' } }
+          yield {
+            type: 'message_update',
+            assistantMessageEvent: { type: 'text_delta', delta: 'Hello' },
+          }
           yield { type: 'message_end', message: assistantMessage('Hello') }
         })()
       })
@@ -364,10 +371,14 @@ describe('AgentLoop', () => {
       })
 
       const callbacks = { onMessagesUpdated: vi.fn() }
-      await expect(loop.run([createUserMessage('test')], callbacks)).rejects.toThrow('empty response')
-      expect(callbacks.onMessagesUpdated).toHaveBeenCalledWith(expect.arrayContaining([
-        expect.objectContaining({ role: 'assistant', kind: 'empty', content: null }),
-      ]))
+      await expect(loop.run([createUserMessage('test')], callbacks)).rejects.toThrow(
+        'empty response'
+      )
+      expect(callbacks.onMessagesUpdated).toHaveBeenCalledWith(
+        expect.arrayContaining([
+          expect.objectContaining({ role: 'assistant', kind: 'empty', content: null }),
+        ])
+      )
     })
 
     it('does not heuristically trim context in the convertToLlm bridge', async () => {
@@ -385,15 +396,28 @@ describe('AgentLoop', () => {
     it('should call LLM to summarize dropped context when compression occurs', async () => {
       let convertedMessages: any[] | null = null
       ;(mockProvider.chat as any).mockResolvedValue({
-        choices: [{ message: { content: 'Earlier requirement implemented with fallback.' }, finish_reason: 'stop' }],
+        choices: [
+          {
+            message: { content: 'Earlier requirement implemented with fallback.' },
+            finish_reason: 'stop',
+          },
+        ],
       })
 
       mockAgentLoopContinue.mockImplementation((_context: any, config: any) => {
         return (async function* () {
           convertedMessages = await config.convertToLlm([
             { role: 'user', content: 'earlier requirement', timestamp: Date.now() - 2_000 },
-            { ...assistantMessage('earlier implementation '.repeat(4000)), usage: { input: 119_000, output: 1_000, totalTokens: 120_000 }, timestamp: Date.now() - 1_000 },
-            { role: 'user', content: 'Continue with the original requirement', timestamp: Date.now() },
+            {
+              ...assistantMessage('earlier implementation '.repeat(4000)),
+              usage: { input: 119_000, output: 1_000, totalTokens: 120_000 },
+              timestamp: Date.now() - 1_000,
+            },
+            {
+              role: 'user',
+              content: 'Continue with the original requirement',
+              timestamp: Date.now(),
+            },
           ])
           yield { type: 'message_start', message: assistantMessage('') }
           yield { type: 'message_end', message: assistantMessage('Hello!') }
@@ -422,7 +446,6 @@ describe('AgentLoop', () => {
     })
 
     it('skips LLM summary without a prior real token usage report', async () => {
-
       const loop = new AgentLoop({
         provider: mockProvider,
         toolRegistry: mockTools,
@@ -441,8 +464,16 @@ describe('AgentLoop', () => {
         return (async function* () {
           await config.convertToLlm([
             { role: 'user', content: 'critical requirement', timestamp: Date.now() - 2_000 },
-            { ...assistantMessage('implementation detail '.repeat(4000)), usage: { input: 119_000, output: 1_000, totalTokens: 120_000 }, timestamp: Date.now() - 1_000 },
-            { role: 'user', content: 'Continue with the original requirement', timestamp: Date.now() },
+            {
+              ...assistantMessage('implementation detail '.repeat(4000)),
+              usage: { input: 119_000, output: 1_000, totalTokens: 120_000 },
+              timestamp: Date.now() - 1_000,
+            },
+            {
+              role: 'user',
+              content: 'Continue with the original requirement',
+              timestamp: Date.now(),
+            },
           ])
           yield { type: 'message_start', message: assistantMessage('') }
           yield { type: 'message_end', message: assistantMessage('Hello!') }
@@ -515,7 +546,9 @@ describe('AgentLoop', () => {
         (m: any) =>
           m.role === 'assistant' &&
           Array.isArray(m.content) &&
-          m.content.some((item: any) => item.type === 'text' && item.text === 'old assistant response')
+          m.content.some(
+            (item: any) => item.type === 'text' && item.text === 'old assistant response'
+          )
       )
       const hasLatestUser = secondConvertMessages.some(
         (m: any) => m.role === 'user' && m.content === 'latest user request'
@@ -545,7 +578,9 @@ describe('AgentLoop', () => {
       })
 
       expect(updates.length).toBeGreaterThan(0)
-      expect(updates[updates.length - 1].filter(message => message.kind !== 'context_update')).toHaveLength(2)
+      expect(
+        updates[updates.length - 1].filter((message) => message.kind !== 'context_update')
+      ).toHaveLength(2)
     })
   })
 
@@ -567,7 +602,10 @@ describe('AgentLoop', () => {
             toolName: 'list_files',
             result,
           }
-          yield { type: 'message_end', message: toolResultMessage('call_1', 'list_files', result.content[0].text) }
+          yield {
+            type: 'message_end',
+            message: toolResultMessage('call_1', 'list_files', result.content[0].text),
+          }
           yield { type: 'message_end', message: assistantMessage('Done!') }
         })()
       })
@@ -618,7 +656,10 @@ describe('AgentLoop', () => {
           yield { type: 'tool_execution_start', toolCallId: 'call_1', toolName: 'tool_a', args: {} }
           const result = await tool.execute('call_1', {})
           yield { type: 'tool_execution_end', toolCallId: 'call_1', toolName: 'tool_a', result }
-          yield { type: 'message_end', message: toolResultMessage('call_1', 'tool_a', result.content[0].text) }
+          yield {
+            type: 'message_end',
+            message: toolResultMessage('call_1', 'tool_a', result.content[0].text),
+          }
           yield { type: 'message_end', message: assistantMessage('Done') }
         })()
       })
@@ -626,7 +667,11 @@ describe('AgentLoop', () => {
       mockTools.getToolDefinitions.mockReturnValue([
         {
           type: 'function',
-          function: { name: 'tool_a', description: 'a', parameters: { type: 'object', properties: {} } },
+          function: {
+            name: 'tool_a',
+            description: 'a',
+            parameters: { type: 'object', properties: {} },
+          },
         },
       ])
 
@@ -653,7 +698,12 @@ describe('AgentLoop', () => {
       mockAgentLoopContinue.mockImplementation((context: any) => {
         return (async function* () {
           const tool = context.tools.find((t: any) => t.name === 'bad_tool')
-          yield { type: 'tool_execution_start', toolCallId: 'call_err', toolName: 'bad_tool', args: {} }
+          yield {
+            type: 'tool_execution_start',
+            toolCallId: 'call_err',
+            toolName: 'bad_tool',
+            args: {},
+          }
           let resultText = ''
           try {
             await tool.execute('call_err', {})
@@ -666,7 +716,10 @@ describe('AgentLoop', () => {
             toolName: 'bad_tool',
             result: { content: [{ type: 'text', text: resultText }] },
           }
-          yield { type: 'message_end', message: toolResultMessage('call_err', 'bad_tool', resultText) }
+          yield {
+            type: 'message_end',
+            message: toolResultMessage('call_err', 'bad_tool', resultText),
+          }
           yield { type: 'message_end', message: assistantMessage('Done') }
         })()
       })
@@ -704,11 +757,23 @@ describe('AgentLoop', () => {
       mockAgentLoopContinue.mockImplementation(() => {
         return (async function* () {
           yield { type: 'message_update', assistantMessageEvent: { type: 'thinking_start' } }
-          yield { type: 'message_update', assistantMessageEvent: { type: 'thinking_delta', delta: 'Thinking...' } }
-          yield { type: 'message_update', assistantMessageEvent: { type: 'thinking_end', content: 'Thinking...' } }
+          yield {
+            type: 'message_update',
+            assistantMessageEvent: { type: 'thinking_delta', delta: 'Thinking...' },
+          }
+          yield {
+            type: 'message_update',
+            assistantMessageEvent: { type: 'thinking_end', content: 'Thinking...' },
+          }
           yield { type: 'message_update', assistantMessageEvent: { type: 'text_start' } }
-          yield { type: 'message_update', assistantMessageEvent: { type: 'text_delta', delta: 'Response' } }
-          yield { type: 'message_update', assistantMessageEvent: { type: 'text_end', content: 'Response' } }
+          yield {
+            type: 'message_update',
+            assistantMessageEvent: { type: 'text_delta', delta: 'Response' },
+          }
+          yield {
+            type: 'message_update',
+            assistantMessageEvent: { type: 'text_end', content: 'Response' },
+          }
           yield { type: 'message_end', message: assistantMessage('Response') }
         })()
       })
@@ -780,7 +845,8 @@ describe('AgentLoop', () => {
       })
 
       await loop.run([createUserMessage('test')], {
-        onToolCallDelta: (index, delta, toolCallId) => toolDeltas.push(`${index}:${toolCallId || 'none'}:${delta}`),
+        onToolCallDelta: (index, delta, toolCallId) =>
+          toolDeltas.push(`${index}:${toolCallId || 'none'}:${delta}`),
       })
 
       expect(toolDeltas).toEqual(['0:call_1:{"path":', '0:call_1: "src"}'])
@@ -789,16 +855,18 @@ describe('AgentLoop', () => {
 
   describe('cancel()', () => {
     it('should cancel running loop without onError', async () => {
-      mockAgentLoopContinue.mockImplementation((_context: any, _config: any, signal?: AbortSignal) => {
-        return (async function* () {
-          yield { type: 'message_end', message: assistantMessage('first chunk') }
-          for (let i = 0; i < 50; i++) {
-            if (signal?.aborted) return
-            await new Promise((resolve) => setTimeout(resolve, 5))
-          }
-          yield { type: 'message_end', message: assistantMessage('final') }
-        })()
-      })
+      mockAgentLoopContinue.mockImplementation(
+        (_context: any, _config: any, signal?: AbortSignal) => {
+          return (async function* () {
+            yield { type: 'message_end', message: assistantMessage('first chunk') }
+            for (let i = 0; i < 50; i++) {
+              if (signal?.aborted) return
+              await new Promise((resolve) => setTimeout(resolve, 5))
+            }
+            yield { type: 'message_end', message: assistantMessage('final') }
+          })()
+        }
+      )
 
       const loop = new AgentLoop({
         provider: mockProvider,
@@ -834,8 +902,12 @@ describe('AgentLoop', () => {
         toolContext: createMockToolContext(),
       })
 
-      await expect(loop.run([createUserMessage('test')], callbacks)).rejects.toThrow('Provider error')
-      expect(callbacks.onError).toHaveBeenCalledWith(expect.objectContaining({ message: 'Provider error' }))
+      await expect(loop.run([createUserMessage('test')], callbacks)).rejects.toThrow(
+        'Provider error'
+      )
+      expect(callbacks.onError).toHaveBeenCalledWith(
+        expect.objectContaining({ message: 'Provider error' })
+      )
     })
 
     it('preserves the latest tool result when no real usage triggers compression', async () => {
@@ -993,34 +1065,104 @@ describe('AgentLoop', () => {
 describe('manual compression continuity', () => {
   it('keeps the latest request and recent tool exchange while summarizing complete older evidence', async () => {
     const provider = createMockProvider()
-    vi.mocked(provider.chat).mockResolvedValue({ id: 'summary', choices: [{ index: 0,
-      message: { role: 'assistant', content: 'Created project proj-kept; read the latest result and continue.' }, finish_reason: 'stop' }] })
-    const loop = new AgentLoop({ provider, toolRegistry: createMockToolRegistry(),
-      contextManager: createMockContextManager(), toolContext: createMockToolContext(), skipEnhancements: true })
+    vi.mocked(provider.chat).mockResolvedValue({
+      id: 'summary',
+      choices: [
+        {
+          index: 0,
+          message: {
+            role: 'assistant',
+            content: 'Created project proj-kept; read the latest result and continue.',
+          },
+          finish_reason: 'stop',
+        },
+      ],
+    })
+    const loop = new AgentLoop({
+      provider,
+      toolRegistry: createMockToolRegistry(),
+      contextManager: createMockContextManager(),
+      toolContext: createMockToolContext(),
+      skipEnhancements: true,
+    })
     const source: Message[] = [
-      { id: 'task', role: 'user', content: 'x'.repeat(1100) + 'MUST_NOT_CHANGE_PROJECT', timestamp: 1 },
-      { id: 'old-call', role: 'assistant', content: null, timestamp: 2,
-        toolCalls: [{ id: 'create', type: 'function', function: { name: 'create_project', arguments: '{"projectId":"proj-kept"}' } }] },
-      { id: 'old-result', role: 'tool', name: 'create_project', toolCallId: 'create', content: 'old evidence '.repeat(8000) + 'FINAL_VERIFIED_RESULT', timestamp: 3 },
-      { id: 'recent-call', role: 'assistant', content: null, timestamp: 4,
-        toolCalls: [{ id: 'read', type: 'function', function: { name: 'read', arguments: '{"path":"active.ts"}' } }] },
-      { id: 'recent-result', role: 'tool', name: 'read', toolCallId: 'read', content: 'LATEST_TOOL_RESULT', timestamp: 5 },
+      {
+        id: 'task',
+        role: 'user',
+        content: 'x'.repeat(1100) + 'MUST_NOT_CHANGE_PROJECT',
+        timestamp: 1,
+      },
+      {
+        id: 'old-call',
+        role: 'assistant',
+        content: null,
+        timestamp: 2,
+        toolCalls: [
+          {
+            id: 'create',
+            type: 'function',
+            function: { name: 'create_project', arguments: '{"projectId":"proj-kept"}' },
+          },
+        ],
+      },
+      {
+        id: 'old-result',
+        role: 'tool',
+        name: 'create_project',
+        toolCallId: 'create',
+        content: 'old evidence '.repeat(8000) + 'FINAL_VERIFIED_RESULT',
+        timestamp: 3,
+      },
+      {
+        id: 'recent-call',
+        role: 'assistant',
+        content: null,
+        timestamp: 4,
+        toolCalls: [
+          {
+            id: 'read',
+            type: 'function',
+            function: { name: 'read', arguments: '{"path":"active.ts"}' },
+          },
+        ],
+      },
+      {
+        id: 'recent-result',
+        role: 'tool',
+        name: 'read',
+        toolCallId: 'read',
+        content: 'LATEST_TOOL_RESULT',
+        timestamp: 5,
+      },
       { id: 'compact', role: 'user', content: '/compact', timestamp: 6 },
     ]
     const commits: string[] = []
     const result = await loop.runCompactOnly(source, {
-      onContextCommit: async () => { commits.push('persist') },
-      onMessagesUpdated: () => { commits.push('publish') },
+      onContextCommit: async () => {
+        commits.push('persist')
+      },
+      onMessagesUpdated: () => {
+        commits.push('publish')
+      },
     })
-    const summary = result.findLast(message => message.kind === 'context_summary')!
-    expect(summary.compressionBoundary).toMatchObject({ throughMessageId: 'old-result', preservedMessageIds: ['task'] })
+    const summary = result.findLast((message) => message.kind === 'context_summary')!
+    expect(summary.compressionBoundary).toMatchObject({
+      throughMessageId: 'old-result',
+      preservedMessageIds: ['task'],
+    })
     const { internalToPiMessages } = await import('../loop/message-mappers')
-    const restored = internalToPiMessages(JSON.parse(JSON.stringify(result)), provider.getModel(), 'Memory:')
+    const restored = internalToPiMessages(
+      JSON.parse(JSON.stringify(result)),
+      provider.getModel(),
+      'Memory:'
+    )
     const serialized = JSON.stringify(restored)
     expect(serialized).toContain('MUST_NOT_CHANGE_PROJECT')
     expect(serialized).toContain('LATEST_TOOL_RESULT')
     expect(serialized).not.toContain('old evidence '.repeat(10))
-    expect(JSON.stringify(vi.mocked(provider.chat).mock.calls[0][0])).toContain('FINAL_VERIFIED_RESULT')
+    expect(JSON.stringify(vi.mocked(provider.chat).mock.calls[0][0])).toContain(
+      'FINAL_VERIFIED_RESULT'
+    )
     expect(JSON.stringify(vi.mocked(provider.chat).mock.calls[0][0])).toContain('proj-kept')
     expect(commits).toEqual(['persist', 'publish'])
     expect(result.slice(0, source.length)).toEqual(source)

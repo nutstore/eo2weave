@@ -70,12 +70,7 @@ function makeUsage(overrides: Partial<ConversationUsage> = {}): ConversationUsag
 
 function renderDialog(usage: ConversationUsage | null = usageRef.current) {
   return render(
-    <ConversationUsageDialog
-      open
-      onOpenChange={() => {}}
-      conversationId="conv-1"
-      usage={usage}
-    />,
+    <ConversationUsageDialog open onOpenChange={() => {}} conversationId="conv-1" usage={usage} />
   )
 }
 
@@ -181,7 +176,7 @@ describe('ConversationUsageDialog', () => {
         onOpenChange={() => {}}
         conversationId="conv-1"
         usage={usageRef.current}
-      />,
+      />
     )
     expect(screen.getByRole('dialog')).toBeTruthy()
     expect(screen.getByTestId('usage-segments')).toBeTruthy()

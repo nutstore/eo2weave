@@ -23,13 +23,8 @@ vi.mock('@/store/skills.store', () => ({
   },
 }))
 
-import {
-  isOpfsSupportMissing,
-  isOpfsUnavailableError,
-} from '@/skills/user-skills-scanner'
-import {
-  scanInstalledDirNamesSnapshot,
-} from '@/skills/skill-store'
+import { isOpfsSupportMissing, isOpfsUnavailableError } from '@/skills/user-skills-scanner'
+import { scanInstalledDirNamesSnapshot } from '@/skills/skill-store'
 
 type DirStub = {
   kind: 'directory'
@@ -43,7 +38,7 @@ const notFound = (path: string): Error => new Error(`NotFoundError: ${path}`)
 const makeDir = (
   name: string,
   children: Record<string, DirStub> = {},
-  subdirs: string[] = [],
+  subdirs: string[] = []
 ): DirStub => ({
   kind: 'directory',
   name,
@@ -79,7 +74,11 @@ describe('isOpfsSupportMissing (#185 review round N, #197)', () => {
     // navigator.storage at all the platform cannot scan OPFS.
     const storage = (navigator as unknown as { storage?: unknown }).storage
     delete (navigator as unknown as { storage?: unknown }).storage
-    expect(isOpfsSupportMissing(new TypeError('Cannot read properties of undefined (reading getDirectory)'))).toBe(true)
+    expect(
+      isOpfsSupportMissing(
+        new TypeError('Cannot read properties of undefined (reading getDirectory)')
+      )
+    ).toBe(true)
     expect(isOpfsSupportMissing(new Error('anything at all'))).toBe(true)
     ;(navigator as unknown as { storage?: unknown }).storage = storage
     expect(isOpfsUnavailableError(new TypeError('anything'))).toBe(true)
@@ -91,7 +90,9 @@ describe('isOpfsSupportMissing (#185 review round N, #197)', () => {
     // "Cannot read properties of undefined" message the old matcher keyed on.
     expect(isOpfsSupportMissing(new TypeError('Failed to enumerate directory entries'))).toBe(false)
     expect(isOpfsSupportMissing(new TypeError('undefined is not iterable'))).toBe(false)
-    expect(isOpfsSupportMissing(new TypeError('Cannot read properties of undefined (reading values)'))).toBe(false)
+    expect(
+      isOpfsSupportMissing(new TypeError('Cannot read properties of undefined (reading values)'))
+    ).toBe(false)
     // Non-TypeError errors are never an API gap.
     expect(isOpfsSupportMissing(new Error('PermissionDeniedError: nope'))).toBe(false)
   })
@@ -104,7 +105,7 @@ describe('scanInstalledDirNames provenance (#185 review round N)', () => {
         '.skills': makeDir('.skills', {
           user: makeDir('user', {}, ['alpha']),
         }),
-      }),
+      })
     )
     const snapshot = await scanInstalledDirNamesSnapshot()
     expect(snapshot.opfsBacked).toBe(true)
@@ -132,7 +133,7 @@ describe('scanInstalledDirNames provenance (#185 review round N)', () => {
     useOpfsRoot(
       makeDir('opfs-root', {
         '.skills': makeDir('.skills', { user: brokenUserDir }),
-      }),
+      })
     )
     // Before the fix this resolved to the stale store cache; now the
     // operational failure must surface.

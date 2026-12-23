@@ -8,9 +8,7 @@
  */
 
 /** What `.git/HEAD` says: a checkout, or a detached commit. */
-export type GitBranchInfo =
-  | { kind: 'branch'; name: string }
-  | { kind: 'detached'; sha: string }
+export type GitBranchInfo = { kind: 'branch'; name: string } | { kind: 'detached'; sha: string }
 
 /**
  * Minimal slice of the disk executor needed here: Native Host roots read
@@ -76,10 +74,7 @@ export function parseGitHead(content: string): GitBranchInfo | null {
 
 /** Same branch in both reads? Callers keep their previous object when this is
  *  true, so polling does not hand a fresh object to memoized consumers. */
-export function isSameGitBranch(
-  a: GitBranchInfo | null,
-  b: GitBranchInfo | null
-): boolean {
+export function isSameGitBranch(a: GitBranchInfo | null, b: GitBranchInfo | null): boolean {
   if (!a || !b) return a === b
   return a.kind === 'branch'
     ? b.kind === 'branch' && a.name === b.name

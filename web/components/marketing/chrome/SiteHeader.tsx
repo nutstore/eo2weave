@@ -43,7 +43,15 @@ function analyticsPageFor(page: MarketingPageKey): AnalyticsPage | undefined {
  * mutations, and the brand/Home link scrolls to the top without pushing a
  * fragment into the URL.
  */
-export function SiteHeader({ page, region, copy }: { page: MarketingPageKey; region: 'cn' | 'global'; copy: HeaderCopy }) {
+export function SiteHeader({
+  page,
+  region,
+  copy,
+}: {
+  page: MarketingPageKey
+  region: 'cn' | 'global'
+  copy: HeaderCopy
+}) {
   const extensionStatus = useExtensionStatus()
 
   // The header's "在线使用" link is only rendered while the extension is NOT
@@ -116,7 +124,12 @@ export function SiteHeader({ page, region, copy }: { page: MarketingPageKey; reg
   return (
     <header
       ref={headerRef}
-      className={['site-header', scrolled ? 'is-scrolled' : '', collapsed ? 'is-nav-collapsed' : '', menuOpen ? 'is-menu-open' : '']
+      className={[
+        'site-header',
+        scrolled ? 'is-scrolled' : '',
+        collapsed ? 'is-nav-collapsed' : '',
+        menuOpen ? 'is-menu-open' : '',
+      ]
         .filter(Boolean)
         .join(' ')}
     >
@@ -129,7 +142,9 @@ export function SiteHeader({ page, region, copy }: { page: MarketingPageKey; reg
           onClick={onHomeClick}
         >
           <img src="/marketing/logo.svg" alt="" />
-          <span><BrandName name={copy.brand} /></span>
+          <span>
+            <BrandName name={copy.brand} />
+          </span>
         </Link>
         <button
           className="nav-toggle"
@@ -152,7 +167,8 @@ export function SiteHeader({ page, region, copy }: { page: MarketingPageKey; reg
           // The static header closed the collapsed menu on any nav link; without
           // this, target=_blank entries (pricing / help) leave it open behind them.
           onClick={(event) => {
-            if ((event.target as HTMLElement).closest('a:not([data-extension-trigger])')) setMenuOpen(false)
+            if ((event.target as HTMLElement).closest('a:not([data-extension-trigger])'))
+              setMenuOpen(false)
           }}
         >
           <Link href={homeHref} onClick={onHomeClick} {...active('home')}>
@@ -170,7 +186,11 @@ export function SiteHeader({ page, region, copy }: { page: MarketingPageKey; reg
             {copy.help}
           </a>
           {region === 'cn' && copy.blog && <a href="/blog">{copy.blog}</a>}
-          <Link href="/download" onClick={page === 'download' ? onCurrentPageClick : undefined} {...active('download')}>
+          <Link
+            href="/download"
+            onClick={page === 'download' ? onCurrentPageClick : undefined}
+            {...active('download')}
+          >
             {copy.download}
           </Link>
           {/* Online use sits to the left of the install CTA, as in the design. */}

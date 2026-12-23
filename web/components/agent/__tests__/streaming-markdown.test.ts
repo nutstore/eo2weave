@@ -62,7 +62,10 @@ describe('streamingMarkdownReducer', () => {
 
     it('promotes to markdown when the quiet window elapses', () => {
       let s = token(BIG)
-      s = streamingMarkdownReducer(s, { type: 'promotion_tick', now: T0 + STREAMING_MARKDOWN_QUIET_MS })
+      s = streamingMarkdownReducer(s, {
+        type: 'promotion_tick',
+        now: T0 + STREAMING_MARKDOWN_QUIET_MS,
+      })
       expect(s.mode).toBe('markdown')
       expect(s.snapshot).toBe(BIG)
       expect(s.promotionAt).toBeNull()
@@ -109,7 +112,10 @@ describe('streamingMarkdownReducer', () => {
   describe('markdown mode with live stream', () => {
     const BIG = 'x'.repeat(STREAMING_MARKDOWN_IMMEDIATE_THRESHOLD + 10)
 
-    function promoteToMarkdown(content: string, at = T0 + 1000): ReturnType<typeof streamingMarkdownReducer> {
+    function promoteToMarkdown(
+      content: string,
+      at = T0 + 1000
+    ): ReturnType<typeof streamingMarkdownReducer> {
       let s = token(content, at - 1000)
       s = streamingMarkdownReducer(s, { type: 'promotion_tick', now: at })
       return s

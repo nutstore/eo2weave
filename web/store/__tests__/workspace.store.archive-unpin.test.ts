@@ -90,9 +90,9 @@ describe('archiving a pinned workspace unpins it', () => {
     await vi.waitFor(() => {
       expect(mocks.setPinnedWorkspaceIds).toHaveBeenCalledWith([])
     })
-    expect(useWorkspaceStore.getState().workspaces.find((w) => w.id === 'pinned-chat')?.status).toBe(
-      'archived'
-    )
+    expect(
+      useWorkspaceStore.getState().workspaces.find((w) => w.id === 'pinned-chat')?.status
+    ).toBe('archived')
   })
 
   it('leaves the pinned list untouched when archiving a non-pinned workspace', async () => {
@@ -109,8 +109,8 @@ describe('archiving a pinned workspace unpins it', () => {
     await useWorkspaceStore.getState().unarchiveWorkspace('pinned-chat')
 
     expect(useWorkspaceStore.getState().pinnedWorkspaceIds).toEqual([])
-    expect(useWorkspaceStore.getState().workspaces.find((w) => w.id === 'pinned-chat')?.status).toBe(
-      'active'
-    )
+    expect(
+      useWorkspaceStore.getState().workspaces.find((w) => w.id === 'pinned-chat')?.status
+    ).toBe('active')
   })
 })

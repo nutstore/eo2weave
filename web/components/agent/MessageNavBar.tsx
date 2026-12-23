@@ -81,8 +81,10 @@ export const MessageNavBar = memo(function MessageNavBar({
   }, [userItems, scrollContainerRef])
 
   const handleClick = useCallback(
-    (turnIndex: number) => { messagesHandle.current?.scrollToTurnIndex(turnIndex, 'start') },
-    [messagesHandle],
+    (turnIndex: number) => {
+      messagesHandle.current?.scrollToTurnIndex(turnIndex, 'start')
+    },
+    [messagesHandle]
   )
 
   // ── Sample dots when there are too many ──
@@ -131,7 +133,8 @@ export const MessageNavBar = memo(function MessageNavBar({
 
   if (userItems.length <= 1) return null
 
-  const fillRatio = activeIndex >= 0 && userItems.length > 1 ? activeIndex / (userItems.length - 1) : 0
+  const fillRatio =
+    activeIndex >= 0 && userItems.length > 1 ? activeIndex / (userItems.length - 1) : 0
   const isDense = userItems.length > MAX_VISIBLE_DOTS
 
   // Map displayItem back to its original index in userItems for active check
@@ -140,19 +143,22 @@ export const MessageNavBar = memo(function MessageNavBar({
   return (
     // Outer wrapper matches the message content column layout (max-w-3xl mx-auto)
     // so the rail aligns with the right edge of the message column.
-    <div className="pointer-events-none absolute inset-x-0 top-0 bottom-0 z-10 hidden sm:block">
+    <div className="pointer-events-none absolute inset-x-0 bottom-0 top-0 z-10 hidden sm:block">
       <div className="mx-auto h-full max-w-3xl px-4">
         <div className="relative h-full">
           {/* Rail container — positioned just outside the content right edge */}
           <nav
-            className="msg-nav-rail pointer-events-auto absolute -right-10 top-8 bottom-8 flex w-8 flex-col items-center overflow-visible"
+            className="msg-nav-rail pointer-events-auto absolute -right-10 bottom-8 top-8 flex w-8 flex-col items-center overflow-visible"
             role="navigation"
             aria-label={t('conversation.nav.label', { defaultValue: 'Message navigation' })}
           >
             {/* Track + fill line (always visible) */}
-            <div className="relative flex flex-1 w-full">
+            <div className="relative flex w-full flex-1">
               {/* Background line */}
-              <div className="msg-nav-line absolute left-1/2 -translate-x-1/2 bg-gray-200" style={{ top: 0, bottom: 0 }} />
+              <div
+                className="msg-nav-line absolute left-1/2 -translate-x-1/2 bg-gray-200"
+                style={{ top: 0, bottom: 0 }}
+              />
               {/* Fill line */}
               <div
                 className="msg-nav-line absolute left-1/2 -translate-x-1/2 bg-primary-500 dark:bg-primary-600"
@@ -179,7 +185,12 @@ export const MessageNavBar = memo(function MessageNavBar({
                     aria-label={`#${item.number} ${item.preview}`}
                     aria-current={isActive ? 'true' : undefined}
                     onClick={() => handleClick(item.turnIndex)}
-                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleClick(item.turnIndex) } }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault()
+                        handleClick(item.turnIndex)
+                      }
+                    }}
                   >
                     <div
                       className={[
@@ -187,12 +198,17 @@ export const MessageNavBar = memo(function MessageNavBar({
                         isActive
                           ? 'bg-primary-500 dark:bg-primary-500'
                           : 'bg-primary-100/60 hover:bg-primary-500 dark:bg-primary-700/60 dark:hover:bg-primary-500',
-                      ].filter(Boolean).join(' ')}
+                      ]
+                        .filter(Boolean)
+                        .join(' ')}
                       style={{ width: isActive ? 7 : 6, height: isActive ? 7 : 6 }}
                     />
                     {/* Tooltip — appears to the left */}
-                    <div className="pointer-events-none absolute right-[calc(100%+8px)] top-1/2 z-50 -translate-y-1/2 whitespace-nowrap rounded border border-neutral-200 bg-white px-2 py-1 text-xs text-neutral-600 opacity-0 shadow-sm transition-opacity group-hover/dot:opacity-100 dark:border-neutral-700 dark:bg-neutral-800 text-neutral-400 text-neutral-400 dark:text-neutral-400">
-                      <span className="text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">#{item.number}</span> {item.preview}
+                    <div className="pointer-events-none absolute right-[calc(100%+8px)] top-1/2 z-50 -translate-y-1/2 whitespace-nowrap rounded border border-neutral-200 bg-white px-2 py-1 text-xs text-neutral-400 text-neutral-600 opacity-0 shadow-sm transition-opacity group-hover/dot:opacity-100 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-400">
+                      <span className="text-neutral-400 text-neutral-500 dark:text-neutral-500">
+                        #{item.number}
+                      </span>{' '}
+                      {item.preview}
                     </div>
                   </div>
                 )

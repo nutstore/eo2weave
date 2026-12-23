@@ -31,7 +31,9 @@ export function HtmlPreview({ blob, fileName, filePath }: FormatPreviewProps) {
         if (!cancelled) setLoading(false)
       }
     })()
-    return () => { cancelled = true }
+    return () => {
+      cancelled = true
+    }
   }, [blob])
 
   const handleOpenInNewTab = useCallback(async () => {
@@ -41,16 +43,28 @@ export function HtmlPreview({ blob, fileName, filePath }: FormatPreviewProps) {
       localStorage.setItem('preview-content-' + path, content)
       window.open(`/preview?path=${encodeURIComponent(path)}`, '_blank')
     } catch (err) {
-      toast.error(t('filePreview.openInNewTabFailed', { error: err instanceof Error ? err.message : String(err) }))
+      toast.error(
+        t('filePreview.openInNewTabFailed', {
+          error: err instanceof Error ? err.message : String(err),
+        })
+      )
     }
   }, [content, filePath, fileName, t])
 
   if (loading) {
-    return <div className="flex h-full items-center justify-center text-sm text-neutral-400">{t('common.loading')}</div>
+    return (
+      <div className="flex h-full items-center justify-center text-sm text-neutral-400">
+        {t('common.loading')}
+      </div>
+    )
   }
 
   if (!content) {
-    return <div className="flex h-full items-center justify-center text-sm text-red-400">{t('filePreview.cannotReadFile')}</div>
+    return (
+      <div className="flex h-full items-center justify-center text-sm text-red-400">
+        {t('filePreview.cannotReadFile')}
+      </div>
+    )
   }
 
   return (

@@ -67,9 +67,12 @@ export function SkillDiscover({ onInstalled }: SkillDiscoverProps) {
   // Holds any pending progress-dismissal timer so we can cancel it on unmount
   // (otherwise setState would fire after the component is gone).
   const dismissTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  useEffect(() => () => {
-    if (dismissTimerRef.current) clearTimeout(dismissTimerRef.current)
-  }, [])
+  useEffect(
+    () => () => {
+      if (dismissTimerRef.current) clearTimeout(dismissTimerRef.current)
+    },
+    []
+  )
 
   const loadManifest = async (force = false) => {
     // Only show loading spinner on explicit refresh (force=true).
@@ -115,14 +118,12 @@ export function SkillDiscover({ onInstalled }: SkillDiscoverProps) {
    */
   async function runOperation(
     entry: SkillStoreEntry,
-    op: 'install' | 'update' | 'uninstall',
+    op: 'install' | 'update' | 'uninstall'
   ): Promise<void> {
     if (installing) return
     setInstalling(entry.dirName)
-    const phasePreparing =
-      op === 'uninstall' ? 'progressUninstalling' : 'progressPreparing'
-    const phaseFailed =
-      op === 'uninstall' ? 'progressUninstallFailed' : 'progressInstallFailed'
+    const phasePreparing = op === 'uninstall' ? 'progressUninstalling' : 'progressPreparing'
+    const phaseFailed = op === 'uninstall' ? 'progressUninstallFailed' : 'progressInstallFailed'
     setProgress({ phase: 'fetching', message: t(`skills.discover.${phasePreparing}`) })
     try {
       let result: Awaited<ReturnType<typeof installSkillFromUrl>> | null = null
@@ -155,9 +156,7 @@ export function SkillDiscover({ onInstalled }: SkillDiscoverProps) {
       } catch (scanErr) {
         console.warn('[SkillDiscover] post-operation rescan failed:', scanErr)
         rescanFailed = true
-        installed = new Set(
-          (manifest ?? []).filter((e) => e.installed).map((e) => e.dirName),
-        )
+        installed = new Set((manifest ?? []).filter((e) => e.installed).map((e) => e.dirName))
       }
       setManifest((prev) =>
         prev
@@ -171,8 +170,7 @@ export function SkillDiscover({ onInstalled }: SkillDiscoverProps) {
               // EXCEPT when the selected member itself was dropped mid-install
               // (#197): it is NOT on disk, so the card must not claim it is.
               if (rescanFailed) {
-                const targetDropped =
-                  result?.droppedMembers?.includes(entry.dirName) ?? false
+                const targetDropped = result?.droppedMembers?.includes(entry.dirName) ?? false
                 return {
                   ...e,
                   installed: op === 'uninstall' ? false : !targetDropped,
@@ -180,7 +178,7 @@ export function SkillDiscover({ onInstalled }: SkillDiscoverProps) {
               }
               return { ...e, installed: installed.has(e.dirName) }
             })
-          : null,
+          : null
       )
       bumpScanVersion()
       onInstalled?.()
@@ -193,7 +191,7 @@ export function SkillDiscover({ onInstalled }: SkillDiscoverProps) {
       let doneMessage: string
       if (result === null) {
         doneMessage = t(
-          `skills.discover.${op === 'uninstall' ? 'progressUninstallDone' : 'progressInstallDone'}`,
+          `skills.discover.${op === 'uninstall' ? 'progressUninstallDone' : 'progressInstallDone'}`
         )
       } else if (result.outcome === 'updated') {
         doneMessage = t('skills.discover.updateDone')
@@ -271,7 +269,7 @@ export function SkillDiscover({ onInstalled }: SkillDiscoverProps) {
 
   const visibleSkills = useMemo(
     () => (filteredSkills ? filteredSkills.slice(0, displayCount) : null),
-    [filteredSkills, displayCount],
+    [filteredSkills, displayCount]
   )
 
   const groupedSkills = useMemo(() => {
@@ -298,7 +296,11 @@ export function SkillDiscover({ onInstalled }: SkillDiscoverProps) {
 
   const filterOptions: SkillFilterOption[] = [
     { value: 'all', label: t('skills.discover.filterAll'), count: counts.all },
-    { value: 'uninstalled', label: t('skills.discover.filterUninstalled'), count: counts.uninstalled },
+    {
+      value: 'uninstalled',
+      label: t('skills.discover.filterUninstalled'),
+      count: counts.uninstalled,
+    },
     { value: 'installed', label: t('skills.discover.filterInstalled'), count: counts.installed },
   ]
 
@@ -306,120 +308,119 @@ export function SkillDiscover({ onInstalled }: SkillDiscoverProps) {
     <>
       <style dangerouslySetInnerHTML={{ __html: REDUCED_MOTION_CSS }} />
       <div className="space-y-4">
-      {/* Toolbar — search + filter + refresh in one row */}
-      <div className="flex items-center gap-2">
-        <SkillSearchInput
-          value={query}
-          onChange={setQuery}
-          placeholder={t('skills.discover.searchPlaceholder')}
-          ariaLabel={t('skills.discover.searchAriaLabel')}
-        />
-        <SkillSegmentFilter
-          value={filter}
-          onChange={(v) => setFilter(v as typeof filter)}
-          options={filterOptions}
-        />
-        <SkillRefreshButton
-          onClick={() => void loadManifest(true)}
-          disabled={loading}
-          label={t('skills.discover.checkUpdatesTitle')}
-          ariaLabel={t('skills.discover.checkUpdatesAria')}
-        />
-      </div>
-
-      {/* Error */}
-      {error && (
-        <StatusBanner tone="error" icon={<AlertCircle aria-hidden="true" />}>
-          <div className="flex-1">
-            <div className="font-medium">{t('skills.discover.loadFailed')}</div>
-            <div className="opacity-80">{error}</div>
-          </div>
-        </StatusBanner>
-      )}
-
-      {/* Progress */}
-      {progress && (
-        <StatusBanner
-          tone={progress.phase === 'error' ? 'error' : 'info'}
-          icon={
-            progress.phase === 'error' ? (
-              <AlertCircle aria-hidden="true" />
-            ) : progress.phase === 'done' ? (
-              <Check aria-hidden="true" />
-            ) : (
-              <Loader2 aria-hidden="true" />
-            )
-          }
-          busy={progress.phase !== 'error' && progress.phase !== 'done'}
-        >
-          <span className="flex-1">{progress.message}</span>
-          {progress.bytesTotal && progress.bytesTotal > 0 && progress.phase === 'fetching' && (
-            <span
-              className="text-[10px] opacity-60"
-              aria-label={t('skills.discover.progressDownloadPercent', { percent: Math.round((progress.bytesLoaded! / progress.bytesTotal) * 100) })}
-            >
-              {Math.round((progress.bytesLoaded! / progress.bytesTotal) * 100)}%
-            </span>
-          )}
-        </StatusBanner>
-      )}
-
-      {/* Skill list grouped by category */}
-      {groupedSkills && Object.keys(groupedSkills).length > 0 && (
-        <>
-          {Object.entries(groupedSkills)
-            .sort(([a], [b]) => a.localeCompare(b))
-            .map(([category, entries]) => (
-              <div key={category} className="space-y-1.5">
-                <h3 className="flex items-center gap-2 text-[13px] font-semibold text-neutral-900 dark:text-neutral-100">
-                  {category}
-                  <span className="text-xs font-normal text-neutral-500 dark:text-neutral-500">
-                    {entries.length}
-                  </span>
-                </h3>
-                <ul className="divide-y divide-neutral-100 rounded-md border border-neutral-200 bg-white dark:divide-neutral-800 dark:border-neutral-700 dark:bg-neutral-900/40">
-                  {entries.map((entry) => (
-                    <li key={entry.dirName}>
-                      <DiscoverCard
-                        entry={entry}
-                        installing={installing === entry.dirName}
-                        onInstall={() => void handleInstall(entry)}
-                        onUpdate={() => void handleUpdate(entry)}
-                        onUninstall={() => void handleUninstall(entry)}
-                      />
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-        </>
-      )}
-
-      {/* Empty search result */}
-      {manifest && query && filteredSkills && filteredSkills.length === 0 && (
-        <div className="rounded-md border border-dashed border-neutral-200 px-3 py-6 text-center text-xs text-neutral-500 dark:border-neutral-700 dark:text-neutral-400">
-          {t('skills.discover.noMatch', { query })}
+        {/* Toolbar — search + filter + refresh in one row */}
+        <div className="flex items-center gap-2">
+          <SkillSearchInput
+            value={query}
+            onChange={setQuery}
+            placeholder={t('skills.discover.searchPlaceholder')}
+            ariaLabel={t('skills.discover.searchAriaLabel')}
+          />
+          <SkillSegmentFilter
+            value={filter}
+            onChange={(v) => setFilter(v as typeof filter)}
+            options={filterOptions}
+          />
+          <SkillRefreshButton
+            onClick={() => void loadManifest(true)}
+            disabled={loading}
+            label={t('skills.discover.checkUpdatesTitle')}
+            ariaLabel={t('skills.discover.checkUpdatesAria')}
+          />
         </div>
-      )}
 
-      {/* Load more */}
-      {remaining > 0 && (
-        <div className="flex justify-center">
-          <BrandButton
-            variant="ghost"
-            onClick={() => setDisplayCount((n) => n + 10)}
+        {/* Error */}
+        {error && (
+          <StatusBanner tone="error" icon={<AlertCircle aria-hidden="true" />}>
+            <div className="flex-1">
+              <div className="font-medium">{t('skills.discover.loadFailed')}</div>
+              <div className="opacity-80">{error}</div>
+            </div>
+          </StatusBanner>
+        )}
+
+        {/* Progress */}
+        {progress && (
+          <StatusBanner
+            tone={progress.phase === 'error' ? 'error' : 'info'}
+            icon={
+              progress.phase === 'error' ? (
+                <AlertCircle aria-hidden="true" />
+              ) : progress.phase === 'done' ? (
+                <Check aria-hidden="true" />
+              ) : (
+                <Loader2 aria-hidden="true" />
+              )
+            }
+            busy={progress.phase !== 'error' && progress.phase !== 'done'}
           >
-            {t('skills.discover.loadMore', { remaining })}
-          </BrandButton>
-        </div>
-      )}
+            <span className="flex-1">{progress.message}</span>
+            {progress.bytesTotal && progress.bytesTotal > 0 && progress.phase === 'fetching' && (
+              <span
+                className="text-[10px] opacity-60"
+                aria-label={t('skills.discover.progressDownloadPercent', {
+                  percent: Math.round((progress.bytesLoaded! / progress.bytesTotal) * 100),
+                })}
+              >
+                {Math.round((progress.bytesLoaded! / progress.bytesTotal) * 100)}%
+              </span>
+            )}
+          </StatusBanner>
+        )}
 
-      {/* Empty manifest (loaded but no skills) */}
-      {manifest && manifest.length === 0 && (
-        <div className="rounded-md border border-dashed border-neutral-200 px-3 py-6 text-center text-xs text-neutral-500 dark:border-neutral-700 dark:text-neutral-400">
-          {t('skills.discover.empty')}
-        </div>
-      )}
+        {/* Skill list grouped by category */}
+        {groupedSkills && Object.keys(groupedSkills).length > 0 && (
+          <>
+            {Object.entries(groupedSkills)
+              .sort(([a], [b]) => a.localeCompare(b))
+              .map(([category, entries]) => (
+                <div key={category} className="space-y-1.5">
+                  <h3 className="flex items-center gap-2 text-[13px] font-semibold text-neutral-900 dark:text-neutral-100">
+                    {category}
+                    <span className="text-xs font-normal text-neutral-500 dark:text-neutral-500">
+                      {entries.length}
+                    </span>
+                  </h3>
+                  <ul className="divide-y divide-neutral-100 rounded-md border border-neutral-200 bg-white dark:divide-neutral-800 dark:border-neutral-700 dark:bg-neutral-900/40">
+                    {entries.map((entry) => (
+                      <li key={entry.dirName}>
+                        <DiscoverCard
+                          entry={entry}
+                          installing={installing === entry.dirName}
+                          onInstall={() => void handleInstall(entry)}
+                          onUpdate={() => void handleUpdate(entry)}
+                          onUninstall={() => void handleUninstall(entry)}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+          </>
+        )}
+
+        {/* Empty search result */}
+        {manifest && query && filteredSkills && filteredSkills.length === 0 && (
+          <div className="rounded-md border border-dashed border-neutral-200 px-3 py-6 text-center text-xs text-neutral-500 dark:border-neutral-700 dark:text-neutral-400">
+            {t('skills.discover.noMatch', { query })}
+          </div>
+        )}
+
+        {/* Load more */}
+        {remaining > 0 && (
+          <div className="flex justify-center">
+            <BrandButton variant="ghost" onClick={() => setDisplayCount((n) => n + 10)}>
+              {t('skills.discover.loadMore', { remaining })}
+            </BrandButton>
+          </div>
+        )}
+
+        {/* Empty manifest (loaded but no skills) */}
+        {manifest && manifest.length === 0 && (
+          <div className="rounded-md border border-dashed border-neutral-200 px-3 py-6 text-center text-xs text-neutral-500 dark:border-neutral-700 dark:text-neutral-400">
+            {t('skills.discover.empty')}
+          </div>
+        )}
       </div>
       {bundleConsent.element}
     </>
@@ -475,13 +476,13 @@ function DiscoverCard({ entry, installing, onInstall, onUpdate, onUninstall }: D
   const buttonLabel = entry.installed
     ? t('skills.discover.uninstall')
     : installing
-    ? t('skills.discover.installing')
-    : t('skills.discover.install')
+      ? t('skills.discover.installing')
+      : t('skills.discover.install')
   const statusText = entry.installed
     ? t('skills.discover.statusInstalled', { name: entry.name })
     : installing
-    ? t('skills.discover.statusInstalling', { name: entry.name })
-    : t('skills.discover.statusAvailable', { name: entry.name })
+      ? t('skills.discover.statusInstalling', { name: entry.name })
+      : t('skills.discover.statusAvailable', { name: entry.name })
 
   const [expanded, setExpanded] = useState(false)
   // Heuristic: long descriptions get an expand toggle. 90 chars roughly maps

@@ -23,12 +23,8 @@ interface ExternalTrustCardProps {
  * and downstream write gates keep their own approval.
  */
 export function ExternalTrustCard({ t }: ExternalTrustCardProps) {
-  const defaultTrustExternal = useTrustedSourceStore(
-    (state) => state.defaultTrustExternal
-  )
-  const setDefaultTrustExternal = useTrustedSourceStore(
-    (state) => state.setDefaultTrustExternal
-  )
+  const defaultTrustExternal = useTrustedSourceStore((state) => state.defaultTrustExternal)
+  const setDefaultTrustExternal = useTrustedSourceStore((state) => state.setDefaultTrustExternal)
 
   return (
     <div className="rounded-lg border border-neutral-200 bg-white p-3 dark:border-neutral-700 dark:bg-neutral-800">
@@ -36,9 +32,7 @@ export function ExternalTrustCard({ t }: ExternalTrustCardProps) {
         <div className="flex min-w-0 items-center gap-2">
           <ShieldCheck
             className={`h-4 w-4 shrink-0 ${
-              defaultTrustExternal
-                ? 'text-primary-600'
-                : 'text-neutral-400 dark:text-neutral-500'
+              defaultTrustExternal ? 'text-primary-600' : 'text-neutral-400 dark:text-neutral-500'
             }`}
           />
           <p className="truncate text-sm font-medium text-secondary">
@@ -51,10 +45,8 @@ export function ExternalTrustCard({ t }: ExternalTrustCardProps) {
           aria-label={t('settings.externalTrustToggle')}
         />
       </div>
-      <p className="mt-1 text-xs text-tertiary">
-        {defaultTrustExternal
-          ? t('settings.externalTrustOn')
-          : t('settings.externalTrustOff')}
+      <p className="text-tertiary mt-1 text-xs">
+        {defaultTrustExternal ? t('settings.externalTrustOn') : t('settings.externalTrustOff')}
       </p>
     </div>
   )

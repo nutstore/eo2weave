@@ -21,7 +21,12 @@
  */
 
 import { useEffect, useState } from 'react'
-import { DISPLAY_CURRENCY, FX_RATE_FIXED, getActiveUsdToCnyRate, setActiveUsdToCnyRate } from './currency'
+import {
+  DISPLAY_CURRENCY,
+  FX_RATE_FIXED,
+  getActiveUsdToCnyRate,
+  setActiveUsdToCnyRate,
+} from './currency'
 
 /** Refresh interval: FX moves slowly; 12h is plenty for an estimate UI. */
 const FX_TTL_MS = 12 * 60 * 60 * 1000
@@ -106,7 +111,8 @@ export interface FxRateController {
 }
 
 export function createFxRateController(
-  storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null = globalThis.localStorage ?? null,
+  storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null = globalThis.localStorage ??
+    null
 ): FxRateController {
   const listeners = new Set<() => void>()
   let inFlight: Promise<number> | null = null
@@ -218,16 +224,14 @@ export function __getDefaultControllerForTests(): FxRateController {
 let activeDefaultController: FxRateController = defaultController
 
 /** Best cached rate (may be stale); null when never fetched. */
-export const getCachedFxRate = (): FxCache | null =>
-  activeDefaultController.getCachedFxRate()
+export const getCachedFxRate = (): FxCache | null => activeDefaultController.getCachedFxRate()
 
 /** Subscribe to live-rate updates. Returns an unsubscribe function. */
 export const subscribeFxRate = (fn: () => void): (() => void) =>
   activeDefaultController.subscribeFxRate(fn)
 
 /** See createFxRateController.ensureFxRate. */
-export const ensureFxRate = (): Promise<number> =>
-  activeDefaultController.ensureFxRate()
+export const ensureFxRate = (): Promise<number> => activeDefaultController.ensureFxRate()
 
 /**
  * React hook: best-known USD→CNY rate, re-rendering when a live rate lands.

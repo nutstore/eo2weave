@@ -35,9 +35,7 @@ const partialApplyResult = {
     totalEdits: 2,
     appliedCount: 1,
     noopCount: 0,
-    failedEdits: [
-      { editIndex: 1, code: 'old_text_not_found', reason: 'old_text not found' },
-    ],
+    failedEdits: [{ editIndex: 1, code: 'old_text_not_found', reason: 'old_text not found' }],
     status: 'pending',
   },
 }

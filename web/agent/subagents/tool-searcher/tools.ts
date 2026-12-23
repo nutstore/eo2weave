@@ -41,8 +41,7 @@ export const submitSearchResultsDefinition: ToolDefinition = {
               },
               relevance_reason: {
                 type: 'string',
-                description:
-                  'Brief explanation of why this tool matches the user query.',
+                description: 'Brief explanation of why this tool matches the user query.',
               },
               description: {
                 type: 'string',
@@ -94,8 +93,7 @@ export const submitRerankedResultsDefinition: ToolDefinition = {
               },
               relevance_reason: {
                 type: 'string',
-                description:
-                  'Brief explanation of why this tool matches the user intent.',
+                description: 'Brief explanation of why this tool matches the user intent.',
               },
             },
             required: ['full_tool_name', 'relevance_reason'],

@@ -84,7 +84,9 @@ const DEFAULT_DIR_MODE = 0o755
  * branch when the backend returns Uint8Array (which is structurally a Blob for
  * TypeScript but lacks Blob methods at runtime).
  */
-async function decodeResultContent(content: string | Uint8Array | ArrayBuffer | Blob): Promise<string> {
+async function decodeResultContent(
+  content: string | Uint8Array | ArrayBuffer | Blob
+): Promise<string> {
   if (typeof content === 'string') return content
   if (content instanceof Uint8Array) return new TextDecoder().decode(content)
   if (content instanceof ArrayBuffer) return new TextDecoder().decode(content)
@@ -114,7 +116,7 @@ export class VfsBridgeFs {
     private readonly rootNames: string[] = [],
     private readonly assetsBackend?: VfsBackend,
     private readonly agentBackend?: VfsBackend,
-    options?: { readOnly?: boolean; restrictAgentCoreFiles?: boolean },
+    options?: { readOnly?: boolean; restrictAgentCoreFiles?: boolean }
   ) {
     this.readOnly = options?.readOnly ?? false
     this.restrictAgentCoreFiles = options?.restrictAgentCoreFiles ?? false
@@ -187,7 +189,9 @@ export class VfsBridgeFs {
       return sysEntry.content
     }
 
-    const toUint8Array = async (content: string | Uint8Array | ArrayBuffer | Blob): Promise<Uint8Array> => {
+    const toUint8Array = async (
+      content: string | Uint8Array | ArrayBuffer | Blob
+    ): Promise<Uint8Array> => {
       if (content instanceof Uint8Array) return content
       if (content instanceof ArrayBuffer) return new Uint8Array(content)
       if (typeof content === 'string') return new TextEncoder().encode(content)
@@ -217,7 +221,9 @@ export class VfsBridgeFs {
   }
 
   /** Convert VfsReadResult.content (string | Uint8Array | ArrayBuffer | Blob) to writable form (string | Uint8Array) */
-  private async toWritableContent(content: string | Uint8Array | ArrayBuffer | Blob): Promise<string | Uint8Array> {
+  private async toWritableContent(
+    content: string | Uint8Array | ArrayBuffer | Blob
+  ): Promise<string | Uint8Array> {
     if (content instanceof Uint8Array) return content
     if (content instanceof ArrayBuffer) return new Uint8Array(content)
     if (content instanceof Blob) return new Uint8Array(await content.arrayBuffer())
@@ -227,9 +233,14 @@ export class VfsBridgeFs {
   /** Convert any writable content to a form VfsBackend.writeFile accepts (string | ArrayBuffer | Blob).
    *  VfsBackend.writeFile does not accept Uint8Array directly (TS 5.7+ types it as
    *  Uint8Array<ArrayBufferLike> which is incompatible with ArrayBuffer). */
-  private toBackendWritable(content: string | Uint8Array | ArrayBuffer | Blob): string | ArrayBuffer | Blob {
+  private toBackendWritable(
+    content: string | Uint8Array | ArrayBuffer | Blob
+  ): string | ArrayBuffer | Blob {
     if (content instanceof Uint8Array) {
-      return content.buffer.slice(content.byteOffset, content.byteOffset + content.byteLength) as ArrayBuffer
+      return content.buffer.slice(
+        content.byteOffset,
+        content.byteOffset + content.byteLength
+      ) as ArrayBuffer
     }
     return content
   }
@@ -254,7 +265,11 @@ export class VfsBridgeFs {
     return bytes
   }
 
-  async writeFile(path: string, content: string | Uint8Array, options?: { encoding?: string } | string): Promise<void> {
+  async writeFile(
+    path: string,
+    content: string | Uint8Array,
+    options?: { encoding?: string } | string
+  ): Promise<void> {
     // /dev/null, /dev/zero — silently consume writes
     if (path === '/dev/null' || path === '/dev/zero') return
 
@@ -265,24 +280,29 @@ export class VfsBridgeFs {
       const encoding = this.normalizeWriteEncoding(options)
       this.sysFs.set(normalized, {
         type: 'file',
-        content: typeof content === 'string'
-          ? (encoding === 'binary' ? this.latin1StringToBytes(content) : new TextEncoder().encode(content))
-          : content,
+        content:
+          typeof content === 'string'
+            ? encoding === 'binary'
+              ? this.latin1StringToBytes(content)
+              : new TextEncoder().encode(content)
+            : content,
         mode: DEFAULT_FILE_MODE,
         mtime: new Date(),
       })
       return
     }
 
-
     // Assets file
     if (this.isAssetsPath(path)) {
       if (!this.assetsBackend) throw new Error(`ENOENT: '${path}'`)
       const relPath = this.toAssetsRelative(path)
       const encoding = this.normalizeWriteEncoding(options)
-      const writable = typeof content === 'string'
-        ? (encoding === 'binary' ? this.latin1StringToBytes(content) : content)
-        : content
+      const writable =
+        typeof content === 'string'
+          ? encoding === 'binary'
+            ? this.latin1StringToBytes(content)
+            : content
+          : content
       await this.assetsBackend.writeFile(relPath, this.toBackendWritable(writable))
       this._cachedAllPaths = null
       return
@@ -294,9 +314,12 @@ export class VfsBridgeFs {
       if (!this.agentBackend) throw new Error(`ENOENT: '${path}'`)
       const relPath = this.toAgentsRelative(path)
       const encoding = this.normalizeWriteEncoding(options)
-      const writable = typeof content === 'string'
-        ? (encoding === 'binary' ? this.latin1StringToBytes(content) : content)
-        : content
+      const writable =
+        typeof content === 'string'
+          ? encoding === 'binary'
+            ? this.latin1StringToBytes(content)
+            : content
+          : content
       await this.agentBackend.writeFile(relPath, this.toBackendWritable(writable))
       this._cachedAllPaths = null
       return
@@ -309,24 +332,35 @@ export class VfsBridgeFs {
 
     const relPath = this.toRelative(path)
     const encoding = this.normalizeWriteEncoding(options)
-    const writable = typeof content === 'string'
-      ? (encoding === 'binary' ? this.latin1StringToBytes(content) : content)
-      : content
+    const writable =
+      typeof content === 'string'
+        ? encoding === 'binary'
+          ? this.latin1StringToBytes(content)
+          : content
+        : content
     await this.backend.writeFile(relPath, this.toBackendWritable(writable))
     this._cachedAllPaths = null // invalidate cache
   }
 
-  async appendFile(path: string, content: string | Uint8Array, options?: { encoding?: string } | string): Promise<void> {
+  async appendFile(
+    path: string,
+    content: string | Uint8Array,
+    options?: { encoding?: string } | string
+  ): Promise<void> {
     if (path === '/dev/null' || path === '/dev/zero') return
 
     if (this.isSystemPath(path)) {
       const normalized = this.normalizeAbsolutePath(path)
       const existing = this.sysFs.get(normalized)
-      const existingContent = existing && existing.type === 'file' ? existing.content : new Uint8Array(0)
+      const existingContent =
+        existing && existing.type === 'file' ? existing.content : new Uint8Array(0)
       const encoding = this.normalizeWriteEncoding(options)
-      const toAppend = typeof content === 'string'
-        ? (encoding === 'binary' ? this.latin1StringToBytes(content) : new TextEncoder().encode(content))
-        : content
+      const toAppend =
+        typeof content === 'string'
+          ? encoding === 'binary'
+            ? this.latin1StringToBytes(content)
+            : new TextEncoder().encode(content)
+          : content
       const combined = new Uint8Array(existingContent.length + toAppend.length)
       combined.set(existingContent)
       combined.set(toAppend, existingContent.length)
@@ -339,7 +373,6 @@ export class VfsBridgeFs {
       return
     }
 
-
     // Assets file
     if (this.isAssetsPath(path)) {
       if (!this.assetsBackend) throw new Error(`ENOENT: '${path}'`)
@@ -349,7 +382,7 @@ export class VfsBridgeFs {
         let existing: Uint8Array = new Uint8Array(0)
         try {
           const result = await this.assetsBackend.readFile(relPath, { encoding: 'binary' })
-          existing = await this.toWritableContent(result.content) as Uint8Array
+          existing = (await this.toWritableContent(result.content)) as Uint8Array
         } catch {
           // File doesn't exist yet
         }
@@ -363,8 +396,10 @@ export class VfsBridgeFs {
         try {
           const result = await this.assetsBackend.readFile(relPath, { encoding: 'text' })
           if (typeof result.content === 'string') existing = result.content
-          else if (result.content instanceof Uint8Array) existing = new TextDecoder().decode(result.content)
-          else if (result.content instanceof ArrayBuffer) existing = new TextDecoder().decode(result.content)
+          else if (result.content instanceof Uint8Array)
+            existing = new TextDecoder().decode(result.content)
+          else if (result.content instanceof ArrayBuffer)
+            existing = new TextDecoder().decode(result.content)
         } catch {
           // File doesn't exist yet
         }
@@ -384,8 +419,10 @@ export class VfsBridgeFs {
         let agExisting: Uint8Array = new Uint8Array(0)
         try {
           const result = await this.agentBackend.readFile(relPath, { encoding: 'binary' })
-          agExisting = await this.toWritableContent(result.content) as Uint8Array
-        } catch { /* ignore: file may not exist yet, append to empty content */ }
+          agExisting = (await this.toWritableContent(result.content)) as Uint8Array
+        } catch {
+          /* ignore: file may not exist yet, append to empty content */
+        }
         const agToAppend = typeof content === 'string' ? this.latin1StringToBytes(content) : content
         const combined = new Uint8Array(agExisting.length + agToAppend.length)
         combined.set(agExisting)
@@ -396,9 +433,13 @@ export class VfsBridgeFs {
         try {
           const result = await this.agentBackend.readFile(relPath, { encoding: 'text' })
           if (typeof result.content === 'string') agExisting = result.content
-          else if (result.content instanceof Uint8Array) agExisting = new TextDecoder().decode(result.content)
-          else if (result.content instanceof ArrayBuffer) agExisting = new TextDecoder().decode(result.content)
-        } catch { /* ignore: file may not exist yet, append to empty content */ }
+          else if (result.content instanceof Uint8Array)
+            agExisting = new TextDecoder().decode(result.content)
+          else if (result.content instanceof ArrayBuffer)
+            agExisting = new TextDecoder().decode(result.content)
+        } catch {
+          /* ignore: file may not exist yet, append to empty content */
+        }
         const agToAppend = typeof content === 'string' ? content : new TextDecoder().decode(content)
         await this.agentBackend.writeFile(relPath, agExisting + agToAppend)
       }
@@ -416,7 +457,7 @@ export class VfsBridgeFs {
       let existing: Uint8Array = new Uint8Array(0)
       try {
         const result = await this.backend.readFile(relPath, { encoding: 'binary' })
-        existing = await this.toWritableContent(result.content) as Uint8Array
+        existing = (await this.toWritableContent(result.content)) as Uint8Array
       } catch {
         // File doesn't exist yet
       }
@@ -430,8 +471,10 @@ export class VfsBridgeFs {
       try {
         const result = await this.backend.readFile(relPath, { encoding: 'text' })
         if (typeof result.content === 'string') existing = result.content
-        else if (result.content instanceof Uint8Array) existing = new TextDecoder().decode(result.content)
-        else if (result.content instanceof ArrayBuffer) existing = new TextDecoder().decode(result.content)
+        else if (result.content instanceof Uint8Array)
+          existing = new TextDecoder().decode(result.content)
+        else if (result.content instanceof ArrayBuffer)
+          existing = new TextDecoder().decode(result.content)
       } catch {
         // File doesn't exist yet
       }
@@ -450,16 +493,29 @@ export class VfsBridgeFs {
     // Check system map (files and directories we've explicitly created)
     if (this.sysFs.has(normalized)) return true
 
-
     // Assets file
     if (this.isAssetsPath(normalized)) {
       if (!this.assetsBackend) return false
       const relPath = this.toAssetsRelative(normalized)
       if (this.assetsBackend.exists) {
-        try { return await this.assetsBackend.exists(relPath) } catch { return false }
+        try {
+          return await this.assetsBackend.exists(relPath)
+        } catch {
+          return false
+        }
       }
-      try { await this.assetsBackend.listDir(relPath); return true } catch { /* ignore: not a directory; readFile probe below decides */ }
-      try { await this.assetsBackend.readFile(relPath); return true } catch { return false }
+      try {
+        await this.assetsBackend.listDir(relPath)
+        return true
+      } catch {
+        /* ignore: not a directory; readFile probe below decides */
+      }
+      try {
+        await this.assetsBackend.readFile(relPath)
+        return true
+      } catch {
+        return false
+      }
     }
 
     // Agent namespace
@@ -468,10 +524,24 @@ export class VfsBridgeFs {
       if (!this.agentBackend) return false
       const relPath = this.toAgentsRelative(normalized)
       if (this.agentBackend.exists) {
-        try { return await this.agentBackend.exists(relPath) } catch { return false }
+        try {
+          return await this.agentBackend.exists(relPath)
+        } catch {
+          return false
+        }
       }
-      try { await this.agentBackend.listDir(relPath); return true } catch { /* ignore: not a directory; readFile probe below decides */ }
-      try { await this.agentBackend.readFile(relPath); return true } catch { return false }
+      try {
+        await this.agentBackend.listDir(relPath)
+        return true
+      } catch {
+        /* ignore: not a directory; readFile probe below decides */
+      }
+      try {
+        await this.agentBackend.readFile(relPath)
+        return true
+      } catch {
+        return false
+      }
     }
 
     // Workspace file or directory
@@ -530,19 +600,37 @@ export class VfsBridgeFs {
       }
     }
 
-
     // Assets
     if (this.isAssetsPath(normalized)) {
       if (!this.assetsBackend) throw new Error(`ENOENT: no such file or directory, stat '${path}'`)
       const relPath = this.toAssetsRelative(normalized)
       try {
         const result = await this.assetsBackend.readFile(relPath)
-        return { isFile: true, isDirectory: false, isSymbolicLink: false, mode: DEFAULT_FILE_MODE, size: result.size, mtime: result.mtime ? new Date(result.mtime) : new Date() }
-      } catch { /* ignore: fall through to directory probe */ }
+        return {
+          isFile: true,
+          isDirectory: false,
+          isSymbolicLink: false,
+          mode: DEFAULT_FILE_MODE,
+          size: result.size,
+          mtime: result.mtime ? new Date(result.mtime) : new Date(),
+        }
+      } catch {
+        /* ignore: fall through to directory probe */
+      }
       try {
         const entries = await this.assetsBackend.listDir(relPath)
-        if (entries.length > 0) return { isFile: false, isDirectory: true, isSymbolicLink: false, mode: DEFAULT_DIR_MODE, size: 0, mtime: new Date() }
-      } catch { /* ignore: neither file nor directory, ENOENT below */ }
+        if (entries.length > 0)
+          return {
+            isFile: false,
+            isDirectory: true,
+            isSymbolicLink: false,
+            mode: DEFAULT_DIR_MODE,
+            size: 0,
+            mtime: new Date(),
+          }
+      } catch {
+        /* ignore: neither file nor directory, ENOENT below */
+      }
       throw new Error(`ENOENT: no such file or directory, stat '${path}'`)
     }
 
@@ -553,12 +641,31 @@ export class VfsBridgeFs {
       const relPath = this.toAgentsRelative(normalized)
       try {
         const result = await this.agentBackend.readFile(relPath)
-        return { isFile: true, isDirectory: false, isSymbolicLink: false, mode: DEFAULT_FILE_MODE, size: result.size, mtime: result.mtime ? new Date(result.mtime) : new Date() }
-      } catch { /* ignore: fall through to directory probe */ }
+        return {
+          isFile: true,
+          isDirectory: false,
+          isSymbolicLink: false,
+          mode: DEFAULT_FILE_MODE,
+          size: result.size,
+          mtime: result.mtime ? new Date(result.mtime) : new Date(),
+        }
+      } catch {
+        /* ignore: fall through to directory probe */
+      }
       try {
         const entries = await this.agentBackend.listDir(relPath)
-        if (entries.length > 0) return { isFile: false, isDirectory: true, isSymbolicLink: false, mode: DEFAULT_DIR_MODE, size: 0, mtime: new Date() }
-      } catch { /* ignore: neither file nor directory, ENOENT below */ }
+        if (entries.length > 0)
+          return {
+            isFile: false,
+            isDirectory: true,
+            isSymbolicLink: false,
+            mode: DEFAULT_DIR_MODE,
+            size: 0,
+            mtime: new Date(),
+          }
+      } catch {
+        /* ignore: neither file nor directory, ENOENT below */
+      }
       throw new Error(`ENOENT: no such file or directory, stat '${path}'`)
     }
 
@@ -566,7 +673,14 @@ export class VfsBridgeFs {
     const relPath = this.toRelative(normalized)
     if (!relPath) {
       // Workspace root directory
-      return { isFile: false, isDirectory: true, isSymbolicLink: false, mode: DEFAULT_DIR_MODE, size: 0, mtime: new Date() }
+      return {
+        isFile: false,
+        isDirectory: true,
+        isSymbolicLink: false,
+        mode: DEFAULT_DIR_MODE,
+        size: 0,
+        mtime: new Date(),
+      }
     }
 
     // Try as file first
@@ -594,7 +708,14 @@ export class VfsBridgeFs {
       // threw ENOTDIR for file-as-dir, the path IS a directory.
       // But an empty result could mean "non-existent path" — cross-check.
       if (entries.length > 0) {
-        return { isFile: false, isDirectory: true, isSymbolicLink: false, mode: DEFAULT_DIR_MODE, size: 0, mtime: new Date() }
+        return {
+          isFile: false,
+          isDirectory: true,
+          isSymbolicLink: false,
+          mode: DEFAULT_DIR_MODE,
+          size: 0,
+          mtime: new Date(),
+        }
       }
       // Empty listing — verify by checking parent dir contains this name
       const parentPath = this.dirname(relPath)
@@ -603,9 +724,16 @@ export class VfsBridgeFs {
         const parentEntries = parentPath
           ? await this.backend.listDir(parentPath)
           : await this.backend.listDir('')
-        const found = parentEntries.some(e => e.name === name && e.kind === 'directory')
+        const found = parentEntries.some((e) => e.name === name && e.kind === 'directory')
         if (found) {
-          return { isFile: false, isDirectory: true, isSymbolicLink: false, mode: DEFAULT_DIR_MODE, size: 0, mtime: new Date() }
+          return {
+            isFile: false,
+            isDirectory: true,
+            isSymbolicLink: false,
+            mode: DEFAULT_DIR_MODE,
+            size: 0,
+            mtime: new Date(),
+          }
         }
       } catch {
         // Parent dir check failed — fall through to ENOENT
@@ -646,7 +774,7 @@ export class VfsBridgeFs {
 
   async readdir(path: string): Promise<string[]> {
     const entries = await this.readdirWithFileTypes(path)
-    return entries.map(e => e.name)
+    return entries.map((e) => e.name)
   }
 
   async readdirWithFileTypes(path: string): Promise<DirentEntry[]> {
@@ -657,7 +785,6 @@ export class VfsBridgeFs {
       return this.readdirSys(normalized)
     }
 
-
     // Assets directory
     if (this.isAssetsPath(normalized)) {
       if (!this.assetsBackend) throw new Error(`ENOTDIR: not a directory, scandir '${path}'`)
@@ -665,8 +792,15 @@ export class VfsBridgeFs {
       // List actual asset files (empty relPath = root of assets)
       try {
         const entries: VfsDirEntry[] = await this.assetsBackend.listDir(relPath)
-        return entries.map(e => ({ name: e.name, isFile: e.kind === 'file', isDirectory: e.kind === 'directory', isSymbolicLink: false }))
-      } catch { throw new Error(`ENOTDIR: not a directory, scandir '${path}'`) }
+        return entries.map((e) => ({
+          name: e.name,
+          isFile: e.kind === 'file',
+          isDirectory: e.kind === 'directory',
+          isSymbolicLink: false,
+        }))
+      } catch {
+        throw new Error(`ENOTDIR: not a directory, scandir '${path}'`)
+      }
     }
 
     // Agent namespace directory
@@ -676,15 +810,22 @@ export class VfsBridgeFs {
       const relPath = this.toAgentsRelative(normalized)
       try {
         const entries: VfsDirEntry[] = await this.agentBackend.listDir(relPath)
-        return entries.map(e => ({ name: e.name, isFile: e.kind === 'file', isDirectory: e.kind === 'directory', isSymbolicLink: false }))
-      } catch { throw new Error(`ENOTDIR: not a directory, scandir '${path}'`) }
+        return entries.map((e) => ({
+          name: e.name,
+          isFile: e.kind === 'file',
+          isDirectory: e.kind === 'directory',
+          isSymbolicLink: false,
+        }))
+      } catch {
+        throw new Error(`ENOTDIR: not a directory, scandir '${path}'`)
+      }
     }
 
     const relPath = this.toRelative(normalized)
 
     // /workspace or /workspace/ — list root directories
     if (!relPath && this.rootNames.length > 0) {
-      return this.rootNames.map(name => ({
+      return this.rootNames.map((name) => ({
         name,
         isFile: false,
         isDirectory: true,
@@ -696,12 +837,14 @@ export class VfsBridgeFs {
     try {
       const entries: VfsDirEntry[] = await this.backend.listDir(relPath)
       const rules = await readBackendIgnoreRules(this.backend, relPath)
-      return entries.filter((entry) => !isGitIgnored(entry.path, rules, entry.kind)).map(e => ({
-        name: e.name,
-        isFile: e.kind === 'file',
-        isDirectory: e.kind === 'directory',
-        isSymbolicLink: false,
-      }))
+      return entries
+        .filter((entry) => !isGitIgnored(entry.path, rules, entry.kind))
+        .map((e) => ({
+          name: e.name,
+          isFile: e.kind === 'file',
+          isDirectory: e.kind === 'directory',
+          isSymbolicLink: false,
+        }))
     } catch {
       throw new Error(`ENOTDIR: not a directory, scandir '${path}'`)
     }
@@ -716,16 +859,24 @@ export class VfsBridgeFs {
       return
     }
 
-
     // Assets file
     if (this.isAssetsPath(normalized)) {
       if (!this.assetsBackend) return
       const relPath = this.toAssetsRelative(normalized)
       if (!relPath) return
       if (options?.recursive && this.assetsBackend.deleteDir) {
-        try { await this.assetsBackend.deleteDir(relPath); this._cachedAllPaths = null; return } catch { /* ignore: not a directory; deleteFile probe below handles it */ }
+        try {
+          await this.assetsBackend.deleteDir(relPath)
+          this._cachedAllPaths = null
+          return
+        } catch {
+          /* ignore: not a directory; deleteFile probe below handles it */
+        }
       }
-      try { await this.assetsBackend.deleteFile(relPath); this._cachedAllPaths = null } catch {
+      try {
+        await this.assetsBackend.deleteFile(relPath)
+        this._cachedAllPaths = null
+      } catch {
         if (!options?.force) throw new Error(`ENOENT: no such file or directory, rm '${path}'`)
       }
       return
@@ -738,9 +889,18 @@ export class VfsBridgeFs {
       const relPath = this.toAgentsRelative(normalized)
       if (!relPath) return
       if (options?.recursive && this.agentBackend.deleteDir) {
-        try { await this.agentBackend.deleteDir(relPath); this._cachedAllPaths = null; return } catch { /* ignore: not a directory; deleteFile probe below handles it */ }
+        try {
+          await this.agentBackend.deleteDir(relPath)
+          this._cachedAllPaths = null
+          return
+        } catch {
+          /* ignore: not a directory; deleteFile probe below handles it */
+        }
       }
-      try { await this.agentBackend.deleteFile(relPath); this._cachedAllPaths = null } catch {
+      try {
+        await this.agentBackend.deleteFile(relPath)
+        this._cachedAllPaths = null
+      } catch {
         if (!options?.force) throw new Error(`ENOENT: no such file or directory, rm '${path}'`)
       }
       return
@@ -793,7 +953,6 @@ export class VfsBridgeFs {
       throw new Error(`cp: cannot stat '${src}'`)
     }
 
-
     // Assets source
     if (this.isAssetsPath(srcNorm)) {
       if (!this.assetsBackend) throw new Error(`cp: cannot stat '${src}'`)
@@ -802,7 +961,9 @@ export class VfsBridgeFs {
         const result = await this.assetsBackend.readFile(srcRel)
         await this.writeFile(dest, await this.toWritableContent(result.content))
         return
-      } catch { throw new Error(`cp: cannot stat '${src}': No such file or directory`) }
+      } catch {
+        throw new Error(`cp: cannot stat '${src}': No such file or directory`)
+      }
     }
 
     // Agent namespace source
@@ -814,7 +975,9 @@ export class VfsBridgeFs {
         const result = await this.agentBackend.readFile(srcRel)
         await this.writeFile(dest, await this.toWritableContent(result.content))
         return
-      } catch { throw new Error(`cp: cannot stat '${src}': No such file or directory`) }
+      } catch {
+        throw new Error(`cp: cannot stat '${src}': No such file or directory`)
+      }
     }
 
     // Workspace source
@@ -912,9 +1075,15 @@ export class VfsBridgeFs {
   // ==========================================================================
 
   async chmod(_path: string, _mode: number): Promise<void> {}
-  async symlink(_target: string, _linkPath: string): Promise<void> { throw new Error('EOPNOTSUPP: symlinks not supported') }
-  async link(_existingPath: string, _newPath: string): Promise<void> { throw new Error('EOPNOTSUPP: hard links not supported') }
-  async readlink(_path: string): Promise<string> { throw new Error('EINVAL: not a symlink') }
+  async symlink(_target: string, _linkPath: string): Promise<void> {
+    throw new Error('EOPNOTSUPP: symlinks not supported')
+  }
+  async link(_existingPath: string, _newPath: string): Promise<void> {
+    throw new Error('EOPNOTSUPP: hard links not supported')
+  }
+  async readlink(_path: string): Promise<string> {
+    throw new Error('EINVAL: not a symlink')
+  }
 
   async realpath(path: string): Promise<string> {
     return this.normalizeAbsolutePath(path)
@@ -953,7 +1122,6 @@ export class VfsBridgeFs {
   // ==========================================================================
   // Internal helpers
   // ==========================================================================
-
 
   /** Check if a path is under the /agents mount point. */
   private isAgentsPath(path: string): boolean {
@@ -1009,7 +1177,7 @@ export class VfsBridgeFs {
   private isSystemPath(path: string): boolean {
     const normalized = path.startsWith('/') ? path : this.normalizeAbsolutePath(path)
     if (normalized === '/') return true
-    return SYSTEM_PREFIXES.some(p => normalized === p || normalized.startsWith(p + '/'))
+    return SYSTEM_PREFIXES.some((p) => normalized === p || normalized.startsWith(p + '/'))
   }
 
   /** Get a system file entry, or null if not in system map. */
@@ -1058,7 +1226,9 @@ export class VfsBridgeFs {
       }
     }
 
-    return Array.from(entries.values()).sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0)
+    return Array.from(entries.values()).sort((a, b) =>
+      a.name < b.name ? -1 : a.name > b.name ? 1 : 0
+    )
   }
 
   /**

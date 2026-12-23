@@ -31,22 +31,25 @@ describe('bound page action bridge', () => {
 
     await runPageAction({ type: 'snapshot' })
 
-    expect(runBoundPageAction).toHaveBeenCalledWith(
-      '7e30f3b0-d790-4d42-9e05-8f3d38e90be4',
-      { type: 'snapshot' },
-    )
+    expect(runBoundPageAction).toHaveBeenCalledWith('7e30f3b0-d790-4d42-9e05-8f3d38e90be4', {
+      type: 'snapshot',
+    })
   })
 
   it('sends the session-restored opaque binding for screenshots', async () => {
-    const captureBoundTab = vi.fn().mockResolvedValue({ ok: true, dataUrl: 'data:image/png;base64,aGVsbG8=' })
-    Object.assign(window, { __agentWeb: { ready: true, runBoundPageAction: vi.fn(), captureBoundTab } })
+    const captureBoundTab = vi
+      .fn()
+      .mockResolvedValue({ ok: true, dataUrl: 'data:image/png;base64,aGVsbG8=' })
+    Object.assign(window, {
+      __agentWeb: { ready: true, runBoundPageAction: vi.fn(), captureBoundTab },
+    })
 
     await captureTab('png')
 
     expect(captureBoundTab).toHaveBeenCalledWith(
       '7e30f3b0-d790-4d42-9e05-8f3d38e90be4',
       'png',
-      undefined,
+      undefined
     )
   })
 })

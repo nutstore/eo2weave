@@ -240,7 +240,10 @@ function ensureDraftAssistantForMessageStart(conv: DraftAssistantHolder): DraftA
  * The pure reducer that processes a DraftAssistantEvent and mutates
  * the draft state. Used by both main agent and subagent event pipelines.
  */
-export function applyDraftAssistantEvent(conv: DraftAssistantHolder, event: DraftAssistantEvent): void {
+export function applyDraftAssistantEvent(
+  conv: DraftAssistantHolder,
+  event: DraftAssistantEvent
+): void {
   if (event.type === 'message_start') {
     ensureDraftAssistantForMessageStart(conv)
     return
@@ -306,9 +309,13 @@ export function applyDraftAssistantEvent(conv: DraftAssistantHolder, event: Draf
       if (!draft.toolCalls.some((x) => x.id === event.toolCall.id)) {
         draft.toolCalls.push(event.toolCall)
       }
-      const activeStep = draft.activeToolStepId ? findDraftStep(draft, draft.activeToolStepId) : undefined
+      const activeStep = draft.activeToolStepId
+        ? findDraftStep(draft, draft.activeToolStepId)
+        : undefined
       const existing =
-        activeStep && activeStep.type === 'tool_call' && activeStep.toolCall.id === event.toolCall.id
+        activeStep &&
+        activeStep.type === 'tool_call' &&
+        activeStep.toolCall.id === event.toolCall.id
           ? activeStep
           : findLatestToolStepByToolCallId(draft, event.toolCall.id, true)
       if (existing && existing.type === 'tool_call') {
@@ -336,20 +343,25 @@ export function applyDraftAssistantEvent(conv: DraftAssistantHolder, event: Draf
       if (event.isCurrentToolDelta) {
         draft.toolArgs += event.argsDelta
       }
-      const step =
-        event.toolCallId
-          ? findLatestToolStepByToolCallId(draft, event.toolCallId, true) ||
-            findLatestToolStepByToolCallId(draft, event.toolCallId, false)
-          : (draft.activeToolStepId ? findDraftStep(draft, draft.activeToolStepId) : undefined)
+      const step = event.toolCallId
+        ? findLatestToolStepByToolCallId(draft, event.toolCallId, true) ||
+          findLatestToolStepByToolCallId(draft, event.toolCallId, false)
+        : draft.activeToolStepId
+          ? findDraftStep(draft, draft.activeToolStepId)
+          : undefined
       if (step && step.type === 'tool_call') {
         step.args += event.argsDelta
       }
       return
     }
     case 'tool_complete': {
-      const activeStep = draft.activeToolStepId ? findDraftStep(draft, draft.activeToolStepId) : undefined
+      const activeStep = draft.activeToolStepId
+        ? findDraftStep(draft, draft.activeToolStepId)
+        : undefined
       const completedStep =
-        activeStep && activeStep.type === 'tool_call' && activeStep.toolCall.id === event.toolCall.id
+        activeStep &&
+        activeStep.type === 'tool_call' &&
+        activeStep.toolCall.id === event.toolCall.id
           ? activeStep
           : findLatestToolStepByToolCallId(draft, event.toolCall.id, true) ||
             findLatestToolStepByToolCallId(draft, event.toolCall.id, false)

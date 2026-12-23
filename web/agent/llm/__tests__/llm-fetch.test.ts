@@ -58,12 +58,18 @@ describe('extension-first LLM fetch', () => {
     const { bridge } = replyBridge()
     const direct = vi.fn()
     const fetch = createLlmFetch(direct, () => bridge)
-    const response = await fetch('https://api.example.com/models', { headers: { Authorization: 'Bearer test-key' } })
+    const response = await fetch('https://api.example.com/models', {
+      headers: { Authorization: 'Bearer test-key' },
+    })
 
     expect(await response.text()).toBe('你好')
-    expect(bridge.mcpNetworkFetch).toHaveBeenCalledWith(expect.objectContaining({
-      url: 'https://api.example.com/models', method: 'GET', body: null,
-    }))
+    expect(bridge.mcpNetworkFetch).toHaveBeenCalledWith(
+      expect.objectContaining({
+        url: 'https://api.example.com/models',
+        method: 'GET',
+        body: null,
+      })
+    )
     const payload = bridge.mcpNetworkFetch.mock.calls[0][0]
     expect(new Headers(payload.headers as HeadersInit).get('authorization')).toBe('Bearer test-key')
     expect(direct).not.toHaveBeenCalled()
@@ -73,13 +79,19 @@ describe('extension-first LLM fetch', () => {
     const { bridge } = replyBridge('rate limited', 429)
     const direct = vi.fn()
     const fetch = createLlmFetch(direct, () => bridge)
-    const response = await fetch(new Request('https://api.example.com/chat/completions', {
-      method: 'POST', body: '{"stream":true}', headers: { Authorization: 'Bearer test-key' },
-    }))
+    const response = await fetch(
+      new Request('https://api.example.com/chat/completions', {
+        method: 'POST',
+        body: '{"stream":true}',
+        headers: { Authorization: 'Bearer test-key' },
+      })
+    )
 
     expect(response.status).toBe(429)
     expect(await response.text()).toBe('rate limited')
-    expect(bridge.mcpNetworkFetch).toHaveBeenCalledWith(expect.objectContaining({ method: 'POST', body: '{"stream":true}' }))
+    expect(bridge.mcpNetworkFetch).toHaveBeenCalledWith(
+      expect.objectContaining({ method: 'POST', body: '{"stream":true}' })
+    )
     expect(direct).not.toHaveBeenCalled()
   })
 
@@ -87,33 +99,45 @@ describe('extension-first LLM fetch', () => {
     const { bridge, cancel } = replyBridge()
     bridge.mcpNetworkFetch.mockImplementation(() => ({
       cancel,
-      async *[Symbol.asyncIterator]() { throw new Error('Bridge disconnected') },
+      async *[Symbol.asyncIterator]() {
+        throw new Error('Bridge disconnected')
+      },
     }))
     const direct = vi.fn()
-    await expect(createLlmFetch(direct, () => bridge)('https://api.example.com/models')).rejects.toThrow('Bridge disconnected')
+    await expect(
+      createLlmFetch(direct, () => bridge)('https://api.example.com/models')
+    ).rejects.toThrow('Bridge disconnected')
     expect(direct).not.toHaveBeenCalled()
     expect(cancel).toHaveBeenCalledTimes(1)
   })
 
-  it.each(['before headers', 'during streaming'])('cancels the extension request %s', async (phase) => {
-    const cancel = vi.fn()
-    const next = vi.fn()
-    if (phase === 'during streaming') next.mockResolvedValueOnce({ done: false, value: { type: 'response_start', status: 200 } })
-    next.mockImplementation(() => new Promise(() => {}))
-    const bridge: MCPNetworkBridge = {
-      ready: true, mcpNetworkCapabilities: { version: 2 },
-      mcpNetworkFetch: () => ({ cancel, [Symbol.asyncIterator]: () => ({ next }) }),
+  it.each(['before headers', 'during streaming'])(
+    'cancels the extension request %s',
+    async (phase) => {
+      const cancel = vi.fn()
+      const next = vi.fn()
+      if (phase === 'during streaming')
+        next.mockResolvedValueOnce({ done: false, value: { type: 'response_start', status: 200 } })
+      next.mockImplementation(() => new Promise(() => {}))
+      const bridge: MCPNetworkBridge = {
+        ready: true,
+        mcpNetworkCapabilities: { version: 2 },
+        mcpNetworkFetch: () => ({ cancel, [Symbol.asyncIterator]: () => ({ next }) }),
+      }
+      const controller = new AbortController()
+      const direct = vi.fn()
+      const pending = createLlmFetch(direct, () => bridge)(
+        'https://api.example.com/chat/completions',
+        { signal: controller.signal }
+      )
+      const result = phase === 'during streaming' ? (await pending).text() : pending
+      controller.abort()
+
+      await expect(result).rejects.toMatchObject({ name: 'AbortError' })
+      expect(cancel).toHaveBeenCalledTimes(1)
+      expect(direct).not.toHaveBeenCalled()
     }
-    const controller = new AbortController()
-    const direct = vi.fn()
-    const pending = createLlmFetch(direct, () => bridge)('https://api.example.com/chat/completions', { signal: controller.signal })
-    const result = phase === 'during streaming' ? (await pending).text() : pending
-    controller.abort()
-
-    await expect(result).rejects.toMatchObject({ name: 'AbortError' })
-    expect(cancel).toHaveBeenCalledTimes(1)
-    expect(direct).not.toHaveBeenCalled()
-  })
+  )
 })
 
 describe('SDK fetch routing', () => {
@@ -155,10 +179,18 @@ describe('SDK fetch routing', () => {
 
   it('recognizes providers registered after installation', async () => {
     const { bridge, direct } = install()
-    registerDynamicProvider('custom-transport-test', { baseURL: 'https://custom.example/api', modelName: 'test' }, {
-      category: 'custom', displayName: 'Test', models: [],
-    })
-    await (await fetch('https://custom.example/api/responses', { method: 'POST', body: '{}' })).text()
+    registerDynamicProvider(
+      'custom-transport-test',
+      { baseURL: 'https://custom.example/api', modelName: 'test' },
+      {
+        category: 'custom',
+        displayName: 'Test',
+        models: [],
+      }
+    )
+    await (
+      await fetch('https://custom.example/api/responses', { method: 'POST', body: '{}' })
+    ).text()
     expect(bridge.mcpNetworkFetch).toHaveBeenCalledTimes(1)
     expect(direct).not.toHaveBeenCalled()
   })
@@ -170,32 +202,54 @@ describe('SDK fetch routing', () => {
     // matching — otherwise the request falls through to browser fetch and
     // fails in bridge-only/CORS-restricted environments.
     const { bridge, direct } = install()
-    registerDynamicProvider('custom-root-base-test', { baseURL: 'https://selfhosted.example', modelName: 'test' }, {
-      category: 'custom', displayName: 'Root Base', models: [],
-    })
-    await (await fetch('https://selfhosted.example/chat/completions', { method: 'POST', body: '{}' })).text()
+    registerDynamicProvider(
+      'custom-root-base-test',
+      { baseURL: 'https://selfhosted.example', modelName: 'test' },
+      {
+        category: 'custom',
+        displayName: 'Root Base',
+        models: [],
+      }
+    )
+    await (
+      await fetch('https://selfhosted.example/chat/completions', { method: 'POST', body: '{}' })
+    ).text()
     expect(bridge.mcpNetworkFetch).toHaveBeenCalledTimes(1)
-    expect(bridge.mcpNetworkFetch).toHaveBeenCalledWith(expect.objectContaining({
-      url: 'https://selfhosted.example/chat/completions',
-    }))
+    expect(bridge.mcpNetworkFetch).toHaveBeenCalledWith(
+      expect.objectContaining({
+        url: 'https://selfhosted.example/chat/completions',
+      })
+    )
     expect(direct).not.toHaveBeenCalled()
   })
 
   it('routes a resolved SDK endpoint override and keeps browser mode non-recursive', async () => {
     const { bridge, direct } = install()
     installLlmBridgeFetch('https://override.example/custom/v1')
-    await (await fetch('https://override.example/custom/v1/messages', { method: 'POST', body: '{}' })).text()
+    await (
+      await fetch('https://override.example/custom/v1/messages', { method: 'POST', body: '{}' })
+    ).text()
     expect(bridge.mcpNetworkFetch).toHaveBeenCalledTimes(1)
     bridge.ready = false
-    expect(await (await fetch('https://override.example/custom/v1/messages', { method: 'POST', body: '{}' })).text()).toBe('direct')
+    expect(
+      await (
+        await fetch('https://override.example/custom/v1/messages', { method: 'POST', body: '{}' })
+      ).text()
+    ).toBe('direct')
     expect(direct).toHaveBeenCalledTimes(1)
   })
 
   it('leaves Codex requests to the existing dedicated transport', async () => {
     const { bridge, direct } = install()
-    registerDynamicProvider('codex-oauth', { baseURL: 'https://chatgpt.com/backend-api/codex', modelName: 'test' }, {
-      category: 'custom', displayName: 'Codex', models: [],
-    })
+    registerDynamicProvider(
+      'codex-oauth',
+      { baseURL: 'https://chatgpt.com/backend-api/codex', modelName: 'test' },
+      {
+        category: 'custom',
+        displayName: 'Codex',
+        models: [],
+      }
+    )
     await fetch('https://chatgpt.com/backend-api/codex/responses', { method: 'POST', body: '{}' })
     expect(direct).toHaveBeenCalledTimes(1)
     expect(bridge.mcpNetworkFetch).not.toHaveBeenCalled()

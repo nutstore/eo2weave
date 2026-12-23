@@ -6,19 +6,13 @@ import { withToolTimeout, isToolTimeoutError, ToolTimeoutError } from '../tool-u
 
 describe('withToolTimeout', () => {
   it('returns the original result when the promise resolves before timeout', async () => {
-    const result = await withToolTimeout(
-      Promise.resolve('hello'),
-      10_000,
-      'read',
-    )
+    const result = await withToolTimeout(Promise.resolve('hello'), 10_000, 'read')
     expect(result).toBe('hello')
   })
 
   it('rejects with ToolTimeoutError when the promise exceeds the timeout', async () => {
     const slow = new Promise<string>((resolve) => setTimeout(() => resolve('late'), 500))
-    await expect(
-      withToolTimeout(slow, 50, 'read'),
-    ).rejects.toThrow('read: timed out after 50ms')
+    await expect(withToolTimeout(slow, 50, 'read')).rejects.toThrow('read: timed out after 50ms')
   })
 
   it('the timeout error is recognised by isToolTimeoutError', async () => {
@@ -37,9 +31,7 @@ describe('withToolTimeout', () => {
 
   it('propagates the original rejection when the promise rejects before timeout', async () => {
     const failing = Promise.reject(new Error('disk full'))
-    await expect(
-      withToolTimeout(failing, 10_000, 'delete'),
-    ).rejects.toThrow('disk full')
+    await expect(withToolTimeout(failing, 10_000, 'delete')).rejects.toThrow('disk full')
   })
 
   it('cleans up the timer after success (no unhandled rejection)', async () => {

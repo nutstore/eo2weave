@@ -121,9 +121,14 @@ describe('Agent CRUD staleness across a project switch', () => {
     await useAgentsStore.getState().initialize('')
     mocks.route.activeProjectId = 'project-a'
     useAgentsStore.setState({
-      projectManager: null, loadedProjectId: null, agents: [],
-      activeAgentId: null, activeAgent: null, isLoading: false,
-      isInitialized: false, error: null,
+      projectManager: null,
+      loadedProjectId: null,
+      agents: [],
+      activeAgentId: null,
+      activeAgent: null,
+      isLoading: false,
+      isInitialized: false,
+      error: null,
     })
   })
 
@@ -151,7 +156,10 @@ describe('Agent CRUD staleness across a project switch', () => {
     // stale catalog write is suppressed: project-b's list stays intact.
     expect(created).toMatchObject({ id: 'new-agent' })
     expect(useAgentsStore.getState().loadedProjectId).toBe('project-b')
-    expect(useAgentsStore.getState().agents.map((a) => a.id)).toEqual(['default', 'project-b-agent'])
+    expect(useAgentsStore.getState().agents.map((a) => a.id)).toEqual([
+      'default',
+      'project-b-agent',
+    ])
     expect(useAgentsStore.getState().isLoading).toBe(false)
   })
 
@@ -182,7 +190,10 @@ describe('Agent CRUD staleness across a project switch', () => {
     expect(deleted).toBe(true)
     expect(useAgentsStore.getState().loadedProjectId).toBe('project-b')
     expect(useAgentsStore.getState().activeAgentId).toBe('project-b-agent')
-    expect(useAgentsStore.getState().agents.map((a) => a.id)).toEqual(['default', 'project-b-agent'])
+    expect(useAgentsStore.getState().agents.map((a) => a.id)).toEqual([
+      'default',
+      'project-b-agent',
+    ])
     expect(useAgentsStore.getState().isLoading).toBe(false)
   })
 })

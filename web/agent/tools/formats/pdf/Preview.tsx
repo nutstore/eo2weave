@@ -8,7 +8,15 @@
 
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist'
-import { FileText, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, RotateCw, Loader2 } from 'lucide-react'
+import {
+  FileText,
+  ChevronLeft,
+  ChevronRight,
+  ZoomIn,
+  ZoomOut,
+  RotateCw,
+  Loader2,
+} from 'lucide-react'
 import { formatBytes } from '@/lib/utils'
 import { getPdfjs } from './pdfjs'
 
@@ -80,7 +88,11 @@ function PageSlot({
 
       // Cancel any in-progress render for this slot
       if (renderTaskRef.current) {
-        try { renderTaskRef.current.cancel() } catch { /* ignore */ }
+        try {
+          renderTaskRef.current.cancel()
+        } catch {
+          /* ignore */
+        }
         renderTaskRef.current = null
       }
 
@@ -113,8 +125,10 @@ function PageSlot({
           await renderTextLayer(page, viewport, textLayerDiv)
         }
       } catch (err: unknown) {
-        const isCancel = err instanceof Error && 'name' in err
-          && (err as any).name === 'RenderingCancelledException'
+        const isCancel =
+          err instanceof Error &&
+          'name' in err &&
+          (err as any).name === 'RenderingCancelledException'
         if (!isCancel && !cancelled) {
           console.error(`PDF render error (page ${pageNum}):`, err)
         }
@@ -126,18 +140,18 @@ function PageSlot({
     return () => {
       cancelled = true
       if (renderTaskRef.current) {
-        try { renderTaskRef.current.cancel() } catch { /* ignore */ }
+        try {
+          renderTaskRef.current.cancel()
+        } catch {
+          /* ignore */
+        }
         renderTaskRef.current = null
       }
     }
   }, [isVisible, pageNum, scale, rotation])
 
   return (
-    <div
-      data-page={pageNum}
-      className="cw-pdf-page-slot"
-      style={{ height: displaySize.height }}
-    >
+    <div data-page={pageNum} className="cw-pdf-page-slot" style={{ height: displaySize.height }}>
       <div
         className="cw-pdf-page-inner"
         style={{
@@ -149,14 +163,8 @@ function PageSlot({
           visibility: isVisible ? 'visible' : 'hidden',
         }}
       >
-        <canvas
-          ref={canvasRef}
-          className="shadow-lg"
-        />
-        <div
-          ref={textLayerRef}
-          className="cw-pdf-text-layer"
-        />
+        <canvas ref={canvasRef} className="shadow-lg" />
+        <div ref={textLayerRef} className="cw-pdf-text-layer" />
       </div>
     </div>
   )
@@ -171,7 +179,7 @@ function PageSlot({
 async function renderTextLayer(
   page: PDFPageProxy,
   viewport: ReturnType<PDFPageProxy['getViewport']>,
-  container: HTMLDivElement | null,
+  container: HTMLDivElement | null
 ) {
   if (!container) return
 
@@ -216,7 +224,11 @@ let _sharedDocRef: PDFDocumentProxy | null = null
 
 // ── Main Component ─────────────────────────────────────────────────────────
 
-export function PdfPreview({ blob, fileName, fileSize }: {
+export function PdfPreview({
+  blob,
+  fileName,
+  fileSize,
+}: {
   blob: Blob
   fileName: string
   fileSize: number
@@ -338,7 +350,7 @@ export function PdfPreview({ blob, fileName, fileSize }: {
 
         if (changed) {
           // Trigger re-render so renderBuffer recomputes
-          setRenderTick(n => n + 1)
+          setRenderTick((n) => n + 1)
         }
       },
       {
@@ -433,13 +445,13 @@ export function PdfPreview({ blob, fileName, fileSize }: {
     const handler = (e: KeyboardEvent) => {
       if (e.key === '+' || e.key === '=') {
         e.preventDefault()
-        setScale(s => Math.min(3, s + 0.25))
+        setScale((s) => Math.min(3, s + 0.25))
       } else if (e.key === '-') {
         e.preventDefault()
-        setScale(s => Math.max(0.25, s - 0.25))
+        setScale((s) => Math.max(0.25, s - 0.25))
       } else if (e.key === 'r') {
         e.preventDefault()
-        setRotation(r => (r + 90) % 360)
+        setRotation((r) => (r + 90) % 360)
       }
     }
 
@@ -477,9 +489,9 @@ export function PdfPreview({ blob, fileName, fileSize }: {
     scrollToPage(Math.min(totalPages, currentPage + 1))
   }, [currentPage, totalPages, scrollToPage])
 
-  const zoomIn = useCallback(() => setScale(s => Math.min(3, s + 0.25)), [])
-  const zoomOut = useCallback(() => setScale(s => Math.max(0.25, s - 0.25)), [])
-  const rotate = useCallback(() => setRotation(r => (r + 90) % 360), [])
+  const zoomIn = useCallback(() => setScale((s) => Math.min(3, s + 0.25)), [])
+  const zoomOut = useCallback(() => setScale((s) => Math.max(0.25, s - 0.25)), [])
+  const rotate = useCallback(() => setRotation((r) => (r + 90) % 360), [])
 
   const [pageInput, setPageInput] = useState<string | null>(null)
 
@@ -496,14 +508,17 @@ export function PdfPreview({ blob, fileName, fileSize }: {
     }
   }, [pageInput, totalPages, scrollToPage])
 
-  const handlePageInputKeyDown = useCallback((e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') {
-      e.preventDefault()
-      handlePageInputCommit()
-    } else if (e.key === 'Escape') {
-      setPageInput(null)
-    }
-  }, [handlePageInputCommit])
+  const handlePageInputKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLInputElement>) => {
+      if (e.key === 'Enter') {
+        e.preventDefault()
+        handlePageInputCommit()
+      } else if (e.key === 'Escape') {
+        setPageInput(null)
+      }
+    },
+    [handlePageInputCommit]
+  )
 
   // ── Render ─────────────────────────────────────────────────────────────
 
@@ -539,13 +554,15 @@ export function PdfPreview({ blob, fileName, fileSize }: {
         {/* File info */}
         <div className="flex items-center gap-1.5">
           <FileText className="h-3.5 w-3.5 text-red-500" />
-          <span className="max-w-[160px] truncate text-[11px] font-medium text-neutral-700 text-neutral-300 text-neutral-300 dark:text-neutral-300">
+          <span className="max-w-[160px] truncate text-[11px] font-medium text-neutral-300 text-neutral-700 dark:text-neutral-300">
             {fileName}
           </span>
           <span className="text-[10px] text-neutral-400">({formatBytes(fileSize)})</span>
         </div>
 
-        <span className="text-[10px] text-neutral-300 text-neutral-700 text-neutral-700 dark:text-neutral-700">|</span>
+        <span className="text-[10px] text-neutral-300 text-neutral-700 dark:text-neutral-700">
+          |
+        </span>
 
         {/* Page navigation */}
         <div className="flex items-center gap-1">
@@ -565,7 +582,7 @@ export function PdfPreview({ blob, fileName, fileSize }: {
               onChange={handlePageInputChange}
               onKeyDown={handlePageInputKeyDown}
               onBlur={handlePageInputCommit}
-              className="w-8 rounded border border-neutral-200 bg-transparent text-center text-[11px] text-neutral-700 dark:border-neutral-700 text-neutral-300 text-neutral-300 dark:text-neutral-300"
+              className="w-8 rounded border border-neutral-200 bg-transparent text-center text-[11px] text-neutral-300 text-neutral-700 dark:border-neutral-700 dark:text-neutral-300"
               style={{ lineHeight: '18px' }}
             />
             <span className="text-neutral-400">/</span>
@@ -582,7 +599,9 @@ export function PdfPreview({ blob, fileName, fileSize }: {
           </button>
         </div>
 
-        <span className="text-[10px] text-neutral-300 text-neutral-700 text-neutral-700 dark:text-neutral-700">|</span>
+        <span className="text-[10px] text-neutral-300 text-neutral-700 dark:text-neutral-700">
+          |
+        </span>
 
         {/* Zoom controls */}
         <div className="flex items-center gap-1">
@@ -620,11 +639,8 @@ export function PdfPreview({ blob, fileName, fileSize }: {
       </div>
 
       {/* PDF Pages — continuous scroll container */}
-      <div
-        ref={containerRef}
-        className="flex-1 overflow-auto"
-      >
-        <div className="flex flex-col items-center gap-4 py-4 px-6">
+      <div ref={containerRef} className="flex-1 overflow-auto">
+        <div className="flex flex-col items-center gap-4 px-6 py-4">
           {pageSizes.map((ps, i) => {
             const pageNum = i + 1
             return (

@@ -3,7 +3,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const { provider, keyStore, settings } = vi.hoisted(() => ({
   provider: {
     update: vi.fn<() => Promise<Array<{ id: string; name: string }>>>(),
-    prepare: vi.fn<(accessToken: string, signal?: AbortSignal) => Promise<{ models: Array<{ id: string; name: string }>; status: 'ready' | 'empty' | 'failed' }>>(),
+    prepare: vi.fn<
+      (
+        accessToken: string,
+        signal?: AbortSignal
+      ) => Promise<{
+        models: Array<{ id: string; name: string }>
+        status: 'ready' | 'empty' | 'failed'
+      }>
+    >(),
     register: vi.fn(),
     unregister: vi.fn(),
   },
@@ -72,10 +80,17 @@ describe('applyGatewayLoginTokens', () => {
     ;(settings as any).markPinnedModelsSeen = vi.fn()
     savedKey = 'previous-key'
     keyStore.load.mockImplementation(async () => savedKey)
-    keyStore.save.mockImplementation(async (_id, key) => { savedKey = key })
-    keyStore.delete.mockImplementation(async () => { savedKey = null })
+    keyStore.save.mockImplementation(async (_id, key) => {
+      savedKey = key
+    })
+    keyStore.delete.mockImplementation(async () => {
+      savedKey = null
+    })
     provider.update.mockResolvedValue([{ id: 'new-model', name: 'New' }])
-    provider.prepare.mockResolvedValue({ models: [{ id: 'new-model', name: 'New' }], status: 'ready' })
+    provider.prepare.mockResolvedValue({
+      models: [{ id: 'new-model', name: 'New' }],
+      status: 'ready',
+    })
   })
 
   afterEach(async () => {
@@ -98,26 +113,44 @@ describe('applyGatewayLoginTokens', () => {
 
     now += 1000
     const attemptStartedAt = Date.now()
-    localStorage.setItem('llm-gateway-tokens', JSON.stringify({
-      access_token: 'expired-access', refresh_token: 'expired-refresh',
-      access_expires_at: now - 2000, refresh_expires_at: now - 1000,
-      client_id: 'client', base_url: 'https://gateway.example',
-    }))
+    localStorage.setItem(
+      'llm-gateway-tokens',
+      JSON.stringify({
+        access_token: 'expired-access',
+        refresh_token: 'expired-refresh',
+        access_expires_at: now - 2000,
+        refresh_expires_at: now - 1000,
+        client_id: 'client',
+        base_url: 'https://gateway.example',
+      })
+    )
 
     now += 1000
-    await expect(resolveGatewayDispatchCredential('https://gateway.example', 'client')).resolves.toMatchObject({ ok: false, kind: 'expired' })
+    await expect(
+      resolveGatewayDispatchCredential('https://gateway.example', 'client')
+    ).resolves.toMatchObject({ ok: false, kind: 'expired' })
     expect(localStorage.getItem('llm-gateway-tokens')).toBeNull()
     expect(localStorage.getItem('__llm_gateway_expired_session__')).toBe(String(now))
     expect(getGatewayCredentialStatus()).toBe('expired')
 
     now += 1000
-    await expect(applyGatewayLoginTokens('approved-new-access', {
-      attemptStartedAt,
-      onCommit: () => persistDeviceLoginTokens({
-        access_token: 'approved-new-access', token_type: 'Bearer', expires_in: 3600,
-        refresh_token: 'approved-new-refresh', refresh_expires_in: 86400,
-      }, 'client', 'https://gateway.example'),
-    })).resolves.toMatchObject({ ok: true })
+    await expect(
+      applyGatewayLoginTokens('approved-new-access', {
+        attemptStartedAt,
+        onCommit: () =>
+          persistDeviceLoginTokens(
+            {
+              access_token: 'approved-new-access',
+              token_type: 'Bearer',
+              expires_in: 3600,
+              refresh_token: 'approved-new-refresh',
+              refresh_expires_in: 86400,
+            },
+            'client',
+            'https://gateway.example'
+          ),
+      })
+    ).resolves.toMatchObject({ ok: true })
     expect(JSON.parse(localStorage.getItem('llm-gateway-tokens')!)).toMatchObject({
       access_token: 'approved-new-access',
       refresh_token: 'approved-new-refresh',
@@ -139,14 +172,25 @@ describe('applyGatewayLoginTokens', () => {
     expect(getGatewayCredentialStatus()).toBe('missing')
 
     now += 1000
-    const supersededCommit = vi.fn(() => persistDeviceLoginTokens({
-      access_token: 'superseded-access', token_type: 'Bearer', expires_in: 3600,
-      refresh_token: 'superseded-refresh', refresh_expires_in: 86400,
-    }, 'client', 'https://gateway.example'))
-    await expect(applyGatewayLoginTokens('superseded-access', {
-      attemptStartedAt,
-      onCommit: supersededCommit,
-    })).rejects.toThrow('logout superseded this attempt')
+    const supersededCommit = vi.fn(() =>
+      persistDeviceLoginTokens(
+        {
+          access_token: 'superseded-access',
+          token_type: 'Bearer',
+          expires_in: 3600,
+          refresh_token: 'superseded-refresh',
+          refresh_expires_in: 86400,
+        },
+        'client',
+        'https://gateway.example'
+      )
+    )
+    await expect(
+      applyGatewayLoginTokens('superseded-access', {
+        attemptStartedAt,
+        onCommit: supersededCommit,
+      })
+    ).rejects.toThrow('logout superseded this attempt')
     expect(supersededCommit).not.toHaveBeenCalled()
     expect(localStorage.getItem('llm-gateway-tokens')).toBeNull()
     expect(getGatewayCredentialStatus()).toBe('missing')
@@ -154,13 +198,23 @@ describe('applyGatewayLoginTokens', () => {
     now += 1000
     const laterAttemptStartedAt = Date.now()
     now += 1000
-    await expect(applyGatewayLoginTokens('later-access', {
-      attemptStartedAt: laterAttemptStartedAt,
-      onCommit: () => persistDeviceLoginTokens({
-        access_token: 'later-access', token_type: 'Bearer', expires_in: 3600,
-        refresh_token: 'later-refresh', refresh_expires_in: 86400,
-      }, 'client', 'https://gateway.example'),
-    })).resolves.toMatchObject({ ok: true })
+    await expect(
+      applyGatewayLoginTokens('later-access', {
+        attemptStartedAt: laterAttemptStartedAt,
+        onCommit: () =>
+          persistDeviceLoginTokens(
+            {
+              access_token: 'later-access',
+              token_type: 'Bearer',
+              expires_in: 3600,
+              refresh_token: 'later-refresh',
+              refresh_expires_in: 86400,
+            },
+            'client',
+            'https://gateway.example'
+          ),
+      })
+    ).resolves.toMatchObject({ ok: true })
     expect(JSON.parse(localStorage.getItem('llm-gateway-tokens')!)).toMatchObject({
       access_token: 'later-access',
       refresh_token: 'later-refresh',
@@ -174,13 +228,24 @@ describe('applyGatewayLoginTokens', () => {
     // provider.prepare has been invoked and its promise is still pending,
     // then cancel. Aborting before the awaited import reaches prepare would
     // pass trivially even if cancellation mid-preparation were mishandled.
-    let finish!: (result: { models: Array<{ id: string; name: string }>; status: 'ready' | 'empty' | 'failed' }) => void
-    const models = new Promise<{ models: Array<{ id: string; name: string }>; status: 'ready' | 'empty' | 'failed' }>((resolve) => { finish = resolve })
+    let finish!: (result: {
+      models: Array<{ id: string; name: string }>
+      status: 'ready' | 'empty' | 'failed'
+    }) => void
+    const models = new Promise<{
+      models: Array<{ id: string; name: string }>
+      status: 'ready' | 'empty' | 'failed'
+    }>((resolve) => {
+      finish = resolve
+    })
     provider.update.mockReturnValue(Promise.resolve([{ id: 'new-model', name: 'New' }]))
     provider.prepare.mockReturnValue(models)
     const controller = new AbortController()
     const commit = vi.fn()
-    const pending = applyGatewayLoginTokens('new-key', { signal: controller.signal, onCommit: commit })
+    const pending = applyGatewayLoginTokens('new-key', {
+      signal: controller.signal,
+      onCommit: commit,
+    })
     // Preparation started and is pending → NOW the cancellation is mid-flight.
     await vi.waitFor(() => expect(provider.prepare).toHaveBeenCalledTimes(1))
     controller.abort()
@@ -212,7 +277,7 @@ describe('applyGatewayLoginTokens', () => {
     await applyGatewayLoginTokens('new-key')
     expect(settings.switchProviderAndModel).toHaveBeenCalledWith(
       'llm-gateway',
-      'deepseek-v4.1-flash',
+      'deepseek-v4.1-flash'
     )
     // Fresh login: the curated default is seeded as favorites.
     expect((settings as any).setPinnedModels).toHaveBeenCalledWith('llm-gateway', [
@@ -240,7 +305,7 @@ describe('applyGatewayLoginTokens', () => {
     await applyGatewayLoginTokens('new-key')
     expect(settings.switchProviderAndModel).toHaveBeenCalledWith(
       'llm-gateway',
-      'deepseek-v4.1-flash',
+      'deepseek-v4.1-flash'
     )
     // Favorites preserved: seeding never fires for a returning user.
     expect((settings as any).setPinnedModels).not.toHaveBeenCalled()
@@ -287,15 +352,16 @@ describe('applyGatewayLoginTokens', () => {
       let discoverySettled = false
       provider.prepare.mockImplementation(
         (_token: string, signal?: AbortSignal) =>
-          new Promise<{ models: Array<{ id: string; name: string }>; status: 'ready' | 'empty' | 'failed' }>(
-            (_resolve, reject) => {
-              if (!signal) throw new Error('expected an internal signal')
-              signal.addEventListener('abort', () => {
-                discoverySettled = true
-                reject(signal.reason)
-              })
-            },
-          ),
+          new Promise<{
+            models: Array<{ id: string; name: string }>
+            status: 'ready' | 'empty' | 'failed'
+          }>((_resolve, reject) => {
+            if (!signal) throw new Error('expected an internal signal')
+            signal.addEventListener('abort', () => {
+              discoverySettled = true
+              reject(signal.reason)
+            })
+          })
       )
       const pending = applyGatewayLoginTokens('new-key')
       await vi.waitFor(() => expect(provider.prepare).toHaveBeenCalledTimes(1))
@@ -321,11 +387,12 @@ describe('applyGatewayLoginTokens', () => {
       const callerController = new AbortController()
       provider.prepare.mockImplementation(
         (_token: string, signal?: AbortSignal) =>
-          new Promise<{ models: Array<{ id: string; name: string }>; status: 'ready' | 'empty' | 'failed' }>(
-            (_resolve, reject) => {
-              signal?.addEventListener('abort', () => reject(signal.reason))
-            },
-          ),
+          new Promise<{
+            models: Array<{ id: string; name: string }>
+            status: 'ready' | 'empty' | 'failed'
+          }>((_resolve, reject) => {
+            signal?.addEventListener('abort', () => reject(signal.reason))
+          })
       )
       const pending = applyGatewayLoginTokens('new-key', { signal: callerController.signal })
       await vi.waitFor(() => expect(provider.prepare).toHaveBeenCalledTimes(1))

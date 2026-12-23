@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_ITERATION_LIMIT, MAX_ITERATION_LIMIT, resolveIterationLimit } from '@/agent/loop/iteration-limit'
+import {
+  DEFAULT_ITERATION_LIMIT,
+  MAX_ITERATION_LIMIT,
+  resolveIterationLimit,
+} from '@/agent/loop/iteration-limit'
 
 describe('resolveIterationLimit', () => {
   it('keeps 0 as unlimited', () => {
