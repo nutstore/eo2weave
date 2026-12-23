@@ -10,7 +10,10 @@ describe('draft assistant reasoning duration', () => {
     applyDraftAssistantEvent(holder, { type: 'message_start' })
     applyDraftAssistantEvent(holder, { type: 'reasoning_start' })
     vi.advanceTimersByTime(2_500)
-    applyDraftAssistantEvent(holder, { type: 'reasoning_complete', reasoning: 'Checking the implementation.' })
+    applyDraftAssistantEvent(holder, {
+      type: 'reasoning_complete',
+      reasoning: 'Checking the implementation.',
+    })
 
     const step = holder.draftAssistant?.steps.find((candidate) => candidate.type === 'reasoning')
     expect(step).toMatchObject({

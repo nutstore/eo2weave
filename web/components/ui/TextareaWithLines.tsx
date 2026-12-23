@@ -18,7 +18,13 @@ export interface TextareaWithLinesProps {
 }
 
 export function TextareaWithLines({
-  value, onChange, placeholder, rows, className, disabled, 'data-testid': testId,
+  value,
+  onChange,
+  placeholder,
+  rows,
+  className,
+  disabled,
+  'data-testid': testId,
 }: TextareaWithLinesProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const lineNumbersRef = useRef<HTMLDivElement>(null)
@@ -32,26 +38,34 @@ export function TextareaWithLines({
     }
   }, [])
 
-  const handleKeyDown = useCallback((e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === 'Tab') {
-      e.preventDefault()
-      const textarea = e.currentTarget
-      const start = textarea.selectionStart
-      const end = textarea.selectionEnd
-      const newValue = value.substring(0, start) + '  ' + value.substring(end)
-      const syntheticEvent = {
-        target: { value: newValue, selectionStart: start + 2, selectionEnd: start + 2 },
-      } as React.ChangeEvent<HTMLTextAreaElement>
-      onChange(syntheticEvent)
-      requestAnimationFrame(() => {
-        textarea.selectionStart = start + 2
-        textarea.selectionEnd = start + 2
-      })
-    }
-  }, [value, onChange])
+  const handleKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+      if (e.key === 'Tab') {
+        e.preventDefault()
+        const textarea = e.currentTarget
+        const start = textarea.selectionStart
+        const end = textarea.selectionEnd
+        const newValue = value.substring(0, start) + '  ' + value.substring(end)
+        const syntheticEvent = {
+          target: { value: newValue, selectionStart: start + 2, selectionEnd: start + 2 },
+        } as React.ChangeEvent<HTMLTextAreaElement>
+        onChange(syntheticEvent)
+        requestAnimationFrame(() => {
+          textarea.selectionStart = start + 2
+          textarea.selectionEnd = start + 2
+        })
+      }
+    },
+    [value, onChange]
+  )
 
   return (
-    <div className={cn('flex overflow-hidden rounded-lg border border-neutral-200 dark:border-neutral-600', className)}>
+    <div
+      className={cn(
+        'flex overflow-hidden rounded-lg border border-neutral-200 dark:border-neutral-600',
+        className
+      )}
+    >
       {/* Line numbers */}
       <div
         ref={lineNumbersRef}

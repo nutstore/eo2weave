@@ -34,7 +34,11 @@ export function ContextSummaryCard({ content }: ContextSummaryCardProps) {
             <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] text-amber-700 dark:bg-amber-900/60 dark:text-amber-200">
               {expanded ? t('common.expanded') : t('common.summary')}
             </span>
-            <motion.div animate={{ rotate: expanded ? 180 : 0 }} transition={{ duration: 0.24, ease: 'easeOut' }} className="ml-auto shrink-0">
+            <motion.div
+              animate={{ rotate: expanded ? 180 : 0 }}
+              transition={{ duration: 0.24, ease: 'easeOut' }}
+              className="ml-auto shrink-0"
+            >
               <ChevronDown className="h-4 w-4 text-amber-600 dark:text-amber-300" />
             </motion.div>
           </div>

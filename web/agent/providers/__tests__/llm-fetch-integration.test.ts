@@ -1,11 +1,19 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { getApiProvider } from '@earendil-works/pi-ai'
 import { fetchDeepSeekBalance } from '../deepseek-provider'
-import { createDeviceSession, fetchGatewayModels, fetchRateLimits, pollDeviceToken } from '../llm-gateway-auth'
+import {
+  createDeviceSession,
+  fetchGatewayModels,
+  fetchRateLimits,
+  pollDeviceToken,
+} from '../llm-gateway-auth'
 import { getGatewayBaseURL } from '../gateway-base-url'
 import { getOpenRouterPricing, refreshOpenRouterModelsNow } from '../openrouter-pricing'
 import { llmFetch } from '@/agent/llm/llm-fetch'
-import { CW_OPENAI_FETCH_API, ensurePiAICustomProvidersRegistered } from '@/agent/llm/pi-ai-custom-openai-fetch'
+import {
+  CW_OPENAI_FETCH_API,
+  ensurePiAICustomProvidersRegistered,
+} from '@/agent/llm/pi-ai-custom-openai-fetch'
 
 function connectBridge(body: string, contentType = 'application/json') {
   const browserFetch = vi.fn().mockRejectedValue(new Error('Browser CORS blocked'))
@@ -37,43 +45,68 @@ describe('provider HTTP requests through the extension', () => {
     const payload = { is_available: true, balance_infos: [{ currency: 'CNY', total_balance: '5' }] }
     const { browserFetch, mcpNetworkFetch } = connectBridge(JSON.stringify(payload))
 
-    expect(await fetchDeepSeekBalance('balance-key', 'https://api.deepseek.com/v1')).toEqual(payload)
-    expect(mcpNetworkFetch).toHaveBeenCalledWith(expect.objectContaining({
-      url: 'https://api.deepseek.com/user/balance',
-    }))
-    expect(new Headers(mcpNetworkFetch.mock.calls[0][0].headers as HeadersInit).get('authorization')).toBe('Bearer balance-key')
+    expect(await fetchDeepSeekBalance('balance-key', 'https://api.deepseek.com/v1')).toEqual(
+      payload
+    )
+    expect(mcpNetworkFetch).toHaveBeenCalledWith(
+      expect.objectContaining({
+        url: 'https://api.deepseek.com/user/balance',
+      })
+    )
+    expect(
+      new Headers(mcpNetworkFetch.mock.calls[0][0].headers as HeadersInit).get('authorization')
+    ).toBe('Bearer balance-key')
     expect(browserFetch).not.toHaveBeenCalled()
   })
 
   it('refreshes OpenRouter pricing from an extension response', async () => {
-    const { browserFetch, mcpNetworkFetch } = connectBridge(JSON.stringify({
-      data: [{ id: 'bridge-test/new-model', pricing: { prompt: '0.000001', completion: '0.000002' } }],
-    }))
+    const { browserFetch, mcpNetworkFetch } = connectBridge(
+      JSON.stringify({
+        data: [
+          { id: 'bridge-test/new-model', pricing: { prompt: '0.000001', completion: '0.000002' } },
+        ],
+      })
+    )
 
     expect(await refreshOpenRouterModelsNow()).toBe(true)
     expect(getOpenRouterPricing('bridge-test/new-model')).toEqual({ input: 1, output: 2 })
-    expect(mcpNetworkFetch).toHaveBeenCalledWith(expect.objectContaining({ url: 'https://openrouter.ai/api/v1/models' }))
+    expect(mcpNetworkFetch).toHaveBeenCalledWith(
+      expect.objectContaining({ url: 'https://openrouter.ai/api/v1/models' })
+    )
     expect(browserFetch).not.toHaveBeenCalled()
   })
 
   it('uses the extension for gateway login, polling, models and quotas', async () => {
-    const { browserFetch, mcpNetworkFetch } = connectBridge(JSON.stringify({ data: [{ id: 'gateway-model' }] }))
+    const { browserFetch, mcpNetworkFetch } = connectBridge(
+      JSON.stringify({ data: [{ id: 'gateway-model' }] })
+    )
 
     await createDeviceSession('https://gw.example', 'test-client')
     await pollDeviceToken('https://gw.example', 'device-code', 'user-code')
     expect(await fetchGatewayModels('https://gw.example', 'gateway-token')).toEqual({
-      models: [{ id: 'gateway-model', name: 'gateway-model' }], status: 'ready',
+      models: [{ id: 'gateway-model', name: 'gateway-model' }],
+      status: 'ready',
     })
     await fetchRateLimits('https://gw.example', 'gateway-token')
 
     expect(mcpNetworkFetch.mock.calls.map(([request]) => request)).toEqual([
-      expect.objectContaining({ url: 'https://gw.example/v1/auth/device/code', method: 'POST', body: JSON.stringify({ client_id: 'test-client' }) }),
-      expect.objectContaining({ url: 'https://gw.example/v1/auth/device/token', method: 'POST', body: JSON.stringify({ device_code: 'device-code', user_code: 'user-code' }) }),
+      expect.objectContaining({
+        url: 'https://gw.example/v1/auth/device/code',
+        method: 'POST',
+        body: JSON.stringify({ client_id: 'test-client' }),
+      }),
+      expect.objectContaining({
+        url: 'https://gw.example/v1/auth/device/token',
+        method: 'POST',
+        body: JSON.stringify({ device_code: 'device-code', user_code: 'user-code' }),
+      }),
       expect.objectContaining({ url: 'https://gw.example/v1/models' }),
       expect.objectContaining({ url: 'https://gw.example/v1/rate-limits' }),
     ])
     for (const [request] of mcpNetworkFetch.mock.calls.slice(2)) {
-      expect(new Headers(request.headers as HeadersInit).get('authorization')).toBe('Bearer gateway-token')
+      expect(new Headers(request.headers as HeadersInit).get('authorization')).toBe(
+        'Bearer gateway-token'
+      )
     }
     expect(browserFetch).not.toHaveBeenCalled()
   })
@@ -81,29 +114,47 @@ describe('provider HTTP requests through the extension', () => {
   it('streams a custom OpenAI chat response through the extension', async () => {
     const { browserFetch, mcpNetworkFetch } = connectBridge(
       'data: {"choices":[{"delta":{"content":"Hello"},"finish_reason":null}]}\n\ndata: {"choices":[{"delta":{},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n',
-      'text/event-stream',
+      'text/event-stream'
     )
     ensurePiAICustomProvidersRegistered()
     const handler = getApiProvider(CW_OPENAI_FETCH_API)!
-    const stream = handler.stream({
-      id: 'local-model', api: CW_OPENAI_FETCH_API, provider: 'custom', name: 'Local Model',
-      baseUrl: 'https://custom.example/v1', reasoning: false, input: ['text'],
-      cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }, contextWindow: 128000, maxTokens: 8192,
-    }, { messages: [{ role: 'user', content: 'Hi', timestamp: 0 }] }, { apiKey: 'chat-key' })
+    const stream = handler.stream(
+      {
+        id: 'local-model',
+        api: CW_OPENAI_FETCH_API,
+        provider: 'custom',
+        name: 'Local Model',
+        baseUrl: 'https://custom.example/v1',
+        reasoning: false,
+        input: ['text'],
+        cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+        contextWindow: 128000,
+        maxTokens: 8192,
+      },
+      { messages: [{ role: 'user', content: 'Hi', timestamp: 0 }] },
+      { apiKey: 'chat-key' }
+    )
 
     const result = await stream.result()
 
     expect(result.stopReason).toBe('stop')
     expect(result.content).toEqual([{ type: 'text', text: 'Hello' }])
-    expect(mcpNetworkFetch).toHaveBeenCalledWith(expect.objectContaining({
-      url: 'https://custom.example/v1/chat/completions', method: 'POST',
-    }))
-    expect(new Headers(mcpNetworkFetch.mock.calls[0][0].headers as HeadersInit).get('authorization')).toBe('Bearer chat-key')
+    expect(mcpNetworkFetch).toHaveBeenCalledWith(
+      expect.objectContaining({
+        url: 'https://custom.example/v1/chat/completions',
+        method: 'POST',
+      })
+    )
+    expect(
+      new Headers(mcpNetworkFetch.mock.calls[0][0].headers as HeadersInit).get('authorization')
+    ).toBe('Bearer chat-key')
     expect(browserFetch).not.toHaveBeenCalled()
   })
 
   it('never routes Nutstore gateway traffic through the extension (issue #391)', async () => {
-    const { browserFetch, mcpNetworkFetch } = connectBridge(JSON.stringify({ data: [{ id: 'gateway-model' }] }))
+    const { browserFetch, mcpNetworkFetch } = connectBridge(
+      JSON.stringify({ data: [{ id: 'gateway-model' }] })
+    )
 
     const gwBase = getGatewayBaseURL()
     const { performDeviceCodeFlow } = await import('@/agent/providers/llm-gateway-auth')
@@ -119,7 +170,7 @@ describe('provider HTTP requests through the extension', () => {
 
     expect(mcpNetworkFetch).not.toHaveBeenCalled()
     const calledUrls = browserFetch.mock.calls.map(([input]) =>
-      input instanceof Request ? input.url : String(input),
+      input instanceof Request ? input.url : String(input)
     )
     expect(calledUrls).toContain(`${gwBase}/v1/auth/device/code`)
   })
@@ -140,7 +191,9 @@ describe('provider HTTP requests through the extension', () => {
     connectBridge(JSON.stringify({ data: [] }))
     // The direct transport resolves through globalThis.fetch at call time;
     // give it a resolving mock so the assertion observes the routing itself.
-    const directFetch = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => new Response('direct'))
+    const directFetch = vi.fn(
+      async (_input: RequestInfo | URL, _init?: RequestInit) => new Response('direct')
+    )
     vi.stubGlobal('fetch', directFetch)
     await llmFetch(url)
     expect(directFetch).toHaveBeenCalledTimes(1)
@@ -164,9 +217,10 @@ describe('gateway direct-fetch hardening (issue #394)', () => {
 
   it('applies redirect:error and a response-header timeout to gateway requests on the direct path', async () => {
     const browserFetch = connectDirectFetch(
-      vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
-        new Response('{}', { status: 200 }),
-      ),
+      vi.fn(
+        async (_input: RequestInfo | URL, _init?: RequestInit) =>
+          new Response('{}', { status: 200 })
+      )
     )
 
     const gwBase = getGatewayBaseURL()
@@ -185,20 +239,19 @@ describe('gateway direct-fetch hardening (issue #394)', () => {
     // and never with the request's credentials. The mock plays the redirect
     // response honestly and asserts on what the code DISPATCHED.
     const browserFetch = connectDirectFetch(
-      vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
-        new Response(null, {
-          status: 302,
-          statusText: 'Found',
-          headers: { location: 'https://evil.example/v1/auth/device/token' },
-        }),
-      ),
+      vi.fn(
+        async (_input: RequestInfo | URL, _init?: RequestInit) =>
+          new Response(null, {
+            status: 302,
+            statusText: 'Found',
+            headers: { location: 'https://evil.example/v1/auth/device/token' },
+          })
+      )
     )
 
     const gwBase = getGatewayBaseURL()
     const { pollDeviceToken } = await import('@/agent/providers/llm-gateway-auth')
-    await expect(
-      pollDeviceToken(gwBase, 'device-code', 'user-code'),
-    ).rejects.toThrow()
+    await expect(pollDeviceToken(gwBase, 'device-code', 'user-code')).rejects.toThrow()
     // One dispatch only — the redirect target was never fetched.
     expect(browserFetch).toHaveBeenCalledTimes(1)
     const [input, init] = browserFetch.mock.calls[0] as [RequestInfo | URL, RequestInit | undefined]
@@ -211,9 +264,10 @@ describe('gateway direct-fetch hardening (issue #394)', () => {
 
   it('does not forward the Authorization header on token-bearing gateway requests', async () => {
     const browserFetch = connectDirectFetch(
-      vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
-        new Response('{}', { status: 200 }),
-      ),
+      vi.fn(
+        async (_input: RequestInfo | URL, _init?: RequestInit) =>
+          new Response('{}', { status: 200 })
+      )
     )
 
     const gwBase = getGatewayBaseURL()
@@ -234,7 +288,7 @@ describe('gateway direct-fetch hardening (issue #394)', () => {
       (_input: RequestInfo | URL, init?: RequestInit) =>
         new Promise<Response>((_, reject) => {
           init?.signal?.addEventListener('abort', () => reject(init.signal?.reason), { once: true })
-        }),
+        })
     )
     connectDirectFetch(browserFetch)
 
@@ -255,9 +309,11 @@ describe('gateway direct-fetch hardening (issue #394)', () => {
       vi.fn(
         (_input: RequestInfo | URL, init?: RequestInit) =>
           new Promise<Response>((_, reject) => {
-            init?.signal?.addEventListener('abort', () => reject(init.signal?.reason), { once: true })
-          }),
-      ),
+            init?.signal?.addEventListener('abort', () => reject(init.signal?.reason), {
+              once: true,
+            })
+          })
+      )
     )
 
     const gwBase = getGatewayBaseURL()
@@ -304,11 +360,15 @@ describe('gateway direct-fetch hardening (issue #394)', () => {
               resolve(response)
             }
             // A caller-style abort on the composed signal still rejects.
-            init?.signal?.addEventListener('abort', () => {
-              resolveBody = undefined
-            }, { once: true })
-          }),
-      ),
+            init?.signal?.addEventListener(
+              'abort',
+              () => {
+                resolveBody = undefined
+              },
+              { once: true }
+            )
+          })
+      )
     )
 
     const gwBase = getGatewayBaseURL()
@@ -317,7 +377,9 @@ describe('gateway direct-fetch hardening (issue #394)', () => {
     expect(browserFetch).toHaveBeenCalledTimes(1)
     // Headers arrive BEFORE the header budget…
     await vi.advanceTimersByTimeAsync(4 * 60 * 1000)
-    resolveBody!(new Response(stream, { status: 200, headers: { 'content-type': 'application/json' } }))
+    resolveBody!(
+      new Response(stream, { status: 200, headers: { 'content-type': 'application/json' } })
+    )
     // …and the clock then blows well past the budget while the body is
     // still open: no truncation abort may fire, and the body must remain
     // readable to a normal, successful completion.
@@ -345,8 +407,8 @@ describe('gateway direct-fetch hardening (issue #394)', () => {
           new Promise<Response>((_, reject) => {
             queueMicrotask(() => reject(timeoutError))
             void init
-          }),
-      ),
+          })
+      )
     )
     void browserFetch
 
@@ -363,18 +425,16 @@ describe('gateway direct-fetch hardening (issue #394)', () => {
     expect(getGatewayBaseURL()).toBe('https://gw-alt.example')
   })
 
-  it.each([
-    '/api',
-    'not a url',
-    'ftp://gw.example',
-    '//gw.example/relay',
-  ])('falls back to the default gateway base for invalid base URL env %j', (configured) => {
-    // A relative/malformed base would make isGatewayUrl unable to classify
-    // gateway requests and route token-bearing gateway traffic through the
-    // extension relay to an app-relative URL. Fail closed to the default.
-    vi.stubEnv('NEXT_PUBLIC_JIANGUOYUN_AI_BASE_URL', configured)
-    expect(getGatewayBaseURL()).toBe('https://ai.jianguoyun.com')
-  })
+  it.each(['/api', 'not a url', 'ftp://gw.example', '//gw.example/relay'])(
+    'falls back to the default gateway base for invalid base URL env %j',
+    (configured) => {
+      // A relative/malformed base would make isGatewayUrl unable to classify
+      // gateway requests and route token-bearing gateway traffic through the
+      // extension relay to an app-relative URL. Fail closed to the default.
+      vi.stubEnv('NEXT_PUBLIC_JIANGUOYUN_AI_BASE_URL', configured)
+      expect(getGatewayBaseURL()).toBe('https://ai.jianguoyun.com')
+    }
+  )
 
   it.each([
     ['https://gw-alt.example/', 'https://gw-alt.example'],
@@ -395,14 +455,19 @@ describe('gateway direct-fetch hardening (issue #394)', () => {
   it('does not classify non-gateway same-origin traffic as gateway when the base URL has no path', async () => {
     vi.stubEnv('NEXT_PUBLIC_JIANGUOYUN_AI_BASE_URL', 'https://ai.jianguoyun.com')
     const browserFetch = connectDirectFetch(
-      vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
-        new Response('{}', { status: 200 }),
-      ),
+      vi.fn(
+        async (_input: RequestInfo | URL, _init?: RequestInit) =>
+          new Response('{}', { status: 200 })
+      )
     )
     const mcpNetworkFetch = vi.fn((_request: Record<string, unknown>) => ({
       cancel: vi.fn(),
       async *[Symbol.asyncIterator]() {
-        yield { type: 'response_start', status: 200, headers: { 'content-type': 'application/json' } }
+        yield {
+          type: 'response_start',
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }
         yield { type: 'bytes', data: btoa('{}') }
       },
     }))
@@ -423,7 +488,10 @@ describe('gateway direct-fetch hardening (issue #394)', () => {
 
     // …nor sibling paths that merely share the /v1 prefix (segment boundary):
     // /v10 and /v1-custom are outside the gateway namespace.
-    for (const sibling of ['https://ai.jianguoyun.com/v10/listing', 'https://ai.jianguoyun.com/v1-custom/thing']) {
+    for (const sibling of [
+      'https://ai.jianguoyun.com/v10/listing',
+      'https://ai.jianguoyun.com/v1-custom/thing',
+    ]) {
       mcpNetworkFetch.mockClear()
       browserFetch.mockClear()
       await llmFetch(sibling)

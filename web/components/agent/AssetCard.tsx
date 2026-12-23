@@ -79,7 +79,9 @@ export function AssetCard({ asset, compact = false, onRemove, onPreview }: Asset
         setImageUrl(url)
       }
     })
-    return () => { cancelled = true }
+    return () => {
+      cancelled = true
+    }
   }, [isImage, asset.name])
 
   const handlePreview = useCallback(async () => {
@@ -100,12 +102,12 @@ export function AssetCard({ asset, compact = false, onRemove, onPreview }: Asset
   if (compact) {
     return (
       <>
-        <div className="inline-flex items-center gap-1.5 rounded-md bg-neutral-100 px-2 py-1 text-xs text-neutral-600 dark:bg-neutral-700 text-neutral-300 text-neutral-300 dark:text-neutral-300">
+        <div className="inline-flex items-center gap-1.5 rounded-md bg-neutral-100 px-2 py-1 text-xs text-neutral-300 text-neutral-600 dark:bg-neutral-700 dark:text-neutral-300">
           {isImage && imageUrl ? (
             <button
               type="button"
               onClick={() => setLightboxSrc(imageUrl)}
-              className="flex-shrink-0 h-5 w-5 rounded overflow-hidden bg-neutral-200 dark:bg-neutral-600 cursor-zoom-in"
+              className="h-5 w-5 flex-shrink-0 cursor-zoom-in overflow-hidden rounded bg-neutral-200 dark:bg-neutral-600"
             >
               <img src={imageUrl} alt={asset.name} className="h-full w-full object-cover" />
             </button>
@@ -132,18 +134,18 @@ export function AssetCard({ asset, compact = false, onRemove, onPreview }: Asset
   }
 
   return (
-    <div className="group inline-flex flex-col rounded-lg border border-neutral-200 bg-white shadow-sm dark:border-neutral-700 dark:bg-neutral-800 overflow-hidden max-w-[280px]">
+    <div className="group inline-flex max-w-[280px] flex-col overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-sm dark:border-neutral-700 dark:bg-neutral-800">
       {/* Image thumbnail — click to enlarge */}
       {isImage && imageUrl && (
         <div
-          className="w-full aspect-video bg-neutral-50 dark:bg-neutral-900 overflow-hidden cursor-zoom-in"
+          className="aspect-video w-full cursor-zoom-in overflow-hidden bg-neutral-50 dark:bg-neutral-900"
           onClick={() => setLightboxSrc(imageUrl)}
           title="Click to enlarge"
         >
           <img
             src={imageUrl}
             alt={asset.name}
-            className="w-full h-full object-contain transition-transform hover:scale-105"
+            className="h-full w-full object-contain transition-transform hover:scale-105"
             loading="lazy"
           />
         </div>
@@ -167,14 +169,10 @@ export function AssetCard({ asset, compact = false, onRemove, onPreview }: Asset
             type="button"
             onClick={handlePreview}
             disabled={loading}
-            className="rounded-md p-1.5 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600 dark:hover:bg-neutral-700 dark:hover:text-neutral-300 disabled:opacity-50"
+            className="rounded-md p-1.5 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600 disabled:opacity-50 dark:hover:bg-neutral-700 dark:hover:text-neutral-300"
             title={t('filePreview.preview', { defaultValue: 'Preview' })}
           >
-            {loading ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Eye className="h-4 w-4" />
-            )}
+            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Eye className="h-4 w-4" />}
           </button>
         )}
         <button
@@ -194,7 +192,15 @@ export function AssetCard({ asset, compact = false, onRemove, onPreview }: Asset
 }
 
 /** Render a list of assets as cards */
-export function AssetList({ assets, compact, onPreview }: { assets: AssetMeta[]; compact?: boolean; onPreview?: (name: string, blob: Blob) => void }) {
+export function AssetList({
+  assets,
+  compact,
+  onPreview,
+}: {
+  assets: AssetMeta[]
+  compact?: boolean
+  onPreview?: (name: string, blob: Blob) => void
+}) {
   if (!assets || assets.length === 0) return null
   return (
     <div className="flex flex-wrap gap-2">
@@ -210,7 +216,13 @@ export function AssetList({ assets, compact, onPreview }: { assets: AssetMeta[];
  * Images get a small thumbnail; clicking opens preview via onPreview callback.
  * Collapses when there are more than 3 files.
  */
-export function AssetCompactList({ assets, onPreview }: { assets: AssetMeta[]; onPreview?: (name: string, blob: Blob) => void }) {
+export function AssetCompactList({
+  assets,
+  onPreview,
+}: {
+  assets: AssetMeta[]
+  onPreview?: (name: string, blob: Blob) => void
+}) {
   // Hooks must run unconditionally (rules-of-hooks) — early return stays below.
   const [expanded, setExpanded] = useState(false)
 
@@ -218,11 +230,11 @@ export function AssetCompactList({ assets, onPreview }: { assets: AssetMeta[]; o
 
   const FOLD_THRESHOLD = 3
   const needsFold = assets.length > FOLD_THRESHOLD
-  const visibleAssets = (needsFold && !expanded) ? assets.slice(0, FOLD_THRESHOLD) : assets
+  const visibleAssets = needsFold && !expanded ? assets.slice(0, FOLD_THRESHOLD) : assets
   const hiddenCount = assets.length - FOLD_THRESHOLD
 
   return (
-    <div className="rounded-lg border border-neutral-200 bg-white dark:border-neutral-700 dark:bg-neutral-800 overflow-hidden divide-y divide-neutral-100 dark:divide-neutral-700">
+    <div className="divide-y divide-neutral-100 overflow-hidden rounded-lg border border-neutral-200 bg-white dark:divide-neutral-700 dark:border-neutral-700 dark:bg-neutral-800">
       {visibleAssets.map((asset) => (
         <AssetCompactRow key={asset.id} asset={asset} onPreview={onPreview} />
       ))}
@@ -230,7 +242,7 @@ export function AssetCompactList({ assets, onPreview }: { assets: AssetMeta[]; o
         <button
           type="button"
           onClick={() => setExpanded(true)}
-          className="w-full px-3 py-1.5 text-xs text-neutral-500 hover:bg-neutral-50 hover:text-neutral-700 dark:hover:bg-neutral-700/50 dark:hover:text-neutral-300 transition-colors"
+          className="w-full px-3 py-1.5 text-xs text-neutral-500 transition-colors hover:bg-neutral-50 hover:text-neutral-700 dark:hover:bg-neutral-700/50 dark:hover:text-neutral-300"
         >
           展开剩余 {hiddenCount} 个文件 ▾
         </button>
@@ -239,7 +251,7 @@ export function AssetCompactList({ assets, onPreview }: { assets: AssetMeta[]; o
         <button
           type="button"
           onClick={() => setExpanded(false)}
-          className="w-full px-3 py-1.5 text-xs text-neutral-500 hover:bg-neutral-50 hover:text-neutral-700 dark:hover:bg-neutral-700/50 dark:hover:text-neutral-300 transition-colors"
+          className="w-full px-3 py-1.5 text-xs text-neutral-500 transition-colors hover:bg-neutral-50 hover:text-neutral-700 dark:hover:bg-neutral-700/50 dark:hover:text-neutral-300"
         >
           收起 ▴
         </button>
@@ -249,7 +261,13 @@ export function AssetCompactList({ assets, onPreview }: { assets: AssetMeta[]; o
 }
 
 /** Single row in the compact list */
-function AssetCompactRow({ asset, onPreview }: { asset: AssetMeta; onPreview?: (name: string, blob: Blob) => void }) {
+function AssetCompactRow({
+  asset,
+  onPreview,
+}: {
+  asset: AssetMeta
+  onPreview?: (name: string, blob: Blob) => void
+}) {
   const t = useT()
   const [imageUrl, setImageUrl] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -265,7 +283,9 @@ function AssetCompactRow({ asset, onPreview }: { asset: AssetMeta; onPreview?: (
         setImageUrl(URL.createObjectURL(blob))
       }
     })
-    return () => { cancelled = true }
+    return () => {
+      cancelled = true
+    }
   }, [isImage, asset.name])
 
   const handleDownload = useCallback(() => {
@@ -290,7 +310,7 @@ function AssetCompactRow({ asset, onPreview }: { asset: AssetMeta; onPreview?: (
         <button
           type="button"
           onClick={onPreview ? handlePreview : undefined}
-          className="flex-shrink-0 h-6 w-6 rounded overflow-hidden bg-neutral-100 dark:bg-neutral-900 cursor-pointer"
+          className="h-6 w-6 flex-shrink-0 cursor-pointer overflow-hidden rounded bg-neutral-100 dark:bg-neutral-900"
         >
           <img src={imageUrl} alt={asset.name} className="h-full w-full object-cover" />
         </button>
@@ -304,9 +324,7 @@ function AssetCompactRow({ asset, onPreview }: { asset: AssetMeta; onPreview?: (
       <span className="min-w-0 flex-1 truncate text-neutral-700 dark:text-foreground">
         {asset.name}
       </span>
-      <span className="flex-shrink-0 text-xs text-neutral-400">
-        {formatFileSize(asset.size)}
-      </span>
+      <span className="flex-shrink-0 text-xs text-neutral-400">{formatFileSize(asset.size)}</span>
 
       {/* Preview button */}
       {onPreview && (
@@ -314,7 +332,7 @@ function AssetCompactRow({ asset, onPreview }: { asset: AssetMeta; onPreview?: (
           type="button"
           onClick={handlePreview}
           disabled={loading}
-          className="flex-shrink-0 rounded p-1 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600 dark:hover:bg-neutral-600 dark:hover:text-neutral-300 disabled:opacity-50"
+          className="flex-shrink-0 rounded p-1 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600 disabled:opacity-50 dark:hover:bg-neutral-600 dark:hover:text-neutral-300"
           title={t('filePreview.preview', { defaultValue: 'Preview' })}
         >
           {loading ? (

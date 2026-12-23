@@ -27,10 +27,7 @@ import {
 import type { ConversationExportFormat } from '@/services/export/conversation-export'
 
 /** Shorthand for the translator function (matches the i18n package's createUseT shape). */
-type Translator = (
-  key: string,
-  params?: Record<string, string | number>
-) => string
+type Translator = (key: string, params?: Record<string, string | number>) => string
 
 interface SearchResultItem {
   conversationId: string
@@ -176,7 +173,7 @@ function ProjectBadge({ name }: { name: string }) {
   const short = name.length > 22 ? name.slice(0, 20) + '…' : name
   return (
     <span
-      className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium shrink-0 ${projectColor(name)}`}
+      className={`inline-flex shrink-0 items-center rounded px-1.5 py-0.5 text-[10px] font-medium ${projectColor(name)}`}
       title={name}
     >
       {short}
@@ -211,7 +208,13 @@ function RowCheckbox({
       }`}
     >
       {checked && (
-        <svg viewBox="0 0 12 12" className="h-2.5 w-2.5" fill="none" stroke="currentColor" strokeWidth="2.2">
+        <svg
+          viewBox="0 0 12 12"
+          className="h-2.5 w-2.5"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.2"
+        >
           <path d="M2.5 6.2l2.4 2.4L9.5 3.8" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       )}
@@ -251,7 +254,9 @@ function ResultsBody({
   // The tool result already contains the full returned result set. Keep every
   // row selectable: truncating here made conversations beyond the first 15
   // impossible to export even though they were included in the tool payload.
-  const projects = [...new Set(allResults.flatMap((r) => (r.projectName ? [r.projectName] : [])))].sort()
+  const projects = [
+    ...new Set(allResults.flatMap((r) => (r.projectName ? [r.projectName] : []))),
+  ].sort()
   const visible = activeProject
     ? allResults.filter((r) => r.projectName === activeProject)
     : allResults
@@ -334,7 +339,7 @@ function ResultsBody({
       if (exportingAll) {
         const projectScope = activeProject
           ? [activeProject]
-          : filters?.projects ?? (filters?.project ? [filters.project] : undefined)
+          : (filters?.projects ?? (filters?.project ? [filters.project] : undefined))
         const full = await listConversationsForExport({
           projects: projectScope,
           updatedAfter: filters?.updated_after ?? undefined,
@@ -367,7 +372,7 @@ function ResultsBody({
             updatedAt: r?.updatedAt,
           }
         }),
-        { format, onProgress: setProgress },
+        { format, onProgress: setProgress }
       )
       setResult(res)
       if (!res.success) setError(res.error ?? 'export failed')
@@ -387,7 +392,7 @@ function ResultsBody({
           role="checkbox"
           aria-checked={allChecked ? 'true' : someChecked ? 'mixed' : 'false'}
           onClick={toggleAll}
-          className="flex items-center gap-1 text-[10px] text-neutral-500 dark:text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200"
+          className="flex items-center gap-1 text-[10px] text-neutral-500 hover:text-neutral-700 dark:text-neutral-400 dark:hover:text-neutral-200"
         >
           <span
             className={`grid h-3 w-3 place-content-center rounded-[3px] border transition-colors ${
@@ -399,7 +404,13 @@ function ResultsBody({
             }`}
           >
             {(allChecked || someChecked) && (
-              <svg viewBox="0 0 12 12" className="h-2 w-2 text-white" fill="none" stroke="currentColor" strokeWidth="2.4">
+              <svg
+                viewBox="0 0 12 12"
+                className="h-2 w-2 text-white"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.4"
+              >
                 <path d="M2.5 6.2l2.4 2.4L9.5 3.8" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             )}
@@ -408,7 +419,7 @@ function ResultsBody({
         </button>
 
         {/* Format pills */}
-        <div className="flex rounded border border-neutral-200 dark:border-neutral-700 overflow-hidden">
+        <div className="flex overflow-hidden rounded border border-neutral-200 dark:border-neutral-700">
           {(['markdown', 'json', 'html'] as ConversationExportFormat[]).map((f) => (
             <button
               key={f}
@@ -433,7 +444,7 @@ function ResultsBody({
           type="button"
           onClick={() => void handleExport()}
           disabled={isExporting || checked.size === 0}
-          className="inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-medium transition-colors disabled:opacity-40 bg-primary-600 text-white hover:bg-primary-700"
+          className="inline-flex items-center gap-1 rounded bg-primary-600 px-2 py-0.5 text-[10px] font-medium text-white transition-colors hover:bg-primary-700 disabled:opacity-40"
         >
           {isExporting ? (
             <>
@@ -455,8 +466,12 @@ function ResultsBody({
             type="button"
             onClick={() => void handleExport(visible.map((r) => r.conversationId))}
             disabled={isExporting}
-            title={activeProject ? t('agent.searchConversations.exportAllProjectTitle') : t('agent.searchConversations.exportAllTitle')}
-            className="inline-flex items-center gap-1 rounded border border-neutral-300 px-2 py-0.5 text-[10px] font-medium transition-colors disabled:opacity-40 hover:border-primary-500 hover:text-primary-600 dark:border-neutral-600"
+            title={
+              activeProject
+                ? t('agent.searchConversations.exportAllProjectTitle')
+                : t('agent.searchConversations.exportAllTitle')
+            }
+            className="inline-flex items-center gap-1 rounded border border-neutral-300 px-2 py-0.5 text-[10px] font-medium transition-colors hover:border-primary-500 hover:text-primary-600 disabled:opacity-40 dark:border-neutral-600"
           >
             <Download className="h-2.5 w-2.5" />
             {activeProject
@@ -490,7 +505,8 @@ function ResultsBody({
             ? ` · ${t('agent.searchConversations.exportSkipped', { count: result.skippedCount })}`
             : ''}
           <span className="text-neutral-400">
-            {' '}{result.filename} ({(result.size / 1024).toFixed(0)} KB)
+            {' '}
+            {result.filename} ({(result.size / 1024).toFixed(0)} KB)
           </span>
         </div>
       )}
@@ -548,18 +564,20 @@ function ResultsBody({
                 label={r.title || 'conversation'}
               />
               <span
-                className="text-neutral-600 text-neutral-300 text-neutral-300 dark:text-neutral-300 truncate flex-1"
+                className="flex-1 truncate text-neutral-300 text-neutral-600 dark:text-neutral-300"
                 title={r.title}
               >
                 {r.title || t('agent.searchConversations.untitled')}
               </span>
               {r.projectName && <ProjectBadge name={r.projectName} />}
-              <span className="text-[10px] text-neutral-400 shrink-0">{relativeTime(r.updatedAt)}</span>
+              <span className="shrink-0 text-[10px] text-neutral-400">
+                {relativeTime(r.updatedAt)}
+              </span>
             </div>
             {/* Last assistant message — gives the LLM status context for free */}
             {r.lastAssistantMessage && (
               <div
-                className="ml-5 text-[11px] text-neutral-500 dark:text-neutral-400 truncate"
+                className="ml-5 truncate text-[11px] text-neutral-500 dark:text-neutral-400"
                 title={r.lastAssistantMessage}
               >
                 ↳ {truncate(r.lastAssistantMessage, 140)}
@@ -589,8 +607,12 @@ registerRenderer({
     if (ctx.isError) {
       return (
         <>
-          <code className="font-medium text-neutral-700 dark:text-foreground">search_conversations</code>
-          <span className="ml-auto shrink-0 text-xs text-red-500">{t('agent.searchConversations.failed')}</span>
+          <code className="font-medium text-neutral-700 dark:text-foreground">
+            search_conversations
+          </code>
+          <span className="ml-auto shrink-0 text-xs text-red-500">
+            {t('agent.searchConversations.failed')}
+          </span>
         </>
       )
     }
@@ -598,18 +620,26 @@ registerRenderer({
     // Streaming / executing state
     if (ctx.isExecuting || ctx.isStreaming || !data) {
       const query = typeof ctx.args.query === 'string' ? ctx.args.query.trim() : ''
-      const modeKey = query ? 'agent.searchConversations.modeKeyword' : 'agent.searchConversations.modeList'
+      const modeKey = query
+        ? 'agent.searchConversations.modeKeyword'
+        : 'agent.searchConversations.modeList'
       return (
         <>
-          <code className="font-medium text-neutral-700 dark:text-foreground">search_conversations</code>
-          <span className="ml-1 rounded bg-neutral-100 px-1.5 py-0.5 text-[10px] text-neutral-500 dark:bg-neutral-800 text-neutral-400 text-neutral-400 dark:text-neutral-400">
+          <code className="font-medium text-neutral-700 dark:text-foreground">
+            search_conversations
+          </code>
+          <span className="ml-1 rounded bg-neutral-100 px-1.5 py-0.5 text-[10px] text-neutral-400 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400">
             {t(modeKey)}
           </span>
           {query && (
-            <span className="truncate text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">"{truncate(query, 30)}"</span>
+            <span className="truncate text-neutral-400 text-neutral-500 dark:text-neutral-500">
+              "{truncate(query, 30)}"
+            </span>
           )}
           {typeof ctx.args.updated_after === 'number' && (
-            <span className="text-xs text-neutral-400">· last {relativeTime(ctx.args.updated_after as number)} →</span>
+            <span className="text-xs text-neutral-400">
+              · last {relativeTime(ctx.args.updated_after as number)} →
+            </span>
           )}
         </>
       )
@@ -637,22 +667,26 @@ registerRenderer({
 
     return (
       <>
-        <code className="font-medium text-neutral-700 dark:text-foreground">search_conversations</code>
-        <span className="ml-1 rounded bg-neutral-100 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-neutral-500 dark:bg-neutral-800 text-neutral-400 text-neutral-400 dark:text-neutral-400">
+        <code className="font-medium text-neutral-700 dark:text-foreground">
+          search_conversations
+        </code>
+        <span className="ml-1 rounded bg-neutral-100 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-neutral-400 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400">
           {modeLabel}
         </span>
         {mode === 'keyword' && data.query && data.query !== '*' && (
-          <span className="truncate text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">"{truncate(data.query, 30)}"</span>
+          <span className="truncate text-neutral-400 text-neutral-500 dark:text-neutral-500">
+            "{truncate(data.query, 30)}"
+          </span>
         )}
         {chips.length > 0 && (
-          <span className="truncate text-xs text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">
+          <span className="truncate text-xs text-neutral-400 text-neutral-500 dark:text-neutral-500">
             {chips.join(' · ')}
           </span>
         )}
         <span className="ml-auto shrink-0 text-xs text-neutral-400">{matchLabel}</span>
         {/* Mini breakdown badges — only when multiple projects */}
         {breakdown.length > 1 && (
-          <span className="hidden sm:inline-flex items-center gap-1 shrink-0">
+          <span className="hidden shrink-0 items-center gap-1 sm:inline-flex">
             {breakdown.slice(0, 3).map((p) => (
               <span
                 key={p.projectName}
@@ -694,25 +728,27 @@ registerRenderer({
 
     if (results.length === 0) {
       return (
-        <div className="px-3 py-3 text-xs text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">
+        <div className="px-3 py-3 text-xs text-neutral-400 text-neutral-500 dark:text-neutral-500">
           {t('agent.searchConversations.noResults')}
         </div>
       )
     }
 
     return (
-      <div className="px-3 py-2 space-y-2">
+      <div className="space-y-2 px-3 py-2">
         {/* Filter summary line */}
-        {(filters.updated_after || filters.updated_before || filters.project || mode === 'keyword') && (
-          <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">
+        {(filters.updated_after ||
+          filters.updated_before ||
+          filters.project ||
+          mode === 'keyword') && (
+          <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-neutral-400 text-neutral-500 dark:text-neutral-500">
             {mode === 'keyword' && data.query && data.query !== '*' && (
-              <span className="inline-flex items-center gap-1 bg-neutral-100 dark:bg-neutral-800 rounded px-1.5 py-0.5">
-                <Search className="h-2.5 w-2.5" />
-                "{truncate(data.query, 24)}"
+              <span className="inline-flex items-center gap-1 rounded bg-neutral-100 px-1.5 py-0.5 dark:bg-neutral-800">
+                <Search className="h-2.5 w-2.5" />"{truncate(data.query, 24)}"
               </span>
             )}
             {timeRange && (
-              <span className="inline-flex items-center gap-1 bg-neutral-100 dark:bg-neutral-800 rounded px-1.5 py-0.5">
+              <span className="inline-flex items-center gap-1 rounded bg-neutral-100 px-1.5 py-0.5 dark:bg-neutral-800">
                 <Clock className="h-2.5 w-2.5" />
                 {timeRange}
               </span>
@@ -723,16 +759,20 @@ registerRenderer({
 
         {/* Project breakdown table — only when meaningful (multi-project list mode) */}
         {breakdown.length > 1 && (
-          <div className="rounded border border-neutral-200 dark:border-neutral-700 overflow-hidden">
-            <div className="bg-neutral-50 dark:bg-neutral-800/50 px-2 py-1 text-[10px] font-medium text-neutral-500 text-neutral-400 text-neutral-400 dark:text-neutral-400">
+          <div className="overflow-hidden rounded border border-neutral-200 dark:border-neutral-700">
+            <div className="bg-neutral-50 px-2 py-1 text-[10px] font-medium text-neutral-400 text-neutral-500 dark:bg-neutral-800/50 dark:text-neutral-400">
               {t('agent.searchConversations.projectsHeader', { count: breakdown.length })}
             </div>
             <div className="divide-y divide-neutral-100 dark:divide-neutral-800">
               {breakdown.map((p) => (
                 <div key={p.projectName} className="flex items-center gap-2 px-2 py-1 text-xs">
                   <ProjectBadge name={p.projectName} />
-                  <span className="text-neutral-500 text-neutral-400 text-neutral-400 dark:text-neutral-400">{p.conversationCount}</span>
-                  <span className="ml-auto text-[10px] text-neutral-400">{relativeTime(p.lastActivityAt)}</span>
+                  <span className="text-neutral-400 text-neutral-500 dark:text-neutral-400">
+                    {p.conversationCount}
+                  </span>
+                  <span className="ml-auto text-[10px] text-neutral-400">
+                    {relativeTime(p.lastActivityAt)}
+                  </span>
                 </div>
               ))}
             </div>
@@ -774,7 +814,7 @@ function LoadAllFooter({
           type="button"
           onClick={onLoadAll}
           disabled={loading}
-          className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 transition-colors text-neutral-500 hover:text-neutral-700 disabled:opacity-50 dark:text-neutral-400 dark:hover:text-neutral-200"
+          className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-neutral-500 transition-colors hover:text-neutral-700 disabled:opacity-50 dark:text-neutral-400 dark:hover:text-neutral-200"
         >
           {loading && <Loader2 className="h-2.5 w-2.5 animate-spin" />}
           {loading
@@ -782,10 +822,7 @@ function LoadAllFooter({
             : t('agent.searchConversations.loadAll')}
         </button>
       )}
-      {!loading && (
-        <span className="ml-1">{t('agent.searchConversations.moreAvailable')}</span>
-      )}
+      {!loading && <span className="ml-1">{t('agent.searchConversations.moreAvailable')}</span>}
     </div>
   )
 }
-

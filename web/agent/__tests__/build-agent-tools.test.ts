@@ -14,7 +14,7 @@ function createInput(overrides: Record<string, unknown> = {}) {
     getToolContext: () => ({ directoryHandle: null }),
     provider: { maxContextTokens: 128000, estimateTokens: () => 1 } as any,
     contextManager: { getConfig: () => ({ maxContextTokens: 128000, reserveTokens: 4096 }) } as any,
-    toolExecutionTimeout: overrides.toolExecutionTimeout as number ?? 30000,
+    toolExecutionTimeout: (overrides.toolExecutionTimeout as number) ?? 30000,
     toolTimeoutExemptions: (overrides.toolTimeoutExemptions ?? new Set<string>()) as Set<string>,
   }
 }
@@ -35,10 +35,12 @@ describe('build-agent-tools', () => {
       execute: vi.fn(),
     } as any
 
-    const tools = buildAgentTools(createInput({
-      toolRegistry,
-      mode: 'plan',
-    }))
+    const tools = buildAgentTools(
+      createInput({
+        toolRegistry,
+        mode: 'plan',
+      })
+    )
 
     await expect(tools[0].execute('call_1', {})).rejects.toThrow('not available in plan mode')
     expect(toolRegistry.execute).not.toHaveBeenCalled()
@@ -64,10 +66,12 @@ describe('build-agent-tools', () => {
       execute: vi.fn(async () => 'ok'),
     } as any
 
-    const tools = buildAgentTools(createInput({
-      toolRegistry,
-      toolExecutionTimeout: 50, // very short global timeout (50ms)
-    }))
+    const tools = buildAgentTools(
+      createInput({
+        toolRegistry,
+        toolExecutionTimeout: 50, // very short global timeout (50ms)
+      })
+    )
 
     // With per-call timeout of 5000ms, the tool should succeed
     // (global 50ms would kill it, but per-call 5000ms should not)
@@ -90,10 +94,12 @@ describe('build-agent-tools', () => {
       execute: vi.fn(async () => 'ok'),
     } as any
 
-    const tools = buildAgentTools(createInput({
-      toolRegistry,
-      toolTimeoutExemptions: new Set<string>(['test_exempt_tool']),
-    }))
+    const tools = buildAgentTools(
+      createInput({
+        toolRegistry,
+        toolTimeoutExemptions: new Set<string>(['test_exempt_tool']),
+      })
+    )
 
     // test_exempt_tool is in exemptions → no timeout at all, should succeed
     await tools[0].execute('call_1', { timeout: 1000 })
@@ -137,10 +143,12 @@ describe('build-agent-tools', () => {
       execute: vi.fn(async () => 'ok'),
     } as any
 
-    const tools = buildAgentTools(createInput({
-      toolRegistry,
-      toolExecutionTimeout: 30000,
-    }))
+    const tools = buildAgentTools(
+      createInput({
+        toolRegistry,
+        toolExecutionTimeout: 30000,
+      })
+    )
 
     // No timeout arg → uses global 30000ms
     await tools[0].execute('call_1', { path: 'test.txt' })
@@ -160,19 +168,20 @@ describe('build-agent-tools', () => {
         },
       ]),
       execute: vi.fn(
-        () => new Promise<string>((_, reject) =>
-          setTimeout(() => reject(new Error('Tool "call_tool" timed out after 40ms')), 60),
-        ),
+        () =>
+          new Promise<string>((_, reject) =>
+            setTimeout(() => reject(new Error('Tool "call_tool" timed out after 40ms')), 60)
+          )
       ),
     } as any
 
     const tools = buildAgentTools(createInput({ toolRegistry, toolExecutionTimeout: 40 }))
 
     await expect(
-      tools[0].execute('call_1', { full_tool_name: 'https_example_com__write_thing' }),
+      tools[0].execute('call_1', { full_tool_name: 'https_example_com__write_thing' })
     ).rejects.toThrow(/WebMCP tool call/)
     await expect(
-      tools[0].execute('call_2', { full_tool_name: 'https_example_com__write_thing' }),
+      tools[0].execute('call_2', { full_tool_name: 'https_example_com__write_thing' })
     ).rejects.toThrow(/Verify the target tab's state first/)
   })
 
@@ -189,9 +198,10 @@ describe('build-agent-tools', () => {
         },
       ]),
       execute: vi.fn(
-        () => new Promise<string>((_, reject) =>
-          setTimeout(() => reject(new Error('Tool "call_tool" timed out after 40ms')), 60),
-        ),
+        () =>
+          new Promise<string>((_, reject) =>
+            setTimeout(() => reject(new Error('Tool "call_tool" timed out after 40ms')), 60)
+          )
       ),
     } as any
 
@@ -200,7 +210,9 @@ describe('build-agent-tools', () => {
     let error: Error | undefined
     await tools[0]
       .execute('call_1', { full_tool_name: 'my-server:slow_tool' })
-      .catch((e: Error) => { error = e })
+      .catch((e: Error) => {
+        error = e
+      })
     expect(error).toBeDefined()
     expect(error!.message).toContain('MCP tool call')
     expect(error!.message).toContain('my-server')

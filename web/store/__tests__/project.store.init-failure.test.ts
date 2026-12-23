@@ -5,12 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 // ProjectManager (OPFS), and — on the success path — agent stores via
 // dynamic import. Only the repository matters for these tests.
 
-const {
-  findAllProjects,
-  findProjectStats,
-  createProject,
-  deleteProject,
-} = vi.hoisted(() => ({
+const { findAllProjects, findProjectStats, createProject, deleteProject } = vi.hoisted(() => ({
   findAllProjects: vi.fn(),
   findProjectStats: vi.fn(),
   createProject: vi.fn(),
@@ -265,9 +260,7 @@ describe('project.store initialize() failure semantics (issue #131)', () => {
     // reloaded into a working app can still attach the ORIGINAL failure.
     findAllProjects.mockRejectedValueOnce(new Error('opfs pool busy'))
     await useProjectStore.getState().initialize()
-    expect(
-      sessionStorage.getItem('creatorweave:project-store-init-error')
-    ).not.toBeNull()
+    expect(sessionStorage.getItem('creatorweave:project-store-init-error')).not.toBeNull()
     expect(
       JSON.parse(sessionStorage.getItem('creatorweave:project-store-init-error') as string)
     ).toMatchObject({ message: 'opfs pool busy' })
@@ -311,7 +304,13 @@ describe('project.store initialize() failure semantics (issue #131)', () => {
     findAllProjects
       .mockResolvedValueOnce([])
       .mockResolvedValueOnce([
-        { id: 'winner-tab-default', name: 'My Project', status: 'active' as const, createdAt: 0, updatedAt: 0 },
+        {
+          id: 'winner-tab-default',
+          name: 'My Project',
+          status: 'active' as const,
+          createdAt: 0,
+          updatedAt: 0,
+        },
       ])
     findProjectStats.mockResolvedValue([])
 
@@ -347,7 +346,13 @@ describe('project.store initialize() failure semantics (issue #131)', () => {
     findAllProjects
       .mockResolvedValueOnce([]) // pre-lock snapshot: empty
       .mockResolvedValueOnce([
-        { id: 'orphan-default', name: 'My Project', status: 'active' as const, createdAt: 0, updatedAt: 0 },
+        {
+          id: 'orphan-default',
+          name: 'My Project',
+          status: 'active' as const,
+          createdAt: 0,
+          updatedAt: 0,
+        },
       ])
     // BootstrapProjectOpfs runs ProjectManager.create() → getOrCreateProjectById.
     // It early-returns unless navigator.storage.getDirectory exists, so stub

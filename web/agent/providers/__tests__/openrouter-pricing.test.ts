@@ -112,9 +112,10 @@ describe('refreshOpenRouterModelsNow (runtime overlay)', () => {
     const mod = await loadMod()
     let resolveFetch!: (v: Response) => void
     const fetchMock = vi.fn().mockImplementation(
-      () => new Promise<Response>((resolve) => {
-        resolveFetch = resolve
-      }),
+      () =>
+        new Promise<Response>((resolve) => {
+          resolveFetch = resolve
+        })
     )
     vi.stubGlobal('fetch', fetchMock)
 
@@ -150,7 +151,7 @@ describe('refreshOpenRouterModelsNow (runtime overlay)', () => {
         ok: true,
         headers: { get: () => 'text/html' },
         json: () => Promise.resolve(FRESH_DATASET),
-      } as unknown as Response),
+      } as unknown as Response)
     )
 
     const swapped = await mod.refreshOpenRouterModelsNow()
@@ -190,7 +191,7 @@ describe('refreshOpenRouterModelsNow (runtime overlay)', () => {
         ok: true,
         headers: JSON_HEADERS,
         json: () => Promise.resolve({ data: [] }),
-      } as unknown as Response),
+      } as unknown as Response)
     )
 
     const swapped = await mod.refreshOpenRouterModelsNow()

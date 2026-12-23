@@ -84,7 +84,7 @@ function promotionMinIntervalMs(contentLength: number): number {
 
 export function streamingMarkdownReducer(
   state: StreamingMarkdownState,
-  action: StreamingMarkdownAction,
+  action: StreamingMarkdownAction
 ): StreamingMarkdownState {
   switch (action.type) {
     case 'token': {

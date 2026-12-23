@@ -77,7 +77,7 @@ function asBool(v: unknown, fallback: boolean): boolean {
 
 async function handleCreate(
   args: Record<string, unknown>,
-  context: { workspaceId?: string | null },
+  context: { workspaceId?: string | null }
 ): Promise<string> {
   const workspaceId = context.workspaceId
   if (!workspaceId) {
@@ -94,9 +94,12 @@ async function handleCreate(
 
   // Validate cron
   if (!isValidCron(cronExpression)) {
-    return err(`Invalid cron expression: "${cronExpression}". Use 5-field format: minute hour day-of-month month day-of-week.`, {
-      hint: 'Examples: "0 9 * * *" (daily 9AM), "0 9 * * 1" (weekly Monday 9AM), "0 9 1 * *" (monthly 1st 9AM), "0 * * * *" (hourly), "*/30 * * * *" (every 30 min)',
-    })
+    return err(
+      `Invalid cron expression: "${cronExpression}". Use 5-field format: minute hour day-of-month month day-of-week.`,
+      {
+        hint: 'Examples: "0 9 * * *" (daily 9AM), "0 9 * * 1" (weekly Monday 9AM), "0 9 1 * *" (monthly 1st 9AM), "0 * * * *" (hourly), "*/30 * * * *" (every 30 min)',
+      }
+    )
   }
 
   // Resolve projectId from workspace
@@ -128,7 +131,9 @@ async function handleCreate(
   try {
     const { useScheduleStore } = await import('@/store/schedule.store')
     await useScheduleStore.getState().refresh()
-  } catch { /* non-fatal */ }
+  } catch {
+    /* non-fatal */
+  }
 
   return ok({
     schedule: serializeSchedule(schedule),
@@ -136,9 +141,7 @@ async function handleCreate(
   })
 }
 
-async function handleEdit(
-  args: Record<string, unknown>,
-): Promise<string> {
+async function handleEdit(args: Record<string, unknown>): Promise<string> {
   const scheduleId = asString(args.schedule_id)
   if (!scheduleId) return err('schedule_id is required')
 
@@ -201,7 +204,9 @@ async function handleEdit(
   try {
     const { useScheduleStore } = await import('@/store/schedule.store')
     await useScheduleStore.getState().refresh()
-  } catch { /* non-fatal */ }
+  } catch {
+    /* non-fatal */
+  }
 
   return ok({
     schedule: serializeSchedule(updated),
@@ -209,9 +214,7 @@ async function handleEdit(
   })
 }
 
-async function handleDelete(
-  args: Record<string, unknown>,
-): Promise<string> {
+async function handleDelete(args: Record<string, unknown>): Promise<string> {
   const scheduleId = asString(args.schedule_id)
   if (!scheduleId) return err('schedule_id is required')
 
@@ -224,14 +227,16 @@ async function handleDelete(
   try {
     const { useScheduleStore } = await import('@/store/schedule.store')
     await useScheduleStore.getState().refresh()
-  } catch { /* non-fatal */ }
+  } catch {
+    /* non-fatal */
+  }
 
   return ok({ deleted: true, schedule_id: scheduleId, name: schedule.name })
 }
 
 async function handleList(
   _args: Record<string, unknown>,
-  context: { workspaceId?: string | null },
+  context: { workspaceId?: string | null }
 ): Promise<string> {
   const workspaceId = context.workspaceId
   if (!workspaceId) {
@@ -245,9 +250,7 @@ async function handleList(
   })
 }
 
-async function handleGet(
-  args: Record<string, unknown>,
-): Promise<string> {
+async function handleGet(args: Record<string, unknown>): Promise<string> {
   const scheduleId = asString(args.schedule_id)
   if (!scheduleId) return err('schedule_id is required')
 
@@ -260,9 +263,7 @@ async function handleGet(
   return ok({ schedule: data })
 }
 
-async function handleRunNow(
-  args: Record<string, unknown>,
-): Promise<string> {
+async function handleRunNow(args: Record<string, unknown>): Promise<string> {
   const scheduleId = asString(args.schedule_id)
   if (!scheduleId) return err('schedule_id is required')
 
@@ -322,15 +323,18 @@ export const manageScheduleDefinition: ToolDefinition = {
         },
         cron: {
           type: 'string',
-          description: '5-field cron expression, e.g. "0 9 * * *" (daily 9AM), "0 9 * * 1" (weekly Mon), "*/30 * * * *" (every 30 min). Supports @daily, @weekly, @monthly, @hourly aliases.',
+          description:
+            '5-field cron expression, e.g. "0 9 * * *" (daily 9AM), "0 9 * * 1" (weekly Mon), "*/30 * * * *" (every 30 min). Supports @daily, @weekly, @monthly, @hourly aliases.',
         },
         prompt: {
           type: 'string',
-          description: 'The task prompt to execute on schedule. Must be self-contained — it runs without conversation history. Example: "Read last week\'s git log, summarize progress, and save a weekly report to reports/week-{date}.md"',
+          description:
+            'The task prompt to execute on schedule. Must be self-contained — it runs without conversation history. Example: "Read last week\'s git log, summarize progress, and save a weekly report to reports/week-{date}.md"',
         },
         enabled: {
           type: 'boolean',
-          description: 'Whether the schedule is active (default true for create). Use false to pause.',
+          description:
+            'Whether the schedule is active (default true for create). Use false to pause.',
         },
         notify_on_success: {
           type: 'boolean',
@@ -363,7 +367,9 @@ export const manageScheduleExecutor: ToolExecutor = async (args, context) => {
     case 'run_now':
       return handleRunNow(args)
     default:
-      return err(`Unknown action: "${action}". Valid actions: create, edit, delete, list, get, run_now`)
+      return err(
+        `Unknown action: "${action}". Valid actions: create, edit, delete, list, get, run_now`
+      )
   }
 }
 

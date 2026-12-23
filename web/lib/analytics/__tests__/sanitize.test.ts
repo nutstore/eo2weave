@@ -44,7 +44,7 @@ describe('lib/analytics/sanitize', () => {
 
     it('declares at least one param-less event (the plan has several)', () => {
       const paramless = ANALYTICS_EVENTS.filter(
-        (name) => ANALYTICS_PROPERTY_ALLOW_LIST[name].length === 0,
+        (name) => ANALYTICS_PROPERTY_ALLOW_LIST[name].length === 0
       )
       expect(paramless.length).toBeGreaterThan(0)
     })
@@ -124,7 +124,7 @@ describe('lib/analytics/sanitize', () => {
       const input = batch([{ event: 'app_open', params: { surface: long } }])
       const out = filterAnalyticsBatches(input) as typeof input
       expect((out[0].events[0].params.surface as string).length).toBe(
-        ANALYTICS_STRING_PROPERTY_MAX_LENGTH,
+        ANALYTICS_STRING_PROPERTY_MAX_LENGTH
       )
     })
 

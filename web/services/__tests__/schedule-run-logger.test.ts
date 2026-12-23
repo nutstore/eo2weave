@@ -79,7 +79,15 @@ describe('buildRunLogText', () => {
 
   it('renders tool call sections with indented multi-line JSON args and responses', () => {
     const log = makeLog({
-      toolCalls: [toolCall({ index: 2, tool: 'write_file', args: { path: 'a.md', content: 'l1\nl2' }, duration: 45, response: 'line1\nline2' })],
+      toolCalls: [
+        toolCall({
+          index: 2,
+          tool: 'write_file',
+          args: { path: 'a.md', content: 'l1\nl2' },
+          duration: 45,
+          response: 'line1\nline2',
+        }),
+      ],
     })
     const text = buildRunLogText(log)
     expect(text).toContain('--- tool_call #2 ---')
@@ -102,7 +110,9 @@ describe('buildRunLogText', () => {
   })
 
   it('renders llm call sections', () => {
-    const log = makeLog({ llmCalls: [llmCall({ index: 3, duration: 4200, response: 'deep\nanswer' })] })
+    const log = makeLog({
+      llmCalls: [llmCall({ index: 3, duration: 4200, response: 'deep\nanswer' })],
+    })
     const text = buildRunLogText(log)
     expect(text).toContain('--- llm_call #3 ---')
     expect(text).toContain('duration: 4200ms')

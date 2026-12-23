@@ -16,10 +16,10 @@ beforeEach(() => {
   vi.useFakeTimers()
   vi.stubGlobal('location', { href: 'http://localhost:5173/app' })
   registry = new BashCommandRegistry()
-  window.creatorWeave = { bash: { registerCommand: value => registry.registerCommand(value) } }
+  window.creatorWeave = { bash: { registerCommand: (value) => registry.registerCommand(value) } }
 })
 afterEach(() => {
-  stops.splice(0).forEach(stop => stop())
+  stops.splice(0).forEach((stop) => stop())
   delete window.creatorWeave
   vi.clearAllTimers()
   vi.useRealTimers()
@@ -30,26 +30,34 @@ describe('extension-owned command recovery', () => {
   it.each([
     ['browser', installBrowserCommand],
     ['cw-webmcp-adapter', installAdapterCommand],
-  ] as const)('restores %s after Web expiry only when the background is reachable', async (name, install) => {
-    let alive = false
-    const send = vi.fn(async () => ({ ok: alive }))
-    stops.push(install(send))
-    expect(registry.snapshot().has(name)).toBe(true)
-    await registry.refresh()
-    expect(registry.snapshot().has(name)).toBe(false)
-    await vi.advanceTimersByTimeAsync(10000)
-    expect(registry.snapshot().has(name)).toBe(false)
-    alive = true
-    await vi.advanceTimersByTimeAsync(5000)
-    expect(registry.snapshot().has(name)).toBe(true)
-    send.mockClear()
-    await vi.advanceTimersByTimeAsync(15000)
-    expect(send).not.toHaveBeenCalled()
-  })
+  ] as const)(
+    'restores %s after Web expiry only when the background is reachable',
+    async (name, install) => {
+      let alive = false
+      const send = vi.fn(async () => ({ ok: alive }))
+      stops.push(install(send))
+      expect(registry.snapshot().has(name)).toBe(true)
+      await registry.refresh()
+      expect(registry.snapshot().has(name)).toBe(false)
+      await vi.advanceTimersByTimeAsync(10000)
+      expect(registry.snapshot().has(name)).toBe(false)
+      alive = true
+      await vi.advanceTimersByTimeAsync(5000)
+      expect(registry.snapshot().has(name)).toBe(true)
+      send.mockClear()
+      await vi.advanceTimersByTimeAsync(15000)
+      expect(send).not.toHaveBeenCalled()
+    }
+  )
 
   it('deduplicates overlapping checks and recovers immediately on focus', async () => {
     let finish!: (value: { ok: boolean }) => void
-    const send = vi.fn(() => new Promise<{ ok: boolean }>(resolve => { finish = resolve }))
+    const send = vi.fn(
+      () =>
+        new Promise<{ ok: boolean }>((resolve) => {
+          finish = resolve
+        })
+    )
     stops.push(installBrowserCommand(send))
     const current = registry.snapshot().get('browser')!
     current.isAlive = async () => false
@@ -65,7 +73,12 @@ describe('extension-owned command recovery', () => {
 
   it('ignores late success after disposal and clears timers/listeners', async () => {
     let finish!: (value: { ok: boolean }) => void
-    const send = vi.fn(() => new Promise<{ ok: boolean }>(resolve => { finish = resolve }))
+    const send = vi.fn(
+      () =>
+        new Promise<{ ok: boolean }>((resolve) => {
+          finish = resolve
+        })
+    )
     const stop = installBrowserCommand(send)
     stops.push(stop)
     registry.snapshot().get('browser')!.isAlive = async () => false
@@ -98,13 +111,21 @@ describe('extension-owned command recovery', () => {
 
   it('cannot overwrite a replacement installed during recovery', async () => {
     let finish!: (value: { ok: boolean }) => void
-    const send = vi.fn(() => new Promise<{ ok: boolean }>(resolve => { finish = resolve }))
+    const send = vi.fn(
+      () =>
+        new Promise<{ ok: boolean }>((resolve) => {
+          finish = resolve
+        })
+    )
     stops.push(installCommandProvider(command, send))
     registry.snapshot().get('browser')!.isAlive = async () => false
     await registry.refresh()
     window.dispatchEvent(new Event('focus'))
     await Promise.resolve()
-    const replacement = registry.registerCommand({ ...command, manifest: { ...command.manifest, manual: 'New version' } })
+    const replacement = registry.registerCommand({
+      ...command,
+      manifest: { ...command.manifest, manual: 'New version' },
+    })
     finish({ ok: true })
     await vi.advanceTimersByTimeAsync(0)
     expect(registry.snapshot().get('browser')!.manifest.manual).toBe('New version')
@@ -114,7 +135,12 @@ describe('extension-owned command recovery', () => {
 
   it('disposes old injections without letting their pending probes register again', async () => {
     let finish!: (value: { ok: boolean }) => void
-    const oldStop = installBrowserCommand(() => new Promise(resolve => { finish = resolve }))
+    const oldStop = installBrowserCommand(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve
+        })
+    )
     registry.snapshot().get('browser')!.isAlive = async () => false
     await registry.refresh()
     window.dispatchEvent(new Event('focus'))
@@ -143,7 +169,12 @@ describe('extension-owned command recovery', () => {
 
   it('does not revive an expired instance after a newer registration has also disappeared', async () => {
     let finish!: (value: { ok: boolean }) => void
-    const send = vi.fn(() => new Promise<{ ok: boolean }>(resolve => { finish = resolve }))
+    const send = vi.fn(
+      () =>
+        new Promise<{ ok: boolean }>((resolve) => {
+          finish = resolve
+        })
+    )
     stops.push(installCommandProvider(command, send))
     registry.snapshot().get('browser')!.isAlive = async () => false
     await registry.refresh()
@@ -170,10 +201,10 @@ describe('extension-owned command recovery', () => {
   it('waits for page API readiness and rejects untrusted pages', () => {
     delete window.creatorWeave
     stops.push(installBrowserCommand(async () => ({ ok: true })))
-    window.creatorWeave = { bash: { registerCommand: value => registry.registerCommand(value) } }
+    window.creatorWeave = { bash: { registerCommand: (value) => registry.registerCommand(value) } }
     window.dispatchEvent(new Event('creatorweave:bash-ready'))
     expect(registry.snapshot().has('browser')).toBe(true)
-    stops.splice(0).forEach(stop => stop())
+    stops.splice(0).forEach((stop) => stop())
     vi.stubGlobal('location', { href: 'https://untrusted.example/' })
     stops.push(installAdapterCommand(async () => ({ ok: true })))
     expect(registry.snapshot().size).toBe(0)

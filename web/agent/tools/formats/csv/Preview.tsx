@@ -57,7 +57,7 @@ function detectDelimiter(firstLine: string): string {
       }
     }
   }
-  const sorted = candidates.filter(c => c.count > 0).sort((a, b) => b.count - a.count)
+  const sorted = candidates.filter((c) => c.count > 0).sort((a, b) => b.count - a.count)
   return sorted.length > 0 ? sorted[0].char : ','
 }
 
@@ -118,14 +118,14 @@ function parseCsvForFallback(text: string): { headers: string[]; rows: string[][
     buffer = buffer ? buffer + '\n' + lines[i] : lines[i]
     const parsed = parseCsvLine(buffer, delimiter)
     if (parsed === null) continue
-    const trimmedFields = parsed.map(f => f.trim())
-    if (trimmedFields.every(f => f === '') && allRows.length > 0) continue
+    const trimmedFields = parsed.map((f) => f.trim())
+    if (trimmedFields.every((f) => f === '') && allRows.length > 0) continue
     allRows.push(parsed)
     buffer = ''
   }
 
   if (allRows.length === 0) return { headers: [], rows: [] }
-  const headers = allRows[0].map((v, i) => v.trim() !== '' ? v.trim() : `Col ${i + 1}`)
+  const headers = allRows[0].map((v, i) => (v.trim() !== '' ? v.trim() : `Col ${i + 1}`))
   const rows = allRows.slice(1)
   return { headers, rows }
 }
@@ -194,7 +194,11 @@ function buildUniverData(rawRows: string[][], sheetName: string): any {
 
 // ── Component ─────────────────────────────────────────────────────────────
 
-export function CsvPreview({ blob, fileName, fileSize }: {
+export function CsvPreview({
+  blob,
+  fileName,
+  fileSize,
+}: {
   blob: Blob
   fileName: string
   fileSize: number
@@ -214,7 +218,7 @@ export function CsvPreview({ blob, fileName, fileSize }: {
     async function load() {
       try {
         // Step 1: Parse CSV with SheetJS
-        const XLSX = await import('xlsx').then(m => m.default ?? m)
+        const XLSX = await import('xlsx').then((m) => m.default ?? m)
         const text = await blob.text()
         const cleaned = text.replace(/^\uFEFF/, '')
 
@@ -265,8 +269,10 @@ export function CsvPreview({ blob, fileName, fileSize }: {
 
         // Step 4: Create Univer instance (read-only viewer)
         const { createUniver, LocaleType, mergeLocales } = await import('@univerjs/presets')
-        const { default: sheetsCoreZhCN } = await import('@univerjs/preset-sheets-core/locales/zh-CN')
-        const { default: sheetsDrawingZhCN } = await import('@univerjs/preset-sheets-drawing/locales/zh-CN')
+        const { default: sheetsCoreZhCN } =
+          await import('@univerjs/preset-sheets-core/locales/zh-CN')
+        const { default: sheetsDrawingZhCN } =
+          await import('@univerjs/preset-sheets-drawing/locales/zh-CN')
         const { UniverSheetsCorePreset } = await import('@univerjs/preset-sheets-core')
         const { UniverSheetsDrawingPreset } = await import('@univerjs/preset-sheets-drawing')
 
@@ -331,7 +337,9 @@ export function CsvPreview({ blob, fileName, fileSize }: {
       if (univerRef.current) {
         try {
           univerRef.current.dispose()
-        } catch { /* ignore */ }
+        } catch {
+          /* ignore */
+        }
         univerRef.current = null
       }
     }
@@ -339,24 +347,21 @@ export function CsvPreview({ blob, fileName, fileSize }: {
 
   // ── Fallback HTML table ─────────────────────────────────────────────────
 
-  const fallbackRows = state.status === 'fallback' && state.rows
-    ? state.rows.slice(0, MAX_FALLBACK_ROWS)
-    : []
-  const fallbackTruncated = state.status === 'fallback' && state.rows
-    ? state.rows.length - fallbackRows.length
-    : 0
+  const fallbackRows =
+    state.status === 'fallback' && state.rows ? state.rows.slice(0, MAX_FALLBACK_ROWS) : []
+  const fallbackTruncated =
+    state.status === 'fallback' && state.rows ? state.rows.length - fallbackRows.length : 0
 
   // ── Render ──────────────────────────────────────────────────────────────
 
   return (
     <div className="relative h-full w-full">
       {/* Univer container — only visible when Univer is used */}
-      {(state.status === 'parsing' || state.status === 'ready' || state.status === 'degraded' || state.status === 'error') && (
-        <div
-          id={containerId}
-          ref={containerRef}
-          className="h-full w-full"
-        />
+      {(state.status === 'parsing' ||
+        state.status === 'ready' ||
+        state.status === 'degraded' ||
+        state.status === 'error') && (
+        <div id={containerId} ref={containerRef} className="h-full w-full" />
       )}
 
       {/* Overlay: loading */}
@@ -387,7 +392,7 @@ export function CsvPreview({ blob, fileName, fileSize }: {
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-white p-6 dark:bg-neutral-950">
           <FileText className="h-10 w-10 text-neutral-300" />
           <div className="text-center">
-            <p className="text-sm font-medium text-neutral-700 text-neutral-300 text-neutral-300 dark:text-neutral-300">
+            <p className="text-sm font-medium text-neutral-300 text-neutral-700 dark:text-neutral-300">
               {fileName}
             </p>
             <p className="mt-1 text-[10px] text-neutral-400">
@@ -398,7 +403,7 @@ export function CsvPreview({ blob, fileName, fileSize }: {
             <p className="text-xs text-amber-700 dark:text-amber-300">
               数据量过大（{state.totalRows.toLocaleString()} 行），本地渲染可能卡顿
             </p>
-            <p className="mt-1 text-[11px] text-neutral-500 text-neutral-400 text-neutral-400 dark:text-neutral-400">
+            <p className="mt-1 text-[11px] text-neutral-400 text-neutral-500 dark:text-neutral-400">
               💡 切换到 <strong>Text</strong> 视图查看摘要，或用 Python 分析：{' '}
               <code className="rounded bg-neutral-100 px-1 text-[10px] dark:bg-neutral-800">
                 pd.read_csv('...')
@@ -415,15 +420,17 @@ export function CsvPreview({ blob, fileName, fileSize }: {
           {state.headers.length > 0 && (
             <div className="flex shrink-0 items-center gap-2 border-b border-neutral-200 bg-neutral-50 px-3 py-1.5 dark:border-neutral-700 dark:bg-neutral-900">
               <Table className="h-3.5 w-3.5 text-neutral-400" />
-              <span className="text-[11px] text-neutral-500 text-neutral-400 text-neutral-400 dark:text-neutral-400">
-                {state.rows.length} row{state.rows.length !== 1 ? 's' : ''} × {state.headers.length} column{state.headers.length !== 1 ? 's' : ''}
+              <span className="text-[11px] text-neutral-400 text-neutral-500 dark:text-neutral-400">
+                {state.rows.length} row{state.rows.length !== 1 ? 's' : ''} × {state.headers.length}{' '}
+                column{state.headers.length !== 1 ? 's' : ''}
               </span>
               {fallbackTruncated > 0 && (
                 <span className="text-[11px] text-amber-600 dark:text-amber-400">
-                  (showing first {MAX_FALLBACK_ROWS.toLocaleString()} of {state.rows.length.toLocaleString()})
+                  (showing first {MAX_FALLBACK_ROWS.toLocaleString()} of{' '}
+                  {state.rows.length.toLocaleString()})
                 </span>
               )}
-              <span className="text-[11px] text-neutral-300 text-neutral-600 text-neutral-600 dark:text-neutral-600">
+              <span className="text-[11px] text-neutral-300 text-neutral-600 dark:text-neutral-600">
                 (simplified view)
               </span>
             </div>
@@ -434,13 +441,13 @@ export function CsvPreview({ blob, fileName, fileSize }: {
               <table className="csv-preview-table w-full border-collapse text-xs">
                 <thead className="sticky top-0 z-10">
                   <tr>
-                    <th className="w-10 min-w-[2.5rem] bg-neutral-100 px-2 py-1.5 text-center text-[10px] font-medium text-neutral-400 dark:bg-neutral-800 text-neutral-500 text-neutral-500 dark:text-neutral-500">
+                    <th className="w-10 min-w-[2.5rem] bg-neutral-100 px-2 py-1.5 text-center text-[10px] font-medium text-neutral-400 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-500">
                       #
                     </th>
                     {state.headers.map((h, i) => (
                       <th
                         key={i}
-                        className="whitespace-nowrap bg-neutral-100 px-3 py-1.5 text-left text-[11px] font-semibold text-neutral-700 dark:bg-neutral-800 text-neutral-300 text-neutral-300 dark:text-neutral-300"
+                        className="whitespace-nowrap bg-neutral-100 px-3 py-1.5 text-left text-[11px] font-semibold text-neutral-300 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300"
                         title={h}
                       >
                         {h}
@@ -452,17 +459,19 @@ export function CsvPreview({ blob, fileName, fileSize }: {
                   {fallbackRows.map((row, ri) => (
                     <tr
                       key={ri}
-                      className={ri % 2 === 0
-                        ? 'bg-white dark:bg-neutral-950'
-                        : 'bg-neutral-50/50 dark:bg-neutral-900/50'}
+                      className={
+                        ri % 2 === 0
+                          ? 'bg-white dark:bg-neutral-950'
+                          : 'bg-neutral-50/50 dark:bg-neutral-900/50'
+                      }
                     >
-                      <td className="px-2 py-1 text-center text-[10px] text-neutral-300 text-neutral-600 text-neutral-600 dark:text-neutral-600">
+                      <td className="px-2 py-1 text-center text-[10px] text-neutral-300 text-neutral-600 dark:text-neutral-600">
                         {ri + 1}
                       </td>
                       {state.headers.map((_, ci) => (
                         <td
                           key={ci}
-                          className="max-w-[300px] truncate px-3 py-1 text-neutral-700 text-neutral-300 text-neutral-300 dark:text-neutral-300"
+                          className="max-w-[300px] truncate px-3 py-1 text-neutral-300 text-neutral-700 dark:text-neutral-300"
                           title={row[ci] ?? ''}
                         >
                           {row[ci] ?? ''}

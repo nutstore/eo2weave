@@ -43,7 +43,7 @@ export function ExtensionOutdatedBanner() {
   if (outdated) {
     return (
       <div className="relative flex items-center justify-between gap-3 border-b border-warning-200 bg-gradient-to-r from-warning-50 to-warning-100 px-4 py-2.5 dark:border-warning-200/30 dark:from-warning-100/15 dark:to-warning-100/5">
-        <div className="flex items-center gap-3 min-w-0">
+        <div className="flex min-w-0 items-center gap-3">
           <AlertTriangle className="h-4 w-4 shrink-0 text-warning" />
           <div className="min-w-0">
             <span className="text-sm font-medium text-warning-900">
@@ -60,7 +60,7 @@ export function ExtensionOutdatedBanner() {
           <button
             type="button"
             onClick={() => window.open(`/chrome-extension.zip?v=${APP_BUILD_ID}`, '_blank')}
-            className="flex items-center gap-1.5 rounded-md border border-warning px-3 py-1 text-xs font-medium text-warning transition-colors hover:bg-warning-50 dark:hover:bg-warning-100/10 focus:outline-none focus:ring-2 focus:ring-warning focus:ring-offset-2"
+            className="flex items-center gap-1.5 rounded-md border border-warning px-3 py-1 text-xs font-medium text-warning transition-colors hover:bg-warning-50 focus:outline-none focus:ring-2 focus:ring-warning focus:ring-offset-2 dark:hover:bg-warning-100/10"
           >
             <Download className="h-3.5 w-3.5" />
             {t('extension.outdatedBannerZipAction')}

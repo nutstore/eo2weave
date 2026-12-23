@@ -75,7 +75,7 @@ describe('manage_schedule result payload', () => {
 
     expect(result.ok).toBe(true)
     expect(result).not.toHaveProperty('error')
-    expect((result.schedule as Record<string, unknown>)).not.toHaveProperty('error')
+    expect(result.schedule as Record<string, unknown>).not.toHaveProperty('error')
     expect(rendersFailureBadge(raw)).toBe(false)
   })
 

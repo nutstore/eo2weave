@@ -31,11 +31,13 @@ export function StreamingSkeleton({
   return (
     <div className={`px-3 py-2 ${gap}`}>
       {header && (
-        <div className={`h-3 w-24 mb-2 rounded bg-neutral-200 dark:bg-neutral-700${pulse}`} />
+        <div className={`mb-2 h-3 w-24 rounded bg-neutral-200 dark:bg-neutral-700${pulse}`} />
       )}
       {widths.map((w, i) => (
         <div key={i} className={icons ? 'flex items-center gap-2' : undefined}>
-          {icons && <div className={`${iconSize} rounded bg-neutral-200 dark:bg-neutral-700${pulse}`} />}
+          {icons && (
+            <div className={`${iconSize} rounded bg-neutral-200 dark:bg-neutral-700${pulse}`} />
+          )}
           <div
             className={`h-3 rounded bg-neutral-100 dark:bg-neutral-800${pulse}`}
             style={{ width: w + '%' }}

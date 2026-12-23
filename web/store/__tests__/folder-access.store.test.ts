@@ -199,7 +199,14 @@ describe('folder-access.store runtime handle binding', () => {
       // A real mounted root: loadRoots must also probe it (same stuck handle)
       // and still finish, so the UI gates below can open.
       mockProjectRootRepo.findByProject.mockResolvedValue([
-        { id: 'root-1', projectId, name: 'stalled', isDefault: true, readOnly: false, backend: 'fsaccess' },
+        {
+          id: 'root-1',
+          projectId,
+          name: 'stalled',
+          isDefault: true,
+          readOnly: false,
+          backend: 'fsaccess',
+        },
       ])
       mockRepo.findByProjectAndRoot.mockResolvedValue({
         projectId,
@@ -268,7 +275,14 @@ describe('folder-access.store runtime handle binding', () => {
         updatedAt: Date.now(),
       })
       mockProjectRootRepo.findByProject.mockResolvedValue([
-        { id: 'root-bg', projectId, name: 'bg-root', isDefault: true, readOnly: false, backend: 'fsaccess' },
+        {
+          id: 'root-bg',
+          projectId,
+          name: 'bg-root',
+          isDefault: true,
+          readOnly: false,
+          backend: 'fsaccess',
+        },
       ])
       mockRepo.findByProjectAndRoot.mockResolvedValue({
         projectId,
@@ -291,7 +305,9 @@ describe('folder-access.store runtime handle binding', () => {
 
       // Background hydration still converges, bounded by the probe deadline.
       await vi.advanceTimersByTimeAsync(2100)
-      expect(useFolderAccessStore.getState().records[projectId].status).toBe('needs_user_activation')
+      expect(useFolderAccessStore.getState().records[projectId].status).toBe(
+        'needs_user_activation'
+      )
       expect(useFolderAccessStore.getState().rootsHydrated).toBe(true)
       warn.mockRestore()
     } finally {
@@ -336,40 +352,60 @@ describe('folder-access.store runtime handle binding', () => {
     }
   })
 
-  it.each(['denied', 'prompt'])('does not bind a persisted directory for permission state %s', async (permission) => {
-    const projectId = 'project-permission-not-granted'
-    const handle = { name: 'repo', requestPermission: vi.fn().mockResolvedValue(permission) } as unknown as FileSystemDirectoryHandle
-    useFolderAccessStore.setState({
-      records: { [projectId]: {
-        projectId, folderName: 'repo', handle: null, persistedHandle: handle,
-        status: 'needs_user_activation', createdAt: Date.now(), updatedAt: Date.now(),
-      } },
-    })
-    expect(await useFolderAccessStore.getState().requestPermission(projectId)).toBe(false)
-    expect(useFolderAccessStore.getState().records[projectId]).toMatchObject({ handle: null, status: 'needs_user_activation' })
-    expect(mockRepo.save).not.toHaveBeenCalled()
-    expect(mockNativeFS.bindRuntimeDirectoryHandle).not.toHaveBeenCalled()
-    expect(mockWorkspaceStore.onNativeDirectoryGranted).not.toHaveBeenCalled()
-  })
+  it.each(['denied', 'prompt'])(
+    'does not bind a persisted directory for permission state %s',
+    async (permission) => {
+      const projectId = 'project-permission-not-granted'
+      const handle = {
+        name: 'repo',
+        requestPermission: vi.fn().mockResolvedValue(permission),
+      } as unknown as FileSystemDirectoryHandle
+      useFolderAccessStore.setState({
+        records: {
+          [projectId]: {
+            projectId,
+            folderName: 'repo',
+            handle: null,
+            persistedHandle: handle,
+            status: 'needs_user_activation',
+            createdAt: Date.now(),
+            updatedAt: Date.now(),
+          },
+        },
+      })
+      expect(await useFolderAccessStore.getState().requestPermission(projectId)).toBe(false)
+      expect(useFolderAccessStore.getState().records[projectId]).toMatchObject({
+        handle: null,
+        status: 'needs_user_activation',
+      })
+      expect(mockRepo.save).not.toHaveBeenCalled()
+      expect(mockNativeFS.bindRuntimeDirectoryHandle).not.toHaveBeenCalled()
+      expect(mockWorkspaceStore.onNativeDirectoryGranted).not.toHaveBeenCalled()
+    }
+  )
 
   it('removes a native-host root locally when host revocation fails', async () => {
     const projectId = 'project-3'
     const rootId = 'root-native-1'
     const scopeId = 'scope_missing'
-    mockNativeHostExecutor.revokeRoot.mockRejectedValueOnce(new Error(`unknown scope_id: ${scopeId}`))
+    mockNativeHostExecutor.revokeRoot.mockRejectedValueOnce(
+      new Error(`unknown scope_id: ${scopeId}`)
+    )
     useFolderAccessStore.setState({
       activeProjectId: projectId,
-      roots: [{
-        id: rootId,
-        name: 'orphaned-folder',
-        isDefault: false,
-        readOnly: false,
-        backend: 'native-host',
-        scopeId,
-        handle: null,
-        persistedHandle: null,
-        status: 'idle',
-      }],
+      roots: [
+        {
+          id: rootId,
+          name: 'orphaned-folder',
+          isDefault: false,
+          readOnly: false,
+          backend: 'native-host',
+          scopeId,
+          handle: null,
+          persistedHandle: null,
+          status: 'idle',
+        },
+      ],
     })
 
     await useFolderAccessStore.getState().removeRoot(rootId)
@@ -403,17 +439,19 @@ describe('folder-access.store runtime handle binding', () => {
 
     useFolderAccessStore.setState({
       activeProjectId: projectId,
-      roots: [{
-        id: rootId,
-        name: 'shared-repo',
-        isDefault: false,
-        readOnly: false,
-        backend: 'native-host',
-        scopeId,
-        handle: null,
-        persistedHandle: null,
-        status: 'ready',
-      }],
+      roots: [
+        {
+          id: rootId,
+          name: 'shared-repo',
+          isDefault: false,
+          readOnly: false,
+          backend: 'native-host',
+          scopeId,
+          handle: null,
+          persistedHandle: null,
+          status: 'ready',
+        },
+      ],
     })
 
     await useFolderAccessStore.getState().removeRoot(rootId)
@@ -431,17 +469,19 @@ describe('folder-access.store runtime handle binding', () => {
 
     useFolderAccessStore.setState({
       activeProjectId: projectId,
-      roots: [{
-        id: rootId,
-        name: 'only-repo',
-        isDefault: false,
-        readOnly: false,
-        backend: 'native-host',
-        scopeId,
-        handle: null,
-        persistedHandle: null,
-        status: 'ready',
-      }],
+      roots: [
+        {
+          id: rootId,
+          name: 'only-repo',
+          isDefault: false,
+          readOnly: false,
+          backend: 'native-host',
+          scopeId,
+          handle: null,
+          persistedHandle: null,
+          status: 'ready',
+        },
+      ],
     })
 
     await useFolderAccessStore.getState().removeRoot(rootId)
@@ -457,17 +497,19 @@ describe('folder-access.store runtime handle binding', () => {
 
     useFolderAccessStore.setState({
       activeProjectId: projectId,
-      roots: [{
-        id: rootId,
-        name: 'drifted-repo',
-        isDefault: false,
-        readOnly: false,
-        backend: 'native-host',
-        scopeId: null,
-        handle: null,
-        persistedHandle: null,
-        status: 'idle',
-      }],
+      roots: [
+        {
+          id: rootId,
+          name: 'drifted-repo',
+          isDefault: false,
+          readOnly: false,
+          backend: 'native-host',
+          scopeId: null,
+          handle: null,
+          persistedHandle: null,
+          status: 'idle',
+        },
+      ],
     })
 
     await useFolderAccessStore.getState().removeRoot(rootId)
@@ -599,19 +641,27 @@ describe('folder-access.store runtime handle binding', () => {
     })
     useFolderAccessStore.setState({ activeProjectId: projectId })
 
-    const adopted = await useFolderAccessStore.getState().adoptPickedRoot('picked-repo', 'pick-1', projectId)
+    const adopted = await useFolderAccessStore
+      .getState()
+      .adoptPickedRoot('picked-repo', 'pick-1', projectId)
 
     expect(adopted).toBe(true)
     // SQLite row MUST be created before the runtime handle is bound (the
     // addRoot anti-orphan contract).
     expect(mockProjectRootRepo.createRoot).toHaveBeenCalledWith({ projectId, name: 'picked-repo' })
-    expect(mockNativeFS.bindRuntimeDirectoryHandle).toHaveBeenCalledWith(projectId, 'picked-repo', handle)
-    expect(mockRepo.save).toHaveBeenCalledWith(expect.objectContaining({
+    expect(mockNativeFS.bindRuntimeDirectoryHandle).toHaveBeenCalledWith(
       projectId,
-      rootName: 'picked-repo',
-      persistedHandle: handle,
-      status: 'ready',
-    }))
+      'picked-repo',
+      handle
+    )
+    expect(mockRepo.save).toHaveBeenCalledWith(
+      expect.objectContaining({
+        projectId,
+        rootName: 'picked-repo',
+        persistedHandle: handle,
+        status: 'ready',
+      })
+    )
     expect(mockRepo.takeParkedHandle).toHaveBeenCalledWith('pick-1', projectId, 'picked-repo')
     expect(mockRepo.findByProjectAndRoot).not.toHaveBeenCalled()
   })
@@ -622,14 +672,24 @@ describe('folder-access.store runtime handle binding', () => {
     mockRepo.findByProjectAndRoot.mockResolvedValue(null)
     mockRepo.takeParkedHandle.mockResolvedValue(handle)
     mockRepo.save.mockResolvedValue(undefined)
-    mockProjectRootRepo.createRoot.mockResolvedValue({ id: 'root-2', projectId, name: 'parked-repo' })
+    mockProjectRootRepo.createRoot.mockResolvedValue({
+      id: 'root-2',
+      projectId,
+      name: 'parked-repo',
+    })
     useFolderAccessStore.setState({ activeProjectId: projectId })
 
-    const adopted = await useFolderAccessStore.getState().adoptPickedRoot('parked-repo', 'pick-root-route', null)
+    const adopted = await useFolderAccessStore
+      .getState()
+      .adoptPickedRoot('parked-repo', 'pick-root-route', null)
 
     expect(adopted).toBe(true)
     expect(mockRepo.takeParkedHandle).toHaveBeenCalledTimes(1)
-    expect(mockNativeFS.bindRuntimeDirectoryHandle).toHaveBeenCalledWith(projectId, 'parked-repo', handle)
+    expect(mockNativeFS.bindRuntimeDirectoryHandle).toHaveBeenCalledWith(
+      projectId,
+      'parked-repo',
+      handle
+    )
   })
 
   it('adoptPickedRoot reports duplicates as already-exists without creating', async () => {
@@ -641,7 +701,9 @@ describe('folder-access.store runtime handle binding', () => {
     ])
     useFolderAccessStore.setState({ activeProjectId: projectId })
 
-    const adopted = await useFolderAccessStore.getState().adoptPickedRoot('dup-repo', 'pick-dup', projectId)
+    const adopted = await useFolderAccessStore
+      .getState()
+      .adoptPickedRoot('dup-repo', 'pick-dup', projectId)
 
     expect(adopted).toBe(false)
     expect(mockProjectRootRepo.createRoot).not.toHaveBeenCalled()
@@ -650,41 +712,58 @@ describe('folder-access.store runtime handle binding', () => {
     expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('already exists'))
   })
 
-  it.each([true, false])('re-picking a directory restores only the same entry (same=%s)', async (sameEntry) => {
-    const projectId = 'project-restore-picked'
-    const handle = fakeHandle('photos')
-    const previousHandle = {
-      name: 'photos',
-      isSameEntry: vi.fn().mockResolvedValue(sameEntry),
-    } as unknown as FileSystemDirectoryHandle
-    mockRepo.takeParkedHandle.mockResolvedValue(handle)
-    mockRepo.findByProjectAndRoot.mockResolvedValue({ persistedHandle: previousHandle })
-    mockRepo.save.mockResolvedValue(undefined)
-    mockProjectRootRepo.findByProject.mockResolvedValue([
-      { id: 'existing-photos', projectId, name: 'photos', backend: 'fsaccess' },
-    ])
-    useFolderAccessStore.setState({
-      activeProjectId: projectId,
-      roots: [{
-        id: 'existing-photos', name: 'photos', backend: 'fsaccess', scopeId: null,
-        isDefault: true, readOnly: true, handle: null, persistedHandle: previousHandle,
-        status: 'needs_user_activation',
-      }],
-    })
+  it.each([true, false])(
+    're-picking a directory restores only the same entry (same=%s)',
+    async (sameEntry) => {
+      const projectId = 'project-restore-picked'
+      const handle = fakeHandle('photos')
+      const previousHandle = {
+        name: 'photos',
+        isSameEntry: vi.fn().mockResolvedValue(sameEntry),
+      } as unknown as FileSystemDirectoryHandle
+      mockRepo.takeParkedHandle.mockResolvedValue(handle)
+      mockRepo.findByProjectAndRoot.mockResolvedValue({ persistedHandle: previousHandle })
+      mockRepo.save.mockResolvedValue(undefined)
+      mockProjectRootRepo.findByProject.mockResolvedValue([
+        { id: 'existing-photos', projectId, name: 'photos', backend: 'fsaccess' },
+      ])
+      useFolderAccessStore.setState({
+        activeProjectId: projectId,
+        roots: [
+          {
+            id: 'existing-photos',
+            name: 'photos',
+            backend: 'fsaccess',
+            scopeId: null,
+            isDefault: true,
+            readOnly: true,
+            handle: null,
+            persistedHandle: previousHandle,
+            status: 'needs_user_activation',
+          },
+        ],
+      })
 
-    const adopted = await useFolderAccessStore.getState().adoptPickedRoot('photos', 'pick-photos', projectId)
+      const adopted = await useFolderAccessStore
+        .getState()
+        .adoptPickedRoot('photos', 'pick-photos', projectId)
 
-    expect(adopted).toBe(sameEntry)
-    expect(previousHandle.isSameEntry).toHaveBeenCalledWith(handle)
-    expect(mockProjectRootRepo.createRoot).not.toHaveBeenCalled()
-    if (sameEntry) {
-      expect(mockNativeFS.bindRuntimeDirectoryHandle).toHaveBeenCalledWith(projectId, 'photos', handle)
-      expect(mockRepo.save).toHaveBeenCalled()
-    } else {
-      expect(mockNativeFS.bindRuntimeDirectoryHandle).not.toHaveBeenCalled()
-      expect(mockRepo.save).not.toHaveBeenCalled()
+      expect(adopted).toBe(sameEntry)
+      expect(previousHandle.isSameEntry).toHaveBeenCalledWith(handle)
+      expect(mockProjectRootRepo.createRoot).not.toHaveBeenCalled()
+      if (sameEntry) {
+        expect(mockNativeFS.bindRuntimeDirectoryHandle).toHaveBeenCalledWith(
+          projectId,
+          'photos',
+          handle
+        )
+        expect(mockRepo.save).toHaveBeenCalled()
+      } else {
+        expect(mockNativeFS.bindRuntimeDirectoryHandle).not.toHaveBeenCalled()
+        expect(mockRepo.save).not.toHaveBeenCalled()
+      }
     }
-  })
+  )
 
   it('adoptPickedRoot fails cleanly when its pending handle is missing', async () => {
     const projectId = 'project-adopt-missing'
@@ -692,7 +771,9 @@ describe('folder-access.store runtime handle binding', () => {
     mockRepo.takeParkedHandle.mockResolvedValue(null)
     useFolderAccessStore.setState({ activeProjectId: projectId })
 
-    const adopted = await useFolderAccessStore.getState().adoptPickedRoot('ghost-repo', 'pick-missing', projectId)
+    const adopted = await useFolderAccessStore
+      .getState()
+      .adoptPickedRoot('ghost-repo', 'pick-missing', projectId)
 
     expect(adopted).toBe(false)
     expect(mockProjectRootRepo.createRoot).not.toHaveBeenCalled()
@@ -700,27 +781,43 @@ describe('folder-access.store runtime handle binding', () => {
 
   it('rejects a different same-name directory without changing the persisted root after reload', async () => {
     const projectId = 'project-identity'
-    const original = { name: 'photos', isSameEntry: vi.fn().mockResolvedValue(false), queryPermission: vi.fn().mockResolvedValue('granted') } as unknown as FileSystemDirectoryHandle
+    const original = {
+      name: 'photos',
+      isSameEntry: vi.fn().mockResolvedValue(false),
+      queryPermission: vi.fn().mockResolvedValue('granted'),
+    } as unknown as FileSystemDirectoryHandle
     const replacement = fakeHandle('photos')
     let persisted = { projectId, rootName: 'photos', persistedHandle: original }
     mockRepo.findByProjectAndRoot.mockImplementation(async () => persisted)
-    mockRepo.save.mockImplementation(async (record) => { persisted = record })
+    mockRepo.save.mockImplementation(async (record) => {
+      persisted = record
+    })
     mockRepo.takeParkedHandle.mockResolvedValue(replacement)
-    mockProjectRootRepo.findByProject.mockResolvedValue([{ id: 'root-original', projectId, name: 'photos', backend: 'fsaccess' }])
+    mockProjectRootRepo.findByProject.mockResolvedValue([
+      { id: 'root-original', projectId, name: 'photos', backend: 'fsaccess' },
+    ])
     useFolderAccessStore.setState({ activeProjectId: projectId, roots: [] })
 
-    expect(await useFolderAccessStore.getState().adoptPickedRoot('photos', 'pick-wrong', projectId)).toBe(false)
+    expect(
+      await useFolderAccessStore.getState().adoptPickedRoot('photos', 'pick-wrong', projectId)
+    ).toBe(false)
     expect(original.isSameEntry).toHaveBeenCalledWith(replacement)
     expect(mockRepo.save).not.toHaveBeenCalled()
     expect(mockNativeFS.bindRuntimeDirectoryHandle).not.toHaveBeenCalled()
-    expect((await mockRepo.findByProjectAndRoot(projectId, 'photos')).persistedHandle).toBe(original)
+    expect((await mockRepo.findByProjectAndRoot(projectId, 'photos')).persistedHandle).toBe(
+      original
+    )
     await useFolderAccessStore.getState().loadRoots()
     expect(useFolderAccessStore.getState().roots[0].persistedHandle).toBe(original)
   })
 
   it('does not consume a handoff for a different active project', async () => {
     useFolderAccessStore.setState({ activeProjectId: 'project-other' })
-    expect(await useFolderAccessStore.getState().adoptPickedRoot('photos', 'pick-other', 'project-picked')).toBe(false)
+    expect(
+      await useFolderAccessStore
+        .getState()
+        .adoptPickedRoot('photos', 'pick-other', 'project-picked')
+    ).toBe(false)
     expect(mockRepo.takeParkedHandle).not.toHaveBeenCalled()
     expect(mockRepo.save).not.toHaveBeenCalled()
     expect(mockProjectRootRepo.createRoot).not.toHaveBeenCalled()

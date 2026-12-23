@@ -79,8 +79,8 @@ export const useYoloModeStore = create<YoloModeState>()(
       // Only persist the per-conversation map; methods are stable references
       // and don't need to survive a refresh.
       partialize: (state) => ({ yoloByConversation: state.yoloByConversation }),
-    },
-  ),
+    }
+  )
 )
 
 /**

@@ -27,12 +27,7 @@ import { useT } from '@/i18n'
 import { resolveModelOutputCap } from '@/agent/llm/pi-ai-model-resolver'
 import { BrandSlider } from '@creatorweave/ui'
 import { BrandSwitch } from '@creatorweave/ui'
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@creatorweave/ui'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@creatorweave/ui'
 import {
   Select,
   SelectTrigger,
@@ -127,8 +122,8 @@ function TokenStatsDisplay() {
 
   if (stats.requestCount === 0) {
     return (
-      <div className="rounded-lg border border bg-muted p-3 dark:border-border dark:bg-muted/50">
-        <div className="flex items-center gap-2 text-sm text-tertiary dark:text-tertiary">
+      <div className="rounded-lg border bg-muted p-3 dark:border-border dark:bg-muted/50">
+        <div className="text-tertiary dark:text-tertiary flex items-center gap-2 text-sm">
           <Info className="h-4 w-4" />
           <span>{t('settings.tokenStats.noUsage')}</span>
         </div>
@@ -139,28 +134,36 @@ function TokenStatsDisplay() {
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-3">
-        <div className="rounded-lg border border p-3 dark:border-border">
-          <p className="text-xs text-tertiary dark:text-tertiary">{t('settings.tokenStats.totalTokens')}</p>
+        <div className="rounded-lg border p-3 dark:border-border">
+          <p className="text-tertiary dark:text-tertiary text-xs">
+            {t('settings.tokenStats.totalTokens')}
+          </p>
           <p className="mt-1 text-lg font-semibold text-secondary dark:text-secondary">
             {stats.totalTokens.toLocaleString()}
           </p>
         </div>
-        <div className="rounded-lg border border p-3 dark:border-border">
-          <p className="text-xs text-tertiary dark:text-tertiary">{t('settings.tokenStats.requestCount')}</p>
+        <div className="rounded-lg border p-3 dark:border-border">
+          <p className="text-tertiary dark:text-tertiary text-xs">
+            {t('settings.tokenStats.requestCount')}
+          </p>
           <p className="mt-1 text-lg font-semibold text-secondary dark:text-secondary">
             {stats.requestCount.toLocaleString()}
           </p>
         </div>
       </div>
       <div className="grid grid-cols-2 gap-3">
-        <div className="rounded-lg border border p-3 dark:border-border">
-          <p className="text-xs text-tertiary dark:text-tertiary">{t('settings.tokenStats.inputTokens')}</p>
+        <div className="rounded-lg border p-3 dark:border-border">
+          <p className="text-tertiary dark:text-tertiary text-xs">
+            {t('settings.tokenStats.inputTokens')}
+          </p>
           <p className="mt-1 text-sm font-medium text-secondary dark:text-secondary">
             {stats.promptTokens.toLocaleString()}
           </p>
         </div>
-        <div className="rounded-lg border border p-3 dark:border-border">
-          <p className="text-xs text-tertiary dark:text-tertiary">{t('settings.tokenStats.outputTokens')}</p>
+        <div className="rounded-lg border p-3 dark:border-border">
+          <p className="text-tertiary dark:text-tertiary text-xs">
+            {t('settings.tokenStats.outputTokens')}
+          </p>
           <p className="mt-1 text-sm font-medium text-secondary dark:text-secondary">
             {stats.completionTokens.toLocaleString()}
           </p>
@@ -240,7 +243,7 @@ export function ModelSettings({ open }: ModelSettingsProps) {
       const mId = value.slice(idx + 1)
       switchProviderAndModel(pType, mId)
     },
-    [switchProviderAndModel],
+    [switchProviderAndModel]
   )
 
   // ── Force-refresh the OpenRouter model reference (pricing / context / vision)
@@ -319,14 +322,15 @@ export function ModelSettings({ open }: ModelSettingsProps) {
         <Select value={currentSelectValue} onValueChange={handleSelectChange}>
           <SelectTrigger className="w-full">
             <SelectValue placeholder={t('topbar.modelSwitcher.unavailable')}>
-              {currentSelectValue && (() => {
-                const idx = currentSelectValue.indexOf(':')
-                const pType = currentSelectValue.slice(0, idx) as LLMProviderType
-                const mId = currentSelectValue.slice(idx + 1)
-                const prov = providers.find((p) => p.providerType === pType)
-                const mod = prov?.models.find((m) => m.id === mId)
-                return mod ? `${prov?.displayName} / ${mod.name}` : mId
-              })()}
+              {currentSelectValue &&
+                (() => {
+                  const idx = currentSelectValue.indexOf(':')
+                  const pType = currentSelectValue.slice(0, idx) as LLMProviderType
+                  const mId = currentSelectValue.slice(idx + 1)
+                  const prov = providers.find((p) => p.providerType === pType)
+                  const mod = prov?.models.find((m) => m.id === mId)
+                  return mod ? `${prov?.displayName} / ${mod.name}` : mId
+                })()}
             </SelectValue>
           </SelectTrigger>
           <SelectContent container={rootRef.current} className="max-h-[280px]">
@@ -366,7 +370,7 @@ export function ModelSettings({ open }: ModelSettingsProps) {
         </button>
 
         {showAdvanced && (
-          <div className="space-y-4 rounded-lg border border p-3 dark:border-border">
+          <div className="space-y-4 rounded-lg border p-3 dark:border-border">
             {/* Temperature */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
@@ -381,7 +385,7 @@ export function ModelSettings({ open }: ModelSettingsProps) {
                 max={100}
                 step={1}
               />
-              <div className="flex justify-between text-[10px] text-tertiary">
+              <div className="text-tertiary flex justify-between text-[10px]">
                 <span>{t('settings.temperatureOptions.precise')}</span>
                 <span>{t('settings.temperatureOptions.creative')}</span>
               </div>
@@ -394,8 +398,10 @@ export function ModelSettings({ open }: ModelSettingsProps) {
                 catalog value (fallback 64K). */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <label className="text-sm font-medium text-secondary">{t('settings.maxTokens')}</label>
-                <span className="text-sm text-tertiary tabular-nums">
+                <label className="text-sm font-medium text-secondary">
+                  {t('settings.maxTokens')}
+                </label>
+                <span className="text-tertiary text-sm tabular-nums">
                   {maxTokensDisplay.toLocaleString()}
                 </span>
               </div>
@@ -404,7 +410,9 @@ export function ModelSettings({ open }: ModelSettingsProps) {
             {/* Max Iterations */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <label className="text-sm font-medium text-secondary">{t('settings.maxIterations')}</label>
+                <label className="text-sm font-medium text-secondary">
+                  {t('settings.maxIterations')}
+                </label>
                 <div className="flex items-center gap-2">
                   <span
                     className={`text-sm font-medium tabular-nums ${
@@ -414,7 +422,9 @@ export function ModelSettings({ open }: ModelSettingsProps) {
                     {maxIterations === 0 ? '∞' : maxIterations}
                   </span>
                   <div className="flex items-center gap-1.5">
-                    <span className="text-[10px] text-tertiary">{t('settings.maxIterationsUnlimited')}</span>
+                    <span className="text-tertiary text-[10px]">
+                      {t('settings.maxIterationsUnlimited')}
+                    </span>
                     <BrandSwitch
                       checked={maxIterations === 0}
                       onCheckedChange={(checked) => setMaxIterations(checked ? 0 : 20)}
@@ -431,13 +441,12 @@ export function ModelSettings({ open }: ModelSettingsProps) {
                   step={1}
                 />
               )}
-              <p className="text-[10px] text-tertiary">
+              <p className="text-tertiary text-[10px]">
                 {maxIterations === 0
                   ? t('settings.maxIterationsUnlimitedHint')
                   : t('settings.maxIterationsHint')}
               </p>
             </div>
-
           </div>
         )}
       </div>

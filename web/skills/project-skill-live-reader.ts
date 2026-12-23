@@ -15,11 +15,7 @@
 
 import type { ToolContext } from '@/agent/tools/tool-types'
 import { getRuntimeDirectoryHandle } from '@/native-fs'
-import {
-  getResourceType,
-  getMimeType,
-  isTextFile,
-} from './skill-resources'
+import { getResourceType, getMimeType, isTextFile } from './skill-resources'
 
 /** Live resource metadata (no content loaded) */
 export interface ProjectSkillResourceMeta {
@@ -82,12 +78,14 @@ async function resolveRootHandle(
   const projectId =
     typeof contextOrProjectId === 'string'
       ? contextOrProjectId
-      : contextOrProjectId?.projectId ?? null
+      : (contextOrProjectId?.projectId ?? null)
   if (!projectId) return null
 
   // Resolve handle via runtime registry (sync).
-  let rootHandle: FileSystemDirectoryHandle | null =
-    getRuntimeDirectoryHandle(projectId, parsed.rootName)
+  let rootHandle: FileSystemDirectoryHandle | null = getRuntimeDirectoryHandle(
+    projectId,
+    parsed.rootName
+  )
 
   // Fallback to the legacy single-root handle passed in ToolContext.
   if (!rootHandle && contextOrProjectId && typeof contextOrProjectId !== 'string') {
@@ -160,17 +158,24 @@ export async function listProjectSkillResourcesFromNativeFs(
 
   const resources: ProjectSkillResourceMeta[] = []
   const ignoredDirs = new Set([
-    '.git', '.svn', '.hg', 'node_modules', '__pycache__', '.pytest_cache', '.venv', 'venv',
+    '.git',
+    '.svn',
+    '.hg',
+    'node_modules',
+    '__pycache__',
+    '.pytest_cache',
+    '.venv',
+    'venv',
   ])
 
-  const scanRecursive = async (
-    dir: FileSystemDirectoryHandle,
-    prefix: string
-  ): Promise<void> => {
+  const scanRecursive = async (dir: FileSystemDirectoryHandle, prefix: string): Promise<void> => {
     for await (const [name, handle] of dir.entries()) {
       if (handle.kind === 'directory') {
         if (ignoredDirs.has(name)) continue
-        await scanRecursive(handle as FileSystemDirectoryHandle, prefix ? `${prefix}/${name}` : name)
+        await scanRecursive(
+          handle as FileSystemDirectoryHandle,
+          prefix ? `${prefix}/${name}` : name
+        )
         continue
       }
       // Skip SKILL.md (instruction) and hidden files
@@ -182,7 +187,9 @@ export async function listProjectSkillResourcesFromNativeFs(
       try {
         const file = await (handle as FileSystemFileHandle).getFile()
         size = file.size
-      } catch { /* keep size 0 */ }
+      } catch {
+        /* keep size 0 */
+      }
 
       const topDir = resourcePath.split('/')[0] || ''
       resources.push({

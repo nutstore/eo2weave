@@ -70,10 +70,7 @@ async function scanAssetsRecursively(
   return items
 }
 
-async function deleteAssetByPath(
-  root: FileSystemDirectoryHandle,
-  path: string
-): Promise<void> {
+async function deleteAssetByPath(root: FileSystemDirectoryHandle, path: string): Promise<void> {
   const parts = path.split('/').filter(Boolean)
   const fileName = parts.pop()
   if (!fileName) {

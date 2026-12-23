@@ -14,7 +14,10 @@ export interface ConversationBadgeProps {
   compact?: boolean
 }
 
-export const ConversationBadge: React.FC<ConversationBadgeProps> = ({ onClick, compact = false }) => {
+export const ConversationBadge: React.FC<ConversationBadgeProps> = ({
+  onClick,
+  compact = false,
+}) => {
   const activeConversationId = useConversationContextStore((s) => s.activeWorkspaceId)
   const conversations = useConversationContextStore((s) => s.workspaces)
   const currentPendingCount = useConversationContextStore((s) => s.currentPendingCount)
@@ -29,7 +32,9 @@ export const ConversationBadge: React.FC<ConversationBadgeProps> = ({ onClick, c
 
   const displayName = useMemo(() => {
     if (!currentConversation) return t('session.notInitialized')
-    return currentConversation.name || activeConversationId?.slice(0, 8) || t('session.unknownSession')
+    return (
+      currentConversation.name || activeConversationId?.slice(0, 8) || t('session.unknownSession')
+    )
   }, [currentConversation, activeConversationId, t])
 
   const hasPending = currentPendingCount > 0
@@ -41,7 +46,7 @@ export const ConversationBadge: React.FC<ConversationBadgeProps> = ({ onClick, c
   // Not initialized yet
   if (!initialized) {
     return (
-      <div className="flex items-center gap-2 text-xs text-tertiary dark:text-muted">
+      <div className="text-tertiary flex items-center gap-2 text-xs dark:text-muted">
         <AlertCircle className="h-3.5 w-3.5" />
         <span>{t('session.initializing')}</span>
       </div>
@@ -51,7 +56,7 @@ export const ConversationBadge: React.FC<ConversationBadgeProps> = ({ onClick, c
   // No active conversation
   if (!activeConversationId || !currentConversation) {
     return (
-      <div className="flex items-center gap-2 text-xs text-tertiary dark:text-muted">
+      <div className="text-tertiary flex items-center gap-2 text-xs dark:text-muted">
         <AlertCircle className="h-3.5 w-3.5" />
         <span>{t('session.noSession')}</span>
       </div>
@@ -105,7 +110,7 @@ export const ConversationBadge: React.FC<ConversationBadgeProps> = ({ onClick, c
 
       {/* No changes indicator */}
       {!hasPending && (
-        <span className="text-xs text-tertiary dark:text-muted">{t('session.noChanges')}</span>
+        <span className="text-tertiary text-xs dark:text-muted">{t('session.noChanges')}</span>
       )}
     </button>
   )

@@ -95,7 +95,9 @@ describe('DoubanPromptStarters', () => {
     await user.click(screen.getByRole('button', { name: QUESTIONS[1] }))
 
     expect(mocks.track).toHaveBeenCalledTimes(1)
-    expect(mocks.track).toHaveBeenCalledWith('eo2weave_suggested_question_btn', { question_number: 2 })
+    expect(mocks.track).toHaveBeenCalledWith('eo2weave_suggested_question_btn', {
+      question_number: 2,
+    })
     expect(onPick).toHaveBeenCalledWith(QUESTIONS[1])
   })
 

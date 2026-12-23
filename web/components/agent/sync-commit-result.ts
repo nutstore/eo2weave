@@ -13,7 +13,10 @@ export function getSyncCommitResult(toolName: string, rawResult?: string): SyncC
     const syncedPaths = Array.isArray(data?.synced)
       ? data.synced.filter((path: unknown): path is string => typeof path === 'string')
       : []
-    return result?.ok === true && syncedPaths.length > 0 && typeof snapshotId === 'string' && snapshotId
+    return result?.ok === true &&
+      syncedPaths.length > 0 &&
+      typeof snapshotId === 'string' &&
+      snapshotId
       ? { snapshotId, syncedPaths }
       : null
   } catch {

@@ -60,8 +60,7 @@ interface TrackChangesLineProps {
   newSideCommented?: boolean
 }
 
-const GUTTER_CELL =
-  'w-12 shrink-0 select-none text-right pr-3 font-mono text-[13px] leading-[20px]'
+const GUTTER_CELL = 'w-12 shrink-0 select-none text-right pr-3 font-mono text-[13px] leading-[20px]'
 
 /** Test hook: marks the track-changes row container */
 export const TRACK_CHANGES_LINE_TESTID = 'track-changes-line'
@@ -73,7 +72,7 @@ function FragmentSpan({ fragment }: { fragment: InlineFragment }) {
     return (
       <del
         data-testid="track-changes-removed"
-        className="bg-red-50 text-red-700 line-through decoration-red-500/80 [text-decoration-thickness:1.5px] rounded-[3px] dark:bg-[#f8514940] dark:text-[#ffc0bd] dark:decoration-[#f85149cc]"
+        className="rounded-[3px] bg-red-50 text-red-700 line-through decoration-red-500/80 [text-decoration-thickness:1.5px] dark:bg-[#f8514940] dark:text-[#ffc0bd] dark:decoration-[#f85149cc]"
       >
         {fragment.value}
       </del>
@@ -86,7 +85,7 @@ function FragmentSpan({ fragment }: { fragment: InlineFragment }) {
     return (
       <ins
         data-testid="track-changes-added"
-        className="no-underline bg-green-50 text-green-700 font-semibold rounded-[3px] dark:bg-[#2ea04355] dark:text-[#7ee787]"
+        className="rounded-[3px] bg-green-50 font-semibold text-green-700 no-underline dark:bg-[#2ea04355] dark:text-[#7ee787]"
       >
         {fragment.value}
       </ins>

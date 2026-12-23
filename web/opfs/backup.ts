@@ -14,12 +14,7 @@
  * running this are usually not in the middle of a write-heavy task.
  */
 
-import {
-  Zip,
-  ZipDeflate,
-  Inflate,
-  strFromU8,
-} from 'fflate'
+import { Zip, ZipDeflate, Inflate, strFromU8 } from 'fflate'
 import { beginReset, endReset } from '@/storage/reset-coordinator'
 import { setStorageResetMarker } from '@/storage/reset-marker'
 import { formatBytes } from '@/lib/utils'
@@ -196,11 +191,39 @@ const PUSH_SLICE = 1024 * 1024 // 1 MiB
  * entries are stored (level 0) instead.
  */
 const ALREADY_COMPRESSED_EXTENSIONS = new Set([
-  'zip', 'gz', 'bz2', 'xz', 'zst', '7z', 'rar',
-  'png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'heic',
-  'mp3', 'm4a', 'aac', 'flac', 'ogg', 'opus', 'wav',
-  'mp4', 'mkv', 'mov', 'avi', 'webm',
-  'pdf', 'docx', 'xlsx', 'pptx', 'epub', 'jar', 'woff2',
+  'zip',
+  'gz',
+  'bz2',
+  'xz',
+  'zst',
+  '7z',
+  'rar',
+  'png',
+  'jpg',
+  'jpeg',
+  'gif',
+  'webp',
+  'avif',
+  'heic',
+  'mp3',
+  'm4a',
+  'aac',
+  'flac',
+  'ogg',
+  'opus',
+  'wav',
+  'mp4',
+  'mkv',
+  'mov',
+  'avi',
+  'webm',
+  'pdf',
+  'docx',
+  'xlsx',
+  'pptx',
+  'epub',
+  'jar',
+  'woff2',
 ])
 
 /** Decide the compression level for a zip entry from name + size. */
@@ -234,10 +257,7 @@ function levelFor(path: string, size: number): 0 | 6 {
  * Caller is responsible for `deflate.push(EMPTY_CHUNK, true)` after
  * this resolves so the deflate stream is finalised.
  */
-async function streamFileIntoDeflate(
-  deflate: ZipDeflate,
-  file: File,
-): Promise<void> {
+async function streamFileIntoDeflate(deflate: ZipDeflate, file: File): Promise<void> {
   const reader = file.stream().getReader()
   try {
     // eslint-disable-next-line no-constant-condition -- reader.read() loop with an explicit break on done
@@ -264,7 +284,7 @@ async function streamOPFSToZip(
   zip: Zip,
   dir: FileSystemDirectoryHandle,
   prefix: string,
-  stats: { fileCount: number; totalBytes: number },
+  stats: { fileCount: number; totalBytes: number }
 ): Promise<void> {
   for await (const [name, handle] of dir.entries()) {
     // Skip the backup temp directory (spill target for large exports) and
@@ -298,12 +318,7 @@ async function streamOPFSToZip(
       stats.fileCount++
       stats.totalBytes += file.size
     } else {
-      await streamOPFSToZip(
-        zip,
-        handle as FileSystemDirectoryHandle,
-        path,
-        stats
-      )
+      await streamOPFSToZip(zip, handle as FileSystemDirectoryHandle, path, stats)
     }
   }
 }
@@ -339,7 +354,12 @@ export async function exportOPFSBackup(): Promise<{
   // double-count that memory.
   interface Sink {
     write(chunk: Uint8Array): Promise<void> | void
-    finish(): Promise<{ blob: Blob; byteLength: number; spillFile?: File; spillDir?: FileSystemDirectoryHandle }>
+    finish(): Promise<{
+      blob: Blob
+      byteLength: number
+      spillFile?: File
+      spillDir?: FileSystemDirectoryHandle
+    }>
   }
 
   const memoryChunks: Uint8Array[] = []
@@ -410,10 +430,12 @@ export async function exportOPFSBackup(): Promise<{
   // producer can wait for the queue to drain before finish().
   let writeChain: Promise<void> = Promise.resolve()
   const enqueueWrite = (chunk: Uint8Array) => {
-    writeChain = writeChain.then(() => sink.write(chunk)).catch((error) => {
-      console.error('[OPFS] Backup: sink write failed:', error)
-      throw error
-    })
+    writeChain = writeChain
+      .then(() => sink.write(chunk))
+      .catch((error) => {
+        console.error('[OPFS] Backup: sink write failed:', error)
+        throw error
+      })
   }
   const sinkDrained = () => writeChain
 
@@ -446,9 +468,7 @@ export async function exportOPFSBackup(): Promise<{
     // device. Absent key (never created / read failure) is not fatal —
     // the backup is then credential-less, same as pre-portability backups.
     try {
-      const { exportDeviceEncryptionKey } = await import(
-        '@/sqlite/repositories/api-key.repository'
-      )
+      const { exportDeviceEncryptionKey } = await import('@/sqlite/repositories/api-key.repository')
       const rawKey = await exportDeviceEncryptionKey()
       if (rawKey) {
         // Small (32 bytes), push as a single chunk. Pass-through
@@ -496,23 +516,23 @@ export async function exportOPFSBackup(): Promise<{
       const writable = spillWritable as FileSystemWritableFileStream | null
       if (writable) await writable.close().catch(() => {})
       if (spillDirHandle) await opfsRoot.removeEntry(BACKUP_TMP_DIR, { recursive: true })
-    } catch { /* best-effort */ }
+    } catch {
+      /* best-effort */
+    }
     throw error instanceof Error ? error : new Error(String(error))
   }
 
-  const ts = new Date().toISOString()
-    .replace(/[:.]/g, '-')
-    .replace('T', '_')
-    .slice(0, 19) // YYYY-MM-DD_HH-MM-SS
+  const ts = new Date().toISOString().replace(/[:.]/g, '-').replace('T', '_').slice(0, 19) // YYYY-MM-DD_HH-MM-SS
   const filename = `eo2weave-backup_${ts}.zip`
 
   const { blob, byteLength, spillDir } = await sink.finish()
-  if (DEV) console.log(
-    `[OPFS] Backup created: ${stats.fileCount} files (${formatBytes(stats.totalBytes)} raw) → ${formatBytes(byteLength)} zip${spillDir ? ' (disk-spilled)' : ''} → ${filename}` +
-      (includesDeviceKey
-        ? ' (includes device encryption key — API keys restorable)'
-        : ' (NO device encryption key — API keys will NOT survive restore)')
-  )
+  if (DEV)
+    console.log(
+      `[OPFS] Backup created: ${stats.fileCount} files (${formatBytes(stats.totalBytes)} raw) → ${formatBytes(byteLength)} zip${spillDir ? ' (disk-spilled)' : ''} → ${filename}` +
+        (includesDeviceKey
+          ? ' (includes device encryption key — API keys restorable)'
+          : ' (NO device encryption key — API keys will NOT survive restore)')
+    )
 
   return {
     blob,
@@ -553,8 +573,7 @@ export async function downloadOPFSBackup(): Promise<{
   }
 
   try {
-    const { blob, filename, includesDeviceKey, includesLocalStorage } =
-      await exportOPFSBackup()
+    const { blob, filename, includesDeviceKey, includesLocalStorage } = await exportOPFSBackup()
     const url = URL.createObjectURL(blob)
     try {
       const a = document.createElement('a')
@@ -609,7 +628,6 @@ export async function downloadOPFSBackup(): Promise<{
   }
 }
 
-
 //-----------------------------------------------------------------------------
 // Write backup to a user-granted local directory (FS Access API)
 //-----------------------------------------------------------------------------
@@ -637,9 +655,7 @@ export const DIRECTORY_BACKUP_FILENAME = 'eo2weave-backup.zip'
  *   implementation detail of aborting a writable); the caller must not
  *   record success (lastBackupAt) for a failed run.
  */
-export async function writeOPFSBackupToDirectory(
-  dirHandle: FileSystemDirectoryHandle,
-): Promise<{
+export async function writeOPFSBackupToDirectory(dirHandle: FileSystemDirectoryHandle): Promise<{
   fileName: typeof DIRECTORY_BACKUP_FILENAME
   includesDeviceKey: boolean
   includesLocalStorage: boolean
@@ -723,7 +739,10 @@ function isImportNotFoundError(error: unknown): boolean {
 function isImportLockError(error: unknown): boolean {
   if (error instanceof DOMException && error.name === 'NoModificationAllowedError') return true
   const message = toImportErrorMessage(error).toLowerCase()
-  return message.includes('nomodificationallowederror') || message.includes('modifications are not allowed')
+  return (
+    message.includes('nomodificationallowederror') ||
+    message.includes('modifications are not allowed')
+  )
 }
 
 /**
@@ -739,7 +758,7 @@ function isImportLockError(error: unknown): boolean {
  */
 async function clearOPFSRoot(
   root: FileSystemDirectoryHandle,
-  preserve: ReadonlySet<string> = new Set(),
+  preserve: ReadonlySet<string> = new Set()
 ): Promise<void> {
   const names: string[] = []
   for await (const [name] of root.entries()) {
@@ -794,11 +813,7 @@ async function clearOPFSRoot(
  * keeps memory proportional to the requested range and lets the restore read
  * the ZIP central directory before touching entry payloads.
  */
-async function readFileSliceWithRetry(
-  file: File,
-  start: number,
-  end: number,
-): Promise<Uint8Array> {
+async function readFileSliceWithRetry(file: File, start: number, end: number): Promise<Uint8Array> {
   const maxAttempts = 4
   let lastError: unknown
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
@@ -826,11 +841,12 @@ function readU16(data: Uint8Array, offset: number): number {
 
 function readU32(data: Uint8Array, offset: number): number {
   return (
-    data[offset] |
-    (data[offset + 1] << 8) |
-    (data[offset + 2] << 16) |
-    (data[offset + 3] << 24)
-  ) >>> 0
+    (data[offset] |
+      (data[offset + 1] << 8) |
+      (data[offset + 2] << 16) |
+      (data[offset + 3] << 24)) >>>
+    0
+  )
 }
 
 function readU64(data: Uint8Array, offset: number): number {
@@ -851,7 +867,7 @@ interface ZipEntryLocation {
 
 function zip64Values(
   extra: Uint8Array,
-  needs: { uncompressed: boolean; compressed: boolean; offset: boolean },
+  needs: { uncompressed: boolean; compressed: boolean; offset: boolean }
 ): Partial<Pick<ZipEntryLocation, 'uncompressedSize' | 'compressedSize' | 'localHeaderOffset'>> {
   let cursor = 0
   while (cursor + 4 <= extra.length) {
@@ -861,7 +877,9 @@ function zip64Values(
     if (end > extra.length) throw new Error('Invalid ZIP extra field')
     if (id === 0x0001) {
       let valueOffset = cursor + 4
-      const out: Partial<Pick<ZipEntryLocation, 'uncompressedSize' | 'compressedSize' | 'localHeaderOffset'>> = {}
+      const out: Partial<
+        Pick<ZipEntryLocation, 'uncompressedSize' | 'compressedSize' | 'localHeaderOffset'>
+      > = {}
       if (needs.uncompressed) {
         if (valueOffset + 8 > end) throw new Error('Invalid ZIP64 uncompressed size')
         out.uncompressedSize = readU64(extra, valueOffset)
@@ -928,7 +946,7 @@ async function readZipDirectory(file: File): Promise<ZipEntryLocation[]> {
   const directory = await readFileSliceWithRetry(
     file,
     directoryOffset,
-    directoryOffset + directorySize,
+    directoryOffset + directorySize
   )
   const entries: ZipEntryLocation[] = []
   let cursor = 0
@@ -947,9 +965,19 @@ async function readZipDirectory(file: File): Promise<ZipEntryLocation[]> {
     const end = cursor + 46 + nameLength + extraLength + commentLength
     if (end > directory.length) throw new Error('Invalid ZIP archive: truncated central directory')
     if (flags & 0x0001) throw new Error('Encrypted ZIP backups are not supported')
-    const rawPath = strFromU8(directory.subarray(cursor + 46, cursor + 46 + nameLength), !(flags & 0x0800))
-    const extra = directory.subarray(cursor + 46 + nameLength, cursor + 46 + nameLength + extraLength)
-    if (compressedSize === 0xffffffff || uncompressedSize === 0xffffffff || localHeaderOffset === 0xffffffff) {
+    const rawPath = strFromU8(
+      directory.subarray(cursor + 46, cursor + 46 + nameLength),
+      !(flags & 0x0800)
+    )
+    const extra = directory.subarray(
+      cursor + 46 + nameLength,
+      cursor + 46 + nameLength + extraLength
+    )
+    if (
+      compressedSize === 0xffffffff ||
+      uncompressedSize === 0xffffffff ||
+      localHeaderOffset === 0xffffffff
+    ) {
       const z64 = zip64Values(extra, {
         uncompressed: uncompressedSize === 0xffffffff,
         compressed: compressedSize === 0xffffffff,
@@ -959,7 +987,13 @@ async function readZipDirectory(file: File): Promise<ZipEntryLocation[]> {
       if (z64.compressedSize !== undefined) compressedSize = z64.compressedSize
       if (z64.localHeaderOffset !== undefined) localHeaderOffset = z64.localHeaderOffset
     }
-    entries.push({ path: rawPath, compression, compressedSize, uncompressedSize, localHeaderOffset })
+    entries.push({
+      path: rawPath,
+      compression,
+      compressedSize,
+      uncompressedSize,
+      localHeaderOffset,
+    })
     cursor = end
   }
   return entries
@@ -987,7 +1021,7 @@ function normalizeBackupPath(rawPath: string): string {
 
 async function createStagedWritable(
   stagingDir: FileSystemDirectoryHandle,
-  path: string,
+  path: string
 ): Promise<FileSystemWritableFileStream> {
   const segments = path.split('/')
   const filename = segments.pop()!
@@ -1003,12 +1037,12 @@ async function streamZipEntryToStaging(
   file: File,
   entry: ZipEntryLocation,
   path: string,
-  stagingDir: FileSystemDirectoryHandle,
+  stagingDir: FileSystemDirectoryHandle
 ): Promise<number> {
   const header = await readFileSliceWithRetry(
     file,
     entry.localHeaderOffset,
-    entry.localHeaderOffset + 30,
+    entry.localHeaderOffset + 30
   )
   if (header.length !== 30 || readU32(header, 0) !== 0x04034b50) {
     throw new Error(`Invalid ZIP local header for "${path}"`)
@@ -1043,7 +1077,9 @@ async function streamZipEntryToStaging(
   try {
     if (entry.compression === 0) {
       for (let offset = dataStart; offset < dataEnd; offset += PUSH_SLICE) {
-        enqueueWrite(await readFileSliceWithRetry(file, offset, Math.min(offset + PUSH_SLICE, dataEnd)))
+        enqueueWrite(
+          await readFileSliceWithRetry(file, offset, Math.min(offset + PUSH_SLICE, dataEnd))
+        )
         await writeTail
       }
     } else {
@@ -1085,14 +1121,16 @@ async function streamZipEntryToStaging(
   } catch (error) {
     try {
       await writable.abort(error)
-    } catch { /* best-effort */ }
+    } catch {
+      /* best-effort */
+    }
     throw error
   }
 }
 
 async function streamUnzipToStaging(
   file: File,
-  stagingDir: FileSystemDirectoryHandle,
+  stagingDir: FileSystemDirectoryHandle
 ): Promise<Map<string, number>> {
   const staged = new Map<string, number>()
   let dbStaged = false
@@ -1104,9 +1142,7 @@ async function streamUnzipToStaging(
     if (path === REQUIRED_DB_FILE) dbStaged = true
   }
   if (!dbStaged) {
-    throw new Error(
-      `Backup archive does not contain the SQLite database (${REQUIRED_DB_FILE})`
-    )
+    throw new Error(`Backup archive does not contain the SQLite database (${REQUIRED_DB_FILE})`)
   }
   return staged
 }
@@ -1153,7 +1189,9 @@ export async function importOPFSBackup(file: File): Promise<{ fileCount: number 
     // Best-effort cleanup so a failed import doesn't hog quota.
     try {
       await opfsRoot.removeEntry(BACKUP_TMP_DIR, { recursive: true })
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
     throw error
   }
 
@@ -1216,9 +1254,7 @@ export async function importOPFSBackup(file: File): Promise<{ fileCount: number 
     })
 
     if (deviceKeyBytes) {
-      const { importDeviceEncryptionKey } = await import(
-        '@/sqlite/repositories/api-key.repository'
-      )
+      const { importDeviceEncryptionKey } = await import('@/sqlite/repositories/api-key.repository')
       await importDeviceEncryptionKey(
         deviceKeyBytes.buffer.slice(
           deviceKeyBytes.byteOffset,
@@ -1233,16 +1269,15 @@ export async function importOPFSBackup(file: File): Promise<{ fileCount: number 
     // on rehydration without any extra invalidation.
     let restoredLocalEntries = 0
     if (localStorageBytes) {
-      restoredLocalEntries = restoreLocalStorage(
-        new TextDecoder().decode(localStorageBytes)
-      )
+      restoredLocalEntries = restoreLocalStorage(new TextDecoder().decode(localStorageBytes))
     }
 
     resetWorkspaceManager()
 
-    if (DEV) console.log(
-      `[OPFS] Backup restored: ${moved} files + ${restoredLocalEntries} localStorage entries from "${file.name}" (staged restore)`
-    )
+    if (DEV)
+      console.log(
+        `[OPFS] Backup restored: ${moved} files + ${restoredLocalEntries} localStorage entries from "${file.name}" (staged restore)`
+      )
     return { fileCount: moved }
   } finally {
     // Cleanup policy (two-phase commit): on a SUCCESSFUL import the staging
@@ -1256,14 +1291,19 @@ export async function importOPFSBackup(file: File): Promise<{ fileCount: number 
     if (moveSucceeded) {
       try {
         await opfsRoot.removeEntry(BACKUP_TMP_DIR, { recursive: true })
-      } catch { /* ignore */ }
+      } catch {
+        /* ignore */
+      }
       try {
         await opfsRoot.removeEntry(`${BACKUP_TMP_DIR}-old`, { recursive: true })
-      } catch { /* ignore */ }
+      } catch {
+        /* ignore */
+      }
     } else {
       console.warn(
         '[OPFS] Backup import failed before any file moved — staging copy preserved in "' +
-          BACKUP_TMP_DIR + '" for retry. Re-run the import (the same zip) to retry.'
+          BACKUP_TMP_DIR +
+          '" for retry. Re-run the import (the same zip) to retry.'
       )
     }
     // The reset marker intentionally survives until the post-reload
@@ -1275,7 +1315,7 @@ export async function importOPFSBackup(file: File): Promise<{ fileCount: number 
 /** Read a small staged file (side-channel entries) fully into memory. */
 async function readStagedFile(
   stagingDir: FileSystemDirectoryHandle,
-  path: string,
+  path: string
 ): Promise<Uint8Array | null> {
   try {
     const segments = path.split('/')
@@ -1301,7 +1341,7 @@ async function moveTreeIntoPlace(
   stagingDir: FileSystemDirectoryHandle,
   root: FileSystemDirectoryHandle,
   prefix: string,
-  keep: (path: string) => boolean,
+  keep: (path: string) => boolean
 ): Promise<void> {
   for await (const [name, handle] of stagingDir.entries()) {
     const path = prefix ? `${prefix}/${name}` : name
@@ -1342,12 +1382,7 @@ async function moveTreeIntoPlace(
         }
         return dir
       })()
-      await moveTreeIntoPlace(
-        handle as FileSystemDirectoryHandle,
-        childRoot,
-        '',
-        keep
-      )
+      await moveTreeIntoPlace(handle as FileSystemDirectoryHandle, childRoot, '', keep)
       await stagingDir.removeEntry(name, { recursive: true }).catch(() => {})
     }
   }

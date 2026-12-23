@@ -8,11 +8,7 @@ import { useSidePanelSessionRecovery } from '@/hooks/useSidePanelSessionRecovery
  * bindings after reloads; route changes stay inside the web app and do not
  * reconfigure the browser's side-panel entry URL.
  */
-export default function ChatsLayout({
-  children,
-}: {
-  children: React.ReactNode
-}) {
+export default function ChatsLayout({ children }: { children: React.ReactNode }) {
   useSidePanelSessionRecovery()
   return children
 }

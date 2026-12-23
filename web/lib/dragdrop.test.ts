@@ -18,8 +18,7 @@ function makeFileHandle(name: string, content: string): FileSystemFileHandle {
   return {
     kind: 'file',
     name,
-    getFile: async () =>
-      new File([content], name, { type: 'text/plain' }),
+    getFile: async () => new File([content], name, { type: 'text/plain' }),
   } as unknown as FileSystemFileHandle
 }
 
@@ -28,7 +27,7 @@ interface DirOptions {
 }
 function makeDirHandle(
   name: string,
-  { children = new Map<string, FileSystemHandle>() }: DirOptions = {},
+  { children = new Map<string, FileSystemHandle>() }: DirOptions = {}
 ): FileSystemDirectoryHandle {
   const handle = {
     kind: 'directory',
@@ -167,7 +166,9 @@ describe('extractDroppedFiles', () => {
 
   it('skips the folder placeholder File that Chromium provides', async () => {
     const folder = makeDirHandle('project', {
-      children: new Map<string, FileSystemHandle>([['README.md', makeFileHandle('README.md', 'hi')]]),
+      children: new Map<string, FileSystemHandle>([
+        ['README.md', makeFileHandle('README.md', 'hi')],
+      ]),
     })
     const dt = makeDataTransfer({
       files: [new File([], 'project', { type: '' })], // zero-size placeholder

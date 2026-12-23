@@ -38,9 +38,7 @@ function toMarkdownTable(headers: string[], rows: unknown[][]): string {
 
   const headerLine = '| ' + headers.map(sanitize).join(' | ') + ' |'
   const separatorLine = '| ' + headers.map(() => '---').join(' | ') + ' |'
-  const dataLines = rows.map(
-    row => '| ' + row.map(sanitize).join(' | ') + ' |',
-  )
+  const dataLines = rows.map((row) => '| ' + row.map(sanitize).join(' | ') + ' |')
 
   return [headerLine, separatorLine, ...dataLines].join('\n')
 }
@@ -71,14 +69,15 @@ function extractSheets(XLSX: typeof import('xlsx'), data: ArrayBuffer | Uint8Arr
     // First row as headers
     const headerRow = raw[0] as unknown[]
     const headers = headerRow.map((v, i) =>
-      v !== null && v !== undefined && String(v).trim() !== ''
-        ? String(v).trim()
-        : `Col ${i + 1}`,
+      v !== null && v !== undefined && String(v).trim() !== '' ? String(v).trim() : `Col ${i + 1}`
     )
     const dataRows = raw.slice(1)
 
     // Determine column count (max width across all rows including header)
-    const totalCols = Math.max(headers.length, ...dataRows.map(r => (r as unknown[])?.length ?? 0))
+    const totalCols = Math.max(
+      headers.length,
+      ...dataRows.map((r) => (r as unknown[])?.length ?? 0)
+    )
 
     sheets.push({
       name: sheetName,
@@ -99,10 +98,10 @@ export const xlsxHandler: FormatHandler = {
   label: 'Excel Spreadsheet',
   binaryMode: true,
   formatHint:
-    'This is an Excel (.xlsx) spreadsheet. read() returns sheet data as Markdown tables. '
-    + 'For small sheets (≤10 data rows), full content is shown. '
-    + 'For larger sheets, header + first 10 rows + summary are shown. '
-    + 'This is a read-only format. Use Python (pandas) for complex analysis.',
+    'This is an Excel (.xlsx) spreadsheet. read() returns sheet data as Markdown tables. ' +
+    'For small sheets (≤10 data rows), full content is shown. ' +
+    'For larger sheets, header + first 10 rows + summary are shown. ' +
+    'This is a read-only format. Use Python (pandas) for complex analysis.',
 
   async read(data: ArrayBuffer | Uint8Array, path: string): Promise<FormatReadResult> {
     // Dynamic import — xlsx library is ~800KB, only load when needed
@@ -147,7 +146,9 @@ export const xlsxHandler: FormatHandler = {
 
     for (const sheet of sheets) {
       // Sheet header
-      parts.push(`--- Sheet: "${sheet.name}" (${sheet.totalRows} rows × ${sheet.totalCols} cols) ---`)
+      parts.push(
+        `--- Sheet: "${sheet.name}" (${sheet.totalRows} rows × ${sheet.totalCols} cols) ---`
+      )
       parts.push('')
 
       if (sheet.totalRows === 0) {
@@ -168,7 +169,9 @@ export const xlsxHandler: FormatHandler = {
         parts.push(toMarkdownTable(sheet.headers, previewRows))
         parts.push('')
         const remaining = sheet.totalRows - FULL_ROWS_THRESHOLD
-        parts.push(`... ${remaining} more row${remaining !== 1 ? 's' : ''} (showing first ${FULL_ROWS_THRESHOLD} of ${sheet.totalRows})`)
+        parts.push(
+          `... ${remaining} more row${remaining !== 1 ? 's' : ''} (showing first ${FULL_ROWS_THRESHOLD} of ${sheet.totalRows})`
+        )
       }
 
       parts.push('')
@@ -177,14 +180,17 @@ export const xlsxHandler: FormatHandler = {
     // Add pandas analysis hint for all xlsx reads
     const fileName = path.split('/').pop()!
     if (sheets.length > 1) {
-      const sheetNames = sheets.map(s => `"${s.name}"`).join(', ')
+      const sheetNames = sheets.map((s) => `"${s.name}"`).join(', ')
       parts.push(`📋 Sheets: [${sheetNames}]  — use sheet_name parameter to access specific sheet`)
     }
-    const sheetHint = sheets.length === 1
-      ? `pd.read_excel('${fileName}')`
-      : `pd.read_excel('${fileName}', sheet_name='${sheets[0].name}')`
+    const sheetHint =
+      sheets.length === 1
+        ? `pd.read_excel('${fileName}')`
+        : `pd.read_excel('${fileName}', sheet_name='${sheets[0].name}')`
     parts.push(`💡 Use Python (pandas) for deeper analysis: ${sheetHint}`)
-    parts.push('   Example: df = pd.read_excel(...); df.describe(); df.groupby(...).agg(...); df.plot(...)')
+    parts.push(
+      '   Example: df = pd.read_excel(...); df.describe(); df.groupby(...).agg(...); df.plot(...)'
+    )
 
     return {
       content: parts.join('\n'),
@@ -192,7 +198,7 @@ export const xlsxHandler: FormatHandler = {
       metadata: {
         sheetCount: sheets.length,
         totalDataRows,
-        sheets: sheets.map(s => ({
+        sheets: sheets.map((s) => ({
           name: s.name,
           rows: s.totalRows,
           cols: s.totalCols,

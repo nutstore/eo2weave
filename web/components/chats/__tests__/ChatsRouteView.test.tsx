@@ -49,7 +49,7 @@ const useConversationStoreState = (selector: (s: typeof conversationState) => un
 vi.mock('@/store/conversation.store', () => ({
   useConversationStore: Object.assign(
     (selector: (s: typeof conversationState) => unknown) => useConversationStoreState(selector),
-    { getState: () => conversationState },
+    { getState: () => conversationState }
   ),
 }))
 

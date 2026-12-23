@@ -20,7 +20,9 @@ vi.mock('@creatorweave/ui', () => ({
   TooltipTrigger: ({ children }: { children?: ReactNode }) => <>{children}</>,
   TooltipContent: ({ children }: { children?: ReactNode }) => <>{children}</>,
 }))
-vi.mock('@/components/agent/SlashCommandExtension', () => ({ SlashCommandExtension: { configure: () => ({}) } }))
+vi.mock('@/components/agent/SlashCommandExtension', () => ({
+  SlashCommandExtension: { configure: () => ({}) },
+}))
 
 const agents = [{ id: 'resource-loop', name: 'Resource Loop' }]
 function inputProps(candidates = agents) {

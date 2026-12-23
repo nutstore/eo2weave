@@ -92,7 +92,10 @@ describe('search tool', () => {
   })
 
   it('searches with provided directory handle', async () => {
-    const result = await searchExecutor({ query: 'TODO', mode: 'literal', max_results: 20 }, context)
+    const result = await searchExecutor(
+      { query: 'TODO', mode: 'literal', max_results: 20 },
+      context
+    )
     const data = unwrapOk(result)
 
     expect(data.totalMatches).toBe(1)
@@ -103,18 +106,16 @@ describe('search tool', () => {
   })
 
   it('searches a native-host root without a browser directory handle', async () => {
-    const scanDiskTree = vi.fn().mockResolvedValue([
-      { path: 'src/app.ts', type: 'file', size: 32, depth: 2 },
-    ])
+    const scanDiskTree = vi
+      .fn()
+      .mockResolvedValue([{ path: 'src/app.ts', type: 'file', size: 32, depth: 2 }])
     const readFile = vi.fn().mockResolvedValue({
       content: 'export const marker = "NATIVE_TODO"\n',
     })
     getWorkspaceManagerMock.mockResolvedValue({
       getWorkspace: vi.fn().mockResolvedValue({ scanDiskTree, readFile }),
     })
-    findProjectRootsMock.mockResolvedValue([
-      { name: 'native-root', backend: 'native-host' },
-    ])
+    findProjectRootsMock.mockResolvedValue([{ name: 'native-root', backend: 'native-host' }])
 
     const result = await searchExecutor(
       { query: 'NATIVE_TODO', mode: 'literal' },
@@ -128,7 +129,9 @@ describe('search tool', () => {
       'project_1',
       expect.objectContaining({ includeSizes: true })
     )
-    expect(readFile).toHaveBeenCalledWith('native-root/src/app.ts', null, { projectId: 'project_1' })
+    expect(readFile).toHaveBeenCalledWith('native-root/src/app.ts', null, {
+      projectId: 'project_1',
+    })
     expect(data.totalMatches).toBe(1)
     expect(data.files[0]).toMatchObject({ path: 'native-root/src/app.ts', bestLine: 1 })
     expect(searchInDirectoryMock).not.toHaveBeenCalled()
@@ -139,18 +142,16 @@ describe('search tool', () => {
     // are invisible to getRuntimeHandlesForProject. Before the fix, a path like
     // "creatorweave/web/src" fell through to the OPFS workspace handle and the
     // search silently scanned 0 files (or errored with path_not_found).
-    const scanDiskTree = vi.fn().mockResolvedValue([
-      { path: 'src/opfs/backup.ts', type: 'file', size: 64, depth: 3 },
-    ])
+    const scanDiskTree = vi
+      .fn()
+      .mockResolvedValue([{ path: 'src/opfs/backup.ts', type: 'file', size: 64, depth: 3 }])
     const readFile = vi.fn().mockResolvedValue({
       content: 'const REQUIRED_DB_FILE = "bfosa-unified.sqlite"\n',
     })
     getWorkspaceManagerMock.mockResolvedValue({
       getWorkspace: vi.fn().mockResolvedValue({ scanDiskTree, readFile }),
     })
-    findProjectRootsMock.mockResolvedValue([
-      { name: 'creatorweave', backend: 'native-host' },
-    ])
+    findProjectRootsMock.mockResolvedValue([{ name: 'creatorweave', backend: 'native-host' }])
 
     const result = await searchExecutor(
       { query: 'bfosa-unified.sqlite', mode: 'literal', path: 'creatorweave/web/src' },
@@ -164,11 +165,9 @@ describe('search tool', () => {
       'project_1',
       expect.objectContaining({ includeSizes: true })
     )
-    expect(readFile).toHaveBeenCalledWith(
-      'creatorweave/web/src/src/opfs/backup.ts',
-      null,
-      { projectId: 'project_1' }
-    )
+    expect(readFile).toHaveBeenCalledWith('creatorweave/web/src/src/opfs/backup.ts', null, {
+      projectId: 'project_1',
+    })
     expect(data.totalMatches).toBe(1)
     expect(data.files[0]).toMatchObject({
       path: 'creatorweave/web/src/src/opfs/backup.ts',
@@ -181,18 +180,16 @@ describe('search tool', () => {
     // Hybrid project: an OPFS/FS Access handle AND a native-host root. The
     // unscoped search must cover both — handle path via the worker, native-host
     // path via the disk scanner — and merge the results.
-    const scanDiskTree = vi.fn().mockResolvedValue([
-      { path: 'native-src/app.ts', type: 'file', size: 32, depth: 2 },
-    ])
+    const scanDiskTree = vi
+      .fn()
+      .mockResolvedValue([{ path: 'native-src/app.ts', type: 'file', size: 32, depth: 2 }])
     const readFile = vi.fn().mockResolvedValue({
       content: 'export const marker = "NATIVE_TODO"\n',
     })
     getWorkspaceManagerMock.mockResolvedValue({
       getWorkspace: vi.fn().mockResolvedValue({ scanDiskTree, readFile }),
     })
-    findProjectRootsMock.mockResolvedValue([
-      { name: 'native-root', backend: 'native-host' },
-    ])
+    findProjectRootsMock.mockResolvedValue([{ name: 'native-root', backend: 'native-host' }])
 
     const result = await searchExecutor(
       { query: 'TODO', mode: 'literal' },
@@ -225,9 +222,9 @@ describe('search tool', () => {
     } as unknown as FileSystemDirectoryHandle
     runtimeHandles.map = new Map([['my-root', rootHandle]])
 
-    const scanDiskTree = vi.fn().mockResolvedValue([
-      { path: 'src/native.ts', type: 'file', size: 32, depth: 2 },
-    ])
+    const scanDiskTree = vi
+      .fn()
+      .mockResolvedValue([{ path: 'src/native.ts', type: 'file', size: 32, depth: 2 }])
     const readFile = vi.fn().mockResolvedValue({ content: 'NATIVE_TODO\n' })
     getWorkspaceManagerMock.mockResolvedValue({
       getWorkspace: vi.fn().mockResolvedValue({ scanDiskTree, readFile }),
@@ -263,7 +260,10 @@ describe('search tool', () => {
   })
 
   it('returns error when no directory or native-host workspace is available', async () => {
-    const result = await searchExecutor({ query: 'TODO', mode: 'literal' }, { directoryHandle: null })
+    const result = await searchExecutor(
+      { query: 'TODO', mode: 'literal' },
+      { directoryHandle: null }
+    )
     const error = unwrapError(result)
 
     expect(error.message).toContain('No active workspace')
@@ -357,7 +357,9 @@ describe('lookupFileSearchHits', () => {
 
   it('reads a native-host file through the workspace runtime (no handle needed)', async () => {
     const scanDiskTree = vi.fn().mockResolvedValue([]) // file path → empty listing
-    const readFile = vi.fn().mockResolvedValue({ content: 'a\npinWorkspace\nlock pinWorkspace();\n' })
+    const readFile = vi
+      .fn()
+      .mockResolvedValue({ content: 'a\npinWorkspace\nlock pinWorkspace();\n' })
     getWorkspaceManagerMock.mockResolvedValue({
       getWorkspace: vi.fn().mockResolvedValue({
         scanDiskTree,
@@ -399,7 +401,11 @@ describe('lookupFileSearchHits', () => {
     })
     findProjectRootsMock.mockResolvedValue([{ name: 'creatorweave', backend: 'fsaccess' }])
 
-    const hits = await lookupFileSearchHits('creatorweave/web/a.ts', { query: 'TODO' }, { workspaceId: 'ws_1' })
+    const hits = await lookupFileSearchHits(
+      'creatorweave/web/a.ts',
+      { query: 'TODO' },
+      { workspaceId: 'ws_1' }
+    )
 
     expect(hits).toHaveLength(1)
     expect(searchInDirectoryMock).toHaveBeenCalledWith(

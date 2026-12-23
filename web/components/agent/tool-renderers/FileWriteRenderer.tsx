@@ -9,7 +9,16 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { FilePlus, ChevronDown, MessageSquarePlus, X, Send, MessageSquare, Maximize2, Minimize2 } from 'lucide-react'
+import {
+  FilePlus,
+  ChevronDown,
+  MessageSquarePlus,
+  X,
+  Send,
+  MessageSquare,
+  Maximize2,
+  Minimize2,
+} from 'lucide-react'
 import { CopyIconButton } from '../CopyIconButton'
 import { StreamingSkeleton } from './StreamingSkeleton'
 import { useConversationActions } from '../ConversationActionContext'
@@ -30,16 +39,18 @@ registerRenderer({
       <>
         <code className="font-medium text-neutral-700 dark:text-foreground">write</code>
         {path && (
-          <span className="truncate text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">{shortPath(path)}</span>
+          <span className="truncate text-neutral-400 text-neutral-500 dark:text-neutral-500">
+            {shortPath(path)}
+          </span>
         )}
         {!ctx.isStreaming && !ctx.isExecuting && (
-          <span className="ml-auto flex items-center gap-1 text-xs text-neutral-400 shrink-0">
+          <span className="ml-auto flex shrink-0 items-center gap-1 text-xs text-neutral-400">
             {action ?? 'written'}
             {lineCount > 0 && <span>{lineCount} lines</span>}
           </span>
         )}
         {ctx.isStreaming && lineCount > 0 && (
-          <span className="ml-auto text-xs text-neutral-400 shrink-0">{lineCount} lines…</span>
+          <span className="ml-auto shrink-0 text-xs text-neutral-400">{lineCount} lines…</span>
         )}
       </>
     )
@@ -50,25 +61,27 @@ registerRenderer({
       const envelope = ctx.result as Record<string, unknown> | undefined
       const errorObj = envelope?.error as Record<string, unknown> | undefined
       const metaObj = envelope?.meta as Record<string, unknown> | undefined
-      const errMsg = typeof errorObj?.message === 'string'
-        ? errorObj.message
-        : typeof ctx.result?.error === 'string'
-          ? ctx.result.error
-          : 'Write failed'
+      const errMsg =
+        typeof errorObj?.message === 'string'
+          ? errorObj.message
+          : typeof ctx.result?.error === 'string'
+            ? ctx.result.error
+            : 'Write failed'
       // hint can be in error.hint (from toolErrorJson) or meta.hint
-      const hint = typeof errorObj?.hint === 'string'
-        ? errorObj.hint
-        : typeof metaObj?.hint === 'string'
-          ? metaObj.hint
-          : undefined
+      const hint =
+        typeof errorObj?.hint === 'string'
+          ? errorObj.hint
+          : typeof metaObj?.hint === 'string'
+            ? metaObj.hint
+            : undefined
 
       return (
         <div className="px-3 py-2">
-          <div className="rounded-md bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-900/30 p-2 text-xs text-red-600 dark:text-red-400">
+          <div className="rounded-md border border-red-100 bg-red-50 p-2 text-xs text-red-600 dark:border-red-900/30 dark:bg-red-900/20 dark:text-red-400">
             {errMsg}
           </div>
           {hint && (
-            <div className="mt-1.5 rounded-md bg-neutral-50 dark:bg-neutral-800/50 border border-neutral-100 dark:border-neutral-700 p-2 text-xs text-neutral-600 text-neutral-400 text-neutral-400 dark:text-neutral-400 whitespace-pre-wrap font-mono">
+            <div className="mt-1.5 whitespace-pre-wrap rounded-md border border-neutral-100 bg-neutral-50 p-2 font-mono text-xs text-neutral-400 text-neutral-600 dark:border-neutral-700 dark:bg-neutral-800/50 dark:text-neutral-400">
               {hint}
             </div>
           )}
@@ -80,20 +93,23 @@ registerRenderer({
     const content = typeof ctx.args.content === 'string' ? ctx.args.content : undefined
 
     if (!content) {
-      if (ctx.isExecuting || ctx.isStreaming) return <StreamingSkeleton widths={[50, 65, 45, 55, 40]} gap="space-y-1.5" />
+      if (ctx.isExecuting || ctx.isStreaming)
+        return <StreamingSkeleton widths={[50, 65, 45, 55, 40]} gap="space-y-1.5" />
       return <div className="px-3 py-2 text-xs text-neutral-400">No content</div>
     }
 
-    return (
-      <ContentPreview singlePath={path} content={content} isStreaming={ctx.isStreaming} />
-    )
+    return <ContentPreview singlePath={path} content={content} isStreaming={ctx.isStreaming} />
   },
 })
 
 function extractAction(ctx: ToolRenderCtx): string | undefined {
   const data = ctx.result?.data as Record<string, unknown> | undefined
   if (data && typeof data.action === 'string') {
-    return data.action === 'create' ? 'new file' : data.action === 'modify' ? 'overwritten' : data.action
+    return data.action === 'create'
+      ? 'new file'
+      : data.action === 'modify'
+        ? 'overwritten'
+        : data.action
   }
   return undefined
 }
@@ -109,7 +125,15 @@ interface LineComment {
 
 // ── ContentPreview with git-diff-style comments ───────────────────
 
-function ContentPreview({ singlePath, content, isStreaming }: { singlePath?: string; content: string; isStreaming?: boolean }) {
+function ContentPreview({
+  singlePath,
+  content,
+  isStreaming,
+}: {
+  singlePath?: string
+  content: string
+  isStreaming?: boolean
+}) {
   const lines = content.split('\n')
   const total = lines.length
   const initialPreview = 30
@@ -162,7 +186,7 @@ function ContentPreview({ singlePath, content, isStreaming }: { singlePath?: str
       const end = Math.max(anchorRef.current, lineIndex)
       setSelectedRange({ start, end })
       setComposerRange({ start, end })
-      setComposerText(prev => prev) // keep existing text
+      setComposerText((prev) => prev) // keep existing text
     } else {
       // Normal click: new anchor, single line
       anchorRef.current = lineIndex
@@ -183,7 +207,7 @@ function ContentPreview({ singlePath, content, isStreaming }: { singlePath?: str
       endLine: composerRange.end,
       text: composerText.trim(),
     }
-    setComments(prev => [...prev, comment].sort((a, b) => a.startLine - b.startLine))
+    setComments((prev) => [...prev, comment].sort((a, b) => a.startLine - b.startLine))
     setComposerRange(null)
     setComposerText('')
     setSelectedRange(null)
@@ -191,16 +215,17 @@ function ContentPreview({ singlePath, content, isStreaming }: { singlePath?: str
 
   // ── Remove comment ──
   const removeComment = useCallback((id: string) => {
-    setComments(prev => prev.filter(c => c.id !== id))
+    setComments((prev) => prev.filter((c) => c.id !== id))
   }, [])
 
   // ── Send all comments ──
   const handleSendAll = useCallback(() => {
     if (comments.length === 0) return
     const filePath = singlePath ?? 'file'
-    const parts = comments.map(c => {
+    const parts = comments.map((c) => {
       const snippet = lines.slice(c.startLine, c.endLine + 1).join('\n')
-      const rangeLabel = c.startLine === c.endLine ? `L${c.startLine + 1}` : `L${c.startLine + 1}-${c.endLine + 1}`
+      const rangeLabel =
+        c.startLine === c.endLine ? `L${c.startLine + 1}` : `L${c.startLine + 1}-${c.endLine + 1}`
       return `**${rangeLabel}**:\n\`\`\`\n${snippet}\n\`\`\`\n> ${c.text}`
     })
     const message = `📝 对 \`${filePath}\` 的 ${comments.length} 条评论：\n\n${parts.join('\n\n')}`
@@ -211,46 +236,53 @@ function ContentPreview({ singlePath, content, isStreaming }: { singlePath?: str
   }, [comments, singlePath, lines, sendMessage])
 
   // Find comment that ends on a given line (for inline rendering)
-  const getCommentEndingAt = useCallback((lineIndex: number): LineComment | undefined => {
-    return comments.find(c => c.endLine === lineIndex)
-  }, [comments])
+  const getCommentEndingAt = useCallback(
+    (lineIndex: number): LineComment | undefined => {
+      return comments.find((c) => c.endLine === lineIndex)
+    },
+    [comments]
+  )
 
   return (
-    <div className="px-3 py-2 space-y-2">
+    <div className="space-y-2 px-3 py-2">
       {singlePath && (
         <div className="flex items-center gap-2">
-          <div className="text-xs text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500 font-mono truncate flex-1">{singlePath}</div>
+          <div className="flex-1 truncate font-mono text-xs text-neutral-400 text-neutral-500 dark:text-neutral-500">
+            {singlePath}
+          </div>
           <button
             type="button"
             onClick={() => setIsFullscreen(true)}
-            className="shrink-0 flex h-6 w-6 items-center justify-center rounded text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600 dark:hover:bg-neutral-800 dark:hover:text-neutral-300 transition-colors"
+            className="flex h-6 w-6 shrink-0 items-center justify-center rounded text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-600 dark:hover:bg-neutral-800 dark:hover:text-neutral-300"
             title="全屏查看"
           >
             <Maximize2 className="h-3.5 w-3.5" />
           </button>
         </div>
       )}
-      <div className="rounded-md bg-white dark:bg-neutral-900 border border-neutral-100 dark:border-neutral-800 overflow-hidden select-none">
-        <div className="p-2 text-xs leading-5 font-mono">
+      <div className="select-none overflow-hidden rounded-md border border-neutral-100 bg-white dark:border-neutral-800 dark:bg-neutral-900">
+        <div className="p-2 font-mono text-xs leading-5">
           {lines.slice(0, visibleCount).map((line, i) => {
-            const isSelected = selectedRange !== null && i >= selectedRange.start && i <= selectedRange.end
+            const isSelected =
+              selectedRange !== null && i >= selectedRange.start && i <= selectedRange.end
             const isCommented = commentLineSet.has(i)
             const commentEndingHere = getCommentEndingAt(i)
-            const isComposerTarget = composerRange !== null && i >= composerRange.start && i <= composerRange.end
+            const isComposerTarget =
+              composerRange !== null && i >= composerRange.start && i <= composerRange.end
 
             return (
               <div key={i}>
                 {/* Code line */}
-                <div className="flex items-start group/line">
+                <div className="group/line flex items-start">
                   {/* Line number — clickable for selection */}
                   <span
-                    onClick={e => handleLineClick(i, e)}
-                    className={`shrink-0 text-right pr-3 cursor-pointer transition-colors ${
+                    onClick={(e) => handleLineClick(i, e)}
+                    className={`shrink-0 cursor-pointer pr-3 text-right transition-colors ${
                       isSelected
                         ? 'bg-blue-100 text-blue-600 dark:bg-blue-900/40 dark:text-blue-400'
                         : isCommented
-                          ? 'text-amber-500 dark:text-amber-400 font-bold hover:bg-neutral-100 dark:hover:bg-neutral-800'
-                          : 'text-neutral-300 text-neutral-700 text-neutral-700 dark:text-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800'
+                          ? 'font-bold text-amber-500 hover:bg-neutral-100 dark:text-amber-400 dark:hover:bg-neutral-800'
+                          : 'text-neutral-300 text-neutral-700 hover:bg-neutral-100 dark:text-neutral-700 dark:hover:bg-neutral-800'
                     }`}
                     style={{ minWidth: lnWidth + 'ch' }}
                     title="点击选中行，Shift+点击多行选中"
@@ -259,33 +291,39 @@ function ContentPreview({ singlePath, content, isStreaming }: { singlePath?: str
                   </span>
                   {/* Comment indicator */}
                   <span className="w-5 shrink-0 text-center">
-                    {commentEndingHere && <MessageSquare className="inline h-2.5 w-2.5 text-amber-400 dark:text-amber-500" />}
+                    {commentEndingHere && (
+                      <MessageSquare className="inline h-2.5 w-2.5 text-amber-400 dark:text-amber-500" />
+                    )}
                   </span>
                   {/* Line content */}
-                  <span className={`whitespace-pre-wrap break-all min-w-0 ${
-                    isSelected || isComposerTarget
-                      ? 'bg-blue-50 text-blue-700 dark:bg-blue-900/15 dark:text-blue-300'
-                      : isCommented
-                        ? 'bg-amber-50/50 text-neutral-600 dark:bg-amber-950/10 text-neutral-400 text-neutral-400 dark:text-neutral-400'
-                        : 'text-neutral-600 text-neutral-400 text-neutral-400 dark:text-neutral-400'
-                  }`}>{line || '\u00A0'}</span>
+                  <span
+                    className={`min-w-0 whitespace-pre-wrap break-all ${
+                      isSelected || isComposerTarget
+                        ? 'bg-blue-50 text-blue-700 dark:bg-blue-900/15 dark:text-blue-300'
+                        : isCommented
+                          ? 'bg-amber-50/50 text-neutral-400 text-neutral-600 dark:bg-amber-950/10 dark:text-neutral-400'
+                          : 'text-neutral-400 text-neutral-600 dark:text-neutral-400'
+                    }`}
+                  >
+                    {line || '\u00A0'}
+                  </span>
                 </div>
 
                 {/* Inline comment preview — only on the last line of the range */}
                 {commentEndingHere && !isComposerTarget && (
-                  <div className="flex items-start gap-1 ml-6 pl-2 border-l-2 border-amber-300 dark:border-amber-600 py-0.5 mb-0.5">
+                  <div className="mb-0.5 ml-6 flex items-start gap-1 border-l-2 border-amber-300 py-0.5 pl-2 dark:border-amber-600">
                     {commentEndingHere.startLine !== commentEndingHere.endLine && (
-                      <span className="text-[10px] text-amber-400 dark:text-amber-500 shrink-0">
+                      <span className="shrink-0 text-[10px] text-amber-400 dark:text-amber-500">
                         L{commentEndingHere.startLine + 1}-{commentEndingHere.endLine + 1}
                       </span>
                     )}
-                    <span className="text-[11px] text-amber-700 dark:text-amber-400 whitespace-pre-wrap break-all min-w-0 flex-1">
+                    <span className="min-w-0 flex-1 whitespace-pre-wrap break-all text-[11px] text-amber-700 dark:text-amber-400">
                       {commentEndingHere.text}
                     </span>
                     <button
                       type="button"
                       onClick={() => removeComment(commentEndingHere.id)}
-                      className="shrink-0 p-0.5 text-neutral-400 hover:text-red-500 transition-colors"
+                      className="shrink-0 p-0.5 text-neutral-400 transition-colors hover:text-red-500"
                       title="删除评论"
                     >
                       <X className="h-3 w-3" />
@@ -295,20 +333,26 @@ function ContentPreview({ singlePath, content, isStreaming }: { singlePath?: str
 
                 {/* Inline composer — appears right below the selected range */}
                 {isComposerTarget && composerRange && i === composerRange.end && (
-                  <div className="ml-6 pl-2 border-l-2 border-blue-400 dark:border-blue-500 py-1.5 mb-0.5">
-                    <div className="flex items-center gap-2 mb-1">
-                      <MessageSquarePlus className="h-3 w-3 text-blue-500 shrink-0" />
-                      <span className="text-[11px] font-medium text-blue-500 dark:text-blue-400 shrink-0">
+                  <div className="mb-0.5 ml-6 border-l-2 border-blue-400 py-1.5 pl-2 dark:border-blue-500">
+                    <div className="mb-1 flex items-center gap-2">
+                      <MessageSquarePlus className="h-3 w-3 shrink-0 text-blue-500" />
+                      <span className="shrink-0 text-[11px] font-medium text-blue-500 dark:text-blue-400">
                         {composerRange.start === composerRange.end
                           ? `L${composerRange.start + 1}`
                           : `L${composerRange.start + 1}-${composerRange.end + 1}`}
                       </span>
                       <div className="flex-1" />
-                      <kbd className="shrink-0 rounded border border-neutral-200 px-1 text-[10px] text-neutral-400 dark:border-neutral-600 text-neutral-500 text-neutral-500 dark:text-neutral-500">⌘↵</kbd>
+                      <kbd className="shrink-0 rounded border border-neutral-200 px-1 text-[10px] text-neutral-400 text-neutral-500 dark:border-neutral-600 dark:text-neutral-500">
+                        ⌘↵
+                      </kbd>
                       <button
                         type="button"
-                        onClick={() => { setComposerRange(null); setComposerText(''); setSelectedRange(null) }}
-                        className="flex h-5 w-5 items-center justify-center rounded text-neutral-400 transition-colors hover:bg-neutral-200 hover:text-neutral-600 text-neutral-500 text-neutral-500 dark:text-neutral-500 dark:hover:bg-neutral-700 dark:hover:text-neutral-300"
+                        onClick={() => {
+                          setComposerRange(null)
+                          setComposerText('')
+                          setSelectedRange(null)
+                        }}
+                        className="flex h-5 w-5 items-center justify-center rounded text-neutral-400 text-neutral-500 transition-colors hover:bg-neutral-200 hover:text-neutral-600 dark:text-neutral-500 dark:hover:bg-neutral-700 dark:hover:text-neutral-300"
                       >
                         <X className="h-3 w-3" />
                       </button>
@@ -317,8 +361,8 @@ function ContentPreview({ singlePath, content, isStreaming }: { singlePath?: str
                       <textarea
                         ref={textareaRef}
                         value={composerText}
-                        onChange={e => setComposerText(e.target.value)}
-                        onKeyDown={e => {
+                        onChange={(e) => setComposerText(e.target.value)}
+                        onKeyDown={(e) => {
                           if (e.key === 'Escape') {
                             setComposerRange(null)
                             setComposerText('')
@@ -349,17 +393,17 @@ function ContentPreview({ singlePath, content, isStreaming }: { singlePath?: str
           })}
         </div>
         {isStreaming && (
-          <div className="border-t border-neutral-100 dark:border-neutral-800 px-2 py-1.5 flex items-center gap-1.5">
-            <span className="inline-block h-2 w-0.5 bg-blue-500 animate-pulse" />
+          <div className="flex items-center gap-1.5 border-t border-neutral-100 px-2 py-1.5 dark:border-neutral-800">
+            <span className="inline-block h-2 w-0.5 animate-pulse bg-blue-500" />
             <span className="text-[11px] text-neutral-400">写入中…</span>
           </div>
         )}
         {!isStreaming && remaining > 0 && (
-          <div className="border-t border-neutral-100 dark:border-neutral-800 px-2 py-1.5 flex items-center justify-center">
+          <div className="flex items-center justify-center border-t border-neutral-100 px-2 py-1.5 dark:border-neutral-800">
             <button
               type="button"
               onClick={() => setVisibleCount(Math.min(visibleCount + loadMoreStep, total))}
-              className="flex items-center gap-1 text-[11px] text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300 transition-colors"
+              className="flex items-center gap-1 text-[11px] text-neutral-400 transition-colors hover:text-neutral-600 dark:hover:text-neutral-300"
             >
               <ChevronDown className="h-3 w-3" />
               加载更多（剩余 {remaining} 行）
@@ -370,18 +414,28 @@ function ContentPreview({ singlePath, content, isStreaming }: { singlePath?: str
 
       {/* Comments bar + actions */}
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0 flex-1">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
           {comments.length > 0 && (
             <>
-              <div className="flex flex-wrap gap-1.5 min-w-0">
-                {comments.map(item => (
-                  <div key={item.id} className="inline-flex items-center gap-1 rounded border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 px-2 py-1 text-xs">
-                    <span className="font-medium text-neutral-500 text-neutral-400 text-neutral-400 dark:text-neutral-400 shrink-0">
-                      {item.startLine === item.endLine ? `L${item.startLine + 1}` : `L${item.startLine + 1}-${item.endLine + 1}`}
+              <div className="flex min-w-0 flex-wrap gap-1.5">
+                {comments.map((item) => (
+                  <div
+                    key={item.id}
+                    className="inline-flex items-center gap-1 rounded border border-neutral-200 bg-white px-2 py-1 text-xs dark:border-neutral-700 dark:bg-neutral-800"
+                  >
+                    <span className="shrink-0 font-medium text-neutral-400 text-neutral-500 dark:text-neutral-400">
+                      {item.startLine === item.endLine
+                        ? `L${item.startLine + 1}`
+                        : `L${item.startLine + 1}-${item.endLine + 1}`}
                     </span>
-                    <span className="max-w-[200px] truncate text-neutral-600 text-neutral-300 text-neutral-300 dark:text-neutral-300" title={item.text}>{item.text}</span>
+                    <span
+                      className="max-w-[200px] truncate text-neutral-300 text-neutral-600 dark:text-neutral-300"
+                      title={item.text}
+                    >
+                      {item.text}
+                    </span>
                     <button
-                      className="text-neutral-400 hover:text-red-500 shrink-0"
+                      className="shrink-0 text-neutral-400 hover:text-red-500"
                       onClick={() => removeComment(item.id)}
                     >
                       ×
@@ -392,7 +446,7 @@ function ContentPreview({ singlePath, content, isStreaming }: { singlePath?: str
               <button
                 type="button"
                 onClick={handleSendAll}
-                className="flex items-center gap-1 rounded-md px-2.5 py-1 text-xs bg-blue-500 text-white hover:bg-blue-600 transition-colors shrink-0"
+                className="flex shrink-0 items-center gap-1 rounded-md bg-blue-500 px-2.5 py-1 text-xs text-white transition-colors hover:bg-blue-600"
               >
                 <Send className="h-3 w-3" />
                 发送 {comments.length} 条评论
@@ -406,30 +460,42 @@ function ContentPreview({ singlePath, content, isStreaming }: { singlePath?: str
       {/* Fullscreen overlay */}
       {isFullscreen && (
         <div
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
           onClick={() => setIsFullscreen(false)}
         >
           <div
-            className="relative w-full max-w-5xl max-h-[90vh] rounded-xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 shadow-2xl flex flex-col overflow-hidden"
-            onClick={e => e.stopPropagation()}
+            className="relative flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-2xl dark:border-neutral-700 dark:bg-neutral-900"
+            onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
-            <div className="flex items-center gap-2 px-4 py-2.5 border-b border-neutral-100 dark:border-neutral-800">
-              <FilePlus className="h-4 w-4 text-neutral-400 shrink-0" />
-              <span className="font-mono text-sm text-neutral-600 text-neutral-300 text-neutral-300 dark:text-neutral-300 truncate flex-1">{singlePath ?? 'file'}</span>
-              <span className="text-xs text-neutral-400 shrink-0">{total} lines</span>
+            <div className="flex items-center gap-2 border-b border-neutral-100 px-4 py-2.5 dark:border-neutral-800">
+              <FilePlus className="h-4 w-4 shrink-0 text-neutral-400" />
+              <span className="flex-1 truncate font-mono text-sm text-neutral-300 text-neutral-600 dark:text-neutral-300">
+                {singlePath ?? 'file'}
+              </span>
+              <span className="shrink-0 text-xs text-neutral-400">{total} lines</span>
               {/* Fullscreen comments bar */}
               {comments.length > 0 && (
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex shrink-0 items-center gap-2">
                   <div className="flex flex-wrap gap-1.5">
-                    {comments.map(item => (
-                      <div key={item.id} className="inline-flex items-center gap-1 rounded border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 px-2 py-1 text-xs">
-                        <span className="font-medium text-neutral-500 text-neutral-400 text-neutral-400 dark:text-neutral-400 shrink-0">
-                          {item.startLine === item.endLine ? `L${item.startLine + 1}` : `L${item.startLine + 1}-${item.endLine + 1}`}
+                    {comments.map((item) => (
+                      <div
+                        key={item.id}
+                        className="inline-flex items-center gap-1 rounded border border-neutral-200 bg-neutral-50 px-2 py-1 text-xs dark:border-neutral-700 dark:bg-neutral-800"
+                      >
+                        <span className="shrink-0 font-medium text-neutral-400 text-neutral-500 dark:text-neutral-400">
+                          {item.startLine === item.endLine
+                            ? `L${item.startLine + 1}`
+                            : `L${item.startLine + 1}-${item.endLine + 1}`}
                         </span>
-                        <span className="max-w-[160px] truncate text-neutral-600 text-neutral-300 text-neutral-300 dark:text-neutral-300" title={item.text}>{item.text}</span>
+                        <span
+                          className="max-w-[160px] truncate text-neutral-300 text-neutral-600 dark:text-neutral-300"
+                          title={item.text}
+                        >
+                          {item.text}
+                        </span>
                         <button
-                          className="text-neutral-400 hover:text-red-500 shrink-0"
+                          className="shrink-0 text-neutral-400 hover:text-red-500"
                           onClick={() => removeComment(item.id)}
                         >
                           ×
@@ -440,7 +506,7 @@ function ContentPreview({ singlePath, content, isStreaming }: { singlePath?: str
                   <button
                     type="button"
                     onClick={handleSendAll}
-                    className="flex items-center gap-1 rounded-md px-2.5 py-1 text-xs bg-blue-500 text-white hover:bg-blue-600 transition-colors shrink-0"
+                    className="flex shrink-0 items-center gap-1 rounded-md bg-blue-500 px-2.5 py-1 text-xs text-white transition-colors hover:bg-blue-600"
                   >
                     <Send className="h-3 w-3" />
                     发送 {comments.length} 条评论
@@ -451,33 +517,35 @@ function ContentPreview({ singlePath, content, isStreaming }: { singlePath?: str
               <button
                 type="button"
                 onClick={() => setIsFullscreen(false)}
-                className="shrink-0 flex h-7 w-7 items-center justify-center rounded text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600 dark:hover:bg-neutral-800 dark:hover:text-neutral-300 transition-colors"
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-600 dark:hover:bg-neutral-800 dark:hover:text-neutral-300"
                 title="退出全屏 (Esc)"
               >
                 <Minimize2 className="h-4 w-4" />
               </button>
             </div>
             {/* Code body — full interactive comment support */}
-            <div className="flex-1 overflow-auto p-4 text-[13px] leading-5 font-mono select-none">
+            <div className="flex-1 select-none overflow-auto p-4 font-mono text-[13px] leading-5">
               {lines.map((line, i) => {
-                const isSelected = selectedRange !== null && i >= selectedRange.start && i <= selectedRange.end
+                const isSelected =
+                  selectedRange !== null && i >= selectedRange.start && i <= selectedRange.end
                 const isCommented = commentLineSet.has(i)
                 const commentEndingHere = getCommentEndingAt(i)
-                const isComposerTarget = composerRange !== null && i >= composerRange.start && i <= composerRange.end
+                const isComposerTarget =
+                  composerRange !== null && i >= composerRange.start && i <= composerRange.end
 
                 return (
                   <div key={i}>
                     {/* Code line */}
-                    <div className="flex items-start group/line">
+                    <div className="group/line flex items-start">
                       {/* Line number — clickable */}
                       <span
-                        onClick={e => handleLineClick(i, e)}
-                        className={`shrink-0 text-right pr-4 cursor-pointer transition-colors ${
+                        onClick={(e) => handleLineClick(i, e)}
+                        className={`shrink-0 cursor-pointer pr-4 text-right transition-colors ${
                           isSelected
                             ? 'bg-blue-100 text-blue-600 dark:bg-blue-900/40 dark:text-blue-400'
                             : isCommented
-                              ? 'text-amber-500 dark:text-amber-400 font-bold hover:bg-neutral-100 dark:hover:bg-neutral-800'
-                              : 'text-neutral-300 text-neutral-600 text-neutral-600 dark:text-neutral-600 hover:bg-neutral-100 dark:hover:bg-neutral-800'
+                              ? 'font-bold text-amber-500 hover:bg-neutral-100 dark:text-amber-400 dark:hover:bg-neutral-800'
+                              : 'text-neutral-300 text-neutral-600 hover:bg-neutral-100 dark:text-neutral-600 dark:hover:bg-neutral-800'
                         }`}
                         style={{ minWidth: lnWidth + 'ch' }}
                         title="点击选中行，Shift+点击多行选中"
@@ -486,33 +554,39 @@ function ContentPreview({ singlePath, content, isStreaming }: { singlePath?: str
                       </span>
                       {/* Comment indicator */}
                       <span className="w-5 shrink-0 text-center">
-                        {commentEndingHere && <MessageSquare className="inline h-2.5 w-2.5 text-amber-400 dark:text-amber-500" />}
+                        {commentEndingHere && (
+                          <MessageSquare className="inline h-2.5 w-2.5 text-amber-400 dark:text-amber-500" />
+                        )}
                       </span>
                       {/* Line content */}
-                      <span className={`whitespace-pre-wrap break-all min-w-0 ${
-                        isSelected || isComposerTarget
-                          ? 'bg-blue-50 text-blue-700 dark:bg-blue-900/15 dark:text-blue-300'
-                          : isCommented
-                            ? 'bg-amber-50/50 text-neutral-600 dark:bg-amber-950/10 text-neutral-400 text-neutral-400 dark:text-neutral-400'
-                            : 'text-neutral-600 text-neutral-400 text-neutral-400 dark:text-neutral-400'
-                      }`}>{line || '\u00A0'}</span>
+                      <span
+                        className={`min-w-0 whitespace-pre-wrap break-all ${
+                          isSelected || isComposerTarget
+                            ? 'bg-blue-50 text-blue-700 dark:bg-blue-900/15 dark:text-blue-300'
+                            : isCommented
+                              ? 'bg-amber-50/50 text-neutral-400 text-neutral-600 dark:bg-amber-950/10 dark:text-neutral-400'
+                              : 'text-neutral-400 text-neutral-600 dark:text-neutral-400'
+                        }`}
+                      >
+                        {line || '\u00A0'}
+                      </span>
                     </div>
 
                     {/* Inline comment preview with delete */}
                     {commentEndingHere && !isComposerTarget && (
-                      <div className="flex items-start gap-1 ml-6 pl-2 border-l-2 border-amber-300 dark:border-amber-600 py-0.5 mb-0.5">
+                      <div className="mb-0.5 ml-6 flex items-start gap-1 border-l-2 border-amber-300 py-0.5 pl-2 dark:border-amber-600">
                         {commentEndingHere.startLine !== commentEndingHere.endLine && (
-                          <span className="text-[10px] text-amber-400 dark:text-amber-500 shrink-0">
+                          <span className="shrink-0 text-[10px] text-amber-400 dark:text-amber-500">
                             L{commentEndingHere.startLine + 1}-{commentEndingHere.endLine + 1}
                           </span>
                         )}
-                        <span className="text-[11px] text-amber-700 dark:text-amber-400 whitespace-pre-wrap break-all min-w-0 flex-1">
+                        <span className="min-w-0 flex-1 whitespace-pre-wrap break-all text-[11px] text-amber-700 dark:text-amber-400">
                           {commentEndingHere.text}
                         </span>
                         <button
                           type="button"
                           onClick={() => removeComment(commentEndingHere.id)}
-                          className="shrink-0 p-0.5 text-neutral-400 hover:text-red-500 transition-colors"
+                          className="shrink-0 p-0.5 text-neutral-400 transition-colors hover:text-red-500"
                           title="删除评论"
                         >
                           <X className="h-3 w-3" />
@@ -522,20 +596,26 @@ function ContentPreview({ singlePath, content, isStreaming }: { singlePath?: str
 
                     {/* Inline composer */}
                     {isComposerTarget && composerRange && i === composerRange.end && (
-                      <div className="ml-6 pl-2 border-l-2 border-blue-400 dark:border-blue-500 py-1.5 mb-0.5">
-                        <div className="flex items-center gap-2 mb-1">
-                          <MessageSquarePlus className="h-3 w-3 text-blue-500 shrink-0" />
-                          <span className="text-[11px] font-medium text-blue-500 dark:text-blue-400 shrink-0">
+                      <div className="mb-0.5 ml-6 border-l-2 border-blue-400 py-1.5 pl-2 dark:border-blue-500">
+                        <div className="mb-1 flex items-center gap-2">
+                          <MessageSquarePlus className="h-3 w-3 shrink-0 text-blue-500" />
+                          <span className="shrink-0 text-[11px] font-medium text-blue-500 dark:text-blue-400">
                             {composerRange.start === composerRange.end
                               ? `L${composerRange.start + 1}`
                               : `L${composerRange.start + 1}-${composerRange.end + 1}`}
                           </span>
                           <div className="flex-1" />
-                          <kbd className="shrink-0 rounded border border-neutral-200 px-1 text-[10px] text-neutral-400 dark:border-neutral-600 text-neutral-500 text-neutral-500 dark:text-neutral-500">⌘↵</kbd>
+                          <kbd className="shrink-0 rounded border border-neutral-200 px-1 text-[10px] text-neutral-400 text-neutral-500 dark:border-neutral-600 dark:text-neutral-500">
+                            ⌘↵
+                          </kbd>
                           <button
                             type="button"
-                            onClick={() => { setComposerRange(null); setComposerText(''); setSelectedRange(null) }}
-                            className="flex h-5 w-5 items-center justify-center rounded text-neutral-400 transition-colors hover:bg-neutral-200 hover:text-neutral-600 text-neutral-500 text-neutral-500 dark:text-neutral-500 dark:hover:bg-neutral-700 dark:hover:text-neutral-300"
+                            onClick={() => {
+                              setComposerRange(null)
+                              setComposerText('')
+                              setSelectedRange(null)
+                            }}
+                            className="flex h-5 w-5 items-center justify-center rounded text-neutral-400 text-neutral-500 transition-colors hover:bg-neutral-200 hover:text-neutral-600 dark:text-neutral-500 dark:hover:bg-neutral-700 dark:hover:text-neutral-300"
                           >
                             <X className="h-3 w-3" />
                           </button>
@@ -543,8 +623,8 @@ function ContentPreview({ singlePath, content, isStreaming }: { singlePath?: str
                         <div className="flex items-start gap-2">
                           <textarea
                             value={composerText}
-                            onChange={e => setComposerText(e.target.value)}
-                            onKeyDown={e => {
+                            onChange={(e) => setComposerText(e.target.value)}
+                            onKeyDown={(e) => {
                               if (e.key === 'Escape') {
                                 setComposerRange(null)
                                 setComposerText('')
@@ -580,4 +660,3 @@ function ContentPreview({ singlePath, content, isStreaming }: { singlePath?: str
     </div>
   )
 }
-

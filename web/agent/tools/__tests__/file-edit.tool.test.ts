@@ -32,11 +32,12 @@ vi.mock('../vfs-resolver', () => ({
           label: 'workspace',
           readFile: async (path: string) => readFileMock(path, null, 'ws-1', 'auto'),
           writeFile: async (path: string, content: string | ArrayBuffer | Blob) => {
-            const text = typeof content === 'string'
-              ? content
-              : content instanceof Blob
-                ? await content.text()
-                : new TextDecoder().decode(content)
+            const text =
+              typeof content === 'string'
+                ? content
+                : content instanceof Blob
+                  ? await content.text()
+                  : new TextDecoder().decode(content)
             return writeFileMock(path, text, null, 'ws-1')
           },
         },
@@ -51,15 +52,19 @@ vi.mock('../vfs-resolver', () => ({
             const content = (await readPathMock(target.agentId, path)) ?? ''
             return {
               content,
-              metadata: { size: typeof content === 'string' ? content.length : 0, contentType: 'text/plain' },
+              metadata: {
+                size: typeof content === 'string' ? content.length : 0,
+                contentType: 'text/plain',
+              },
             }
           },
           writeFile: async (path: string, content: string | ArrayBuffer | Blob) => {
-            const text = typeof content === 'string'
-              ? content
-              : content instanceof Blob
-                ? await content.text()
-                : new TextDecoder().decode(content)
+            const text =
+              typeof content === 'string'
+                ? content
+                : content instanceof Blob
+                  ? await content.text()
+                  : new TextDecoder().decode(content)
             return writePathMock(target.agentId, path, text)
           },
         },
@@ -153,10 +158,7 @@ describe('file edit tool (edits-array-only)', () => {
   })
 
   it('rejects missing edits array with descriptive error', async () => {
-    const result = await editExecutor(
-      { path: 'src/a.ts' },
-      makeContext()
-    )
+    const result = await editExecutor({ path: 'src/a.ts' }, makeContext())
     const error = unwrapError(result)
 
     expect(error.code).toBe('invalid_arguments')
@@ -164,10 +166,7 @@ describe('file edit tool (edits-array-only)', () => {
   })
 
   it('rejects empty edits array', async () => {
-    const result = await editExecutor(
-      { path: 'src/a.ts', edits: [] },
-      makeContext()
-    )
+    const result = await editExecutor({ path: 'src/a.ts', edits: [] }, makeContext())
     const error = unwrapError(result)
 
     expect(error.code).toBe('invalid_arguments')
@@ -300,7 +299,11 @@ describe('file edit tool (edits-array-only)', () => {
     const readFileState = new Map([
       [
         'workspace:src/a.ts',
-        { content: 'const x = foo\nconst y = bar\nconst z = baz\n', timestamp: Date.now(), isPartialView: false },
+        {
+          content: 'const x = foo\nconst y = bar\nconst z = baz\n',
+          timestamp: Date.now(),
+          isPartialView: false,
+        },
       ],
     ])
 
@@ -361,7 +364,11 @@ describe('file edit tool (edits-array-only)', () => {
     expect(data.appliedCount).toBe(1)
     expect(data.totalEdits).toBe(2)
     expect(data.failedEdits).toEqual([
-      { editIndex: 1, code: 'old_text_not_found', reason: expect.stringContaining('old_text not found') },
+      {
+        editIndex: 1,
+        code: 'old_text_not_found',
+        reason: expect.stringContaining('old_text not found'),
+      },
     ])
     expect(data.message).toContain('1 skipped edit')
     expect(writeFileMock).toHaveBeenCalledWith(
@@ -400,14 +407,13 @@ describe('file edit tool (edits-array-only)', () => {
     // edits[0] wins; edits[1] overlaps it and is skipped.
     expect(data.appliedCount).toBe(1)
     expect(data.failedEdits).toEqual([
-      { editIndex: 1, code: 'overlapping_edits', reason: expect.stringContaining('overlaps with edits[0]') },
+      {
+        editIndex: 1,
+        code: 'overlapping_edits',
+        reason: expect.stringContaining('overlaps with edits[0]'),
+      },
     ])
-    expect(writeFileMock).toHaveBeenCalledWith(
-      'src/a.ts',
-      'const x = aaabar\n',
-      null,
-      'ws-1'
-    )
+    expect(writeFileMock).toHaveBeenCalledWith('src/a.ts', 'const x = aaabar\n', null, 'ws-1')
   })
 
   it('returns the match error when ALL edits fail (nothing written)', async () => {
@@ -470,11 +476,12 @@ describe('file edit tool (edits-array-only)', () => {
                 metadata: { size: 9, contentType: 'text/plain' },
               },
         writeFile: async (_path: string, content: string | ArrayBuffer | Blob) => {
-          const text = typeof content === 'string'
-            ? content
-            : content instanceof Blob
-              ? await content.text()
-              : new TextDecoder().decode(content)
+          const text =
+            typeof content === 'string'
+              ? content
+              : content instanceof Blob
+                ? await content.text()
+                : new TextDecoder().decode(content)
           return writePathMock('novel-editor', 'SOUL.md', text)
         },
       },
@@ -509,7 +516,10 @@ describe('file edit tool (edits-array-only)', () => {
       metadata: { size: 30, contentType: 'text/plain' },
     })
     const readFileState = new Map([
-      ['workspace:src/a.ts', { content: 'const x = old\n', timestamp: Date.now(), offset: 1, limit: 1 }],
+      [
+        'workspace:src/a.ts',
+        { content: 'const x = old\n', timestamp: Date.now(), offset: 1, limit: 1 },
+      ],
     ])
 
     const result = await editExecutor(
@@ -524,7 +534,10 @@ describe('file edit tool (edits-array-only)', () => {
   it('allows editing after only a partial view (advisory, not enforced)', async () => {
     resolveVfsTargetMock.mockResolvedValueOnce({ kind: 'workspace', path: 'src/a.ts' })
     const readFileState = new Map([
-      ['workspace:src/a.ts', { content: 'const x = old\n', timestamp: Date.now(), isPartialView: true }],
+      [
+        'workspace:src/a.ts',
+        { content: 'const x = old\n', timestamp: Date.now(), isPartialView: true },
+      ],
     ])
     readFileMock.mockResolvedValueOnce({ content: 'const x = old\n' })
 
@@ -545,7 +558,10 @@ describe('file edit tool (edits-array-only)', () => {
       metadata: { size: 16, contentType: 'text/plain' },
     })
     const readFileState = new Map([
-      ['workspace:src/a.ts', { content: 'const x = value\n', timestamp: Date.now(), isPartialView: false }],
+      [
+        'workspace:src/a.ts',
+        { content: 'const x = value\n', timestamp: Date.now(), isPartialView: false },
+      ],
     ])
 
     const result = await editExecutor(
@@ -577,8 +593,8 @@ describe('file edit tool (edits-array-only)', () => {
       {
         path: 'src/a.ts',
         edits: [
-          { old_text: 'foo', new_text: 'foo' },       // noop
-          { old_text: 'bar', new_text: 'baz' },       // applied
+          { old_text: 'foo', new_text: 'foo' }, // noop
+          { old_text: 'bar', new_text: 'baz' }, // applied
         ],
       },
       makeContext({ readFileState })
@@ -685,8 +701,10 @@ describe('file edit tool (edits-array-only)', () => {
         path: 'src/a.ts',
         edits: [
           {
-            old_text: 'if (x > 0) {\n  const scaled = x * factor\n  return alpha(total + scaled)\n}',
-            new_text: 'if (x > 0) {\n  const scaled = x * factor2\n  return alpha(total + scaled)\n}',
+            old_text:
+              'if (x > 0) {\n  const scaled = x * factor\n  return alpha(total + scaled)\n}',
+            new_text:
+              'if (x > 0) {\n  const scaled = x * factor2\n  return alpha(total + scaled)\n}',
           },
         ],
       },
@@ -750,11 +768,12 @@ describe('file edit tool (edits-array-only)', () => {
           metadata: { size: 6, contentType: 'text/markdown' },
         }),
         writeFile: async (_path: string, content: string | ArrayBuffer | Blob) => {
-          const text = typeof content === 'string'
-            ? content
-            : content instanceof Blob
-              ? await content.text()
-              : new TextDecoder().decode(content)
+          const text =
+            typeof content === 'string'
+              ? content
+              : content instanceof Blob
+                ? await content.text()
+                : new TextDecoder().decode(content)
           return writeFileMock('README.md', text, null, 'ws-1')
         },
       },
@@ -764,10 +783,7 @@ describe('file edit tool (edits-array-only)', () => {
       metadata: { size: 6, contentType: 'text/markdown' },
     })
     const readFileState = new Map([
-      [
-        'workspace:README.md',
-        { content: 'Title\n', timestamp: Date.now(), isPartialView: false },
-      ],
+      ['workspace:README.md', { content: 'Title\n', timestamp: Date.now(), isPartialView: false }],
     ])
 
     const result = await editExecutor(

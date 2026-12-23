@@ -465,12 +465,18 @@ describe('stripDeveloperRoleForDynamicProviders', () => {
 
   it('leaves payloads without developer roles untouched', () => {
     const payload: Record<string, unknown> = {
-      messages: [{ role: 'system', content: 'sys' }, { role: 'user', content: 'hi' }],
+      messages: [
+        { role: 'system', content: 'sys' },
+        { role: 'user', content: 'hi' },
+      ],
       input: [{ role: 'system', content: [{ type: 'input_text', text: 'sys' }] }],
     }
     stripDeveloperRoleForDynamicProviders(payload, 'llm-gateway')
     expect(payload).toEqual({
-      messages: [{ role: 'system', content: 'sys' }, { role: 'user', content: 'hi' }],
+      messages: [
+        { role: 'system', content: 'sys' },
+        { role: 'user', content: 'hi' },
+      ],
       input: [{ role: 'system', content: [{ type: 'input_text', text: 'sys' }] }],
     })
   })

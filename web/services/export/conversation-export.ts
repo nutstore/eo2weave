@@ -165,7 +165,7 @@ export interface ConversationExportFiles {
 export async function prepareConversationExport(
   conversation: Conversation,
   options: ConversationExportOptions,
-  dirPrefix?: string,
+  dirPrefix?: string
 ): Promise<ConversationExportFiles | { error: string }> {
   const {
     format,
@@ -209,10 +209,15 @@ export async function prepareConversationExport(
       break
     }
     case 'markdown': {
-      const md = buildMarkdown(conversation, messages, {
-        includeToolCalls,
-        includeReasoning,
-      }, artifactsByMessage)
+      const md = buildMarkdown(
+        conversation,
+        messages,
+        {
+          includeToolCalls,
+          includeReasoning,
+        },
+        artifactsByMessage
+      )
       files.set(`${prefix}conversation.md`, strToU8(md))
       // Bundle media files next to the document.
       for (const artifact of allArtifacts) {
@@ -222,10 +227,15 @@ export async function prepareConversationExport(
       break
     }
     case 'html': {
-      const html = buildHTML(conversation, messages, {
-        includeToolCalls,
-        includeReasoning,
-      }, artifactsByMessage)
+      const html = buildHTML(
+        conversation,
+        messages,
+        {
+          includeToolCalls,
+          includeReasoning,
+        },
+        artifactsByMessage
+      )
       files.set(`${prefix}conversation.html`, strToU8(html))
       break
     }
@@ -247,7 +257,7 @@ export async function prepareConversationExport(
  */
 export async function exportConversation(
   conversation: Conversation,
-  options: ConversationExportOptions,
+  options: ConversationExportOptions
 ): Promise<ConversationExportResult> {
   const { format, filename, addTimestamp = true, onProgress } = options
 
@@ -293,10 +303,11 @@ export async function exportConversation(
       extension = 'zip'
     } else {
       const [path, bytes] = [...prepared.files.entries()][0]
-      const type =
-        path.endsWith('.md') ? 'text/markdown;charset=utf-8' :
-        path.endsWith('.json') ? 'application/json;charset=utf-8' :
-        'text/html;charset=utf-8'
+      const type = path.endsWith('.md')
+        ? 'text/markdown;charset=utf-8'
+        : path.endsWith('.json')
+          ? 'application/json;charset=utf-8'
+          : 'text/html;charset=utf-8'
       blob = new Blob([bytes], { type })
       extension = path.split('.').pop() || format
     }
@@ -332,14 +343,22 @@ export async function exportConversation(
 
 function messageLabel(message: Message): string {
   switch (getMessageRecordType(message)) {
-    case 'agent_input': return 'Agent Input'
-    case 'context_summary': return 'Context Summary'
-    case 'context_update': return 'Runtime Context'
-    case 'run_changes': return 'Run Changes'
-    case 'user_input': return 'User'
-    case 'assistant_output': return 'Assistant'
-    case 'tool_result': return 'Tool'
-    case 'system': return 'System'
+    case 'agent_input':
+      return 'Agent Input'
+    case 'context_summary':
+      return 'Context Summary'
+    case 'context_update':
+      return 'Runtime Context'
+    case 'run_changes':
+      return 'Run Changes'
+    case 'user_input':
+      return 'User'
+    case 'assistant_output':
+      return 'Assistant'
+    case 'tool_result':
+      return 'Tool'
+    case 'system':
+      return 'System'
   }
 }
 
@@ -363,7 +382,7 @@ function messageLabel(message: Message): string {
  */
 async function collectArtifacts(
   messages: Message[],
-  conversationId: string,
+  conversationId: string
 ): Promise<Map<string, ExportArtifact[]>> {
   const result = new Map<string, ExportArtifact[]>()
 
@@ -403,7 +422,9 @@ async function collectArtifacts(
       generatedSeq += 1
       const ext = extFromMime(img.mimeType)
       const bundlePath = allocate('images', `generated-${generatedSeq}.${ext}`)
-      artifacts.push(inlineArtifact(bundlePath, `generated-${generatedSeq}.${ext}`, img.mimeType, img.data))
+      artifacts.push(
+        inlineArtifact(bundlePath, `generated-${generatedSeq}.${ext}`, img.mimeType, img.data)
+      )
     }
 
     // 3. Multimodal image parts (skip text parts — duplicated in msg.content)
@@ -430,7 +451,7 @@ async function collectArtifacts(
 async function collectAssetArtifact(
   asset: AssetMeta,
   getAssetsDir: () => Promise<FileSystemDirectoryHandle | null>,
-  allocate: BundleNameAllocator,
+  allocate: BundleNameAllocator
 ): Promise<ExportArtifact> {
   const isImage = (asset.mimeType || '').startsWith('image/')
   const dir = isImage ? 'images' : 'attachments'
@@ -469,7 +490,7 @@ function inlineArtifact(
   bundlePath: string,
   displayName: string,
   mimeType: string,
-  base64: string,
+  base64: string
 ): ExportArtifact {
   // The payload is provider-controlled and may be malformed; a decode failure
   // here must not abort the whole export — mark the artifact missing instead
@@ -501,7 +522,7 @@ function inlineArtifact(
 /** Read a file (possibly in nested subdirectories) from an OPFS dir handle. */
 async function readAssetFile(
   dirHandle: FileSystemDirectoryHandle,
-  assetPath: string,
+  assetPath: string
 ): Promise<Blob> {
   const parts = assetPath.split('/').filter(Boolean)
   const fileName = parts.pop()
@@ -586,7 +607,9 @@ function renderArtifactsMarkdown(artifacts: ExportArtifact[] | undefined): strin
   for (const a of artifacts) {
     if (a.missing) {
       const kind = a.isImage ? 'Image' : 'Attachment'
-      lines.push(`> ⚠️ ${kind} \`${a.displayName}\` could not be read from storage and is not included.`)
+      lines.push(
+        `> ⚠️ ${kind} \`${a.displayName}\` could not be read from storage and is not included.`
+      )
     } else if (a.isImage) {
       lines.push(`![${sanitizeMdLabel(a.displayName)}](${a.bundlePath})`)
     } else {
@@ -676,7 +699,7 @@ function buildJSONString(
     includeReasoning: boolean
     includeUsage: boolean
     includeImages: boolean
-  },
+  }
 ): string {
   const data: ConversationExportData = {
     meta: {
@@ -698,10 +721,12 @@ function buildJSONString(
       stopReason: msg.stopReason,
       errorMessage: msg.errorMessage,
       delegationNote: msg.delegationNote,
-      readImageHandoff: msg.readImageHandoff ? {
-        ...msg.readImageHandoff,
-        imageData: options.includeImages ? msg.readImageHandoff.imageData : undefined,
-      } : undefined,
+      readImageHandoff: msg.readImageHandoff
+        ? {
+            ...msg.readImageHandoff,
+            imageData: options.includeImages ? msg.readImageHandoff.imageData : undefined,
+          }
+        : undefined,
       content: msg.content,
       reasoning: options.includeReasoning ? msg.reasoning : undefined,
       timestamp: new Date(msg.timestamp).toISOString(),
@@ -728,7 +753,7 @@ function buildMarkdown(
   conversation: Conversation,
   messages: Message[],
   options: { includeToolCalls: boolean; includeReasoning: boolean },
-  artifactsByMessage: Map<string, ExportArtifact[]>,
+  artifactsByMessage: Map<string, ExportArtifact[]>
 ): string {
   const lines: string[] = []
 
@@ -736,7 +761,7 @@ function buildMarkdown(
   lines.push(`# ${conversation.title}`)
   lines.push('')
   lines.push(
-    `> Exported on ${new Date().toLocaleString()} | Created on ${new Date(conversation.createdAt).toLocaleString()}`,
+    `> Exported on ${new Date().toLocaleString()} | Created on ${new Date(conversation.createdAt).toLocaleString()}`
   )
   lines.push('')
   lines.push('---')
@@ -849,7 +874,7 @@ function buildHTML(
   conversation: Conversation,
   messages: Message[],
   options: { includeToolCalls: boolean; includeReasoning: boolean },
-  artifactsByMessage: Map<string, ExportArtifact[]>,
+  artifactsByMessage: Map<string, ExportArtifact[]>
 ): string {
   const roleLabels: Record<string, { icon: string; label: string; color: string }> = {
     user: { icon: '👤', label: 'User', color: '#3b82f6' },
@@ -867,7 +892,10 @@ function buildHTML(
     if (msg.role === 'assistant') {
       const status = getAssistantTurnStatus(msg)
       if (status) {
-        body += '<div class="message-status"><strong>Turn status:</strong> ' + escapeHtml(status) + '</div>'
+        body +=
+          '<div class="message-status"><strong>Turn status:</strong> ' +
+          escapeHtml(status) +
+          '</div>'
       }
       if (msg.errorMessage) {
         body += '<div class="message-error-detail">' + escapeHtml(msg.errorMessage) + '</div>'
@@ -902,7 +930,7 @@ function buildHTML(
             <div class="tool-call">
               <div class="tool-name">${escapeHtml(tc.function.name)}</div>
               <pre><code>${escapeHtml(formatToolArgs(tc.function.arguments))}</code></pre>
-            </div>`,
+            </div>`
             )
             .join('')}
         </details>`
@@ -1076,12 +1104,7 @@ function buildFilename(base: string, extension: string, addTimestamp: boolean): 
  * (assistant.images), so anything outside the safe image set is rejected —
  * the caller renders a "skipped" placeholder instead of the image.
  */
-const SAFE_IMAGE_MIME_TYPES = new Set([
-  'image/png',
-  'image/jpeg',
-  'image/gif',
-  'image/webp',
-])
+const SAFE_IMAGE_MIME_TYPES = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp'])
 
 function sanitizeImageMime(raw: string | undefined): string | null {
   const value = (raw ?? '').trim().toLowerCase()

@@ -1,5 +1,9 @@
 import { restoreCompressionBaseline } from '@/agent/loop/context-compression'
-import { getSubagentContinuation, recoverSubagentContinuations, forgetSubagentContinuation } from './subagent-continuation'
+import {
+  getSubagentContinuation,
+  recoverSubagentContinuations,
+  forgetSubagentContinuation,
+} from './subagent-continuation'
 import { invalidateConversationRunClaim } from './conversation-agent-run'
 import { consumeQueuedMessages } from '@/store/consume-queued-messages'
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -36,8 +40,16 @@ import { deleteAgentLoop, getAgentLoop, setAgentLoop } from './agent-loop-regist
 import { deleteStreamingQueues, getStreamingQueues } from './streaming-queue-registry'
 import { applyDraftAssistantEvent, createEmptyDraftAssistant } from './draft-assistant'
 import { ensureToolCallResults } from '@/agent/loop/tool-call-results'
-import { ensureRuntime, i18nText, commitDraftToMessages, findSpawnStepInDraft, truncateTitle, updateAutoTitleAfterMessageDelete, healCompressionBaseline, mergeUnloadedWriteSnapshot } from './conversation-message-ops'
-
+import {
+  ensureRuntime,
+  i18nText,
+  commitDraftToMessages,
+  findSpawnStepInDraft,
+  truncateTitle,
+  updateAutoTitleAfterMessageDelete,
+  healCompressionBaseline,
+  mergeUnloadedWriteSnapshot,
+} from './conversation-message-ops'
 
 // ---------------------------------------------------------------------------
 // Subagent Step Notification Handler
@@ -103,7 +115,6 @@ function handleSubagentStepNotification(
   })
 }
 
-
 // Enable Immer Map/Set support
 enableMapSet()
 
@@ -112,7 +123,13 @@ import { createLLMProvider } from '@/agent/llm/provider-factory'
 import { ContextManager } from '@/agent/context-manager'
 import { getToolRegistry } from '@/agent/tool-registry'
 import { getApiKeyRepository } from '@/sqlite'
-import { LLM_PROVIDER_CONFIGS, isCustomProviderType, isPotentiallyDynamicProviderType, getProviderConfig, type LLMProviderType } from '@/agent/providers/types'
+import {
+  LLM_PROVIDER_CONFIGS,
+  isCustomProviderType,
+  isPotentiallyDynamicProviderType,
+  getProviderConfig,
+  type LLMProviderType,
+} from '@/agent/providers/types'
 import { generateConversationTitle } from '@/agent/title-generator'
 import { getMessageRepository, getSQLiteDB } from '@/sqlite'
 import { useSettingsStore } from './settings.store'
@@ -121,9 +138,20 @@ import { disposeSubagentRuntime, peekSubagentRuntime } from '@/agent/subagent/ru
 
 // Follow-up suggestions are enabled by default
 
-
 //=============================================================================
-import { deleteConversationFromDB, pendingConversationMetaPersists, persistConversationMeta, persistConversationKind, persistMessageReplace, persistNewMessage, primePersistBaseline, waitForConversationMetaPersist, withInflightLoad, invalidatePersistBaseline, persistSchedulers } from '@/store/conversation-persist'
+import {
+  deleteConversationFromDB,
+  pendingConversationMetaPersists,
+  persistConversationMeta,
+  persistConversationKind,
+  persistMessageReplace,
+  persistNewMessage,
+  primePersistBaseline,
+  waitForConversationMetaPersist,
+  withInflightLoad,
+  invalidatePersistBaseline,
+  persistSchedulers,
+} from '@/store/conversation-persist'
 import {
   cancelScheduledEviction,
   configureConversationEviction,
@@ -144,9 +172,11 @@ import {
   runLoadFromDB,
   withTimeout,
 } from '@/store/conversation-load'
-export { getTranscriptVersionEntryForTests, resetConversationRetryStateForTests } from '@/store/conversation-load'
+export {
+  getTranscriptVersionEntryForTests,
+  resetConversationRetryStateForTests,
+} from '@/store/conversation-load'
 import type { ConversationLoadState } from '@/store/conversation-load'
-
 
 /**
  * Per-conversation serialization for kind transitions (setConversationKind).
@@ -200,18 +230,13 @@ async function applyConversationKind(id: string, kind: 'direct' | 'project'): Pr
   }
   return true
 }
-import {
-  runAgentImpl,
-  type ConversationAgentRunInternals,
-} from './conversation-agent-run'
-
+import { runAgentImpl, type ConversationAgentRunInternals } from './conversation-agent-run'
 
 //=============================================================================
 // Store Definition
 //=============================================================================
 
 export interface ConversationState extends ConversationLoadState {
-
   // Live AgentLoop instances live in `@/store/agent-loop-registry` rather
   // than in this state. They are service objects with private fields that
   // cannot be immer-drafted (see registry file for the full rationale).
@@ -244,7 +269,10 @@ export interface ConversationState extends ConversationLoadState {
    * a load wedged past the retry timeout must not make Retry a no-op that
    * merely re-awaits the stuck promise (PR #149 round-4 review). */
   retryLoadFromDB: () => Promise<void>
-  createNew: (title?: string, options?: { activate?: boolean; kind?: 'project' | 'direct' }) => Conversation
+  createNew: (
+    title?: string,
+    options?: { activate?: boolean; kind?: 'project' | 'direct' }
+  ) => Conversation
   setActive: (id: string | null) => Promise<void>
   addMessage: (conversationId: string, message: Message) => void
   updateMessages: (conversationId: string, messages: Message[]) => void
@@ -466,23 +494,36 @@ export async function waitForConversationWrites(conversationId: string): Promise
 export async function loadConversationRunHistory(conversationId: string): Promise<void> {
   writeWithMessagesLoaded(conversationId, () => {})
   await waitForConversationWrites(conversationId)
-  const conv = useConversationStoreSQLite.getState().conversations.find(c => c.id === conversationId)
-  if (conv?.messagesLoaded === false) throw new Error('Original conversation history could not be loaded')
+  const conv = useConversationStoreSQLite
+    .getState()
+    .conversations.find((c) => c.id === conversationId)
+  if (conv?.messagesLoaded === false)
+    throw new Error('Original conversation history could not be loaded')
 }
 
 /** Reload-before-append and a durable barrier protect offscreen history. */
-export async function appendSubagentNotification(conversationId: string, message: Message, eligible: () => boolean): Promise<boolean> {
+export async function appendSubagentNotification(
+  conversationId: string,
+  message: Message,
+  eligible: () => boolean
+): Promise<boolean> {
   await waitForConversationWrites(conversationId)
   if (!eligible()) return false
   writeWithMessagesLoaded(conversationId, () => {
     if (!eligible()) return
-    const conv = useConversationStoreSQLite.getState().conversations.find(c => c.id === conversationId)
-    if (conv && !conv.messages.some(m => m.id === message.id)) useConversationStoreSQLite.getState().addMessage(conversationId, message)
+    const conv = useConversationStoreSQLite
+      .getState()
+      .conversations.find((c) => c.id === conversationId)
+    if (conv && !conv.messages.some((m) => m.id === message.id))
+      useConversationStoreSQLite.getState().addMessage(conversationId, message)
   })
   await waitForConversationWrites(conversationId)
   if (!eligible()) return false
-  const conv = useConversationStoreSQLite.getState().conversations.find(c => c.id === conversationId)
-  if (!conv || conv.messagesLoaded === false || !conv.messages.some(m => m.id === message.id)) throw new Error('Original conversation history could not be loaded')
+  const conv = useConversationStoreSQLite
+    .getState()
+    .conversations.find((c) => c.id === conversationId)
+  if (!conv || conv.messagesLoaded === false || !conv.messages.some((m) => m.id === message.id))
+    throw new Error('Original conversation history could not be loaded')
   await persistMessageReplace(conversationId, conv.messages, true)
   return eligible()
 }
@@ -558,7 +599,7 @@ export const useConversationStoreSQLite = create<ConversationState>()(
     loadFromDB: async () =>
       withInflightLoad(async () => {
         await runLoadFromDB(set, get)
-        if (get().loaded) await recoverSubagentContinuations(get().conversations.map(c => c.id))
+        if (get().loaded) await recoverSubagentContinuations(get().conversations.map((c) => c.id))
       }),
 
     // Loaded transcript and workspace failures retry only the failed target,
@@ -570,8 +611,10 @@ export const useConversationStoreSQLite = create<ConversationState>()(
     // checks discard its late results, and withInflightLoad's ownership check
     // leaves the new run's guard slot alone when the old run settles.
     retryLoadFromDB: async () => {
-      if (get().loaded &&
-          (get().loadErrorScope === 'transcript' || get().loadErrorScope === 'workspace')) {
+      if (
+        get().loaded &&
+        (get().loadErrorScope === 'transcript' || get().loadErrorScope === 'workspace')
+      ) {
         // Targeted retry: with a workspace-scoped failure visible, the retry
         // path runs ensureActiveWorkspace itself, so a success here is the
         // workspace recovery a workspace-scoped record requires
@@ -585,10 +628,13 @@ export const useConversationStoreSQLite = create<ConversationState>()(
       // can still hold the same pending initPromise, so restart that worker
       // once it has exceeded the load deadline before starting a fresh run.
       getSQLiteDB().restartPendingInitialization(INITIAL_LOAD_TIMEOUT_MS)
-      return withInflightLoad(async () => {
-        await runLoadFromDB(set, get)
-        if (get().loaded) await recoverSubagentContinuations(get().conversations.map(c => c.id))
-      }, { force: true })
+      return withInflightLoad(
+        async () => {
+          await runLoadFromDB(set, get)
+          if (get().loaded) await recoverSubagentContinuations(get().conversations.map((c) => c.id))
+        },
+        { force: true }
+      )
     },
 
     createNew: (title?: string, options?: { activate?: boolean; kind?: 'project' | 'direct' }) => {
@@ -677,7 +723,11 @@ export const useConversationStoreSQLite = create<ConversationState>()(
               requireNamedConversation: true,
               requireWorkspaceEnsure: true,
             })
-            if (selectionGeneration !== getActiveSelectionGeneration() || get().activeConversationId !== id) return
+            if (
+              selectionGeneration !== getActiveSelectionGeneration() ||
+              get().activeConversationId !== id
+            )
+              return
             // Stale-snapshot guard: the transcript may have been mutated in
             // memory while the read was pending (e.g. a queued message landed
             // through writeWithMessagesLoaded). Installing the older snapshot
@@ -707,19 +757,23 @@ export const useConversationStoreSQLite = create<ConversationState>()(
               })
             }
             if (DEV) {
-            console.log(
-              `[conversation.store] setActive(${id?.slice(0, 8)}) message load (${Math.round(performance.now() - t0)}ms)`,
-              {
-                fetchMs: Math.round(tDeserialize - tFetch),
-                messageCount: messages.length,
-                immutifyMs: Math.round(performance.now() - tDeserialize),
-              }
-            )
+              console.log(
+                `[conversation.store] setActive(${id?.slice(0, 8)}) message load (${Math.round(performance.now() - t0)}ms)`,
+                {
+                  fetchMs: Math.round(tDeserialize - tFetch),
+                  messageCount: messages.length,
+                  immutifyMs: Math.round(performance.now() - tDeserialize),
+                }
+              )
             }
             transcriptReadOk = true
           } catch (error) {
-            if (!isCurrentTranscriptRead(id, transcriptGeneration) ||
-                selectionGeneration !== getActiveSelectionGeneration() || get().activeConversationId !== id) return
+            if (
+              !isCurrentTranscriptRead(id, transcriptGeneration) ||
+              selectionGeneration !== getActiveSelectionGeneration() ||
+              get().activeConversationId !== id
+            )
+              return
             console.error('[conversation.store] Failed to load messages for conversation:', error)
             // The lazy path failed for the newly selected conversation — surface
             // it like any other transcript failure so the sidebar can offer a
@@ -743,10 +797,10 @@ export const useConversationStoreSQLite = create<ConversationState>()(
           }
         } else {
           if (DEV) {
-          console.log(
-            `[conversation.store] setActive(${id?.slice(0, 8)}) cached (${Math.round(performance.now() - t0)}ms)`,
-            { alreadyLoaded: conv ? conv.messages.length : -1 }
-          )
+            console.log(
+              `[conversation.store] setActive(${id?.slice(0, 8)}) cached (${Math.round(performance.now() - t0)}ms)`,
+              { alreadyLoaded: conv ? conv.messages.length : -1 }
+            )
           }
         }
         // A transcript-scoped error belongs to the conversation that failed.
@@ -764,7 +818,8 @@ export const useConversationStoreSQLite = create<ConversationState>()(
           if (
             get().loadErrorScope === 'transcript' &&
             (get().loadFailedConversationId === id ||
-              (errorScopeAtReadStart === 'transcript' && get().loadError === errorAtReadStart &&
+              (errorScopeAtReadStart === 'transcript' &&
+                get().loadError === errorAtReadStart &&
                 get().loadFailedConversationId === failureOwnerAtReadStart))
           ) {
             // The failure on record is the SAME one this selection observed
@@ -862,9 +917,8 @@ export const useConversationStoreSQLite = create<ConversationState>()(
       if (conv0 && conv0.messagesLoaded === false) {
         writeWithMessagesLoaded(conversationId, () => {
           const current =
-            useConversationStoreSQLite
-              .getState()
-              .conversations.find((c) => c.id === conversationId)?.messages ?? []
+            useConversationStoreSQLite.getState().conversations.find((c) => c.id === conversationId)
+              ?.messages ?? []
           get().updateMessages(conversationId, mergeUnloadedWriteSnapshot(current, messages))
         })
         return
@@ -1023,7 +1077,9 @@ export const useConversationStoreSQLite = create<ConversationState>()(
     regenerateUserMessage: (conversationId, userMessageId, pageContext) => {
       const state = get()
       if (state.isConversationRunning(conversationId)) {
-        toast.error(i18nText('conversation.toast.stopBeforeRegenerate', '请先停止当前运行，再重新生成'))
+        toast.error(
+          i18nText('conversation.toast.stopBeforeRegenerate', '请先停止当前运行，再重新生成')
+        )
         return
       }
 
@@ -1038,23 +1094,37 @@ export const useConversationStoreSQLite = create<ConversationState>()(
         isPotentiallyDynamicProviderType(preSettings.providerType) &&
         !getProviderConfig(preSettings.providerType)
       ) {
-        toast.error(i18nText('conversation.toast.providerReauthRequired', '所选服务商当前不可用，请重新登录后使用'))
+        toast.error(
+          i18nText(
+            'conversation.toast.providerReauthRequired',
+            '所选服务商当前不可用，请重新登录后使用'
+          )
+        )
         return
       }
 
       const conv = state.conversations.find((c) => c.id === conversationId)
       if (!conv) {
-        toast.error(i18nText('conversation.toast.conversationMissingForRegenerate', '会话不存在，无法重新生成'))
+        toast.error(
+          i18nText(
+            'conversation.toast.conversationMissingForRegenerate',
+            '会话不存在，无法重新生成'
+          )
+        )
         return
       }
 
       const userMsgIndex = conv.messages.findIndex((m) => m.id === userMessageId)
       if (userMsgIndex < 0) {
-        toast.error(i18nText('conversation.toast.targetMessageMissing', '目标消息不存在，可能已被删除'))
+        toast.error(
+          i18nText('conversation.toast.targetMessageMissing', '目标消息不存在，可能已被删除')
+        )
         return
       }
       if (!isConversationUserMessage(conv.messages[userMsgIndex])) {
-        toast.error(i18nText('conversation.toast.onlyUserMessageRegenerate', '只能重新生成用户消息'))
+        toast.error(
+          i18nText('conversation.toast.onlyUserMessageRegenerate', '只能重新生成用户消息')
+        )
         return
       }
 
@@ -1082,7 +1152,9 @@ export const useConversationStoreSQLite = create<ConversationState>()(
         // not the one captured the first time this message was sent.
         if (pageContext) {
           conv.messages = conv.messages.map((m) =>
-            m.id === userMessageId ? { ...m, pageContext, pageContextDelivery: 'journal' as const } : m
+            m.id === userMessageId
+              ? { ...m, pageContext, pageContextDelivery: 'journal' as const }
+              : m
           )
         }
         get().invalidateCompressionBaseline(conv, userMsgTimestamp)
@@ -1114,14 +1186,21 @@ export const useConversationStoreSQLite = create<ConversationState>()(
       if (provider && model) {
         get().runAgent(conversationId, provider, model, 8192, null)
       } else {
-        toast.error(i18nText('conversation.toast.modelNotConfigured', '模型未配置，请先在设置中选择服务商和模型'))
+        toast.error(
+          i18nText(
+            'conversation.toast.modelNotConfigured',
+            '模型未配置，请先在设置中选择服务商和模型'
+          )
+        )
       }
     },
 
     editAndResendUserMessage: (conversationId, userMessageId, newContent, pageContext) => {
       const state = get()
       if (state.isConversationRunning(conversationId)) {
-        toast.error(i18nText('conversation.toast.stopBeforeEditResend', '请先停止当前运行，再编辑发送'))
+        toast.error(
+          i18nText('conversation.toast.stopBeforeEditResend', '请先停止当前运行，再编辑发送')
+        )
         return
       }
 
@@ -1135,23 +1214,37 @@ export const useConversationStoreSQLite = create<ConversationState>()(
         isPotentiallyDynamicProviderType(preSettings.providerType) &&
         !getProviderConfig(preSettings.providerType)
       ) {
-        toast.error(i18nText('conversation.toast.providerReauthRequired', '所选服务商当前不可用，请重新登录后使用'))
+        toast.error(
+          i18nText(
+            'conversation.toast.providerReauthRequired',
+            '所选服务商当前不可用，请重新登录后使用'
+          )
+        )
         return
       }
 
       const conv = state.conversations.find((c) => c.id === conversationId)
       if (!conv) {
-        toast.error(i18nText('conversation.toast.conversationMissingForEditResend', '会话不存在，无法编辑重发'))
+        toast.error(
+          i18nText(
+            'conversation.toast.conversationMissingForEditResend',
+            '会话不存在，无法编辑重发'
+          )
+        )
         return
       }
 
       const userMsgIndex = conv.messages.findIndex((m) => m.id === userMessageId)
       if (userMsgIndex < 0) {
-        toast.error(i18nText('conversation.toast.targetMessageMissing', '目标消息不存在，可能已被删除'))
+        toast.error(
+          i18nText('conversation.toast.targetMessageMissing', '目标消息不存在，可能已被删除')
+        )
         return
       }
       if (!isConversationUserMessage(conv.messages[userMsgIndex])) {
-        toast.error(i18nText('conversation.toast.onlyUserMessageEditResend', '只能编辑并重发用户消息'))
+        toast.error(
+          i18nText('conversation.toast.onlyUserMessageEditResend', '只能编辑并重发用户消息')
+        )
         return
       }
 
@@ -1224,7 +1317,12 @@ export const useConversationStoreSQLite = create<ConversationState>()(
       if (provider && model) {
         get().runAgent(conversationId, provider, model, 8192, null)
       } else {
-        toast.error(i18nText('conversation.toast.modelNotConfigured', '模型未配置，请先在设置中选择服务商和模型'))
+        toast.error(
+          i18nText(
+            'conversation.toast.modelNotConfigured',
+            '模型未配置，请先在设置中选择服务商和模型'
+          )
+        )
       }
     },
 
@@ -1348,10 +1446,12 @@ export const useConversationStoreSQLite = create<ConversationState>()(
       // runtime entry itself.
       const subagentAgentIds = disposeSubagentRuntime(id)
       const [{ getSubagentCompletionRepository }, { getSubagentRepository }] = await Promise.all([
-        import('@/sqlite/repositories/subagent-completion.repository'), import('@/sqlite/repositories/subagent.repository'),
+        import('@/sqlite/repositories/subagent-completion.repository'),
+        import('@/sqlite/repositories/subagent.repository'),
       ])
       const subagentRepository = getSubagentRepository()
-      for (const task of await subagentRepository.findByWorkspaceId(id)) await subagentRepository.deleteTask(id, task.agentId)
+      for (const task of await subagentRepository.findByWorkspaceId(id))
+        await subagentRepository.deleteTask(id, task.agentId)
       await getSubagentCompletionRepository().cleanupConversation(id)
       useConversationRuntimeStore.setState((state) => {
         state.runtimes.delete(id)
@@ -1405,9 +1505,8 @@ export const useConversationStoreSQLite = create<ConversationState>()(
       // failed cascade leaves the schedule, which the runner's orphan check
       // (CONV_DELETED) disables on its next tick as a fallback.
       try {
-        const { getSchedulesForWorkspace, deleteSchedule } = await import(
-          '@/services/schedule-storage'
-        )
+        const { getSchedulesForWorkspace, deleteSchedule } =
+          await import('@/services/schedule-storage')
         const bound = await getSchedulesForWorkspace(id)
         for (const schedule of bound) {
           await deleteSchedule(schedule.id)
@@ -1416,7 +1515,9 @@ export const useConversationStoreSQLite = create<ConversationState>()(
           const { useScheduleStore } = await import('@/store/schedule.store')
           useScheduleStore.getState().refresh()
           if (DEV) {
-          console.log(`[conversation.store] Cascade-deleted ${bound.length} schedule(s) for deleted conversation ${id}`)
+            console.log(
+              `[conversation.store] Cascade-deleted ${bound.length} schedule(s) for deleted conversation ${id}`
+            )
           }
         }
       } catch (error) {
@@ -1486,7 +1587,10 @@ export const useConversationStoreSQLite = create<ConversationState>()(
           try {
             useWorkspacePreferencesStore.getState().clearWorkspaceAgentId(id)
           } catch (error) {
-            console.warn('[conversation.store] Failed to clear conversation-scoped auth state:', error)
+            console.warn(
+              '[conversation.store] Failed to clear conversation-scoped auth state:',
+              error
+            )
           }
         } catch (error) {
           failed.push({
@@ -1584,10 +1688,7 @@ export const useConversationStoreSQLite = create<ConversationState>()(
           return false
         }
       } catch (error) {
-        console.error(
-          '[conversation.store] convertDirectToProject failed:',
-          error
-        )
+        console.error('[conversation.store] convertDirectToProject failed:', error)
         toast.error(i18nText('conversation.toast.convertFailed', '转换失败，请重试'))
         return false
       }
@@ -1626,14 +1727,14 @@ export const useConversationStoreSQLite = create<ConversationState>()(
       const apiKeyRepo = getApiKeyRepository()
       // The gateway's credential is the shared session (#277).
       const { resolveDispatchApiKey } = await import('@/agent/providers/gateway-dispatch-key')
-      const credential = await resolveDispatchApiKey(
-        providerConfig.apiKeyProviderKey,
-        () => apiKeyRepo.load(providerConfig.apiKeyProviderKey),
-      ).catch(() => ({ ok: false, kind: 'temporary' } as const))
+      const credential = await resolveDispatchApiKey(providerConfig.apiKeyProviderKey, () =>
+        apiKeyRepo.load(providerConfig.apiKeyProviderKey)
+      ).catch(() => ({ ok: false, kind: 'temporary' }) as const)
       // A gateway without a live session is NOT keyless: sending would reach the
       // endpoint with no Authorization header (#172 finding 4).
       const { isGatewayCredentialKey } = await import('@/agent/providers/gateway-credential-alias')
-      const keyless = isCustomProviderType(providerType) &&
+      const keyless =
+        isCustomProviderType(providerType) &&
         !isGatewayCredentialKey(providerConfig.apiKeyProviderKey)
       if (!credential.ok && (credential.kind !== 'missing' || !keyless)) {
         return {
@@ -1682,7 +1783,8 @@ export const useConversationStoreSQLite = create<ConversationState>()(
       const updated = get().conversations.find((c) => c.id === id)
       if (updated) {
         persistConversationMeta(updated).catch((error) => {
-          if (process.env.NODE_ENV !== 'production') console.error('[conversation.store] Failed to persist generated title:', error)
+          if (process.env.NODE_ENV !== 'production')
+            console.error('[conversation.store] Failed to persist generated title:', error)
         })
       }
       return { ok: true, title, changed }
@@ -1733,7 +1835,9 @@ export const useConversationStoreSQLite = create<ConversationState>()(
       // Aborting the parent must abort its subagents too. `stopAll` marks and
       // cancels every member synchronously, so this stays correct even though
       // the action itself is not awaited.
-      void peekSubagentRuntime(conversationId)?.stopAll({ force: true }).catch(() => {})
+      void peekSubagentRuntime(conversationId)
+        ?.stopAll({ force: true })
+        .catch(() => {})
 
       const agentLoop = getAgentLoop(conversationId)
       if (agentLoop) {
@@ -1756,7 +1860,9 @@ export const useConversationStoreSQLite = create<ConversationState>()(
           if (c) {
             // Sync draft from runtime store to main store before committing
             // (streaming updates write draftAssistant to runtime store only)
-            const rtDraft = useConversationRuntimeStore.getState().runtimes.get(conversationId)?.draftAssistant
+            const rtDraft = useConversationRuntimeStore
+              .getState()
+              .runtimes.get(conversationId)?.draftAssistant
             if (rtDraft && !c.draftAssistant) {
               c.draftAssistant = rtDraft
             }
@@ -1827,7 +1933,7 @@ export const useConversationStoreSQLite = create<ConversationState>()(
         return
       }
       set((state) => {
-        const conv = state.conversations.find(c => c.id === conversationId)
+        const conv = state.conversations.find((c) => c.id === conversationId)
         if (conv && runIdBeingCancelled && conv.activeRunId === runIdBeingCancelled) {
           state.cancelledRunIds.add(runIdBeingCancelled)
           conv.activeRunId = null
@@ -1836,7 +1942,7 @@ export const useConversationStoreSQLite = create<ConversationState>()(
           conv.draftAssistant = null
         }
       })
-      useConversationRuntimeStore.setState(state => {
+      useConversationRuntimeStore.setState((state) => {
         const rt = state.runtimes.get(conversationId)
         if (rt && runIdBeingCancelled && rt.activeRunId === runIdBeingCancelled) {
           rt.activeRunId = null
@@ -1915,7 +2021,7 @@ export const useConversationStoreSQLite = create<ConversationState>()(
 
       // Nothing to compress if only user messages (or empty)
       const compressibleMessages = conv.messages.filter(
-        (m) => m.kind !== 'context_summary' && m.role !== 'user',
+        (m) => m.kind !== 'context_summary' && m.role !== 'user'
       )
       if (compressibleMessages.length === 0) {
         toast.info(i18nText('conversation.toast.nothingToCompact', '没有可压缩的上下文'))
@@ -1928,7 +2034,9 @@ export const useConversationStoreSQLite = create<ConversationState>()(
       const lastMsg = conv.messages[conv.messages.length - 1]
       const lastIsCompact = lastMsg?.role === 'user' && lastMsg?.content?.trim() === '/compact'
       const compactUserMsg = lastIsCompact ? lastMsg : createUserMessage('/compact')
-      const messagesBeforeCompact = lastIsCompact ? conv.messages : [...conv.messages, compactUserMsg]
+      const messagesBeforeCompact = lastIsCompact
+        ? conv.messages
+        : [...conv.messages, compactUserMsg]
       if (!lastIsCompact) {
         set((state) => {
           const c = state.conversations.find((c) => c.id === conversationId)
@@ -1948,11 +2056,18 @@ export const useConversationStoreSQLite = create<ConversationState>()(
       const { hasApiKey: hasKey, providerType: pType, modelName: mName } = settingsState
       const credentialKind = credentialRegistry.getState(pType).kind
       if (!hasKey && !isCredentialPending(pType)) {
-        const message = pType === 'llm-gateway' && credentialKind === 'expired'
-          ? i18nText('conversation.error.gatewayCredentialExpired', 'Nutstore AI login has expired. Please log in again.')
-          : pType === 'llm-gateway' && credentialKind === 'missing'
-            ? i18nText('conversation.error.gatewayCredentialMissing', 'Not logged in to Nutstore AI. Please log in first.')
-            : i18nText('conversation.toast.noApiKey', '未配置 API Key')
+        const message =
+          pType === 'llm-gateway' && credentialKind === 'expired'
+            ? i18nText(
+                'conversation.error.gatewayCredentialExpired',
+                'Nutstore AI login has expired. Please log in again.'
+              )
+            : pType === 'llm-gateway' && credentialKind === 'missing'
+              ? i18nText(
+                  'conversation.error.gatewayCredentialMissing',
+                  'Not logged in to Nutstore AI. Please log in first.'
+                )
+              : i18nText('conversation.toast.noApiKey', '未配置 API Key')
         toast.error(message)
         return
       }
@@ -1960,14 +2075,13 @@ export const useConversationStoreSQLite = create<ConversationState>()(
       const effectiveConfig = settingsState.getEffectiveProviderConfig()
 
       // Resolve provider config (same logic as runAgent — handles custom providers)
-      const providerConfig =
-        isCustomProviderType(pType)
-          ? effectiveConfig
-          : {
-              apiKeyProviderKey: pType,
-              baseUrl: LLM_PROVIDER_CONFIGS[pType]?.baseURL,
-              modelName: mName || LLM_PROVIDER_CONFIGS[pType]?.modelName,
-            }
+      const providerConfig = isCustomProviderType(pType)
+        ? effectiveConfig
+        : {
+            apiKeyProviderKey: pType,
+            baseUrl: LLM_PROVIDER_CONFIGS[pType]?.baseURL,
+            modelName: mName || LLM_PROVIDER_CONFIGS[pType]?.modelName,
+          }
 
       if (!providerConfig?.baseUrl || !providerConfig.modelName) {
         toast.error(i18nText('conversation.toast.noApiKey', '未配置 API Key'))
@@ -1978,20 +2092,34 @@ export const useConversationStoreSQLite = create<ConversationState>()(
       const { resolveDispatchApiKey } = await import('@/agent/providers/gateway-dispatch-key')
       let credential: Awaited<ReturnType<typeof resolveDispatchApiKey>>
       try {
-        credential = await resolveDispatchApiKey(providerConfig.apiKeyProviderKey, () => apiKeyRepo.load(providerConfig.apiKeyProviderKey))
+        credential = await resolveDispatchApiKey(providerConfig.apiKeyProviderKey, () =>
+          apiKeyRepo.load(providerConfig.apiKeyProviderKey)
+        )
       } catch {
-        toast.error(i18nText('settings.toast.apiKeyLoadFailed', 'Failed to read saved API key. Please retry.'))
+        toast.error(
+          i18nText('settings.toast.apiKeyLoadFailed', 'Failed to read saved API key. Please retry.')
+        )
         return
       }
       const apiKey = credential.ok ? credential.apiKey : null
       if (!apiKey) {
-        const message = !credential.ok && credential.kind === 'temporary'
-          ? i18nText('conversation.error.gatewayCredentialTemporary', 'Nutstore AI is temporarily unavailable — please retry')
-          : !credential.ok && pType === 'llm-gateway' && credential.kind === 'expired'
-            ? i18nText('conversation.error.gatewayCredentialExpired', 'Nutstore AI login has expired. Please log in again.')
-            : !credential.ok && pType === 'llm-gateway' && credential.kind === 'missing'
-              ? i18nText('conversation.error.gatewayCredentialMissing', 'Not logged in to Nutstore AI. Please log in first.')
-              : i18nText('conversation.toast.noApiKey', '未配置 API Key')
+        const message =
+          !credential.ok && credential.kind === 'temporary'
+            ? i18nText(
+                'conversation.error.gatewayCredentialTemporary',
+                'Nutstore AI is temporarily unavailable — please retry'
+              )
+            : !credential.ok && pType === 'llm-gateway' && credential.kind === 'expired'
+              ? i18nText(
+                  'conversation.error.gatewayCredentialExpired',
+                  'Nutstore AI login has expired. Please log in again.'
+                )
+              : !credential.ok && pType === 'llm-gateway' && credential.kind === 'missing'
+                ? i18nText(
+                    'conversation.error.gatewayCredentialMissing',
+                    'Not logged in to Nutstore AI. Please log in first.'
+                  )
+                : i18nText('conversation.toast.noApiKey', '未配置 API Key')
         toast.error(message)
         return
       }
@@ -2045,12 +2173,16 @@ export const useConversationStoreSQLite = create<ConversationState>()(
         },
         maxIterations: 1,
         initialConvertCallCount: conv.compressionConvertCallCount ?? 0,
-        initialLastSummaryConvertCall: conv.compressionLastSummaryConvertCall ?? Number.NEGATIVE_INFINITY,
-        initialCompressionBaseline: restoreCompressionBaseline(conv.messages) ?? (
-          conv.compressedContextSummary && conv.compressedContextCutoffTimestamp
-            ? { summary: conv.compressedContextSummary, cutoffTimestamp: conv.compressedContextCutoffTimestamp }
-            : null
-        ),
+        initialLastSummaryConvertCall:
+          conv.compressionLastSummaryConvertCall ?? Number.NEGATIVE_INFINITY,
+        initialCompressionBaseline:
+          restoreCompressionBaseline(conv.messages) ??
+          (conv.compressedContextSummary && conv.compressedContextCutoffTimestamp
+            ? {
+                summary: conv.compressedContextSummary,
+                cutoffTimestamp: conv.compressedContextCutoffTimestamp,
+              }
+            : null),
         onCompressionStateUpdate: (compressionState) => {
           set((state) => {
             const c = state.conversations.find((x) => x.id === conversationId)
@@ -2179,13 +2311,25 @@ export const useConversationStoreSQLite = create<ConversationState>()(
           },
           onContextCommit: async (messages) => {
             if (!isCurrentRun()) throw new Error('Compression belongs to a stale run')
-            const current = get().conversations.find(c => c.id === conversationId)
-            if (!current || !messagesBeforeCompact.every(source => current.messages.some(message =>
-              message.id === source.id && JSON.stringify(message) === JSON.stringify(source)))) {
+            const current = get().conversations.find((c) => c.id === conversationId)
+            if (
+              !current ||
+              !messagesBeforeCompact.every((source) =>
+                current.messages.some(
+                  (message) =>
+                    message.id === source.id && JSON.stringify(message) === JSON.stringify(source)
+                )
+              )
+            ) {
               throw new Error('Conversation changed while compression was running. Please retry.')
             }
-            const summary = messages.findLast(message => message.kind === 'context_summary' && !messagesBeforeCompact.some(source => source.id === message.id))
-            if (summary) await persistMessageReplace(conversationId, [...current.messages, summary], true)
+            const summary = messages.findLast(
+              (message) =>
+                message.kind === 'context_summary' &&
+                !messagesBeforeCompact.some((source) => source.id === message.id)
+            )
+            if (summary)
+              await persistMessageReplace(conversationId, [...current.messages, summary], true)
             if (!isCurrentRun()) throw new Error('Compression belongs to a stale run')
           },
           onMessagesUpdated: (msgs) => {
@@ -2218,10 +2362,20 @@ export const useConversationStoreSQLite = create<ConversationState>()(
           committed = true
           // Extract the summary message from resultMessages to show in UI.
           // Keep ALL original messages intact (no history loss), just add the summary at the end.
-          const summaryMsg = [...resultMessages].reverse().find(m => m.kind === 'context_summary' && !messagesBeforeCompact.some(source => source.id === m.id))
-          const currentMessages = get().conversations.find(c => c.id === conversationId)?.messages ?? messagesBeforeCompact
-          const finalMessages = summaryMsg && !currentMessages.some(message => message.id === summaryMsg.id)
-            ? [...currentMessages, summaryMsg] : currentMessages
+          const summaryMsg = [...resultMessages]
+            .reverse()
+            .find(
+              (m) =>
+                m.kind === 'context_summary' &&
+                !messagesBeforeCompact.some((source) => source.id === m.id)
+            )
+          const currentMessages =
+            get().conversations.find((c) => c.id === conversationId)?.messages ??
+            messagesBeforeCompact
+          const finalMessages =
+            summaryMsg && !currentMessages.some((message) => message.id === summaryMsg.id)
+              ? [...currentMessages, summaryMsg]
+              : currentMessages
           deleteAgentLoop(conversationId)
           set((state) => {
             const c = state.conversations.find((c) => c.id === conversationId)
@@ -2280,7 +2434,10 @@ export const useConversationStoreSQLite = create<ConversationState>()(
       // ── Consume queued messages ──
       if (get().conversations.find((c) => c.id === conversationId)?.status === 'idle') {
         await consumeQueuedMessages({
-          conversationId, providerType: pType, modelName: mName, maxTokens,
+          conversationId,
+          providerType: pType,
+          modelName: mName,
+          maxTokens,
           getConversation: () => get().conversations.find((c) => c.id === conversationId),
           updateMessages: (messages) => get().updateMessages(conversationId, messages),
           runAgent: get().runAgent,
@@ -2463,7 +2620,6 @@ export const useConversationStoreSQLite = create<ConversationState>()(
       })
     },
 
-
     /**
      * Emergency draft persistence for beforeunload.
      *
@@ -2504,8 +2660,7 @@ export const useConversationStoreSQLite = create<ConversationState>()(
           if (!c) continue
 
           // Sync runtime draft to main store (same pattern as cancelAgent)
-          const rtDraft =
-            useConversationRuntimeStore.getState().runtimes.get(c.id)?.draftAssistant
+          const rtDraft = useConversationRuntimeStore.getState().runtimes.get(c.id)?.draftAssistant
           if (rtDraft && !c.draftAssistant) {
             c.draftAssistant = rtDraft
           }
@@ -2537,13 +2692,10 @@ export const useConversationStoreSQLite = create<ConversationState>()(
       // Persist outside of set() — fire-and-forget async writes
       for (const { convId, messages } of toPersist) {
         persistMessageReplace(convId, messages, true).catch((err) => {
-          console.error(
-            '[conversation.store] Failed to persist draft on beforeunload:',
-            err,
-          )
+          console.error('[conversation.store] Failed to persist draft on beforeunload:', err)
         })
         console.info(
-          `[conversation.store] Saved streaming draft for conversation ${convId} on page unload`,
+          `[conversation.store] Saved streaming draft for conversation ${convId} on page unload`
         )
       }
     },
@@ -2564,7 +2716,6 @@ export {
   type ConversationEvictionPort,
 } from '@/store/conversation-eviction'
 
-
 const DEV = process.env.NODE_ENV !== 'production'
 /**
  * The single kind selector — read a conversation's direct-mode flag.
@@ -2575,7 +2726,9 @@ const DEV = process.env.NODE_ENV !== 'production'
  */
 export function isDirectConversation(id: string | null | undefined): boolean {
   if (!id) return false
-  return useConversationStoreSQLite.getState().conversations.find((c) => c.id === id)?.kind === 'direct'
+  return (
+    useConversationStoreSQLite.getState().conversations.find((c) => c.id === id)?.kind === 'direct'
+  )
 }
 
 // ---------------------------------------------------------------------------
@@ -2651,7 +2804,9 @@ useConversationRuntimeStore.subscribe((state, prev) => {
 // while its prompt still waits in the queue, so a mirror write goes through
 // the guarded reload path instead of no-opping on an empty in-memory fragment.
 function applyQueuedMirrorWrite(conversationId: string, apply: () => void): void {
-  const conv = useConversationStoreSQLite.getState().conversations.find((c) => c.id === conversationId)
+  const conv = useConversationStoreSQLite
+    .getState()
+    .conversations.find((c) => c.id === conversationId)
   if (conv && conv.messagesLoaded !== false) {
     apply()
     return
@@ -2682,7 +2837,9 @@ function syncQueuedMirrorTitle(conversationId: string, previousContent: string |
     }
   })
   if (!titleChanged) return
-  const conv = useConversationStoreSQLite.getState().conversations.find((c) => c.id === conversationId)
+  const conv = useConversationStoreSQLite
+    .getState()
+    .conversations.find((c) => c.id === conversationId)
   if (conv) persistConversationMeta(conv).catch(() => {})
 }
 
@@ -2694,7 +2851,10 @@ setQueuedMessageMirror({
       if (!messages) return
       const removed = messages.find((message) => message.id === messageId)
       if (!removed) return
-      store.updateMessages(conversationId, messages.filter((message) => message.id !== messageId))
+      store.updateMessages(
+        conversationId,
+        messages.filter((message) => message.id !== messageId)
+      )
       syncQueuedMirrorTitle(conversationId, removed.content ?? null)
     })
   },
@@ -2707,7 +2867,7 @@ setQueuedMessageMirror({
       if (!previous) return
       store.updateMessages(
         conversationId,
-        messages.map((existing) => (existing.id === message.id ? message : existing)),
+        messages.map((existing) => (existing.id === message.id ? message : existing))
       )
       syncQueuedMirrorTitle(conversationId, previous.content ?? null)
     })

@@ -33,11 +33,13 @@ export const runCodeDefinition: ToolDefinition = {
         code: { type: 'string', minLength: 1, description: 'Async JavaScript function body.' },
         replay: {
           type: 'string',
-          description: 'Optional replay key. Supplying it persists each agent() step so rerunning with the same key serves finished steps from cache and re-executes from the first changed step. Also disables Date/Math.random/performance.now inside the script.',
+          description:
+            'Optional replay key. Supplying it persists each agent() step so rerunning with the same key serves finished steps from cache and re-executes from the first changed step. Also disables Date/Math.random/performance.now inside the script.',
         },
         inputs: {
           type: 'object',
-          description: 'Optional JSON passed to the script as `inputs`. Use it for anything nondeterministic (a date, a seed, an id) so a replayable script stays identical between runs.',
+          description:
+            'Optional JSON passed to the script as `inputs`. Use it for anything nondeterministic (a date, a seed, an id) so a replayable script stays identical between runs.',
         },
       },
       required: ['purpose', 'code'],
@@ -59,15 +61,21 @@ export function stripRunCodeTrace(raw: string): string {
 export const runCodeExecutor: ToolExecutor = async (args, context) => {
   if (!context.codeTools)
     return toolErrorJson(RUN_CODE_TOOL, 'UNAVAILABLE', 'Tool invocation context is unavailable')
-  const replay = typeof args.replay === 'string' && args.replay.trim() ? args.replay.trim() : undefined
+  const replay =
+    typeof args.replay === 'string' && args.replay.trim() ? args.replay.trim() : undefined
   if (replay && !/^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/.test(replay))
-    return toolErrorJson(RUN_CODE_TOOL, 'INVALID_REPLAY_KEY', 'replay must match [A-Za-z0-9][A-Za-z0-9_-]{0,79}')
+    return toolErrorJson(
+      RUN_CODE_TOOL,
+      'INVALID_REPLAY_KEY',
+      'replay must match [A-Za-z0-9][A-Za-z0-9_-]{0,79}'
+    )
   const runtime = context.subagentRuntime
   // In a subagent context there is no runtime, so `replay` would be accepted and
   // silently inert: no agent(), no guard, no rows. Refuse instead of pretending.
   if (replay && !runtime)
     return toolErrorJson(
-      RUN_CODE_TOOL, 'AGENT_RUNTIME_UNAVAILABLE',
+      RUN_CODE_TOOL,
+      'AGENT_RUNTIME_UNAVAILABLE',
       'replay requires the agent runtime, which this execution context does not have',
       { hint: 'Drop the replay argument here, or run the script from the main conversation.' }
     )
@@ -97,25 +105,32 @@ export const runCodeExecutor: ToolExecutor = async (args, context) => {
       }
     : undefined
   const { result, calls } = await executeToolCode(
-    args.code as string, context.codeTools,
-    context.abortSignal ?? new AbortController().signal, context.currentToolCallId ?? 'run_code',
+    args.code as string,
+    context.codeTools,
+    context.abortSignal ?? new AbortController().signal,
+    context.currentToolCallId ?? 'run_code',
     agentHost,
     !!replay,
-    (args.inputs ?? null) as JsonValue | null,
+    (args.inputs ?? null) as JsonValue | null
   )
   // A script that threw is a failed tool call: the envelope must say so, or
   // policy hooks and loop guards treat it as success. Output emitted before the
   // failure travels as content parts, not as text pasted into the message — a
   // flattened image part is no longer an image.
   if (!result.ok) {
-    return toolErrorJson(RUN_CODE_TOOL, result.error.code, `${result.error.code}: ${result.error.message}`, {
-      retryable: result.error.code !== 'JS_CANCELED',
-      // `calls` stays out of details: it carries raw child results, images
-      // included, and details are model-facing. Only the step summary belongs here.
-      details: { steps: runner ? runner.steps : [] },
-      contentParts: result.output,
-      meta: { calls, replay: replay ?? null, steps: runner ? runner.steps : [] },
-    })
+    return toolErrorJson(
+      RUN_CODE_TOOL,
+      result.error.code,
+      `${result.error.code}: ${result.error.message}`,
+      {
+        retryable: result.error.code !== 'JS_CANCELED',
+        // `calls` stays out of details: it carries raw child results, images
+        // included, and details are model-facing. Only the step summary belongs here.
+        details: { steps: runner ? runner.steps : [] },
+        contentParts: result.output,
+        meta: { calls, replay: replay ?? null, steps: runner ? runner.steps : [] },
+      }
+    )
   }
   return toolOkJson(RUN_CODE_TOOL, result, {
     meta: { calls, replay: replay ?? null, steps: runner ? runner.steps : [] },

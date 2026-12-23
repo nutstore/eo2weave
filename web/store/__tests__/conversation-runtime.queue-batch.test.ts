@@ -37,13 +37,25 @@ describe('conversation runtime dequeueBatch', () => {
 
   it('groups equivalent agent overrides and background flags, preserving all message fields', () => {
     const first = message('one', { assets: [], agentOverrideId: null })
-    const second = message('two', { agentOverrideId: undefined, background: false, ownerToken: 'owner' })
+    const second = message('two', {
+      agentOverrideId: undefined,
+      background: false,
+      ownerToken: 'owner',
+    })
     const otherAgent = message('three', { agentOverrideId: 'agent' })
     enqueue(first, second, otherAgent)
     const store = useConversationRuntimeStore.getState()
-    expect(store.dequeueBatch(convId)).toEqual({ messages: [first, second], rerunOnly: false, consumed: 2 })
+    expect(store.dequeueBatch(convId)).toEqual({
+      messages: [first, second],
+      rerunOnly: false,
+      consumed: 2,
+    })
     expect(store.getQueuedMessage(convId, 0)).toEqual(otherAgent)
-    expect(store.dequeueBatch(convId)).toEqual({ messages: [otherAgent], rerunOnly: false, consumed: 1 })
+    expect(store.dequeueBatch(convId)).toEqual({
+      messages: [otherAgent],
+      rerunOnly: false,
+      consumed: 1,
+    })
     expect(store.getQueueDepth(convId)).toBe(0)
   })
 
@@ -54,8 +66,16 @@ describe('conversation runtime dequeueBatch', () => {
     const tail = message('tail', { agentOverrideId: 'agent', background: true })
     enqueue(foreground, background, mcp, tail)
     const store = useConversationRuntimeStore.getState()
-    expect(store.dequeueBatch(convId)).toEqual({ messages: [foreground], rerunOnly: false, consumed: 1 })
-    expect(store.dequeueBatch(convId)).toEqual({ messages: [background], rerunOnly: false, consumed: 1 })
+    expect(store.dequeueBatch(convId)).toEqual({
+      messages: [foreground],
+      rerunOnly: false,
+      consumed: 1,
+    })
+    expect(store.dequeueBatch(convId)).toEqual({
+      messages: [background],
+      rerunOnly: false,
+      consumed: 1,
+    })
     expect(store.dequeueBatch(convId)).toBeNull()
     expect(store.getQueuedMessage(convId, 0)).toEqual(mcp)
     expect(store.getQueuedMessage(convId, 1)).toEqual(tail)
@@ -73,14 +93,24 @@ describe('conversation runtime dequeueBatch', () => {
   })
 
   it('counts triggers against the ten-entry limit and leaves the rest queued', () => {
-    const triggers = Array.from({ length: MAX_QUEUE_BATCH_SIZE - 1 }, () => message('', { rerunOnly: true }))
+    const triggers = Array.from({ length: MAX_QUEUE_BATCH_SIZE - 1 }, () =>
+      message('', { rerunOnly: true })
+    )
     const last = message('last')
     const remainder = message('remainder')
     enqueue(...triggers, last, remainder)
     const store = useConversationRuntimeStore.getState()
-    expect(store.dequeueBatch(convId)).toEqual({ messages: [last], rerunOnly: true, consumed: MAX_QUEUE_BATCH_SIZE })
+    expect(store.dequeueBatch(convId)).toEqual({
+      messages: [last],
+      rerunOnly: true,
+      consumed: MAX_QUEUE_BATCH_SIZE,
+    })
     expect(store.getQueuedMessage(convId, 0)).toEqual(remainder)
-    expect(store.dequeueBatch(convId)).toEqual({ messages: [remainder], rerunOnly: false, consumed: 1 })
+    expect(store.dequeueBatch(convId)).toEqual({
+      messages: [remainder],
+      rerunOnly: false,
+      consumed: 1,
+    })
   })
 
   it('stops at the character limit, including exact-boundary messages and queued triggers', () => {
@@ -90,7 +120,11 @@ describe('conversation runtime dequeueBatch', () => {
     const overflow = message('c')
     enqueue(first, exact, trigger, overflow)
     const store = useConversationRuntimeStore.getState()
-    expect(store.dequeueBatch(convId)).toEqual({ messages: [first, exact], rerunOnly: true, consumed: 3 })
+    expect(store.dequeueBatch(convId)).toEqual({
+      messages: [first, exact],
+      rerunOnly: true,
+      consumed: 3,
+    })
     expect(store.getQueuedMessage(convId, 0)).toEqual(overflow)
   })
 
@@ -99,7 +133,11 @@ describe('conversation runtime dequeueBatch', () => {
     const next = message('next')
     enqueue(oversized, next)
     const store = useConversationRuntimeStore.getState()
-    expect(store.dequeueBatch(convId)).toEqual({ messages: [oversized], rerunOnly: false, consumed: 1 })
+    expect(store.dequeueBatch(convId)).toEqual({
+      messages: [oversized],
+      rerunOnly: false,
+      consumed: 1,
+    })
     expect(store.getQueuedMessage(convId, 0)).toEqual(next)
   })
 })

@@ -26,8 +26,22 @@
  * for better context when reviewing conversation history.
  */
 
-import { useState, useCallback, useId, type KeyboardEvent, type TextareaHTMLAttributes } from 'react'
-import { MessageCircleQuestion, CheckCircle2, Clock, FileText, PencilLine, Star, AlertTriangle } from 'lucide-react'
+import {
+  useState,
+  useCallback,
+  useId,
+  type KeyboardEvent,
+  type TextareaHTMLAttributes,
+} from 'react'
+import {
+  MessageCircleQuestion,
+  CheckCircle2,
+  Clock,
+  FileText,
+  PencilLine,
+  Star,
+  AlertTriangle,
+} from 'lucide-react'
 import { MarkdownContent } from './MarkdownContent'
 import { FileChangeListBlock } from './FileChangeListBlock'
 import type { FileChange } from '@/opfs/types/opfs-types'
@@ -119,16 +133,14 @@ export function QuestionCard({
           }
         >
           {declined ? (
-            <Clock className="h-3.5 w-3.5 shrink-0 text-tertiary" />
+            <Clock className="text-tertiary h-3.5 w-3.5 shrink-0" />
           ) : (
             <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-primary-600 dark:text-primary-400" />
           )}
           <span
             className={
               'break-words text-xs font-medium ' +
-              (declined
-                ? 'text-tertiary'
-                : 'text-primary-700 dark:text-primary-300')
+              (declined ? 'text-tertiary' : 'text-primary-700 dark:text-primary-300')
             }
           >
             {declined ? t('questionCard.skipped') : t('questionCard.answered')}
@@ -137,7 +149,7 @@ export function QuestionCard({
 
         {/* Original question */}
         <div className="border-b border-neutral-200 px-3 py-2 dark:border-neutral-700">
-          <div className="break-words text-xs text-tertiary">
+          <div className="text-tertiary break-words text-xs">
             <MarkdownContent content={question} />
           </div>
         </div>
@@ -145,17 +157,13 @@ export function QuestionCard({
         {/* Context: affected files */}
         {context?.affected_files && context.affected_files.length > 0 && (
           <div className="border-b border-neutral-200 px-3 py-2 dark:border-neutral-700">
-            <div className="mb-1 flex items-center gap-1 text-xs text-tertiary">
+            <div className="text-tertiary mb-1 flex items-center gap-1 text-xs">
               <FileText className="h-3 w-3 shrink-0" />
               <span>{t('questionCard.affectedFiles')}</span>
             </div>
             <div className="space-y-0.5">
               {context.affected_files.map((file) => (
-                <div
-                  key={file}
-                  title={file}
-                  className="break-all font-mono text-xs text-secondary"
-                >
+                <div key={file} title={file} className="break-all font-mono text-xs text-secondary">
                   {file}
                 </div>
               ))}
@@ -176,10 +184,10 @@ export function QuestionCard({
         {resultAnswer && (
           <div className="px-3 py-2">
             {declined ? (
-              <div className="text-xs text-tertiary">{t('questionCard.noAnswer')}</div>
+              <div className="text-tertiary text-xs">{t('questionCard.noAnswer')}</div>
             ) : (
               <>
-                <div className="text-xs font-medium text-tertiary">
+                <div className="text-tertiary text-xs font-medium">
                   {t('questionCard.userAnswer')}
                 </div>
                 <div className="mt-1 break-words rounded-lg bg-primary-50 px-2 py-1.5 text-sm text-secondary ring-1 ring-primary-100 dark:bg-primary-100/15 dark:ring-primary-100/20">
@@ -213,17 +221,13 @@ export function QuestionCard({
       {/* Context: affected files */}
       {context?.affected_files && context.affected_files.length > 0 && (
         <div className="border-b border-neutral-200 px-3 py-2 dark:border-neutral-700">
-          <div className="mb-1 flex items-center gap-1 text-xs text-tertiary">
+          <div className="text-tertiary mb-1 flex items-center gap-1 text-xs">
             <FileText className="h-3 w-3 shrink-0" />
             <span>{t('questionCard.affectedFiles')}</span>
           </div>
           <div className="space-y-0.5">
             {context.affected_files.map((file) => (
-              <div
-                key={file}
-                title={file}
-                className="break-all font-mono text-xs text-secondary"
-              >
+              <div key={file} title={file} className="break-all font-mono text-xs text-secondary">
                 {file}
               </div>
             ))}
@@ -251,10 +255,20 @@ export function QuestionCard({
           <YesNoInput defaultAnswer={defaultAnswer} onAnswer={onAnswer} onSkip={onSkip} />
         )}
         {type === 'single_choice' && (
-          <SingleChoiceInput options={normalizedOptions} defaultAnswer={defaultAnswer} onAnswer={onAnswer} onSkip={onSkip} />
+          <SingleChoiceInput
+            options={normalizedOptions}
+            defaultAnswer={defaultAnswer}
+            onAnswer={onAnswer}
+            onSkip={onSkip}
+          />
         )}
         {type === 'multi_choice' && (
-          <MultiChoiceInput options={normalizedOptions} defaultAnswer={defaultAnswer} onAnswer={onAnswer} onSkip={onSkip} />
+          <MultiChoiceInput
+            options={normalizedOptions}
+            defaultAnswer={defaultAnswer}
+            onAnswer={onAnswer}
+            onSkip={onSkip}
+          />
         )}
         {type === 'free_text' && (
           <FreeTextInput defaultAnswer={defaultAnswer} onAnswer={onAnswer} onSkip={onSkip} />
@@ -282,7 +296,7 @@ function OptionContent({ option }: { option: NormalizedOption }) {
       <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
         {option.recommended && (
           <span
-            className="inline-flex shrink-0 items-center gap-0.5 rounded bg-neutral-100 px-1 py-0.5 text-[10px] font-medium text-tertiary ring-1 ring-neutral-200"
+            className="text-tertiary inline-flex shrink-0 items-center gap-0.5 rounded bg-neutral-100 px-1 py-0.5 text-[10px] font-medium ring-1 ring-neutral-200"
             title={t('questionCard.recommended')}
           >
             <Star className="h-2.5 w-2.5 fill-current" />
@@ -292,9 +306,7 @@ function OptionContent({ option }: { option: NormalizedOption }) {
         <span className="break-words text-sm text-secondary">{option.label}</span>
       </div>
       {option.description && (
-        <div className="mt-0.5 break-words text-xs text-tertiary">
-          {option.description}
-        </div>
+        <div className="text-tertiary mt-0.5 break-words text-xs">{option.description}</div>
       )}
     </div>
   )
@@ -312,7 +324,7 @@ function SkipButton({ onSkip }: { onSkip?: () => void }) {
     <button
       type="button"
       onClick={onSkip}
-      className="rounded-md bg-neutral-100 px-3 py-1.5 text-sm text-secondary focus:outline-none focus:ring-2 focus:ring-offset-1 hover:bg-neutral-200 focus:ring-neutral-400 dark:bg-neutral-800 dark:hover:bg-neutral-700"
+      className="rounded-md bg-neutral-100 px-3 py-1.5 text-sm text-secondary hover:bg-neutral-200 focus:outline-none focus:ring-2 focus:ring-neutral-400 focus:ring-offset-1 dark:bg-neutral-800 dark:hover:bg-neutral-700"
     >
       {t('questionCard.skip')}
     </button>
@@ -337,8 +349,10 @@ function YesNoInput({
   const [customText, setCustomText] = useState('')
   // Highlight the default button. Match on yes/no/true/false/1/0 (case-insensitive, trimmed).
   const normalizedDefault = (defaultAnswer ?? '').trim().toLowerCase()
-  const yesIsDefault = normalizedDefault === 'yes' || normalizedDefault === 'true' || normalizedDefault === '1'
-  const noIsDefault = normalizedDefault === 'no' || normalizedDefault === 'false' || normalizedDefault === '0'
+  const yesIsDefault =
+    normalizedDefault === 'yes' || normalizedDefault === 'true' || normalizedDefault === '1'
+  const noIsDefault =
+    normalizedDefault === 'no' || normalizedDefault === 'false' || normalizedDefault === '0'
 
   const handleYes = useCallback(() => onAnswer?.('yes'), [onAnswer])
   const handleNo = useCallback(() => onAnswer?.('no'), [onAnswer])
@@ -365,7 +379,7 @@ function YesNoInput({
           onClick={handleYes}
           disabled={showCustom}
           className={
-            'rounded-md px-4 py-1.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed ' +
+            'rounded-md px-4 py-1.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50 ' +
             (yesIsDefault
               ? 'bg-primary-600 text-white ring-2 ring-primary-400 hover:bg-primary-700 focus:ring-primary-600'
               : 'bg-primary-600 text-white hover:bg-primary-700 focus:ring-primary-600')
@@ -378,7 +392,7 @@ function YesNoInput({
           onClick={handleNo}
           disabled={showCustom}
           className={
-            'rounded-md px-4 py-1.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed ' +
+            'rounded-md px-4 py-1.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50 ' +
             (noIsDefault
               ? 'bg-neutral-300 ring-2 ring-neutral-500 hover:bg-neutral-400 focus:ring-neutral-400 dark:bg-neutral-600 dark:ring-neutral-400 dark:hover:bg-neutral-500'
               : 'bg-neutral-200 hover:bg-neutral-300 focus:ring-neutral-400 dark:bg-neutral-700 dark:text-foreground dark:hover:bg-neutral-600')
@@ -393,7 +407,7 @@ function YesNoInput({
             'rounded-md px-4 py-1.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-offset-1 ' +
             (showCustom
               ? 'bg-neutral-100 text-secondary ring-1 ring-neutral-300'
-              : 'bg-neutral-100 hover:bg-neutral-200 dark:bg-neutral-800 dark:text-tertiary dark:hover:bg-neutral-700')
+              : 'dark:text-tertiary bg-neutral-100 hover:bg-neutral-200 dark:bg-neutral-800 dark:hover:bg-neutral-700')
           }
           title={t('questionCard.customInputHint')}
           aria-label={t('questionCard.customInputHint')}
@@ -410,17 +424,15 @@ function YesNoInput({
             onKeyDown={handleCustomKeyDown}
             placeholder={t('questionCard.placeholder')}
             rows={2}
-            className="w-full break-words rounded-md border border-border bg-card px-3 py-2 text-sm placeholder:text-tertiary focus:border-neutral-400 focus:outline-none focus:ring-1 focus:ring-neutral-400"
+            className="placeholder:text-tertiary w-full break-words rounded-md border border-border bg-card px-3 py-2 text-sm focus:border-neutral-400 focus:outline-none focus:ring-1 focus:ring-neutral-400"
           />
           <div className="mt-1.5 flex items-center justify-between">
-            <span className="text-[10px] text-tertiary">
-              {t('questionCard.submitHint')}
-            </span>
+            <span className="text-tertiary text-[10px]">{t('questionCard.submitHint')}</span>
             <button
               type="button"
               disabled={!customText.trim()}
               onClick={handleCustomSubmit}
-              className="rounded-md bg-primary-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-600 focus:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed dark:bg-primary-500 dark:hover:bg-primary-600"
+              className="rounded-md bg-primary-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-600 focus:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-primary-500 dark:hover:bg-primary-600"
             >
               {t('questionCard.submit')}
             </button>
@@ -502,9 +514,7 @@ function SingleChoiceInput({
           )
         })}
         {/* Custom input option */}
-        <label
-          className="flex cursor-pointer items-center gap-2 rounded px-2 py-1 hover:bg-neutral-50 dark:hover:bg-neutral-700/50"
-        >
+        <label className="flex cursor-pointer items-center gap-2 rounded px-2 py-1 hover:bg-neutral-50 dark:hover:bg-neutral-700/50">
           <input
             type="radio"
             name={radioName}
@@ -513,21 +523,19 @@ function SingleChoiceInput({
             onChange={() => handleSelect(CUSTOM_VALUE)}
             className="h-3.5 w-3.5 shrink-0 text-neutral-500 focus:ring-neutral-400"
           />
-          <PencilLine className="h-3.5 w-3.5 shrink-0 text-tertiary" />
-          <span className="text-sm text-secondary">
-            {t('questionCard.customInput')}
-          </span>
+          <PencilLine className="text-tertiary h-3.5 w-3.5 shrink-0" />
+          <span className="text-sm text-secondary">{t('questionCard.customInput')}</span>
         </label>
       </div>
       {showCustom && (
-        <div className="mt-2 ml-5">
+        <div className="ml-5 mt-2">
           <textarea
             value={customText}
             onChange={(e) => setCustomText(e.target.value)}
             onKeyDown={handleCustomKeyDown}
             placeholder={t('questionCard.placeholder')}
             rows={2}
-            className="w-full break-words rounded-md border border-border bg-card px-3 py-2 text-sm placeholder:text-tertiary focus:border-neutral-400 focus:outline-none focus:ring-1 focus:ring-neutral-400"
+            className="placeholder:text-tertiary w-full break-words rounded-md border border-border bg-card px-3 py-2 text-sm focus:border-neutral-400 focus:outline-none focus:ring-1 focus:ring-neutral-400"
           />
         </div>
       )}
@@ -536,7 +544,7 @@ function SingleChoiceInput({
           type="button"
           disabled={selected === CUSTOM_VALUE ? !customText.trim() : !selected}
           onClick={handleSubmit}
-          className="rounded-md bg-primary-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-600 focus:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed dark:bg-primary-500 dark:hover:bg-primary-600"
+          className="rounded-md bg-primary-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-600 focus:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-primary-500 dark:hover:bg-primary-600"
         >
           {t('questionCard.submit')}
         </button>
@@ -653,7 +661,7 @@ function MultiChoiceInput({
             onKeyDown={handleCustomKeyDown}
             placeholder={t('questionCard.placeholder')}
             rows={2}
-            className="w-full break-words rounded-md border border-border bg-card px-3 py-2 text-sm placeholder:text-tertiary focus:border-neutral-400 focus:outline-none focus:ring-1 focus:ring-neutral-400"
+            className="placeholder:text-tertiary w-full break-words rounded-md border border-border bg-card px-3 py-2 text-sm focus:border-neutral-400 focus:outline-none focus:ring-1 focus:ring-neutral-400"
           />
         </div>
       )}
@@ -662,7 +670,7 @@ function MultiChoiceInput({
           type="button"
           disabled={!canSubmit}
           onClick={handleSubmit}
-          className="rounded-md bg-primary-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-600 focus:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed dark:bg-primary-500 dark:hover:bg-primary-600"
+          className="rounded-md bg-primary-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-600 focus:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-primary-500 dark:hover:bg-primary-600"
         >
           {t('questionCard.submit')}
         </button>
@@ -707,19 +715,17 @@ function FreeTextInput({
         onKeyDown={handleKeyDown}
         placeholder={t('questionCard.placeholder')}
         rows={3}
-        className="w-full break-words rounded-md border border-border bg-card px-3 py-2 text-sm placeholder:text-tertiary focus:border-neutral-400 focus:outline-none focus:ring-1 focus:ring-neutral-400"
+        className="placeholder:text-tertiary w-full break-words rounded-md border border-border bg-card px-3 py-2 text-sm focus:border-neutral-400 focus:outline-none focus:ring-1 focus:ring-neutral-400"
       />
       <div className="mt-1.5 flex items-center justify-between">
-        <span className="text-[10px] text-tertiary">
-          {t('questionCard.submitHint')}
-        </span>
+        <span className="text-tertiary text-[10px]">{t('questionCard.submitHint')}</span>
         <div className="flex items-center gap-2">
           <SkipButton onSkip={onSkip} />
           <button
             type="button"
             disabled={!text.trim()}
             onClick={handleSubmit}
-            className="rounded-md bg-primary-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-600 focus:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed dark:bg-primary-500 dark:hover:bg-primary-600"
+            className="rounded-md bg-primary-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-600 focus:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-primary-500 dark:hover:bg-primary-600"
           >
             {t('questionCard.submit')}
           </button>

@@ -46,7 +46,11 @@ export function ensureToolCallResults(messages: Message[]): Message[] {
     // Reinsert known tool results beside their owning assistant message below.
     // Unmatched tool messages are preserved in place so this repair remains
     // narrowly scoped to tool calls represented in the conversation.
-    if (message.role === 'tool' && message.toolCallId && declaredToolCallIds.has(message.toolCallId)) {
+    if (
+      message.role === 'tool' &&
+      message.toolCallId &&
+      declaredToolCallIds.has(message.toolCallId)
+    ) {
       continue
     }
 

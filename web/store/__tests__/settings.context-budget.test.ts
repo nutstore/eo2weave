@@ -38,7 +38,7 @@ describe('context budget tier settings', () => {
   it('drops the pre-v7 absolute cap instead of carrying it forward', async () => {
     seedStorage(
       { compressionAbsoluteCapEnabled: true, compressionAbsoluteCap: 400_000, temperature: 0.7 },
-      6,
+      6
     )
     const { useSettingsStore } = await importStore()
     const state = useSettingsStore.getState() as unknown as Record<string, unknown>

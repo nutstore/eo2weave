@@ -27,10 +27,15 @@ describe('webSearchExecutor', () => {
       error: 'DuckDuckGo unavailable',
     })
 
-    const result = JSON.parse(await webSearchExecutor({
-      query: 'OpenAI',
-      provider: 'duckduckgo',
-    }, {} as never))
+    const result = JSON.parse(
+      await webSearchExecutor(
+        {
+          query: 'OpenAI',
+          provider: 'duckduckgo',
+        },
+        {} as never
+      )
+    )
 
     expect(result).toMatchObject({
       ok: false,
@@ -66,10 +71,9 @@ describe('webFetchExecutor', () => {
       finalUrl: 'https://example.com/final/path',
     })
 
-    const result = JSON.parse(await webFetchExecutor(
-      { url: 'https://example.com/redirecting-page' },
-      {} as never,
-    ))
+    const result = JSON.parse(
+      await webFetchExecutor({ url: 'https://example.com/redirecting-page' }, {} as never)
+    )
 
     expect(result.data.finalUrl).toBe('https://example.com/final/path')
   })
@@ -82,10 +86,9 @@ describe('webFetchExecutor', () => {
       body: '<html><body>ok</body></html>',
     })
 
-    const result = JSON.parse(await webFetchExecutor(
-      { url: 'https://example.com/page' },
-      {} as never,
-    ))
+    const result = JSON.parse(
+      await webFetchExecutor({ url: 'https://example.com/page' }, {} as never)
+    )
 
     expect(result.data).not.toHaveProperty('finalUrl')
   })

@@ -24,11 +24,11 @@ function completedRow(stepIndex: number, prompt: string, result: string): AgentS
  * caller catches it, so anything that must fail belongs on a plain method.
  */
 function fakeStore(rows: AgentStepRecord[] = []) {
-  const saved = rows.map(row => ({ ...row }))
+  const saved = rows.map((row) => ({ ...row }))
   const store: AgentStepStore = {
-    listSteps: async () => saved.map(row => ({ ...row })),
-    saveStep: async input => {
-      const existing = saved.findIndex(row => row.stepIndex === input.stepIndex)
+    listSteps: async () => saved.map((row) => ({ ...row })),
+    saveStep: async (input) => {
+      const existing = saved.findIndex((row) => row.stepIndex === input.stepIndex)
       const row: AgentStepRecord = {
         stepIndex: input.stepIndex,
         promptHash: input.promptHash,
@@ -92,8 +92,8 @@ describe('agent runner replay', () => {
     expect(retried).toMatchObject({ content: 'fresh:b', cached: false })
     expect(spawn).toHaveBeenCalledTimes(1)
     // The retried row is overwritten in place, not appended.
-    expect(saved.filter(row => row.stepIndex === 1)).toHaveLength(1)
-    expect(saved.find(row => row.stepIndex === 1)?.result).toBe('fresh:b')
+    expect(saved.filter((row) => row.stepIndex === 1)).toHaveLength(1)
+    expect(saved.find((row) => row.stepIndex === 1)?.result).toBe('fresh:b')
   })
 
   it('does not let a retried row answer a later step with the same prompt', async () => {
@@ -131,11 +131,15 @@ describe('agent runner replay', () => {
     await createAgentRunner({ runtime: first.runtime, store, runId: 'run-1' }).runAgent('a')
 
     const second = fakeRuntime()
-    await createAgentRunner({ runtime: second.runtime, store, runId: 'run-1' }).runAgent('a', { retry: true })
+    await createAgentRunner({ runtime: second.runtime, store, runId: 'run-1' }).runAgent('a', {
+      retry: true,
+    })
     expect(second.spawn).toHaveBeenCalledTimes(1)
 
     const third = fakeRuntime()
-    const hit = await createAgentRunner({ runtime: third.runtime, store, runId: 'run-1' }).runAgent('a')
+    const hit = await createAgentRunner({ runtime: third.runtime, store, runId: 'run-1' }).runAgent(
+      'a'
+    )
 
     expect(hit.cached).toBe(true)
     expect(third.spawn).not.toHaveBeenCalled()
@@ -164,7 +168,10 @@ describe('agent runner replay', () => {
     const runner = createAgentRunner({ runtime, store, runId: 'run-1' })
 
     expect(await runner.runAgent('p2')).toMatchObject({ content: 'P2', cached: true })
-    expect(await runner.runAgent('p1', { retry: true })).toMatchObject({ content: 'fresh:p1', cached: false })
+    expect(await runner.runAgent('p1', { retry: true })).toMatchObject({
+      content: 'fresh:p1',
+      cached: false,
+    })
     const later = await runner.runAgent('p1')
 
     expect(later).toMatchObject({ content: 'fresh:p1', cached: false })
@@ -205,12 +212,16 @@ describe('agent runner team binding', () => {
     // a different task must not be served the previous task's answer.
     const { store } = fakeStore()
     const first = fakeRuntime()
-    await createAgentRunner({ runtime: first.runtime, store, runId: 'run-1' })
-      .runAgent('a', { task_id: 't1' })
+    await createAgentRunner({ runtime: first.runtime, store, runId: 'run-1' }).runAgent('a', {
+      task_id: 't1',
+    })
 
     const second = fakeRuntime()
-    const rebound = await createAgentRunner({ runtime: second.runtime, store, runId: 'run-1' })
-      .runAgent('a', { task_id: 't2' })
+    const rebound = await createAgentRunner({
+      runtime: second.runtime,
+      store,
+      runId: 'run-1',
+    }).runAgent('a', { task_id: 't2' })
 
     expect(rebound.cached).toBe(false)
     expect(second.spawn).toHaveBeenCalledTimes(1)

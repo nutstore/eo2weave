@@ -59,4 +59,3 @@ export function buildAgentPrompt(agent: AgentInfo, options: PromptOptions = {}):
 
   return sections.join('\n\n---\n\n')
 }
-

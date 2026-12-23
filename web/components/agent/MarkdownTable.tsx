@@ -82,7 +82,7 @@ export function MarkdownTable({ children }: MarkdownTableProps) {
         onClick={handleOpen}
         aria-label={expandLabel}
         title={expandLabel}
-        className="pointer-events-none absolute right-1 top-1 z-10 flex h-6 w-6 items-center justify-center rounded border border-neutral-200 bg-white/90 text-neutral-500 opacity-0 shadow-sm backdrop-blur-sm transition-opacity hover:bg-neutral-100 hover:text-neutral-700 focus-visible:opacity-100 focus-visible:pointer-events-auto group-hover:pointer-events-auto group-hover:opacity-100 dark:border-neutral-700 dark:bg-neutral-800/90 dark:text-neutral-400 dark:hover:bg-neutral-700 [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:opacity-100"
+        className="pointer-events-none absolute right-1 top-1 z-10 flex h-6 w-6 items-center justify-center rounded border border-neutral-200 bg-white/90 text-neutral-500 opacity-0 shadow-sm backdrop-blur-sm transition-opacity hover:bg-neutral-100 hover:text-neutral-700 focus-visible:pointer-events-auto focus-visible:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100 dark:border-neutral-700 dark:bg-neutral-800/90 dark:text-neutral-400 dark:hover:bg-neutral-700 [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:opacity-100"
       >
         <Maximize2 className="h-3.5 w-3.5" />
       </button>

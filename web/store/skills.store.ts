@@ -245,9 +245,8 @@ export const useSkillsStore = create<SkillsStateWithImmer>()(
           // directory — a lock-free check would see it absent, take the
           // SQLite-only path, and let the update recreate the skill the
           // user just uninstalled.
-          const existsInOpfs = await withSkillImportSerialization(
-            [dirName],
-            () => userSkillDirExists(dirName),
+          const existsInOpfs = await withSkillImportSerialization([dirName], () =>
+            userSkillDirExists(dirName)
           )
           // A storage failure here must NOT read as "absent" (#185): taking
           // the SQLite-only path on a transient OPFS error would leave the

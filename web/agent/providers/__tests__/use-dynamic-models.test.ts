@@ -97,7 +97,10 @@ describe('useDynamicModels stale refresh', () => {
       // when it re-runs.
       let rejectFetch: ((e: Error) => void) | null = null
       mocks.fetchModelsForProvider.mockImplementationOnce(
-        () => new Promise((_resolve, reject) => { rejectFetch = reject }),
+        () =>
+          new Promise((_resolve, reject) => {
+            rejectFetch = reject
+          })
       )
 
       const { unmount } = renderHook(() => useDynamicModels('deepseek', 'deepseek'))

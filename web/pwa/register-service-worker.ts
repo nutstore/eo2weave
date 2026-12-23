@@ -73,10 +73,13 @@ export function registerServiceWorker(options: RegisterServiceWorkerOptions): ()
 
   const register = async () => {
     try {
-      registration = await navigator.serviceWorker.register(`/sw.js?v=${encodeURIComponent(buildId)}`, {
-        scope,
-        updateViaCache: 'none',
-      })
+      registration = await navigator.serviceWorker.register(
+        `/sw.js?v=${encodeURIComponent(buildId)}`,
+        {
+          scope,
+          updateViaCache: 'none',
+        }
+      )
 
       registration.addEventListener('updatefound', handleUpdateFound)
 

@@ -18,9 +18,11 @@ export function installBashCommandAPI(): void {
   window.creatorWeave ??= {}
   if (window.creatorWeave.bash) return
   window.creatorWeave.bash = {
-    registerCommand: command => bashCommandRegistry.registerCommand(command),
+    registerCommand: (command) => bashCommandRegistry.registerCommand(command),
   }
   // Page-lifetime monitor: removal does not depend on extension unload callbacks.
-  window.setInterval(() => { void bashCommandRegistry.refresh() }, 15000)
+  window.setInterval(() => {
+    void bashCommandRegistry.refresh()
+  }, 15000)
   window.dispatchEvent(new Event('creatorweave:bash-ready'))
 }

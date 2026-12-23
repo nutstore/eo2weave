@@ -55,7 +55,9 @@ export class WorkspaceManager {
     if (this.initialized) return
 
     this.opfsRoot = (await navigator.storage.getDirectory()) as FileSystemDirectoryHandle
-    this.projectsRootDir = await this.opfsRoot.getDirectoryHandle(PROJECTS_ROOT_DIR, { create: true })
+    this.projectsRootDir = await this.opfsRoot.getDirectoryHandle(PROJECTS_ROOT_DIR, {
+      create: true,
+    })
 
     await this.loadIndexFromSQLite()
     this.initialized = true
@@ -101,7 +103,9 @@ export class WorkspaceManager {
   private async ensureProjectsRootDir(): Promise<FileSystemDirectoryHandle> {
     if (!this.initialized) await this.initialize()
     if (!this.projectsRootDir) {
-      this.projectsRootDir = await this.opfsRoot!.getDirectoryHandle(PROJECTS_ROOT_DIR, { create: true })
+      this.projectsRootDir = await this.opfsRoot!.getDirectoryHandle(PROJECTS_ROOT_DIR, {
+        create: true,
+      })
     }
     return this.projectsRootDir
   }
@@ -294,7 +298,12 @@ export class WorkspaceManager {
     try {
       const workspaceDir = await this.getWorkspaceDirForProject(projectId, workspaceId, false)
       await workspaceDir.getDirectoryHandle(WORKSPACE_ASSETS_DIR, { create: true })
-      const workspace = new WorkspaceRuntime(workspaceId, workspaceDir, rootDirectory, this.resolveDiskExecutor())
+      const workspace = new WorkspaceRuntime(
+        workspaceId,
+        workspaceDir,
+        rootDirectory,
+        this.resolveDiskExecutor()
+      )
       await workspace.initialize()
 
       this.workspaces.set(workspaceId, workspace)

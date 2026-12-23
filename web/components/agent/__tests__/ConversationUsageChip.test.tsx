@@ -96,8 +96,8 @@ describe('ConversationUsageChip', () => {
     // The mock store has no pub/sub, so push the new id through a re-render.
     view.rerender(<ConversationUsageChip />)
     // Gated during render, so the very pass that sees the new id already refuses.
-    expect(view.container.querySelector('[data-testid="usage-dialog"]')?.getAttribute('data-open')).toBe(
-      'false',
-    )
+    expect(
+      view.container.querySelector('[data-testid="usage-dialog"]')?.getAttribute('data-open')
+    ).toBe('false')
   })
 })

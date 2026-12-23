@@ -16,7 +16,11 @@
  * `MissingGitignoreRulesError`.
  */
 
-import { isGitIgnored, parseGitIgnore, type GitIgnoreRule } from '@/opfs/native-disk/gitignore-policy'
+import {
+  isGitIgnored,
+  parseGitIgnore,
+  type GitIgnoreRule,
+} from '@/opfs/native-disk/gitignore-policy'
 
 export const GITIGNORED_PATH_ERROR_CODE = 'gitignored_path'
 
@@ -133,7 +137,9 @@ export async function assertAgentMayReadWorkspacePath(
   try {
     const { getWorkspaceManager } = await import('@/opfs')
     const manager = await getWorkspaceManager()
-    workspace = (await manager.getWorkspace(workspaceId)) as unknown as GitignoreGateWorkspace | null
+    workspace = (await manager.getWorkspace(
+      workspaceId
+    )) as unknown as GitignoreGateWorkspace | null
   } catch {
     return
   }

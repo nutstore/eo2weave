@@ -40,7 +40,9 @@ describe('CompositeExecutor', () => {
     })
     const executor = new CompositeExecutor(fsaccess, nativeHost)
 
-    await expect(executor.read('scope_123', 'src/main.ts')).rejects.toThrow('native host disconnected')
+    await expect(executor.read('scope_123', 'src/main.ts')).rejects.toThrow(
+      'native host disconnected'
+    )
     expect(fsaccess.read).not.toHaveBeenCalled()
   })
 })

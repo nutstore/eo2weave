@@ -56,47 +56,58 @@ registerRenderer({
     const { files, loading: overflowLoading } = useOverflowFiles(ctx)
     const fileCount = files.length
     const totalMatches = files.reduce((sum, f) => sum + f.matchCount, 0)
-    const titleMatchCount = files.filter(f => f.titleMatch).length
-    const hasMoreHits = files.some(f => f.hasMoreHits)
+    const titleMatchCount = files.filter((f) => f.titleMatch).length
+    const hasMoreHits = files.some((f) => f.hasMoreHits)
 
     return (
       <>
         <code className="font-medium text-neutral-700 dark:text-foreground">search</code>
         {query && (
           <span
-            className="truncate max-w-[320px] text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500"
+            className="max-w-[320px] truncate text-neutral-400 text-neutral-500 dark:text-neutral-500"
             title={query}
           >
             &quot;{query}&quot;
           </span>
         )}
         {!ctx.isExecuting && !ctx.isStreaming && fileCount > 0 && (
-          <span className="ml-auto text-xs text-neutral-400 shrink-0">
-            {totalMatches} match{totalMatches !== 1 ? 'es' : ''} in {fileCount} file{fileCount !== 1 ? 's' : ''}
+          <span className="ml-auto shrink-0 text-xs text-neutral-400">
+            {totalMatches} match{totalMatches !== 1 ? 'es' : ''} in {fileCount} file
+            {fileCount !== 1 ? 's' : ''}
             {hasMoreHits && (
-              <span className="text-blue-500 dark:text-blue-400 ml-1">· compact</span>
+              <span className="ml-1 text-blue-500 dark:text-blue-400">· compact</span>
             )}
             {titleMatchCount > 0 && (
-              <span className="text-yellow-600 dark:text-yellow-400 ml-1">· {titleMatchCount} title</span>
+              <span className="ml-1 text-yellow-600 dark:text-yellow-400">
+                · {titleMatchCount} title
+              </span>
             )}
           </span>
         )}
-        {!ctx.isExecuting && !ctx.isStreaming && fileCount === 0 && !ctx.isError && !overflowLoading && (
-          <span className="ml-auto text-xs text-neutral-400 shrink-0">no results</span>
-        )}
+        {!ctx.isExecuting &&
+          !ctx.isStreaming &&
+          fileCount === 0 &&
+          !ctx.isError &&
+          !overflowLoading && (
+            <span className="ml-auto shrink-0 text-xs text-neutral-400">no results</span>
+          )}
         {overflowLoading && (
-          <span className="ml-auto text-xs text-neutral-400 shrink-0 animate-pulse">{t('common.loading')}</span>
+          <span className="ml-auto shrink-0 animate-pulse text-xs text-neutral-400">
+            {t('common.loading')}
+          </span>
         )}
-        {ctx.isError && (
-          <ErrorSummary ctx={ctx} />
-        )}
+        {ctx.isError && <ErrorSummary ctx={ctx} />}
       </>
     )
   },
   Detail(ctx) {
     const t = useT()
     // Hooks must run unconditionally (rules-of-hooks) — early returns stay below.
-    const { files: fileResults, loading: overflowLoading, error: overflowError } = useOverflowFiles(ctx)
+    const {
+      files: fileResults,
+      loading: overflowLoading,
+      error: overflowError,
+    } = useOverflowFiles(ctx)
     if (ctx.isError) {
       return <ErrorDetail ctx={ctx} />
     }
@@ -107,9 +118,11 @@ registerRenderer({
     // Show loading state while overflow asset is being fetched
     if (overflowLoading && fileResults.length === 0) {
       return (
-        <div className="px-3 py-2 space-y-2">
+        <div className="space-y-2 px-3 py-2">
           <StreamingPlaceholder />
-          <div className="text-[10px] text-neutral-400 animate-pulse">{t('agent.toolStatus.loadingLargeResultSet')}</div>
+          <div className="animate-pulse text-[10px] text-neutral-400">
+            {t('agent.toolStatus.loadingLargeResultSet')}
+          </div>
         </div>
       )
     }
@@ -117,7 +130,7 @@ registerRenderer({
     // Show overflow error if loading failed
     if (overflowError && fileResults.length === 0) {
       return (
-        <div className="px-3 py-2 space-y-2">
+        <div className="space-y-2 px-3 py-2">
           <div className="text-xs text-red-500">
             Failed to load overflow results: {overflowError}
           </div>
@@ -130,8 +143,8 @@ registerRenderer({
     if (hasNoResults) {
       if (ctx.isExecuting) return <StreamingPlaceholder />
       return (
-        <div className="px-3 py-2 space-y-2">
-          <div className="text-xs text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">
+        <div className="space-y-2 px-3 py-2">
+          <div className="text-xs text-neutral-400 text-neutral-500 dark:text-neutral-500">
             No matches found for &quot;{query}&quot;
           </div>
           {params.length > 0 && <SearchParamsBar params={params} />}
@@ -140,17 +153,20 @@ registerRenderer({
     }
 
     // Build a compact copy text from files metadata (no raw hits)
-    const copyText = fileResults.map(f => `${f.path}:${f.bestLine} · ${f.matchCount} matches`).join('\n')
+    const copyText = fileResults
+      .map((f) => `${f.path}:${f.bestLine} · ${f.matchCount} matches`)
+      .join('\n')
 
-    const hasMoreHits = fileResults.some(f => f.hasMoreHits)
+    const hasMoreHits = fileResults.some((f) => f.hasMoreHits)
 
     return (
-      <div className="px-3 py-2 space-y-2">
+      <div className="space-y-2 px-3 py-2">
         {params.length > 0 && <SearchParamsBar params={params} />}
         <FileResultList files={fileResults} searchCtx={ctx} query={query} />
         {hasMoreHits && (
-          <div className="text-[10px] text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500 px-0.5">
-            Each file shows only the best match. Click "+N more" to expand, or use the read tool for full context.
+          <div className="px-0.5 text-[10px] text-neutral-400 text-neutral-500 dark:text-neutral-500">
+            Each file shows only the best match. Click "+N more" to expand, or use the read tool for
+            full context.
           </div>
         )}
         <div className="flex justify-end">
@@ -166,7 +182,15 @@ registerRenderer({
 // ---------------------------------------------------------------------------
 
 /** Renders the file-level aggregated result list with expand to show all files. */
-function FileResultList({ files, searchCtx, query }: { files: FileResult[]; searchCtx: ToolRenderCtx; query: string }) {
+function FileResultList({
+  files,
+  searchCtx,
+  query,
+}: {
+  files: FileResult[]
+  searchCtx: ToolRenderCtx
+  query: string
+}) {
   const [expanded, setExpanded] = useState(false)
   const showAll = expanded || files.length <= INITIAL_FILES_SHOWN
   const shownFiles = showAll ? files : files.slice(0, INITIAL_FILES_SHOWN)
@@ -180,7 +204,7 @@ function FileResultList({ files, searchCtx, query }: { files: FileResult[]; sear
       {!showAll && hiddenCount > 0 && (
         <button
           type="button"
-          className="text-[10px] text-blue-500 dark:text-blue-400 hover:text-blue-600 dark:hover:text-blue-300 pl-5 cursor-pointer"
+          className="cursor-pointer pl-5 text-[10px] text-blue-500 hover:text-blue-600 dark:text-blue-400 dark:hover:text-blue-300"
           onClick={() => setExpanded(true)}
         >
           +{hiddenCount} more file{hiddenCount !== 1 ? 's' : ''}
@@ -189,7 +213,7 @@ function FileResultList({ files, searchCtx, query }: { files: FileResult[]; sear
       {showAll && files.length > INITIAL_FILES_SHOWN && (
         <button
           type="button"
-          className="text-[10px] text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500 hover:text-neutral-500 dark:hover:text-neutral-400 pl-5 cursor-pointer"
+          className="cursor-pointer pl-5 text-[10px] text-neutral-400 text-neutral-500 hover:text-neutral-500 dark:text-neutral-500 dark:hover:text-neutral-400"
           onClick={() => setExpanded(false)}
         >
           Show less
@@ -220,13 +244,26 @@ interface FileExpandState {
  *   `lookupFileSearchHits` (worker for handle-backed roots, WorkspaceRuntime
  *   for native-host roots).
  */
-function FileResultItem({ file, searchCtx, query }: { file: FileResult; searchCtx: ToolRenderCtx; query: string }) {
+function FileResultItem({
+  file,
+  searchCtx,
+  query,
+}: {
+  file: FileResult
+  searchCtx: ToolRenderCtx
+  query: string
+}) {
   const t = useT()
-  const [expandState, setExpandState] = useState<FileExpandState>({ loaded: false, loading: false, expanded: false, extraHits: [] })
+  const [expandState, setExpandState] = useState<FileExpandState>({
+    loaded: false,
+    loading: false,
+    expanded: false,
+    extraHits: [],
+  })
 
   const loadMore = useCallback(async () => {
     if (expandState.loading || expandState.loaded) return
-    setExpandState(prev => ({ ...prev, loading: true, error: undefined }))
+    setExpandState((prev) => ({ ...prev, loading: true, error: undefined }))
 
     try {
       const args = searchCtx.args
@@ -252,31 +289,48 @@ function FileResultItem({ file, searchCtx, query }: { file: FileResult; searchCt
           // A conversation *is* a workspace in this app.
           workspaceId: searchCtx.conversationId ?? useWorkspaceStore.getState().activeWorkspaceId,
           directoryHandle: useFolderAccessStore.getState().getCurrentHandle(),
-        },
+        }
       )
 
       if (!hits) {
-        setExpandState(prev => ({ ...prev, loading: false, error: t('agent.toolStatus.searchExpandNoBackend') }))
+        setExpandState((prev) => ({
+          ...prev,
+          loading: false,
+          error: t('agent.toolStatus.searchExpandNoBackend'),
+        }))
         return
       }
 
       // Filter out the best line (already shown)
-      const extra = hits.filter(h => h.line !== file.bestLine)
+      const extra = hits.filter((h) => h.line !== file.bestLine)
       setExpandState({ loaded: true, loading: false, expanded: true, extraHits: extra })
     } catch (err) {
-      setExpandState(prev => ({
+      setExpandState((prev) => ({
         ...prev,
         loading: false,
         error: err instanceof Error ? err.message : 'Failed to load',
       }))
     }
-  }, [expandState.loading, expandState.loaded, file.path, file.bestLine, searchCtx.args, searchCtx.conversationId, t])
+  }, [
+    expandState.loading,
+    expandState.loaded,
+    file.path,
+    file.bestLine,
+    searchCtx.args,
+    searchCtx.conversationId,
+    t,
+  ])
 
-  const titleBadge = file.titleMatch === 'exact'
-    ? <span className="text-[10px] bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400 px-1 rounded">exact title</span>
-    : file.titleMatch === 'partial'
-      ? <span className="text-[10px] bg-yellow-50 dark:bg-yellow-900/20 text-yellow-600 dark:text-yellow-500 px-1 rounded">title match</span>
-      : null
+  const titleBadge =
+    file.titleMatch === 'exact' ? (
+      <span className="rounded bg-yellow-100 px-1 text-[10px] text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400">
+        exact title
+      </span>
+    ) : file.titleMatch === 'partial' ? (
+      <span className="rounded bg-yellow-50 px-1 text-[10px] text-yellow-600 dark:bg-yellow-900/20 dark:text-yellow-500">
+        title match
+      </span>
+    ) : null
 
   // How many extra lines beyond the one we already show?
   // Cap to MAX_LINES_PER_FILE to avoid misleading count when worker truncates.
@@ -284,71 +338,89 @@ function FileResultItem({ file, searchCtx, query }: { file: FileResult; searchCt
 
   // If the tool already gave us all hits (single-file search), show them directly
   // instead of requiring a load-more click.
-  const preloadedHits = (!file.hasMoreHits && file.hits && file.hits.length > 1)
-    ? file.hits.filter(h => h.line !== file.bestLine)
-    : []
+  const preloadedHits =
+    !file.hasMoreHits && file.hits && file.hits.length > 1
+      ? file.hits.filter((h) => h.line !== file.bestLine)
+      : []
 
   return (
     <div>
-      <div className="flex items-center gap-1.5 text-xs text-neutral-500 text-neutral-400 text-neutral-400 dark:text-neutral-400 mb-1">
+      <div className="mb-1 flex items-center gap-1.5 text-xs text-neutral-400 text-neutral-500 dark:text-neutral-400">
         <FileIcon />
-        <span className="font-mono truncate">{file.path}</span>
-        <span className="text-neutral-300 text-neutral-600 text-neutral-600 dark:text-neutral-600">·</span>
-        <span className="text-neutral-400">{file.matchCount} match{file.matchCount !== 1 ? 'es' : ''}</span>
+        <span className="truncate font-mono">{file.path}</span>
+        <span className="text-neutral-300 text-neutral-600 dark:text-neutral-600">·</span>
+        <span className="text-neutral-400">
+          {file.matchCount} match{file.matchCount !== 1 ? 'es' : ''}
+        </span>
         {titleBadge}
       </div>
       <div className="ml-5 space-y-0.5">
         {/* Best preview line (always visible) */}
-        <div className="text-xs font-mono text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500 flex">
+        <div className="flex font-mono text-xs text-neutral-400 text-neutral-500 dark:text-neutral-500">
           {file.bestLine > 0 && (
-            <span className="select-none text-neutral-300 text-neutral-700 text-neutral-700 dark:text-neutral-700 w-8 text-right mr-2 shrink-0">L{file.bestLine}</span>
+            <span className="mr-2 w-8 shrink-0 select-none text-right text-neutral-300 text-neutral-700 dark:text-neutral-700">
+              L{file.bestLine}
+            </span>
           )}
           <span className="truncate">{highlightMatch(file.bestPreview, query)}</span>
         </div>
 
         {/* Preloaded extra lines (single-file search: tool gave all hits) */}
         {preloadedHits.map((m, i) => (
-          <div key={`pre-${i}`} className="text-xs font-mono text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500 flex">
+          <div
+            key={`pre-${i}`}
+            className="flex font-mono text-xs text-neutral-400 text-neutral-500 dark:text-neutral-500"
+          >
             {m.line != null && (
-              <span className="select-none text-neutral-300 text-neutral-700 text-neutral-700 dark:text-neutral-700 w-8 text-right mr-2 shrink-0">L{m.line}</span>
+              <span className="mr-2 w-8 shrink-0 select-none text-right text-neutral-300 text-neutral-700 dark:text-neutral-700">
+                L{m.line}
+              </span>
             )}
             <span className="truncate">{highlightMatch(m.preview ?? m.match ?? '', query)}</span>
           </div>
         ))}
 
         {/* Extra lines loaded on demand (multi-file: only best hit was kept) */}
-        {expandState.loaded && expandState.expanded && expandState.extraHits.map((m, i) => (
-          <div key={i} className="text-xs font-mono text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500 flex">
-            {m.line != null && (
-              <span className="select-none text-neutral-300 text-neutral-700 text-neutral-700 dark:text-neutral-700 w-8 text-right mr-2 shrink-0">L{m.line}</span>
-            )}
-            <span className="truncate">{highlightMatch(m.preview ?? m.match ?? '', query)}</span>
-          </div>
-        ))}
+        {expandState.loaded &&
+          expandState.expanded &&
+          expandState.extraHits.map((m, i) => (
+            <div
+              key={i}
+              className="flex font-mono text-xs text-neutral-400 text-neutral-500 dark:text-neutral-500"
+            >
+              {m.line != null && (
+                <span className="mr-2 w-8 shrink-0 select-none text-right text-neutral-300 text-neutral-700 dark:text-neutral-700">
+                  L{m.line}
+                </span>
+              )}
+              <span className="truncate">{highlightMatch(m.preview ?? m.match ?? '', query)}</span>
+            </div>
+          ))}
 
         {/* Loading indicator */}
         {expandState.loading && (
-          <span className="text-[10px] text-neutral-400 animate-pulse">{t('common.loading')}</span>
+          <span className="animate-pulse text-[10px] text-neutral-400">{t('common.loading')}</span>
         )}
 
         {/* Error */}
-        {expandState.error && (
-          <span className="text-[10px] text-red-400">{expandState.error}</span>
-        )}
+        {expandState.error && <span className="text-[10px] text-red-400">{expandState.error}</span>}
 
         {/* Loaded but every remaining match sits on the line already shown —
             without this the click looked like a silent no-op. */}
-        {expandState.loaded && expandState.expanded && expandState.extraHits.length === 0 && extraCount > 0 && (
-          <span className="text-[10px] text-neutral-400 dark:text-neutral-500">
-            {t('agent.toolStatus.searchExpandSameLine')}
-          </span>
-        )}
+        {expandState.loaded &&
+          expandState.expanded &&
+          expandState.extraHits.length === 0 &&
+          extraCount > 0 && (
+            <span className="text-[10px] text-neutral-400 dark:text-neutral-500">
+              {t('agent.toolStatus.searchExpandSameLine')}
+            </span>
+          )}
 
         {/* Expand button: load more lines on demand (only when hits were compacted) */}
         {file.hasMoreHits && extraCount > 0 && !expandState.loaded && !expandState.loading && (
           <button
             type="button"
-            className="text-[10px] text-blue-500 dark:text-blue-400 hover:text-blue-600 dark:hover:text-blue-300 cursor-pointer"
+            className="cursor-pointer text-[10px] text-blue-500 hover:text-blue-600 dark:text-blue-400 dark:hover:text-blue-300"
             onClick={loadMore}
           >
             +{extraCount} more line{extraCount !== 1 ? 's' : ''}
@@ -359,8 +431,8 @@ function FileResultItem({ file, searchCtx, query }: { file: FileResult; searchCt
         {expandState.loaded && expandState.expanded && extraCount > 0 && (
           <button
             type="button"
-            className="text-[10px] text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500 hover:text-neutral-500 dark:hover:text-neutral-400 cursor-pointer"
-            onClick={() => setExpandState(prev => ({ ...prev, expanded: false }))}
+            className="cursor-pointer text-[10px] text-neutral-400 text-neutral-500 hover:text-neutral-500 dark:text-neutral-500 dark:hover:text-neutral-400"
+            onClick={() => setExpandState((prev) => ({ ...prev, expanded: false }))}
           >
             Show less
           </button>
@@ -369,8 +441,8 @@ function FileResultItem({ file, searchCtx, query }: { file: FileResult; searchCt
         {expandState.loaded && !expandState.expanded && expandState.extraHits.length > 0 && (
           <button
             type="button"
-            className="text-[10px] text-blue-500 dark:text-blue-400 hover:text-blue-600 dark:hover:text-blue-300 cursor-pointer"
-            onClick={() => setExpandState(prev => ({ ...prev, expanded: true }))}
+            className="cursor-pointer text-[10px] text-blue-500 hover:text-blue-600 dark:text-blue-400 dark:hover:text-blue-300"
+            onClick={() => setExpandState((prev) => ({ ...prev, expanded: true }))}
           >
             +{expandState.extraHits.length} more line{expandState.extraHits.length !== 1 ? 's' : ''}
           </button>
@@ -417,7 +489,11 @@ function extractSearchParams(ctx: ToolRenderCtx): SearchParam[] {
     params.push({ label: 'context_lines', value: args.context_lines })
   }
   if (typeof args.max_file_size === 'number') {
-    params.push({ label: 'max_file_size', value: args.max_file_size, display: formatBytes(args.max_file_size) })
+    params.push({
+      label: 'max_file_size',
+      value: args.max_file_size,
+      display: formatBytes(args.max_file_size),
+    })
   }
   if (typeof args.deadline_ms === 'number' && args.deadline_ms !== 25000) {
     params.push({ label: 'deadline_ms', value: args.deadline_ms, display: `${args.deadline_ms}ms` })
@@ -426,7 +502,11 @@ function extractSearchParams(ctx: ToolRenderCtx): SearchParam[] {
     params.push({ label: 'include_ignored', value: true })
   }
   if (Array.isArray(args.exclude_dirs) && args.exclude_dirs.length > 0) {
-    params.push({ label: 'exclude_dirs', value: args.exclude_dirs, display: (args.exclude_dirs as string[]).join(', ') })
+    params.push({
+      label: 'exclude_dirs',
+      value: args.exclude_dirs,
+      display: (args.exclude_dirs as string[]).join(', '),
+    })
   }
 
   return params
@@ -442,8 +522,12 @@ function SearchParamsBar({ params }: { params: SearchParam[] }) {
   return (
     <div className="flex flex-wrap gap-1.5 text-[10px]">
       {params.map((p) => (
-        <span key={p.label} className="bg-neutral-100 dark:bg-neutral-800 text-neutral-500 px-1.5 py-0.5 rounded">
-          {p.label}{p.value !== true ? `=${p.display ?? String(p.value)}` : ''}
+        <span
+          key={p.label}
+          className="rounded bg-neutral-100 px-1.5 py-0.5 text-neutral-500 dark:bg-neutral-800"
+        >
+          {p.label}
+          {p.value !== true ? `=${p.display ?? String(p.value)}` : ''}
         </span>
       ))}
     </div>
@@ -495,7 +579,6 @@ function useOverflowFiles(ctx: ToolRenderCtx): {
     let cancelled = false
     setLoading(true)
     setError(null)
-
     ;(async () => {
       try {
         const blob = await readAssetBlob(assetPath)
@@ -514,8 +597,10 @@ function useOverflowFiles(ctx: ToolRenderCtx): {
         let filesArray: unknown = undefined
 
         if (
-          typeof parsed === 'object' && parsed !== null &&
-          'ok' in parsed && 'data' in parsed &&
+          typeof parsed === 'object' &&
+          parsed !== null &&
+          'ok' in parsed &&
+          'data' in parsed &&
           typeof (parsed as Record<string, unknown>).data === 'object'
         ) {
           // Full V2 envelope
@@ -540,7 +625,9 @@ function useOverflowFiles(ctx: ToolRenderCtx): {
       }
     })()
 
-    return () => { cancelled = true }
+    return () => {
+      cancelled = true
+    }
   }, [assetPath, directFiles.length])
 
   // If direct results exist, use those (they're always authoritative)
@@ -553,7 +640,15 @@ function useOverflowFiles(ctx: ToolRenderCtx): {
 
 function FileIcon() {
   return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-neutral-400 shrink-0">
+    <svg
+      width="13"
+      height="13"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      className="shrink-0 text-neutral-400"
+    >
       <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
       <polyline points="14 2 14 8 20 8" />
     </svg>
@@ -567,7 +662,9 @@ function highlightMatch(text: string, query: string): React.ReactNode {
   return (
     <>
       {text.slice(0, idx)}
-      <span className="text-yellow-600 dark:text-yellow-400 bg-yellow-50 dark:bg-yellow-900/20 rounded-sm px-0.5">{text.slice(idx, idx + query.length)}</span>
+      <span className="rounded-sm bg-yellow-50 px-0.5 text-yellow-600 dark:bg-yellow-900/20 dark:text-yellow-400">
+        {text.slice(idx, idx + query.length)}
+      </span>
       {text.slice(idx + query.length)}
     </>
   )
@@ -576,7 +673,7 @@ function highlightMatch(text: string, query: string): React.ReactNode {
 function ErrorSummary({ ctx }: { ctx: ToolRenderCtx }) {
   const error = extractError(ctx)
   return (
-    <span className="ml-auto text-xs text-red-500 dark:text-red-400 shrink-0 truncate max-w-[200px]">
+    <span className="ml-auto max-w-[200px] shrink-0 truncate text-xs text-red-500 dark:text-red-400">
       {error.message}
     </span>
   )
@@ -588,17 +685,21 @@ function ErrorDetail({ ctx }: { ctx: ToolRenderCtx }) {
 
   return (
     <div className="px-3 py-2">
-      <div className="rounded-md bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-900/30 p-2 space-y-1.5 text-xs text-red-600 dark:text-red-400">
+      <div className="space-y-1.5 rounded-md border border-red-100 bg-red-50 p-2 text-xs text-red-600 dark:border-red-900/30 dark:bg-red-900/20 dark:text-red-400">
         <div>{message}</div>
         {details && Object.keys(details).length > 0 && (
-          <div className="text-[10px] font-mono text-red-400/70 space-y-0.5">
+          <div className="space-y-0.5 font-mono text-[10px] text-red-400/70">
             {Object.entries(details).map(([k, v]) =>
-              v != null ? <div key={k}>{k}: {String(v)}</div> : null
+              v != null ? (
+                <div key={k}>
+                  {k}: {String(v)}
+                </div>
+              ) : null
             )}
           </div>
         )}
         {hint && (
-          <div className="text-[11px] text-neutral-500 text-neutral-400 text-neutral-400 dark:text-neutral-400">
+          <div className="text-[11px] text-neutral-400 text-neutral-500 dark:text-neutral-400">
             💡 {hint}
           </div>
         )}
@@ -608,9 +709,15 @@ function ErrorDetail({ ctx }: { ctx: ToolRenderCtx }) {
 }
 
 /** Extract structured error from V2 envelope, with fallback for legacy format. */
-function extractError(ctx: ToolRenderCtx): ToolEnvelopeError & { details?: Record<string, unknown> } {
+function extractError(
+  ctx: ToolRenderCtx
+): ToolEnvelopeError & { details?: Record<string, unknown> } {
   const raw = ctx.result?.error
-  if (raw && typeof raw === 'object' && typeof (raw as Record<string, unknown>).message === 'string') {
+  if (
+    raw &&
+    typeof raw === 'object' &&
+    typeof (raw as Record<string, unknown>).message === 'string'
+  ) {
     return raw as ToolEnvelopeError & { details?: Record<string, unknown> }
   }
   // Legacy fallback
@@ -620,7 +727,7 @@ function extractError(ctx: ToolRenderCtx): ToolEnvelopeError & { details?: Recor
 
 function StreamingPlaceholder() {
   return (
-    <div className="px-3 py-2 space-y-2">
+    <div className="space-y-2 px-3 py-2">
       <div className="flex items-center gap-1.5">
         <div className="h-3 w-3 animate-pulse rounded bg-neutral-200 dark:bg-neutral-700" />
         <div className="h-3 w-32 animate-pulse rounded bg-neutral-200 dark:bg-neutral-700" />

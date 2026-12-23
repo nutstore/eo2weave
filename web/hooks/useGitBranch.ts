@@ -67,9 +67,7 @@ export function useGitBranch(
       const current = ++request
       try {
         const next = await withTimeout(
-          executor
-            ? readGitBranchViaExecutor(executor, rootId)
-            : readGitBranch(handle),
+          executor ? readGitBranchViaExecutor(executor, rootId) : readGitBranch(handle),
           READ_TIMEOUT_MS
         )
         if (!cancelled && current === request) {

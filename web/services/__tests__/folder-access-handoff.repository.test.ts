@@ -11,7 +11,8 @@ beforeEach(() => {
       const request: any = {}
       queueMicrotask(() => {
         request.result = {
-          objectStoreNames: { contains: () => name !== 'app-dir-handle' }, close() {},
+          objectStoreNames: { contains: () => name !== 'app-dir-handle' },
+          close() {},
           transaction() {
             const tx: any = {}
             let pending = 0
@@ -47,7 +48,12 @@ describe('pending folder handoff persistence', () => {
     const { folderAccessRepo: repo } = await import('../folder-access.repository')
     const original = directory()
     const picked = directory()
-    rows.set('project/photos', { _compoundKey: 'project/photos', projectId: 'project', rootName: 'photos', persistedHandle: original })
+    rows.set('project/photos', {
+      _compoundKey: 'project/photos',
+      projectId: 'project',
+      rootName: 'photos',
+      persistedHandle: original,
+    })
     const pickId = await repo.saveParkedHandle(picked, 'project')
     expect((await repo.findByProjectAndRoot('project', 'photos'))?.persistedHandle).toBe(original)
     expect(await repo.takeParkedHandle(pickId, 'project', 'photos')).toBe(picked)

@@ -50,7 +50,7 @@ function memoryStorage(): Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> {
 /** Swap the module's default controller for one backed by `storage`, restore afterwards. */
 async function withDefaultController<T>(
   storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>,
-  run: () => Promise<T> | T,
+  run: () => Promise<T> | T
 ): Promise<T> {
   const fx = await import('../fx-rate')
   const original = fx.__getDefaultControllerForTests()
@@ -83,8 +83,8 @@ describe('useUsdToCnyRate build gating', () => {
   it('fetches the live rate on a CNY build', async () => {
     await withDefaultController(memoryStorage(), async () => {
       displayCurrencyRef.current = 'CNY'
-      const fetchSpy = vi.fn(async () =>
-        ({ ok: true, json: async () => ({ rates: { CNY: 6.73 } }) }) as Response,
+      const fetchSpy = vi.fn(
+        async () => ({ ok: true, json: async () => ({ rates: { CNY: 6.73 } }) }) as Response
       )
       vi.stubGlobal('fetch', fetchSpy)
 
@@ -106,7 +106,7 @@ describe('useUsdToCnyRate build gating', () => {
     const store = new Map<string, string>()
     store.set(
       'cw.fx.usd-cny.v1',
-      JSON.stringify({ rate: 6.73, fetchedAt: Date.now(), source: 'test' }),
+      JSON.stringify({ rate: 6.73, fetchedAt: Date.now(), source: 'test' })
     )
     await withDefaultController(
       {
@@ -123,7 +123,7 @@ describe('useUsdToCnyRate build gating', () => {
           expect(result.current).toBeCloseTo(6.73, 10)
         })
         expect(fetchSpy).not.toHaveBeenCalled()
-      },
+      }
     )
   })
 })

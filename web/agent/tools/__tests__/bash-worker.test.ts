@@ -8,14 +8,20 @@ import { latin1StringToBytes, bytesToLatin1String } from '../bash-worker/bridge-
 // ---------------------------------------------------------------------------
 
 function makeMockRpc(
-  handlers: Partial<Record<string, (req: VfsRpcRequest) => VfsRpcResponse['result']>> = {},
+  handlers: Partial<Record<string, (req: VfsRpcRequest) => VfsRpcResponse['result']>> = {}
 ) {
   const calls: VfsRpcRequest[] = []
   const invoker = async (req: VfsRpcRequest): Promise<VfsRpcResponse> => {
     calls.push(req)
     const handler = handlers[req.method]
     if (handler) {
-      const result = handler({ ...req, path: req.path.split('/').slice(req.path.startsWith('vfs://external/') ? 4 : 3).join('/') })
+      const result = handler({
+        ...req,
+        path: req.path
+          .split('/')
+          .slice(req.path.startsWith('vfs://external/') ? 4 : 3)
+          .join('/'),
+      })
       return { type: 'vfs-result', rpcId: req.rpcId, ok: true, result }
     }
     return { type: 'vfs-result', rpcId: req.rpcId, ok: false, error: `no mock for ${req.method}` }
@@ -36,9 +42,7 @@ function makeMockRpc(
 // - writeFile    → handler honors encoding:'binary' (latin1 → bytes);
 //                   otherwise UTF-8-encodes the string
 
-function makeRoundTripRpc(
-  stores: Partial<Record<string, Map<string, Uint8Array>>>,
-) {
+function makeRoundTripRpc(stores: Partial<Record<string, Map<string, Uint8Array>>>) {
   const decoder = new TextDecoder() // non-fatal: invalid bytes → U+FFFD (like decodeToString)
   const calls: VfsRpcRequest[] = []
   const invoker = async (req: VfsRpcRequest): Promise<VfsRpcResponse> => {
@@ -58,7 +62,12 @@ function makeRoundTripRpc(
       case 'readFileBuffer': {
         const bytes = store.get(path)
         if (!bytes) return { type: 'vfs-result', rpcId: req.rpcId, ok: false, error: 'ENOENT' }
-        return { type: 'vfs-result', rpcId: req.rpcId, ok: true, result: bytesToLatin1String(bytes) }
+        return {
+          type: 'vfs-result',
+          rpcId: req.rpcId,
+          ok: true,
+          result: bytesToLatin1String(bytes),
+        }
       }
       case 'writeFile': {
         const content = req.content ?? ''
@@ -66,7 +75,7 @@ function makeRoundTripRpc(
           path,
           req.encoding === 'binary'
             ? latin1StringToBytes(content)
-            : new TextEncoder().encode(content),
+            : new TextEncoder().encode(content)
         )
         return { type: 'vfs-result', rpcId: req.rpcId, ok: true, result: undefined }
       }
@@ -94,8 +103,8 @@ function makeRoundTripRpc(
           const name = key.slice(prefix.length).split('/')[0]
           if (name) names.add(name)
         }
-        const entries = Array.from(names).map(name => {
-          const isDir = Array.from(store.keys()).some(k => k.startsWith(`${prefix}${name}/`))
+        const entries = Array.from(names).map((name) => {
+          const isDir = Array.from(store.keys()).some((k) => k.startsWith(`${prefix}${name}/`))
           return { name, isFile: !isDir, isDirectory: isDir, isSymbolicLink: false }
         })
         return { type: 'vfs-result', rpcId: req.rpcId, ok: true, result: entries }
@@ -104,9 +113,15 @@ function makeRoundTripRpc(
         store.delete(path)
         return { type: 'vfs-result', rpcId: req.rpcId, ok: true, result: undefined }
       }
-      case 'mkdir': return { type: 'vfs-result', rpcId: req.rpcId, ok: true, result: undefined }
+      case 'mkdir':
+        return { type: 'vfs-result', rpcId: req.rpcId, ok: true, result: undefined }
       default:
-        return { type: 'vfs-result', rpcId: req.rpcId, ok: false, error: `no mock for ${req.method}` }
+        return {
+          type: 'vfs-result',
+          rpcId: req.rpcId,
+          ok: false,
+          error: `no mock for ${req.method}`,
+        }
     }
   }
   return { invoker, calls }
@@ -154,11 +169,11 @@ describe('WorkerVfsBridgeFs', () => {
 
     const entries = await fs.readdirWithFileTypes('/bin')
     // /bin exists (created in constructor)
-    expect(entries.some(e => e.name === 'bin')).toBe(false) // /bin itself
+    expect(entries.some((e) => e.name === 'bin')).toBe(false) // /bin itself
     // Root listing
     const rootEntries = await fs.readdirWithFileTypes('/')
-    expect(rootEntries.some(e => e.name === 'bin')).toBe(true)
-    expect(rootEntries.some(e => e.name === 'workspace')).toBe(true)
+    expect(rootEntries.some((e) => e.name === 'bin')).toBe(true)
+    expect(rootEntries.some((e) => e.name === 'workspace')).toBe(true)
   })
 
   // -------------------------------------------------------------------------
@@ -188,7 +203,7 @@ describe('WorkerVfsBridgeFs', () => {
     })
 
     const entries = await fs.readdirWithFileTypes('/workspace')
-    const names = entries.map(e => e.name)
+    const names = entries.map((e) => e.name)
     expect(names).toContain('rootA')
     expect(names).toContain('rootB')
   })
@@ -253,7 +268,9 @@ describe('WorkerVfsBridgeFs', () => {
       restrictAgentCoreFiles: false,
     })
 
-    expect(await fs.readFile('/external/webmcp/reports/result.txt')).toBe('webmcp:reports/result.txt')
+    expect(await fs.readFile('/external/webmcp/reports/result.txt')).toBe(
+      'webmcp:reports/result.txt'
+    )
     expect(calls[0].path).toMatch(/^vfs:\/\/external\/webmcp\//)
     expect(calls[0].path).toBe('vfs://external/webmcp/reports/result.txt')
   })
@@ -279,9 +296,7 @@ describe('WorkerVfsBridgeFs', () => {
       restrictAgentCoreFiles: false,
     })
 
-    await expect(fs.writeFile('/workspace/root/file.txt', 'x')).rejects.toThrow(
-      /read-only mode/,
-    )
+    await expect(fs.writeFile('/workspace/root/file.txt', 'x')).rejects.toThrow(/read-only mode/)
   })
 
   it('allows system writes in read-only mode', async () => {
@@ -361,7 +376,7 @@ describe('WorkerVfsBridgeFs', () => {
     })
 
     await expect(fs.appendFile('/workspace/root/file.txt', 'more')).rejects.toThrow(
-      /read-only mode/,
+      /read-only mode/
     )
   })
 
@@ -404,8 +419,8 @@ describe('WorkerVfsBridgeFs', () => {
 
     // Should do readFileBuffer from workspace + binary writeFile to assets
     // (NOT a single cp RPC, and NOT the lossy text readFile channel)
-    const readCall = calls.find(c => c.method === 'readFileBuffer')
-    const writeCall = calls.find(c => c.method === 'writeFile')
+    const readCall = calls.find((c) => c.method === 'readFileBuffer')
+    const writeCall = calls.find((c) => c.method === 'writeFile')
     expect(readCall).toBeDefined()
     expect(readCall!.path).toMatch(/^vfs:\/\/workspace\//)
     expect(readCall!.path).toBe('vfs://workspace/root/src.txt')
@@ -416,8 +431,8 @@ describe('WorkerVfsBridgeFs', () => {
     expect(writeCall!.content).toBe('file:root/src.txt')
 
     // Should NOT send a single 'cp' RPC, nor use the lossy readFile channel
-    expect(calls.some(c => c.method === 'cp')).toBe(false)
-    expect(calls.some(c => c.method === 'readFile')).toBe(false)
+    expect(calls.some((c) => c.method === 'cp')).toBe(false)
+    expect(calls.some((c) => c.method === 'readFile')).toBe(false)
   })
 
   // -------------------------------------------------------------------------
@@ -435,9 +450,9 @@ describe('WorkerVfsBridgeFs', () => {
     })
 
     // Even cross-backend cp must be blocked in read-only mode
-    await expect(
-      fs.cp('/workspace/root/src.txt', '/assets/backup.txt'),
-    ).rejects.toThrow(/read-only mode/)
+    await expect(fs.cp('/workspace/root/src.txt', '/assets/backup.txt')).rejects.toThrow(
+      /read-only mode/
+    )
 
     // No RPC should have fired (not even the readFile)
     expect(calls.length).toBe(0)
@@ -456,8 +471,8 @@ describe('WorkerVfsBridgeFs', () => {
   describe('cross-backend binary safety', () => {
     // Realistic JPEG-ish bytes: SOI (ffd8ff) + JFIF APP0 header + high-bit data
     const jpegBytes = new Uint8Array([
-      0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01,
-      0xc9, 0x03, 0x7f, 0xe2, 0x82, 0xac, 0x80, 0xfe,
+      0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0xc9, 0x03, 0x7f,
+      0xe2, 0x82, 0xac, 0x80, 0xfe,
     ])
 
     function makeStores() {
@@ -481,8 +496,8 @@ describe('WorkerVfsBridgeFs', () => {
       expect(Array.from(copied!)).toEqual(Array.from(jpegBytes))
 
       // Mechanism check: binary channel only — no lossy readFile RPC
-      expect(calls.some(c => c.method === 'readFile')).toBe(false)
-      const writeCall = calls.find(c => c.method === 'writeFile')
+      expect(calls.some((c) => c.method === 'readFile')).toBe(false)
+      const writeCall = calls.find((c) => c.method === 'writeFile')
       expect(writeCall?.encoding).toBe('binary')
     })
 
@@ -529,7 +544,12 @@ describe('WorkerVfsBridgeFs', () => {
         const store = stores[req.path.split('/')[2] as 'assets' | 'workspace']!
         const path = req.path.split('/').slice(3).join('/')
         if (req.method === 'readFile') {
-          return { type: 'vfs-result', rpcId: req.rpcId, ok: true, result: decoder.decode(store.get(path)!) }
+          return {
+            type: 'vfs-result',
+            rpcId: req.rpcId,
+            ok: true,
+            result: decoder.decode(store.get(path)!),
+          }
         }
         if (req.method === 'writeFile') {
           store.set(path, new TextEncoder().encode(req.content ?? ''))
@@ -540,11 +560,17 @@ describe('WorkerVfsBridgeFs', () => {
 
       // Old path: text read + text write
       const readResp = await oldStyleInvoker({
-        type: 'vfs', rpcId: 1, method: 'readFile', path: 'vfs://assets/images/featured.jpg',
+        type: 'vfs',
+        rpcId: 1,
+        method: 'readFile',
+        path: 'vfs://assets/images/featured.jpg',
       })
       await oldStyleInvoker({
-        type: 'vfs', rpcId: 2, method: 'writeFile',
-        path: 'vfs://workspace/root/corrupted.jpg', content: readResp.result as string,
+        type: 'vfs',
+        rpcId: 2,
+        method: 'writeFile',
+        path: 'vfs://workspace/root/corrupted.jpg',
+        content: readResp.result as string,
       })
 
       const corrupted = stores.workspace.get('root/corrupted.jpg')!

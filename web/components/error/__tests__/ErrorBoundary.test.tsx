@@ -41,7 +41,7 @@ describe('ErrorBoundary', () => {
     render(
       <ErrorBoundary>
         <Bomb shouldThrow={false} />
-      </ErrorBoundary>,
+      </ErrorBoundary>
     )
     expect(screen.getByText('safe child')).toBeInTheDocument()
   })
@@ -50,7 +50,7 @@ describe('ErrorBoundary', () => {
     render(
       <ErrorBoundary>
         <Bomb shouldThrow={true} />
-      </ErrorBoundary>,
+      </ErrorBoundary>
     )
     expect(screen.queryByText('safe child')).not.toBeInTheDocument()
     expect(screen.getByText('Render Error')).toBeInTheDocument()
@@ -60,7 +60,7 @@ describe('ErrorBoundary', () => {
     render(
       <ErrorBoundary fallback={<div>custom fallback</div>}>
         <Bomb shouldThrow={true} />
-      </ErrorBoundary>,
+      </ErrorBoundary>
     )
     expect(screen.getByText('custom fallback')).toBeInTheDocument()
     expect(screen.queryByText('Render Error')).not.toBeInTheDocument()
@@ -71,7 +71,7 @@ describe('ErrorBoundary', () => {
     render(
       <ErrorBoundary onError={onError}>
         <Bomb shouldThrow={true} />
-      </ErrorBoundary>,
+      </ErrorBoundary>
     )
     expect(onError).toHaveBeenCalledTimes(1)
     const [error, info] = onError.mock.calls[0]
@@ -87,7 +87,7 @@ describe('ErrorBoundary', () => {
     const { rerender } = render(
       <ErrorBoundary>
         <Bomb shouldThrow={true} />
-      </ErrorBoundary>,
+      </ErrorBoundary>
     )
     expect(screen.getByText('Render Error')).toBeInTheDocument()
 
@@ -95,7 +95,7 @@ describe('ErrorBoundary', () => {
     rerender(
       <ErrorBoundary>
         <Bomb shouldThrow={false} />
-      </ErrorBoundary>,
+      </ErrorBoundary>
     )
     const user = (await import('@testing-library/user-event')).default
     await user.setup().click(screen.getByText('Retry'))

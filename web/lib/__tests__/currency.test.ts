@@ -6,8 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
  * region behavior is tested by re-importing with stubbed env.
  */
 describe('lib/currency formatCost', () => {
-  const freshImport = async () =>
-    (await import('../currency')) as typeof import('../currency')
+  const freshImport = async () => (await import('../currency')) as typeof import('../currency')
 
   afterEach(() => {
     vi.unstubAllEnvs()

@@ -19,7 +19,8 @@ import { readExecutor } from '../read.tool'
  *   path, and its current signature is 5-arg
  *   (path, handle, workspaceId, readPolicy, projectId).
  */
-const readBackendMock = vi.fn<(path: string, options?: { readPolicy?: string }) => Promise<VfsReadResult>>()
+const readBackendMock =
+  vi.fn<(path: string, options?: { readPolicy?: string }) => Promise<VfsReadResult>>()
 const resolveVfsTargetMock = vi.fn()
 const resolveNativeHandleForPathMock = vi.fn()
 const readFileStoreMock = vi.fn()
@@ -214,9 +215,7 @@ describe('io read tool', () => {
   it('allows range read from large file when sliced output is under safety limit', async () => {
     const line = 'x'.repeat(1000)
     const largeMultiLine = Array.from({ length: 150 }, () => line).join('\n')
-    readBackendMock.mockResolvedValueOnce(
-      textResult(largeMultiLine, largeMultiLine.length)
-    )
+    readBackendMock.mockResolvedValueOnce(textResult(largeMultiLine, largeMultiLine.length))
 
     const result = await readExecutor(
       { path: 'large.txt', start_line: 1, line_count: 1, max_size: largeMultiLine.length + 1024 },
@@ -260,9 +259,7 @@ describe('io read tool', () => {
   })
 
   it('returns a graceful error when native handle resolution throws during fallback', async () => {
-    readBackendMock.mockRejectedValueOnce(
-      new Error('File not found in OPFS workspace: missing.ts')
-    )
+    readBackendMock.mockRejectedValueOnce(new Error('File not found in OPFS workspace: missing.ts'))
     resolveNativeHandleForPathMock.mockRejectedValue(new Error('handle resolution unavailable'))
 
     const result = await readExecutor({ path: 'missing.ts' }, makeContext())

@@ -78,14 +78,20 @@ export async function listDirectoryNames(dir: FileSystemDirectoryHandle): Promis
 }
 
 function segmentsOf(path: string): string[] {
-  const parts = String(path).replace(/\\/g, '/').split('/').filter((part) => part && part !== '.')
+  const parts = String(path)
+    .replace(/\\/g, '/')
+    .split('/')
+    .filter((part) => part && part !== '.')
   if (parts.some((part) => part === '..')) {
     throw nodeError('EINVAL', `EINVAL: path traversal is not allowed: ${path}`)
   }
   return parts
 }
 
-async function directoryAt(root: FileSystemDirectoryHandle, segments: string[]): Promise<FileSystemDirectoryHandle> {
+async function directoryAt(
+  root: FileSystemDirectoryHandle,
+  segments: string[]
+): Promise<FileSystemDirectoryHandle> {
   let current = root
   for (const segment of segments) {
     try {
@@ -177,7 +183,8 @@ export function makeOpfsFs(root: FileSystemDirectoryHandle): PromiseFsClient {
 
       async writeFile(path: string, data: Uint8Array | ArrayBuffer | string): Promise<void> {
         const segments = segmentsOf(path)
-        if (segments.length === 0) throw nodeError('EISDIR', `EISDIR: cannot write to a directory: '${path}'`)
+        if (segments.length === 0)
+          throw nodeError('EISDIR', `EISDIR: cannot write to a directory: '${path}'`)
         const parent = await directoryAt(root, segments.slice(0, -1))
         const name = segments[segments.length - 1]
         let handle: FileSystemFileHandle
@@ -242,7 +249,8 @@ export function makeOpfsFs(root: FileSystemDirectoryHandle): PromiseFsClient {
 
       async rmdir(path: string): Promise<void> {
         const segments = segmentsOf(path)
-        if (segments.length === 0) throw nodeError('EINVAL', `EINVAL: cannot remove the root directory`)
+        if (segments.length === 0)
+          throw nodeError('EINVAL', `EINVAL: cannot remove the root directory`)
         const parent = await directoryAt(root, segments.slice(0, -1))
         try {
           await parent.removeEntry(segments[segments.length - 1])

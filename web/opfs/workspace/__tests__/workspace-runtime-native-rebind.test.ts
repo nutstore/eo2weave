@@ -35,7 +35,10 @@ describe('WorkspaceRuntime native bind rebase', () => {
         return { content: 'base-a', metadata: { path, mtime: 200, size: 6, contentType: 'text' } }
       }
       if (path === 'src/b.ts') {
-        return { content: 'changed-b', metadata: { path, mtime: 300, size: 8, contentType: 'text' } }
+        return {
+          content: 'changed-b',
+          metadata: { path, mtime: 300, size: 8, contentType: 'text' },
+        }
       }
       throw Object.assign(new Error('NotFound'), { name: 'NotFoundError' })
     })

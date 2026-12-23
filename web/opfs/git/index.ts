@@ -76,10 +76,7 @@ export class DirtyWorktreeError extends Error {
  * `"Could not find HEAD."` is what isomorphic-git says for a folder that is not
  * a repository at all, which reads like a branch problem. Name the real cause.
  */
-async function assertRepoExists(
-  fs: ReturnType<typeof makeOpfsFs>,
-  dir: string
-): Promise<void> {
+async function assertRepoExists(fs: ReturnType<typeof makeOpfsFs>, dir: string): Promise<void> {
   const found = await fs.promises.readFile(`${dir}/.git/HEAD`, 'utf8').then(
     () => true,
     () => false
@@ -263,7 +260,10 @@ async function cloneRepoLocked(options: CloneOptions) {
   const { url, authorization } = splitUrlCredentials(options.url)
   const fs = makeOpfsFs(options.filesDir)
   const dir = options.dir
-  const http = makeGitHttp({ authorization: authorization ?? options.authorization, signal: options.signal })
+  const http = makeGitHttp({
+    authorization: authorization ?? options.authorization,
+    signal: options.signal,
+  })
   await assertTargetEmpty(options.filesDir, dir)
   // No cleanup on failure: isomorphic-git removes its own `.git` when a clone
   // fails, but the directory (and any files it checked out before dying) stays.
@@ -921,7 +921,10 @@ async function writeMergeMarker(
   }
 }
 
-async function readMergeMarker(fs: ReturnType<typeof makeOpfsFs>, dir: string): Promise<string | null> {
+async function readMergeMarker(
+  fs: ReturnType<typeof makeOpfsFs>,
+  dir: string
+): Promise<string | null> {
   try {
     const value = await fs.promises.readFile(`${dir}/.git/${MERGE_MARKER}`, 'utf8')
     return typeof value === 'string' && value.length > 0 ? value : null
@@ -1055,7 +1058,9 @@ async function undoRepoLocked(options: UndoOptions) {
   // would fail reading that ref. Accept only a commit id that resolves here.
   const targetOid = await git.expandOid({ fs, dir, oid: target }).catch(() => null)
   if (!targetOid) {
-    throw new Error(`undo: "${target}" is not a commit in this repository — pass a commit id from log`)
+    throw new Error(
+      `undo: "${target}" is not a commit in this repository — pass a commit id from log`
+    )
   }
   await git.writeRef({ fs, dir, ref: `refs/heads/${branch}`, value: targetOid, force: true })
   if (options.mode === 'hard') {
@@ -1184,10 +1189,7 @@ function fullDiffPathFor(dir: string): string {
 }
 
 /** Create every missing directory along `path`, ignoring ones that exist. */
-async function ensureDirectories(
-  fs: ReturnType<typeof makeOpfsFs>,
-  path: string
-): Promise<void> {
+async function ensureDirectories(fs: ReturnType<typeof makeOpfsFs>, path: string): Promise<void> {
   let current = ''
   for (const segment of path.split('/')) {
     current = current ? `${current}/${segment}` : segment
@@ -1204,10 +1206,7 @@ async function ensureDirectories(
  * a diff no longer needs it and when a commit is made, so the file only lives
  * for as long as an uncommitted diff is being inspected.
  */
-async function clearFullDiff(
-  assetsFs: ReturnType<typeof makeOpfsFs>,
-  dir: string
-): Promise<void> {
+async function clearFullDiff(assetsFs: ReturnType<typeof makeOpfsFs>, dir: string): Promise<void> {
   try {
     await assetsFs.promises.unlink(fullDiffFileFor(dir))
   } catch {
@@ -1360,7 +1359,10 @@ async function diffRepoLocked(options: DiffOptions): Promise<DiffResult> {
         ? await entryContent(fs, dir, beforeEntry, beforeOid)
         : NO_BYTES
       const afterBytes = afterEntry ? await entryContent(fs, dir, afterEntry, afterOid) : NO_BYTES
-      if (beforeBytes.length > MAX_PATCH_SOURCE_BYTES || afterBytes.length > MAX_PATCH_SOURCE_BYTES) {
+      if (
+        beforeBytes.length > MAX_PATCH_SOURCE_BYTES ||
+        afterBytes.length > MAX_PATCH_SOURCE_BYTES
+      ) {
         file.noPatch = 'too_large'
         return undefined
       }

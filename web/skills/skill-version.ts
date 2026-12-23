@@ -138,7 +138,7 @@ export function isKnownVersion(raw: string): boolean {
  */
 export function decideSkillUpdateAction(
   storeVersion: string,
-  installedVersion: string,
+  installedVersion: string
 ): SkillUpdateAction {
   // An unparseable version on either side is UNKNOWN, never "lower than
   // everything": lexical fallback would rank junk below a real version and

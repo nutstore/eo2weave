@@ -48,7 +48,7 @@ export function registerAgentAbortError(error: DOMException): DOMException {
 }
 
 /** Reasons minted (or registered) by this module — the ownership check. */
-const ourReasons = new WeakSet<object>
+const ourReasons = new WeakSet<object>()
 
 /**
  * True only for AbortErrors that BOTH carry the `agent-cancelled` prefix AND

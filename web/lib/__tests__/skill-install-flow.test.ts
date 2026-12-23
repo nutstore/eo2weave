@@ -47,10 +47,8 @@ vi.mock('@/store/settings.store', () => ({
 const getAllApiKeyProvidersMock = vi.fn<() => Promise<string[]>>()
 // Per-provider key lookup: "openai" has a saved key, others report none —
 // used by the readiness branch that switches to a provider with a key.
-const loadApiKeyMock = vi.fn<(
-  provider: string,
-) => Promise<string | null>>(async (provider: string) =>
-  provider === 'openai' ? 'openai-key' : null,
+const loadApiKeyMock = vi.fn<(provider: string) => Promise<string | null>>(
+  async (provider: string) => (provider === 'openai' ? 'openai-key' : null)
 )
 
 vi.mock('@/security/api-key-store', () => ({
@@ -64,7 +62,10 @@ vi.mock('@/agent/providers/types', () => ({
   // ids count as model providers via the potentially-dynamic check.
   getModelsForProvider: (providerType: string) =>
     providerType === 'openai'
-      ? [{ id: 'gpt-4o-mini', name: 'GPT-4o mini' }, { id: 'gpt-4o', name: 'GPT-4o' }]
+      ? [
+          { id: 'gpt-4o-mini', name: 'GPT-4o mini' },
+          { id: 'gpt-4o', name: 'GPT-4o' },
+        ]
       : [],
   getProviderMeta: (providerType: string) =>
     providerType === 'openai' ? { displayName: 'OpenAI' } : null,
@@ -144,7 +145,7 @@ describe('checkAiReadiness (issue #126 login-detection branches)', () => {
       () =>
         new Promise<string | null>((resolve) => {
           releaseLookup = (value?: string) => resolve(value ?? 'anthropic-key')
-        }),
+        })
     )
 
     const pending = checkAiReadiness()
@@ -177,10 +178,10 @@ describe('checkAiReadiness (issue #126 login-detection branches)', () => {
       () =>
         new Promise<string | null>((resolve) => {
           releaseLookup = (value?: string) => resolve(value ?? 'anthropic-key')
-        }),
+        })
     )
     loadApiKeyMock.mockImplementationOnce(async (provider: string) =>
-      provider === 'deepseek' ? 'deepseek-key' : null,
+      provider === 'deepseek' ? 'deepseek-key' : null
     )
 
     const pending = checkAiReadiness()
@@ -194,8 +195,8 @@ describe('checkAiReadiness (issue #126 login-detection branches)', () => {
     await expect(pending).resolves.toEqual({ ready: true, creditExhausted: false })
     expect(settingsState.providerType).toBe('deepseek')
     // Restore the file-default per-provider mock so later tests are unaffected.
-    loadApiKeyMock.mockImplementation(
-      async (provider: string) => (provider === 'openai' ? 'openai-key' : null),
+    loadApiKeyMock.mockImplementation(async (provider: string) =>
+      provider === 'openai' ? 'openai-key' : null
     )
   })
 
@@ -302,7 +303,7 @@ describe('checkAiReadiness (issue #126 login-detection branches)', () => {
       () =>
         new Promise<string | null>((resolve) => {
           releaseLookup = (value?: string) => resolve(value ?? 'openai-key')
-        }),
+        })
     )
 
     const pending = checkAiReadiness()
@@ -331,7 +332,7 @@ describe('checkAiReadiness (issue #126 login-detection branches)', () => {
       () =>
         new Promise<string[]>((resolve) => {
           releaseProbe = () => resolve([])
-        }),
+        })
     )
 
     const pending = checkAiReadiness()
@@ -362,10 +363,10 @@ describe('checkAiReadiness (issue #126 login-detection branches)', () => {
       () =>
         new Promise<string | null>((resolve) => {
           releaseLookup = (value?: string) => resolve(value ?? 'openai-key')
-        }),
+        })
     )
     loadApiKeyMock.mockImplementationOnce(async (provider: string) =>
-      provider === 'deepseek' ? 'deepseek-key' : null,
+      provider === 'deepseek' ? 'deepseek-key' : null
     )
 
     const pending = checkAiReadiness()
@@ -379,8 +380,8 @@ describe('checkAiReadiness (issue #126 login-detection branches)', () => {
     await expect(pending).resolves.toEqual({ ready: true, creditExhausted: false })
     expect(settingsState.providerType).toBe('deepseek')
     // Restore the file-default per-provider mock so later tests are unaffected.
-    loadApiKeyMock.mockImplementation(
-      async (provider: string) => (provider === 'openai' ? 'openai-key' : null),
+    loadApiKeyMock.mockImplementation(async (provider: string) =>
+      provider === 'openai' ? 'openai-key' : null
     )
   })
 
@@ -394,15 +395,15 @@ describe('checkAiReadiness (issue #126 login-detection branches)', () => {
     settingsState.providerType = 'openai'
     settingsState.hasApiKey = false
     loadApiKeyMock.mockImplementationOnce(async (provider: string) =>
-      provider === 'custom-brand-new' ? 'custom-key' : null,
+      provider === 'custom-brand-new' ? 'custom-key' : null
     )
 
     await expect(checkAiReadiness()).resolves.toEqual({ ready: false, creditExhausted: false })
     expect(settingsState.providerType).toBe('openai')
     expect(settingsState.lastSwitchedModel).toBeNull()
     // Restore the file-default per-provider mock so later tests are unaffected.
-    loadApiKeyMock.mockImplementation(
-      async (provider: string) => (provider === 'openai' ? 'openai-key' : null),
+    loadApiKeyMock.mockImplementation(async (provider: string) =>
+      provider === 'openai' ? 'openai-key' : null
     )
   })
 
@@ -448,8 +449,8 @@ describe('checkAiReadiness (issue #126 login-detection branches)', () => {
     // The stale branch actually probed the live store instead of trusting
     // the flag.
     expect(loadApiKeyMock).toHaveBeenCalledWith('openai')
-    loadApiKeyMock.mockImplementation(
-      async (provider: string) => (provider === 'openai' ? 'openai-key' : null),
+    loadApiKeyMock.mockImplementation(async (provider: string) =>
+      provider === 'openai' ? 'openai-key' : null
     )
   })
 
@@ -462,12 +463,12 @@ describe('checkAiReadiness (issue #126 login-detection branches)', () => {
     settingsState.hasApiKey = true
     getAllApiKeyProvidersMock.mockResolvedValue([])
     loadApiKeyMock.mockImplementation(async (provider: string) =>
-      provider === 'openai' ? 'openai-key' : null,
+      provider === 'openai' ? 'openai-key' : null
     )
 
     await expect(checkAiReadiness()).resolves.toEqual({ ready: true, creditExhausted: false })
-    loadApiKeyMock.mockImplementation(
-      async (provider: string) => (provider === 'openai' ? 'openai-key' : null),
+    loadApiKeyMock.mockImplementation(async (provider: string) =>
+      provider === 'openai' ? 'openai-key' : null
     )
   })
 
@@ -485,7 +486,7 @@ describe('checkAiReadiness (issue #126 login-detection branches)', () => {
       () =>
         new Promise<string | null>((resolve) => {
           releaseLookup = () => resolve('openai-key')
-        }),
+        })
     )
     // The re-validation of the NEW selection finds no key.
     loadApiKeyMock.mockImplementationOnce(async () => null)
@@ -499,8 +500,8 @@ describe('checkAiReadiness (issue #126 login-detection branches)', () => {
     releaseLookup()
 
     await expect(pending).resolves.toEqual({ ready: false, creditExhausted: false })
-    loadApiKeyMock.mockImplementation(
-      async (provider: string) => (provider === 'openai' ? 'openai-key' : null),
+    loadApiKeyMock.mockImplementation(async (provider: string) =>
+      provider === 'openai' ? 'openai-key' : null
     )
   })
 
@@ -514,10 +515,10 @@ describe('checkAiReadiness (issue #126 login-detection branches)', () => {
       () =>
         new Promise<string | null>((resolve) => {
           releaseLookup = () => resolve('openai-key')
-        }),
+        })
     )
     loadApiKeyMock.mockImplementationOnce(async (provider: string) =>
-      provider === 'anthropic' ? 'anthropic-key' : null,
+      provider === 'anthropic' ? 'anthropic-key' : null
     )
 
     const pending = checkAiReadiness()
@@ -530,8 +531,8 @@ describe('checkAiReadiness (issue #126 login-detection branches)', () => {
 
     await expect(pending).resolves.toEqual({ ready: true, creditExhausted: false })
     expect(settingsState.providerType).toBe('anthropic')
-    loadApiKeyMock.mockImplementation(
-      async (provider: string) => (provider === 'openai' ? 'openai-key' : null),
+    loadApiKeyMock.mockImplementation(async (provider: string) =>
+      provider === 'openai' ? 'openai-key' : null
     )
   })
 
@@ -552,8 +553,8 @@ describe('checkAiReadiness (issue #126 login-detection branches)', () => {
       creditExhausted: false,
       keyStoreUnavailable: true,
     })
-    loadApiKeyMock.mockImplementation(
-      async (provider: string) => (provider === 'openai' ? 'openai-key' : null),
+    loadApiKeyMock.mockImplementation(async (provider: string) =>
+      provider === 'openai' ? 'openai-key' : null
     )
   })
 
@@ -682,7 +683,7 @@ describe('pickConversationTarget (issue #126 navigation-target selection)', () =
         { id: 'recent', lastAccessedAt: 5_000 },
         { id: 'mid', lastAccessedAt: 3_000 },
       ],
-      createNew,
+      createNew
     )
     expect(target).toEqual({ id: 'recent', created: false })
     expect(createNew).not.toHaveBeenCalled()
@@ -690,11 +691,8 @@ describe('pickConversationTarget (issue #126 navigation-target selection)', () =
 
   it('treats missing lastAccessedAt as 0 (oldest)', () => {
     const target = pickConversationTarget(
-      [
-        { id: 'no-ts' },
-        { id: 'with-ts', lastAccessedAt: 42 },
-      ],
-      createNew,
+      [{ id: 'no-ts' }, { id: 'with-ts', lastAccessedAt: 42 }],
+      createNew
     )
     expect(target.id).toBe('with-ts')
   })
@@ -718,7 +716,7 @@ describe('buildPrefillText (issue #126 input prefill, #134 trailing space)', () 
 
   it('appends the prompt suffix separated by one space', () => {
     expect(buildPrefillText('cw-legal-evidence-chain', '整理本案证据链')).toBe(
-      '/cw-legal-evidence-chain 整理本案证据链',
+      '/cw-legal-evidence-chain 整理本案证据链'
     )
   })
 
@@ -739,13 +737,13 @@ describe('mergePrefillText (issue #128 draft preservation)', () => {
 
   it('keeps an existing unsent draft below the command', () => {
     expect(mergePrefillText('my unsent question', '/my-skill')).toBe(
-      '/my-skill\nmy unsent question',
+      '/my-skill\nmy unsent question'
     )
   })
 
   it('is idempotent when the draft already starts with the command', () => {
     expect(mergePrefillText('/my-skill my unsent question', '/my-skill')).toBe(
-      '/my-skill my unsent question',
+      '/my-skill my unsent question'
     )
   })
 
@@ -762,19 +760,19 @@ describe('mergePrefillText (issue #128 draft preservation)', () => {
     // "/my-skill-extra" starts with "/my-skill" but is a different command —
     // the requested command must not be treated as already present.
     expect(mergePrefillText('/my-skill-extra old question', '/my-skill')).toBe(
-      '/my-skill\n/my-skill-extra old question',
+      '/my-skill\n/my-skill-extra old question'
     )
   })
 
   it('stacks the prefill when the same command carries a DIFFERENT prompt', () => {
     expect(mergePrefillText('/my-skill old prompt', '/my-skill new prompt')).toBe(
-      '/my-skill new prompt\n/my-skill old prompt',
+      '/my-skill new prompt\n/my-skill old prompt'
     )
   })
 
   it('is idempotent when the draft matches the command AND the requested prompt exactly', () => {
     expect(mergePrefillText('/my-skill new prompt', '/my-skill new prompt')).toBe(
-      '/my-skill new prompt',
+      '/my-skill new prompt'
     )
   })
 })
@@ -782,7 +780,9 @@ describe('mergePrefillText (issue #128 draft preservation)', () => {
 describe('waitForCondition', () => {
   it('resolves true as soon as the predicate turns true', async () => {
     let ready = false
-    setTimeout(() => { ready = true }, 50)
+    setTimeout(() => {
+      ready = true
+    }, 50)
     await expect(waitForCondition(() => ready, 2_000, 20)).resolves.toBe(true)
   })
 

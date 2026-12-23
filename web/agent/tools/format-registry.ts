@@ -230,7 +230,7 @@ export function getFormatUIHandler(path: string): FormatUIHandler | null {
 export async function buildFormatWriteContext(
   backend: VfsBackend,
   filePath: string,
-  workspaceId?: string | null,
+  workspaceId?: string | null
 ): Promise<FormatWriteContext> {
   const toUint8 = (content: ArrayBuffer | Uint8Array | string | Blob): Uint8Array | null => {
     if (content instanceof ArrayBuffer) return new Uint8Array(content)
@@ -248,7 +248,10 @@ export async function buildFormatWriteContext(
             const result = await ab.readFile(assetPath, { encoding: 'binary' })
             const uint8 = toUint8(result.content)
             if (!uint8) {
-              console.warn(`[buildFormatWriteContext] readAsset: unexpected content type for ${assetPath}:`, typeof result.content)
+              console.warn(
+                `[buildFormatWriteContext] readAsset: unexpected content type for ${assetPath}:`,
+                typeof result.content
+              )
             }
             return uint8
           } catch (err) {
@@ -278,4 +281,3 @@ export async function buildFormatWriteContext(
     },
   }
 }
-

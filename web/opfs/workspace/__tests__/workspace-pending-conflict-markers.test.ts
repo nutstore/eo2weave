@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { WorkspacePendingManager } from '../workspace-pending'
-import { CONFLICT_MARKER_END, CONFLICT_MARKER_MIDDLE, CONFLICT_MARKER_START } from '../conflict-markers'
+import {
+  CONFLICT_MARKER_END,
+  CONFLICT_MARKER_MIDDLE,
+  CONFLICT_MARKER_START,
+} from '../conflict-markers'
 
 const createSyncBatchMock = vi.fn(async () => 'batch-1')
 const recordSyncItemMock = vi.fn(async () => undefined)

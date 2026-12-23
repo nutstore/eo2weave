@@ -56,10 +56,14 @@ export function AppBootstrap({ children }: { children?: React.ReactNode }) {
       })
     }
   }, [])
-  useEffect(() => { installBashCommandAPI() }, [])
+  useEffect(() => {
+    installBashCommandAPI()
+  }, [])
   // Suppress unhandled rejections that carry our own agent-cancelled AbortError
   // reasons (raw "signal is aborted without reason" would hit the dev overlay).
-  useEffect(() => { installAgentAbortRejectionFilter() }, [])
+  useEffect(() => {
+    installAgentAbortRejectionFilter()
+  }, [])
   const [isRuntimeSupported, setIsRuntimeSupported] = useState(true)
   const [isStorageReady, setIsStorageReady] = useState(false)
   const [loadingProgress, setLoadingProgress] = useState<number | undefined>(undefined)
@@ -120,30 +124,29 @@ export function AppBootstrap({ children }: { children?: React.ReactNode }) {
     }
   }, [extensionCheckStatus])
 
-  const runInitStep = useCallback(async <T,>(
-    label: string,
-    fn: () => Promise<T>,
-    timeoutMs = 15000
-  ): Promise<T> => {
-    const started = performance.now()
-    if (DEV) console.log(`[App Init] ▶ ${label} start`)
-    const timeoutId = window.setTimeout(() => {
-      const elapsed = Math.round(performance.now() - started)
-      console.warn(`[App Init] ⏳ ${label} still running after ${elapsed}ms`)
-    }, timeoutMs)
-    try {
-      const result = await fn()
-      const elapsed = Math.round(performance.now() - started)
-      if (DEV) console.log(`[App Init] ✅ ${label} done (${elapsed}ms)`)
-      return result
-    } catch (error) {
-      const elapsed = Math.round(performance.now() - started)
-      console.error(`[App Init] ❌ ${label} failed (${elapsed}ms):`, error)
-      throw error
-    } finally {
-      window.clearTimeout(timeoutId)
-    }
-  }, [])
+  const runInitStep = useCallback(
+    async <T,>(label: string, fn: () => Promise<T>, timeoutMs = 15000): Promise<T> => {
+      const started = performance.now()
+      if (DEV) console.log(`[App Init] ▶ ${label} start`)
+      const timeoutId = window.setTimeout(() => {
+        const elapsed = Math.round(performance.now() - started)
+        console.warn(`[App Init] ⏳ ${label} still running after ${elapsed}ms`)
+      }, timeoutMs)
+      try {
+        const result = await fn()
+        const elapsed = Math.round(performance.now() - started)
+        if (DEV) console.log(`[App Init] ✅ ${label} done (${elapsed}ms)`)
+        return result
+      } catch (error) {
+        const elapsed = Math.round(performance.now() - started)
+        console.error(`[App Init] ❌ ${label} failed (${elapsed}ms):`, error)
+        throw error
+      } finally {
+        window.clearTimeout(timeoutId)
+      }
+    },
+    []
+  )
 
   // StrictMode guard - track if async init has already completed
   const initCompleteRef = useRef(false)
@@ -167,15 +170,11 @@ export function AppBootstrap({ children }: { children?: React.ReactNode }) {
     try {
       const { downloadSQLiteDBBackup } = await import('@/sqlite')
       const filename = await downloadSQLiteDBBackup()
-      toast.success(
-        tRef.current('app.exportDatabaseSuccess', { filename })
-      )
+      toast.success(tRef.current('app.exportDatabaseSuccess', { filename }))
     } catch (error) {
       const errorMsg = error instanceof Error ? error.message : String(error)
       console.error('[App] Failed to export database:', error)
-      toast.error(
-        tRef.current('app.exportDatabaseFailed', { error: errorMsg })
-      )
+      toast.error(tRef.current('app.exportDatabaseFailed', { error: errorMsg }))
     }
   }
 
@@ -308,10 +307,9 @@ export function AppBootstrap({ children }: { children?: React.ReactNode }) {
         const errorMsg = error instanceof Error ? error.message : String(error)
         console.error('[App] Failed to initialize storage:', error)
 
-        useProjectStore.getState().reportInitFailure(
-          errorMsg,
-          error instanceof Error ? error.stack : undefined
-        )
+        useProjectStore
+          .getState()
+          .reportInitFailure(errorMsg, error instanceof Error ? error.stack : undefined)
 
         if (errorMsg.toLowerCase().includes('database_inaccessible')) {
           console.error('[App] Database inaccessible - showing refresh dialog')
@@ -343,7 +341,9 @@ export function AppBootstrap({ children }: { children?: React.ReactNode }) {
 
       try {
         await runInitStep('initializeProjects', () => useProjectStore.getState().initialize())
-        await runInitStep('initializeWorkspaces', () => useConversationContextStore.getState().initialize())
+        await runInitStep('initializeWorkspaces', () =>
+          useConversationContextStore.getState().initialize()
+        )
         await runInitStep('initializeOPFS', () => useOPFSStore.getState().initialize())
       } catch (err) {
         console.error('[App] Failed to initialize projects/workspaces:', err)
@@ -352,7 +352,10 @@ export function AppBootstrap({ children }: { children?: React.ReactNode }) {
       try {
         const { useSettingsStore } = await import('@/store/settings.store')
         const { isLLMGatewayConfigured } = await import('@/agent/providers/llm-gateway-provider')
-        if (isLLMGatewayConfigured() || useSettingsStore.getState().providerType === 'llm-gateway') {
+        if (
+          isLLMGatewayConfigured() ||
+          useSettingsStore.getState().providerType === 'llm-gateway'
+        ) {
           const { seedGatewayCredentialState } = await import('@/agent/providers/llm-gateway-auth')
           await runInitStep('seedGatewayCredentialState', seedGatewayCredentialState)
         }
@@ -367,7 +370,9 @@ export function AppBootstrap({ children }: { children?: React.ReactNode }) {
       // localStorage values / hardcoded defaults.
       try {
         const { hydrateSnapshotWatermarksFromDb } = await import('@/store/settings.store')
-        await runInitStep('hydrateSnapshotWatermarksFromDb', () => hydrateSnapshotWatermarksFromDb())
+        await runInitStep('hydrateSnapshotWatermarksFromDb', () =>
+          hydrateSnapshotWatermarksFromDb()
+        )
       } catch (err) {
         console.error('[App] Failed to hydrate snapshot watermarks from DB:', err)
       }
@@ -390,8 +395,20 @@ export function AppBootstrap({ children }: { children?: React.ReactNode }) {
       let gatewayRestoreVersion: number | undefined
       let gatewayRestoreGeneration: number | undefined
       try {
-        const { registerLLMGatewayProvider, beginGatewayCatalogRefresh, updateGatewayModels, getLLMGatewayBaseURL, getLLMGatewayClientId, applyGatewayCredentialOutcome, isGatewayCredentialOutcomeCurrent } = await import('@/agent/providers/llm-gateway-provider')
-        const { resolveGatewayDispatchCredential, getGatewayAuthSessionGeneration, cleanupLegacyGatewayCredential } = await import('@/agent/providers/llm-gateway-auth')
+        const {
+          registerLLMGatewayProvider,
+          beginGatewayCatalogRefresh,
+          updateGatewayModels,
+          getLLMGatewayBaseURL,
+          getLLMGatewayClientId,
+          applyGatewayCredentialOutcome,
+          isGatewayCredentialOutcomeCurrent,
+        } = await import('@/agent/providers/llm-gateway-provider')
+        const {
+          resolveGatewayDispatchCredential,
+          getGatewayAuthSessionGeneration,
+          cleanupLegacyGatewayCredential,
+        } = await import('@/agent/providers/llm-gateway-auth')
         // The obsolete shadow has no writers; remove it independently of
         // session restoration so a failed cleanup cannot block startup.
         void cleanupLegacyGatewayCredential().catch((err) => {
@@ -417,7 +434,13 @@ export function AppBootstrap({ children }: { children?: React.ReactNode }) {
             const tokenGeneration = getGatewayAuthSessionGeneration()
             gatewayRestoreGeneration = tokenGeneration
             await updateGatewayModels(resolved.accessToken, tokenGeneration)
-          } else if (isGatewayCredentialOutcomeCurrent(resolvedGeneration, getGatewayAuthSessionGeneration(), resolved.kind)) {
+          } else if (
+            isGatewayCredentialOutcomeCurrent(
+              resolvedGeneration,
+              getGatewayAuthSessionGeneration(),
+              resolved.kind
+            )
+          ) {
             // Each verdict owns a different write (see
             // applyGatewayCredentialOutcome). None of them REMOVES the
             // provider: an expired or never-signed-in session stays visible
@@ -433,7 +456,10 @@ export function AppBootstrap({ children }: { children?: React.ReactNode }) {
               }
             }
           }
-        } else if ((await import('@/store/settings.store')).useSettingsStore.getState().providerType === 'llm-gateway') {
+        } else if (
+          (await import('@/store/settings.store')).useSettingsStore.getState().providerType ===
+          'llm-gateway'
+        ) {
           // The gateway can never register here (region-gated off on global
           // builds, or client id missing). A user carrying a persisted
           // llm-gateway providerType from a CN deployment would otherwise
@@ -454,7 +480,8 @@ export function AppBootstrap({ children }: { children?: React.ReactNode }) {
         if (gatewayRestoreVersion !== undefined) {
           try {
             const { registerGatewayModels } = await import('@/agent/providers/llm-gateway-provider')
-            const { getGatewayAuthSessionGeneration } = await import('@/agent/providers/llm-gateway-auth')
+            const { getGatewayAuthSessionGeneration } =
+              await import('@/agent/providers/llm-gateway-auth')
             if (gatewayRestoreGeneration === getGatewayAuthSessionGeneration()) {
               registerGatewayModels([], 'failed', gatewayRestoreVersion)
             }
@@ -559,7 +586,8 @@ export function AppBootstrap({ children }: { children?: React.ReactNode }) {
         console.error('[Storage] Error requesting persistent storage:', err)
       }
 
-      if (DEV) console.log('[Storage] Persistent storage result:', persisted ? 'GRANTED ✅' : 'DENIED ❌')
+      if (DEV)
+        console.log('[Storage] Persistent storage result:', persisted ? 'GRANTED ✅' : 'DENIED ❌')
 
       try {
         const { useFolderAccessStore } = await import('@/store/folder-access.store')
@@ -577,12 +605,16 @@ export function AppBootstrap({ children }: { children?: React.ReactNode }) {
               (root.backend ?? 'fsaccess') === 'fsaccess' && root.status === 'needs_user_activation'
           )
           if (bannerOwnsIt) {
-            if (DEV) console.log('[Storage] Folder needs activation — leaving it to the re-authorization banner')
+            if (DEV)
+              console.log(
+                '[Storage] Folder needs activation — leaving it to the re-authorization banner'
+              )
             return
           }
           if (DEV) console.log('[Storage] Folder needs activation, requesting permission...')
           const granted = await folderState.requestPermission(folderRecord.projectId)
-          if (DEV) console.log('[Storage] Handle permission result:', granted ? 'GRANTED ✅' : 'DENIED ❌')
+          if (DEV)
+            console.log('[Storage] Handle permission result:', granted ? 'GRANTED ✅' : 'DENIED ❌')
 
           if (granted) {
             const { useAgentStore } = await import('@/store/agent.store')
@@ -640,7 +672,7 @@ export function AppBootstrap({ children }: { children?: React.ReactNode }) {
           console.warn('[App] gateway-session-reconciler import failed:', error)
           if (cancelled || remaining <= 0) return
           retryTimer = setTimeout(() => attempt(remaining - 1), 2000 * (4 - remaining))
-        },
+        }
       )
     }
     attempt(3)
@@ -712,10 +744,9 @@ export function AppBootstrap({ children }: { children?: React.ReactNode }) {
         console.info('[SidePanelPackagePrompt] probing for pending package opt-in…')
         import('@/agent/sidepanel-package-prompt')
           .then(({ getPendingPackagePrompt }) => getPendingPackagePrompt())
-          .then(status => {
+          .then((status) => {
             if (cancelled) return
             if (status && 'package' in status && status.package) {
-
               console.info('[SidePanelPackagePrompt] showing opt-in modal for', status.package.id)
               setPackagePrompt(status as PackageOptInStatus)
               clearInterval(lateTimer)
@@ -747,11 +778,13 @@ export function AppBootstrap({ children }: { children?: React.ReactNode }) {
       if (cancelled) return
       import('@/agent/sidepanel-package-prompt')
         .then(({ getPendingPackagePrompt }) => getPendingPackagePrompt())
-        .then(status => {
+        .then((status) => {
           if (cancelled) return
           if (status && 'package' in status && status.package) {
-
-            console.info('[SidePanelPackagePrompt] late-bound probe found a prompt for', status.package.id)
+            console.info(
+              '[SidePanelPackagePrompt] late-bound probe found a prompt for',
+              status.package.id
+            )
             setPackagePrompt(status as PackageOptInStatus)
             clearInterval(lateTimer)
           }
@@ -804,10 +837,7 @@ export function AppBootstrap({ children }: { children?: React.ReactNode }) {
   if (isDatabaseInaccessible) {
     return (
       <>
-        <DatabaseRefreshDialog
-          isOpen={true}
-          errorMessage={inaccessibleErrorMessage}
-        />
+        <DatabaseRefreshDialog isOpen={true} errorMessage={inaccessibleErrorMessage} />
         <Toaster position={toastPosition} />
       </>
     )
@@ -839,14 +869,19 @@ export function AppBootstrap({ children }: { children?: React.ReactNode }) {
 
   // Keep the startup screen mounted while the destination prepares behind it.
   return (
-    <AppStartupGate ready={isStorageReady && !sidePanelStartupPending} loadingScreen={loadingScreen}>
+    <AppStartupGate
+      ready={isStorageReady && !sidePanelStartupPending}
+      loadingScreen={loadingScreen}
+    >
       {isMemoryMode && <MemoryModeBanner />}
       {children}
       <ServiceWorkerBridge />
       <DatabaseRefreshDialog isOpen={false} errorMessage={null} />
       <ExtensionInstallGuide
         open={extensionGuideOpen}
-        onOpenChange={(open) => { if (!open) extensionCloseGuide() }}
+        onOpenChange={(open) => {
+          if (!open) extensionCloseGuide()
+        }}
       />
       <ToolAuthModal />
       {packagePrompt?.package && (

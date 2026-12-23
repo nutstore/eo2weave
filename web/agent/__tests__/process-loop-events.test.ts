@@ -109,13 +109,21 @@ describe('process-loop-events', () => {
               content: '',
               toolCalls:
                 message.role === 'assistant'
-                  ? [{ id: 'tc-1', type: 'function', function: { name: 'bash', arguments: '{\"command\":\"ls\"}' } }]
+                  ? [
+                      {
+                        id: 'tc-1',
+                        type: 'function',
+                        function: { name: 'bash', arguments: '{\"command\":\"ls\"}' },
+                      },
+                    ]
                   : undefined,
               timestamp: Date.now(),
             } as never),
       extractTextContent: (content) =>
         (content as { text?: string } | undefined)?.text ||
-        (Array.isArray(content) ? (content[0] as { text?: string } | undefined)?.text || null : null),
+        (Array.isArray(content)
+          ? (content[0] as { text?: string } | undefined)?.text || null
+          : null),
       shouldYield,
     })
 
@@ -181,8 +189,8 @@ describe('process-loop-events', () => {
           id: 'a1',
           role: message.role,
           content:
-            (message as { content?: Array<{ type?: string; text?: string }> }).content?.[0]
-              ?.text || '',
+            (message as { content?: Array<{ type?: string; text?: string }> }).content?.[0]?.text ||
+            '',
           timestamp: Date.now(),
         }) as never,
       extractTextContent: () => null,

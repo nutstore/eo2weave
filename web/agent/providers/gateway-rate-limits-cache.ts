@@ -30,7 +30,10 @@
  *    triggered the query and a banner that merely joined it both re-render.
  */
 
-import { getGatewayAuthSessionGeneration, onGatewayTokensPurged } from '@/agent/providers/llm-gateway-auth'
+import {
+  getGatewayAuthSessionGeneration,
+  onGatewayTokensPurged,
+} from '@/agent/providers/llm-gateway-auth'
 import {
   fetchGatewayRateLimits,
   type RateLimitsResponse,
@@ -98,7 +101,7 @@ function isFresh(current: CacheEntry): boolean {
  * @param options.refresh Skip the freshness window and hit the gateway.
  */
 export async function getGatewayRateLimits(
-  options: { refresh?: boolean } = {},
+  options: { refresh?: boolean } = {}
 ): Promise<RateLimitsResponse> {
   const generation = getGatewayAuthSessionGeneration()
 
@@ -159,7 +162,7 @@ export async function getGatewayRateLimits(
 
 /** Subscribe to committed readings. Returns an unsubscribe function. */
 export function subscribeGatewayRateLimits(
-  listener: (value: RateLimitsResponse) => void,
+  listener: (value: RateLimitsResponse) => void
 ): () => void {
   listeners.add(listener)
   return () => {

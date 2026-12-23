@@ -60,7 +60,6 @@ export function getActiveUsdToCnyRate(): number {
   return activeRate ?? USD_TO_CNY_RATE
 }
 
-
 /**
  * Format a USD amount for display in the target currency.
  *   USD: $0.00 / $0.0023 / $1.23
@@ -72,7 +71,7 @@ export function getActiveUsdToCnyRate(): number {
 export function formatCost(
   usd: number,
   currency: Currency = DISPLAY_CURRENCY,
-  rate: number = getActiveUsdToCnyRate(),
+  rate: number = getActiveUsdToCnyRate()
 ): string {
   const value = currency === 'CNY' ? usd * rate : usd
   const symbol = currency === 'CNY' ? '¥' : '$'

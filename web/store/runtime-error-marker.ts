@@ -10,7 +10,7 @@ import type { ConversationRuntime } from '@/store/conversation-runtime.store'
  */
 export function markRuntimeError(
   rt: Pick<ConversationRuntime, 'error' | 'dismissedError'>,
-  error: string | null,
+  error: string | null
 ): void {
   rt.error = error
   rt.dismissedError = null

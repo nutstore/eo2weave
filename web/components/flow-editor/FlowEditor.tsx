@@ -10,8 +10,24 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ReactFlowProvider, useNodesState, useEdgesState, type Connection, type EdgeChange } from '@xyflow/react'
-import { Play, Square, FileInput, Wrench, Sparkles, ShieldCheck, CornerDownRight, ListTree, GitBranch } from 'lucide-react'
+import {
+  ReactFlowProvider,
+  useNodesState,
+  useEdgesState,
+  type Connection,
+  type EdgeChange,
+} from '@xyflow/react'
+import {
+  Play,
+  Square,
+  FileInput,
+  Wrench,
+  Sparkles,
+  ShieldCheck,
+  CornerDownRight,
+  ListTree,
+  GitBranch,
+} from 'lucide-react'
 import { toast } from 'sonner'
 import { cn, BrandButton } from '@creatorweave/ui'
 import { FlowCanvas } from './FlowCanvas'
@@ -34,7 +50,12 @@ import type { ToolContext } from '@/agent/tools/tool-types'
 // Add-node toolbar items
 // ---------------------------------------------------------------------------
 
-const ADD_ITEMS: Array<{ kind: FlowNodeKind; label: string; icon: React.ComponentType<{ className?: string }>; color: string }> = [
+const ADD_ITEMS: Array<{
+  kind: FlowNodeKind
+  label: string
+  icon: React.ComponentType<{ className?: string }>
+  color: string
+}> = [
   { kind: 'input', label: '输入', icon: FileInput, color: 'text-blue-500' },
   { kind: 'llm', label: 'AI', icon: Sparkles, color: 'text-violet-500' },
   { kind: 'tool', label: '工具', icon: Wrench, color: 'text-cyan-500' },
@@ -67,7 +88,9 @@ function FlowEditorInner({ isFullscreen }: { isFullscreen?: boolean }) {
   // Subscribe to real-time node results so trace shows up as nodes complete
   const liveNodeResults = useFlowStore((s) => s.nodeResults)
 
-  const [nodeStatuses, setNodeStatuses] = useState<Record<string, 'pending' | 'running' | 'completed' | 'failed'>>({})
+  const [nodeStatuses, setNodeStatuses] = useState<
+    Record<string, 'pending' | 'running' | 'completed' | 'failed'>
+  >({})
   const [showStepBar, setShowStepBar] = useState(true)
 
   // Convert flow model → React Flow
@@ -95,9 +118,7 @@ function FlowEditorInner({ isFullscreen }: { isFullscreen?: boolean }) {
   const needsUserInput = useMemo(() => {
     if (!activeInstance) return false
     return activeInstance.nodes.some((node) => {
-      const hasUpstream = activeInstance.edges.some(
-        (e) => e.to === node.id && !e.isLoop
-      )
+      const hasUpstream = activeInstance.edges.some((e) => e.to === node.id && !e.isLoop)
       // Entry nodes (no upstream) that are llm/tool nodes typically need input
       return !hasUpstream && (node.kind === 'llm' || node.kind === 'tool')
     })
@@ -161,7 +182,12 @@ function FlowEditorInner({ isFullscreen }: { isFullscreen?: boolean }) {
       // Place new node near center of viewport
       const x = 100 + Math.random() * 200
       const y = 100 + Math.random() * 100
-      addNode(kind, DEFAULT_CONFIGS[kind] ? getNodeLabel(kind) : kind, { x, y }, DEFAULT_CONFIGS[kind])
+      addNode(
+        kind,
+        DEFAULT_CONFIGS[kind] ? getNodeLabel(kind) : kind,
+        { x, y },
+        DEFAULT_CONFIGS[kind]
+      )
     },
     [activeInstance, addNode]
   )
@@ -287,14 +313,17 @@ function FlowEditorInner({ isFullscreen }: { isFullscreen?: boolean }) {
     const { getApiKeyRepository } = await import('@/sqlite/repositories/api-key.repository')
     const apiKeyRepo = getApiKeyRepository()
     const { resolveDispatchApiKey } = await import('@/agent/providers/gateway-dispatch-key')
-    const credential = await resolveDispatchApiKey(
-      effectiveConfig?.apiKeyProviderKey,
-      () => apiKeyRepo.load(effectiveConfig?.apiKeyProviderKey ?? ''),
-    ).catch(() => ({ ok: false, kind: 'temporary' } as const))
-    const keyless = isCustomProviderType(providerType) &&
+    const credential = await resolveDispatchApiKey(effectiveConfig?.apiKeyProviderKey, () =>
+      apiKeyRepo.load(effectiveConfig?.apiKeyProviderKey ?? '')
+    ).catch(() => ({ ok: false, kind: 'temporary' }) as const)
+    const keyless =
+      isCustomProviderType(providerType) &&
       !isGatewayCredentialKey(effectiveConfig?.apiKeyProviderKey)
     if (!credential.ok && (credential.kind !== 'missing' || !keyless)) {
-      toast.error(describeCredentialFailure(credential, effectiveConfig?.apiKeyProviderKey ?? providerType).message)
+      toast.error(
+        describeCredentialFailure(credential, effectiveConfig?.apiKeyProviderKey ?? providerType)
+          .message
+      )
       return
     }
     const apiKey = credential.ok ? credential.apiKey : null
@@ -306,9 +335,23 @@ function FlowEditorInner({ isFullscreen }: { isFullscreen?: boolean }) {
       llm: { ...llmConfigBase, apiKey: apiKey || '' },
       userInput: userInput.trim() || undefined,
     })
-  }, [llmConfigBase, toolContext, flowRun, activeInstance, effectiveConfig, providerType, userInput, needsUserInput])
+  }, [
+    llmConfigBase,
+    toolContext,
+    flowRun,
+    activeInstance,
+    effectiveConfig,
+    providerType,
+    userInput,
+    needsUserInput,
+  ])
 
-  const canRun = !!(activeInstance && activeInstance.nodes.length > 0 && llmConfigBase && toolContext)
+  const canRun = !!(
+    activeInstance &&
+    activeInstance.nodes.length > 0 &&
+    llmConfigBase &&
+    toolContext
+  )
 
   if (!activeInstance) {
     return (
@@ -326,7 +369,9 @@ function FlowEditorInner({ isFullscreen }: { isFullscreen?: boolean }) {
           <div className="flex h-5 w-5 items-center justify-center rounded bg-primary-100 dark:bg-primary-950/40">
             <Sparkles className="h-3 w-3 text-primary-500" />
           </div>
-          <span className="whitespace-nowrap text-[12px] font-semibold text-foreground">工作流</span>
+          <span className="whitespace-nowrap text-[12px] font-semibold text-foreground">
+            工作流
+          </span>
 
           {/* Outline panel toggle */}
           <button
@@ -366,7 +411,10 @@ function FlowEditorInner({ isFullscreen }: { isFullscreen?: boolean }) {
         <div className="mx-1 h-4 w-px bg-neutral-200 dark:bg-neutral-700" />
 
         {/* Template buttons */}
-        <FlowTemplateManager conversationId={activeInstance.conversationId} showLabels={isFullscreen} />
+        <FlowTemplateManager
+          conversationId={activeInstance.conversationId}
+          showLabels={isFullscreen}
+        />
 
         <div className="mx-1 h-4 w-px bg-neutral-200 dark:bg-neutral-700" />
 
@@ -396,10 +444,7 @@ function FlowEditorInner({ isFullscreen }: { isFullscreen?: boolean }) {
       <div className="relative flex min-h-0 flex-1 flex-col">
         {/* Step bar — horizontal execution overview */}
         {showStepBar && (
-          <FlowStepBar
-            selectedId={selectedId}
-            onSelectNode={(id) => setSelectedId(id)}
-          />
+          <FlowStepBar selectedId={selectedId} onSelectNode={(id) => setSelectedId(id)} />
         )}
 
         {/* Canvas + properties side by side */}
@@ -431,9 +476,7 @@ function FlowEditorInner({ isFullscreen }: { isFullscreen?: boolean }) {
       </div>
 
       {/* Run result overlay */}
-      {flowRun.result && (
-        <FlowRunResultPanel result={flowRun.result} onClose={flowRun.reset} />
-      )}
+      {flowRun.result && <FlowRunResultPanel result={flowRun.result} onClose={flowRun.reset} />}
 
       {/* Input dialog — shown when entry nodes need external input */}
       {showInputDialog && (

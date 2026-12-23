@@ -26,7 +26,16 @@ const POLICIES: DiskWritePolicy[] = ['confirm', 'direct']
 
 function ChevronIcon({ className }: { className?: string }) {
   return (
-    <svg className={className} viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg
+      className={className}
+      viewBox="0 0 12 12"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
       <path d="M3 5l3 3 3-3" />
     </svg>
   )
@@ -34,7 +43,16 @@ function ChevronIcon({ className }: { className?: string }) {
 
 function CheckIcon({ className }: { className?: string }) {
   return (
-    <svg className={className} viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg
+      className={className}
+      viewBox="0 0 12 12"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
       <path d="M2.5 6.5l2.5 2.5 4.5-5" />
     </svg>
   )
@@ -100,7 +118,7 @@ export function DiskWritePolicySelect({
       const margin = 8
       const left = Math.min(
         Math.max(margin, triggerRect.left),
-        Math.max(margin, window.innerWidth - menuRect.width - margin),
+        Math.max(margin, window.innerWidth - menuRect.width - margin)
       )
       const aboveTop = triggerRect.top - menuRect.height - 8
       const top = aboveTop >= margin ? aboveTop : triggerRect.bottom + 8
@@ -131,7 +149,10 @@ export function DiskWritePolicySelect({
     closeAndRestoreFocus()
   }
 
-  const handleOptionKeyDown = (event: KeyboardEvent<HTMLButtonElement>, policy: DiskWritePolicy) => {
+  const handleOptionKeyDown = (
+    event: KeyboardEvent<HTMLButtonElement>,
+    policy: DiskWritePolicy
+  ) => {
     if (event.key === 'Escape') {
       event.preventDefault()
       closeAndRestoreFocus()
@@ -203,63 +224,78 @@ export function DiskWritePolicySelect({
             openMenu(POLICIES[POLICIES.length - 1])
           }
         }}
-        className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border-none bg-transparent px-2 text-xs font-medium text-neutral-600 transition-colors hover:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-40 max-sm:w-7 max-sm:justify-center max-sm:px-0 dark:text-neutral-300 dark:hover:bg-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-neutral-900`}
+        className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border-none bg-transparent px-2 text-xs font-medium text-neutral-600 transition-colors hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 dark:text-neutral-300 dark:hover:bg-neutral-800 dark:focus-visible:ring-offset-neutral-900 max-sm:w-7 max-sm:justify-center max-sm:px-0`}
       >
         <Icon name={iconName} className={`h-[15px] w-[15px] shrink-0 ${iconClass}`} />
         {/* Label + chevron hide below sm: three labelled pills do not fit on a
             phone. The glyph still distinguishes confirm from direct. */}
         <span className="hidden sm:inline">{currentLabel}</span>
-        <ChevronIcon className={`hidden h-3 w-3 shrink-0 text-neutral-400 transition-transform sm:block ${isOpen ? 'rotate-180' : ''}`} />
+        <ChevronIcon
+          className={`hidden h-3 w-3 shrink-0 text-neutral-400 transition-transform sm:block ${isOpen ? 'rotate-180' : ''}`}
+        />
       </button>
 
-      {isOpen && typeof document !== 'undefined' && createPortal(
-        <div
-          ref={menuRef}
-          id={menuId}
-          role="menu"
-          aria-label={t('agent.diskWritePolicy.menuLabel')}
-          className="fixed z-50 w-72 max-w-[calc(100vw-1rem)] overflow-hidden rounded-lg border border-neutral-200 bg-white py-1 shadow-lg dark:border-neutral-700 dark:bg-neutral-900"
-          style={menuPosition ? { top: menuPosition.top, left: menuPosition.left } : { visibility: 'hidden', top: 0, left: 0 }}
-        >
-          {/* Visible section label. The two options only make sense once the
+      {isOpen &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            ref={menuRef}
+            id={menuId}
+            role="menu"
+            aria-label={t('agent.diskWritePolicy.menuLabel')}
+            className="fixed z-50 w-72 max-w-[calc(100vw-1rem)] overflow-hidden rounded-lg border border-neutral-200 bg-white py-1 shadow-lg dark:border-neutral-700 dark:bg-neutral-900"
+            style={
+              menuPosition
+                ? { top: menuPosition.top, left: menuPosition.left }
+                : { visibility: 'hidden', top: 0, left: 0 }
+            }
+          >
+            {/* Visible section label. The two options only make sense once the
               user knows this control governs writes to the REAL DISK (not the
               OPFS pending layer), and that it is a separate switch from YOLO. */}
-          <div role="presentation" className="px-3 pb-1.5 pt-1">
-            <div className="text-[11px] font-semibold text-neutral-600 dark:text-neutral-300">
-              {t('agent.diskWritePolicy.menuLabel')}
+            <div role="presentation" className="px-3 pb-1.5 pt-1">
+              <div className="text-[11px] font-semibold text-neutral-600 dark:text-neutral-300">
+                {t('agent.diskWritePolicy.menuLabel')}
+              </div>
+              <div className="mt-0.5 text-[11px] leading-snug text-neutral-400 dark:text-neutral-500">
+                {t('agent.diskWritePolicy.menuHint')}
+              </div>
             </div>
-            <div className="mt-0.5 text-[11px] leading-snug text-neutral-400 dark:text-neutral-500">
-              {t('agent.diskWritePolicy.menuHint')}
-            </div>
-          </div>
-          <div role="separator" className="mb-1 h-px bg-neutral-100 dark:bg-neutral-800" />
-          {POLICIES.map((policy) => {
-            const selected = policy === diskWritePolicy
-            return (
-              <button
-                key={policy}
-                ref={(element) => { optionRefs.current[policy] = element }}
-                type="button"
-                role="menuitemradio"
-                aria-checked={selected}
-                onClick={() => handleSelect(policy)}
-                onKeyDown={(event) => handleOptionKeyDown(event, policy)}
-                className="flex w-full items-start gap-2.5 px-3 py-2 text-left text-neutral-700 transition-colors hover:bg-neutral-50 dark:text-neutral-200 dark:hover:bg-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500"
-              >
-                <span className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${policy === 'direct' ? 'bg-primary-500' : 'bg-neutral-400'}`} aria-hidden="true" />
-                <span className="min-w-0 flex-1">
-                  <span className="block text-xs font-medium">{labelFor(policy)}</span>
-                  <span className="mt-0.5 block break-words text-[11px] leading-snug text-neutral-500 dark:text-neutral-400">
-                    {descriptionFor(policy)}
+            <div role="separator" className="mb-1 h-px bg-neutral-100 dark:bg-neutral-800" />
+            {POLICIES.map((policy) => {
+              const selected = policy === diskWritePolicy
+              return (
+                <button
+                  key={policy}
+                  ref={(element) => {
+                    optionRefs.current[policy] = element
+                  }}
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={selected}
+                  onClick={() => handleSelect(policy)}
+                  onKeyDown={(event) => handleOptionKeyDown(event, policy)}
+                  className="flex w-full items-start gap-2.5 px-3 py-2 text-left text-neutral-700 transition-colors hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500 dark:text-neutral-200 dark:hover:bg-neutral-800"
+                >
+                  <span
+                    className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${policy === 'direct' ? 'bg-primary-500' : 'bg-neutral-400'}`}
+                    aria-hidden="true"
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-xs font-medium">{labelFor(policy)}</span>
+                    <span className="mt-0.5 block break-words text-[11px] leading-snug text-neutral-500 dark:text-neutral-400">
+                      {descriptionFor(policy)}
+                    </span>
                   </span>
-                </span>
-                {selected && <CheckIcon className="mt-1 h-3.5 w-3.5 shrink-0 text-primary-600 dark:text-primary-400" />}
-              </button>
-            )
-          })}
-        </div>,
-        document.body,
-      )}
+                  {selected && (
+                    <CheckIcon className="mt-1 h-3.5 w-3.5 shrink-0 text-primary-600 dark:text-primary-400" />
+                  )}
+                </button>
+              )
+            })}
+          </div>,
+          document.body
+        )}
     </div>
   )
 }

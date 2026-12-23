@@ -1,9 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import {
-  useYoloModeStore,
-  isYoloOn,
-  syncLegacyPageActionYolo,
-} from '../yolo-mode.store'
+import { useYoloModeStore, isYoloOn, syncLegacyPageActionYolo } from '../yolo-mode.store'
 import { usePageActionSessionStore } from '../page-action-session.store'
 
 describe('yolo-mode.store (conversation-scoped yolo)', () => {

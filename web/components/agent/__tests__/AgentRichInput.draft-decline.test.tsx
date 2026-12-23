@@ -82,7 +82,7 @@ describe('AgentRichInput declined draft restoration', () => {
     const onChange = vi.fn()
     const onDraftRestored = vi.fn()
     const { rerender } = render(
-      <Harness draftText="stored draft" onChange={onChange} onDraftRestored={onDraftRestored} />,
+      <Harness draftText="stored draft" onChange={onChange} onDraftRestored={onDraftRestored} />
     )
     await act(async () => {
       await new Promise((r) => setTimeout(r, 0))
@@ -105,7 +105,7 @@ describe('AgentRichInput declined draft restoration', () => {
     // initial-restoration call.
     const onChangeCallsBeforeDecline = onChange.mock.calls.length
     rerender(
-      <Harness draftText="different draft" onChange={onChange} onDraftRestored={onDraftRestored} />,
+      <Harness draftText="different draft" onChange={onChange} onDraftRestored={onDraftRestored} />
     )
     await act(async () => {
       await new Promise((r) => setTimeout(r, 0))
@@ -116,13 +116,9 @@ describe('AgentRichInput declined draft restoration', () => {
     // the initial-restoration call and pass even if the decline stopped
     // emitting entirely.
     expect(onChange.mock.calls.length).toBe(onChangeCallsBeforeDecline + 1)
-    expect(onChange.mock.calls.at(-1)).toEqual([
-      { text: 'stored draft', mentionedAgentIds: [] },
-    ])
+    expect(onChange.mock.calls.at(-1)).toEqual([{ text: 'stored draft', mentionedAgentIds: [] }])
     // Typed content survives: the editor never receives 'different draft'.
-    expect(onChange).not.toHaveBeenCalledWith(
-      expect.objectContaining({ text: 'different draft' }),
-    )
+    expect(onChange).not.toHaveBeenCalledWith(expect.objectContaining({ text: 'different draft' }))
     expect(onDraftRestored).toHaveBeenCalledTimes(2)
   })
 
@@ -152,7 +148,7 @@ describe('AgentRichInput declined draft restoration', () => {
     })
 
     const { rerender } = render(
-      <Harness draftText="stored draft" onChange={onChange} onDraftRestored={onDraftRestored} />,
+      <Harness draftText="stored draft" onChange={onChange} onDraftRestored={onDraftRestored} />
     )
     await act(async () => {
       await new Promise((r) => setTimeout(r, 0))
@@ -167,7 +163,7 @@ describe('AgentRichInput declined draft restoration', () => {
     // 'stored draft' into the store first and onDraftRestored then cleared
     // it, losing the unsent text.
     rerender(
-      <Harness draftText="different draft" onChange={onChange} onDraftRestored={onDraftRestored} />,
+      <Harness draftText="different draft" onChange={onChange} onDraftRestored={onDraftRestored} />
     )
     await act(async () => {
       await new Promise((r) => setTimeout(r, 0))

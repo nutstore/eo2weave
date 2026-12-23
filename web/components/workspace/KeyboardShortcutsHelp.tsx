@@ -129,19 +129,17 @@ export function KeyboardShortcutsHelp({
           <div className="max-h-[60vh] space-y-6 overflow-y-auto">
             {Array.from(shortcutsByCategory.entries()).map(([category, shortcuts]) => (
               <div key={category}>
-                <h3 className="mb-2 text-sm font-semibold text-foreground">
-                  {category}
-                </h3>
+                <h3 className="mb-2 text-sm font-semibold text-foreground">{category}</h3>
                 <div className="space-y-1">
                   {shortcuts.map((shortcut, idx) => (
                     <div
                       key={`${category}-${idx}`}
                       className="flex items-center justify-between rounded-md px-2 py-1.5 text-sm hover:bg-neutral-50 dark:hover:bg-neutral-800"
                     >
-                      <span className="text-neutral-700 text-neutral-300 text-neutral-300 dark:text-neutral-300">
+                      <span className="text-neutral-300 text-neutral-700 dark:text-neutral-300">
                         {shortcut.description}
                       </span>
-                      <kbd className="border-subtle rounded border bg-white px-2 py-0.5 text-xs text-neutral-600 dark:bg-neutral-900 text-neutral-400 text-neutral-400 dark:text-neutral-400">
+                      <kbd className="border-subtle rounded border bg-white px-2 py-0.5 text-xs text-neutral-400 text-neutral-600 dark:bg-neutral-900 dark:text-neutral-400">
                         {formatShortcutKey(shortcut)}
                       </kbd>
                     </div>

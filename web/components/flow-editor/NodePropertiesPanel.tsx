@@ -17,7 +17,17 @@ import {
   Plus,
   X,
 } from 'lucide-react'
-import { cn, BrandButton, BrandInput, BrandTextarea, BrandSelect, BrandSelectContent, BrandSelectItem, BrandSelectTrigger, BrandSelectValue } from '@creatorweave/ui'
+import {
+  cn,
+  BrandButton,
+  BrandInput,
+  BrandTextarea,
+  BrandSelect,
+  BrandSelectContent,
+  BrandSelectItem,
+  BrandSelectTrigger,
+  BrandSelectValue,
+} from '@creatorweave/ui'
 import { NODE_KIND_CONFIG } from './constants'
 import { TraceTimeline } from './FlowRunOverlay'
 import type { FlowNode, FlowNodeKind, FlowNodeRunResult } from '@/agent/flow/types'
@@ -39,7 +49,12 @@ interface NodePropertiesPanelProps {
   runResult?: FlowNodeRunResult | null
 }
 
-export function NodePropertiesPanel({ selectedNode, onUpdateNode, onDeleteNode, runResult }: NodePropertiesPanelProps) {
+export function NodePropertiesPanel({
+  selectedNode,
+  onUpdateNode,
+  onDeleteNode,
+  runResult,
+}: NodePropertiesPanelProps) {
   const handleChange = useCallback(
     (patch: Partial<FlowNode>) => {
       if (!selectedNode) return
@@ -87,7 +102,10 @@ export function NodePropertiesPanel({ selectedNode, onUpdateNode, onDeleteNode, 
       {/* Header */}
       <div className="shrink-0 border-b border-neutral-200/80 dark:border-neutral-700/80">
         <div className="flex items-center gap-2 px-3 py-2.5">
-          <div className="flex h-5 w-5 items-center justify-center rounded" style={{ backgroundColor: config.accentHex + '20' }}>
+          <div
+            className="flex h-5 w-5 items-center justify-center rounded"
+            style={{ backgroundColor: config.accentHex + '20' }}
+          >
             <Icon className={cn('h-3 w-3', config.iconColor)} />
           </div>
           <h3 className="truncate text-[11px] font-semibold text-neutral-700 dark:text-foreground">
@@ -110,10 +128,7 @@ export function NodePropertiesPanel({ selectedNode, onUpdateNode, onDeleteNode, 
           </Field>
 
           {/* Kind-specific config */}
-          <ConfigEditor
-            node={selectedNode}
-            onConfigChange={handleConfigChange}
-          />
+          <ConfigEditor node={selectedNode} onConfigChange={handleConfigChange} />
 
           {/* Retry (for non-input/output nodes) */}
           {selectedNode.kind !== 'input' && selectedNode.kind !== 'output' && (
@@ -133,9 +148,10 @@ export function NodePropertiesPanel({ selectedNode, onUpdateNode, onDeleteNode, 
         </div>
 
         {/* Run trace — shown inside the scrollable area when node has results */}
-        {runResult && (runResult.trace?.length || runResult.output !== undefined || runResult.error) && (
-          <NodeRunTraceSection result={runResult} />
-        )}
+        {runResult &&
+          (runResult.trace?.length || runResult.output !== undefined || runResult.error) && (
+            <NodeRunTraceSection result={runResult} />
+          )}
       </div>
 
       {/* Footer */}
@@ -190,7 +206,7 @@ function ConfigEditor({
               <BrandInput
                 value={(config.path as string) ?? ''}
                 onChange={(e) => onConfigChange({ path: e.target.value })}
-                className="h-7 text-[11px] font-mono"
+                className="h-7 font-mono text-[11px]"
                 placeholder="Daily/{{date}}.md"
               />
             </Field>
@@ -215,7 +231,7 @@ function ConfigEditor({
           <BrandInput
             value={(config.toolName as string) ?? ''}
             onChange={(e) => onConfigChange({ toolName: e.target.value })}
-            className="h-7 text-[11px] font-mono"
+            className="h-7 font-mono text-[11px]"
             placeholder="read"
           />
         </Field>
@@ -285,7 +301,11 @@ function ConfigEditor({
               min={0}
               max={100}
               value={String((config.minScore as number) ?? 80)}
-              onChange={(e) => onConfigChange({ minScore: Math.min(100, Math.max(0, parseInt(e.target.value) || 80)) })}
+              onChange={(e) =>
+                onConfigChange({
+                  minScore: Math.min(100, Math.max(0, parseInt(e.target.value) || 80)),
+                })
+              }
               className="h-7 text-[11px]"
             />
           </Field>
@@ -298,7 +318,7 @@ function ConfigEditor({
           <BrandInput
             value={(config.path as string) ?? ''}
             onChange={(e) => onConfigChange({ path: e.target.value })}
-            className="h-7 text-[11px] font-mono"
+            className="h-7 font-mono text-[11px]"
             placeholder="总结/{{date}}.md"
           />
         </Field>
@@ -323,10 +343,15 @@ function RouterConfigEditor({
   node: FlowNode
   onConfigChange: (patch: Record<string, unknown>) => void
 }) {
-  const config = node.config as { rules?: Array<{ label: string; expr: string; targetLabel?: string }> }
+  const config = node.config as {
+    rules?: Array<{ label: string; expr: string; targetLabel?: string }>
+  }
   const rules = config.rules ?? []
 
-  const updateRule = (index: number, patch: Partial<{ label: string; expr: string; targetLabel: string }>) => {
+  const updateRule = (
+    index: number,
+    patch: Partial<{ label: string; expr: string; targetLabel: string }>
+  ) => {
     const next = rules.map((r, i) => (i === index ? { ...r, ...patch } : r))
     onConfigChange({ rules: next })
   }
@@ -351,7 +376,10 @@ function RouterConfigEditor({
 
       <div className="space-y-1.5">
         {rules.map((rule, i) => (
-          <div key={i} className="rounded-md border border-neutral-200 p-1.5 dark:border-neutral-700">
+          <div
+            key={i}
+            className="rounded-md border border-neutral-200 p-1.5 dark:border-neutral-700"
+          >
             <div className="flex items-center gap-1">
               <span className="shrink-0 text-[9px] font-bold text-neutral-400">#{i + 1}</span>
               <BrandInput
@@ -371,7 +399,7 @@ function RouterConfigEditor({
             <BrandInput
               value={rule.expr}
               onChange={(e) => updateRule(i, { expr: e.target.value })}
-              className="mt-1 h-6 text-[10px] font-mono"
+              className="mt-1 h-6 font-mono text-[10px]"
               placeholder="{{score}} >= 80"
             />
           </div>
@@ -387,8 +415,10 @@ function RouterConfigEditor({
       </button>
 
       <p className="text-[9px] leading-relaxed text-neutral-400">
-        用 <code className="rounded bg-neutral-100 px-0.5 dark:bg-neutral-800">{'{{var}}'}</code> 引用上游数据字段，用 <code className="rounded bg-neutral-100 px-0.5 dark:bg-neutral-800">true</code> 作为兜底分支。
-        从 router 连出的每条边会自动绑定对应规则。
+        用 <code className="rounded bg-neutral-100 px-0.5 dark:bg-neutral-800">{'{{var}}'}</code>{' '}
+        引用上游数据字段，用{' '}
+        <code className="rounded bg-neutral-100 px-0.5 dark:bg-neutral-800">true</code>{' '}
+        作为兜底分支。 从 router 连出的每条边会自动绑定对应规则。
       </p>
     </>
   )
@@ -437,7 +467,7 @@ function NodeRunTraceSection({ result }: { result: FlowNodeRunResult }) {
 
         {/* Error */}
         {result.error && (
-          <div className="rounded bg-danger-50 px-2 py-1.5 text-[10px] text-danger-500 dark:bg-danger-950/30">
+          <div className="dark:bg-danger-950/30 rounded bg-danger-50 px-2 py-1.5 text-[10px] text-danger-500">
             {result.error}
           </div>
         )}
@@ -475,9 +505,7 @@ function Field({
         <label className="text-[10px] font-medium uppercase tracking-wider text-neutral-400 dark:text-neutral-500">
           {label}
         </label>
-        {hint && (
-          <span className="text-[9px] text-neutral-400 dark:text-neutral-500">{hint}</span>
-        )}
+        {hint && <span className="text-[9px] text-neutral-400 dark:text-neutral-500">{hint}</span>}
       </div>
       {children}
     </div>

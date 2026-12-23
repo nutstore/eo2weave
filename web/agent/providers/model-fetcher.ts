@@ -11,7 +11,12 @@
  */
 
 import type { LLMProviderType, ModelInfo, ModelCapability } from './types'
-import { LLM_PROVIDER_CONFIGS, PROVIDER_META, getModelsForProvider, isCustomProviderType } from './types'
+import {
+  LLM_PROVIDER_CONFIGS,
+  PROVIDER_META,
+  getModelsForProvider,
+  isCustomProviderType,
+} from './types'
 import { getOpenRouterContextWindow } from './openrouter-pricing'
 import { assertHeaderAscii } from '../llm/http-headers'
 import { llmFetch } from '@/agent/llm/llm-fetch'
@@ -85,10 +90,7 @@ export function hasAuthoritativeStaticRegistry(providerType: LLMProviderType): b
  * `apiKey` is optional: local OpenAI-compatible runtimes (Ollama, LM Studio,
  * llama.cpp server) don't require authentication, so we send a keyless GET.
  */
-async function fetchOpenAICompatibleModels(
-  baseUrl: string,
-  apiKey?: string
-): Promise<ModelInfo[]> {
+async function fetchOpenAICompatibleModels(baseUrl: string, apiKey?: string): Promise<ModelInfo[]> {
   const url = `${baseUrl}/models`
 
   const headers: Record<string, string> = {
@@ -146,10 +148,16 @@ async function fetchOpenAICompatibleModels(
   }
 
   return rawModels
-    .filter((m) => m.id && typeof m.id === 'string' && (
-      // Console translates other text-model APIs to Chat Completions for harnesses.
-      !baseUrl.includes('/inference/go/') || (m.type === 'chat' && m.capabilities?.tools?.supported === true && m.modalities?.input?.includes('text'))
-    ))
+    .filter(
+      (m) =>
+        m.id &&
+        typeof m.id === 'string' &&
+        // Console translates other text-model APIs to Chat Completions for harnesses.
+        (!baseUrl.includes('/inference/go/') ||
+          (m.type === 'chat' &&
+            m.capabilities?.tools?.supported === true &&
+            m.modalities?.input?.includes('text')))
+    )
     .map((m) => {
       // Context window resolution (first non-null wins):
       // 1. DeepSeek-style `context_window`
@@ -157,18 +165,18 @@ async function fetchOpenAICompatibleModels(
       //    may be smaller than the model's theoretical limit)
       // 3. OpenAI-legacy `context_length`
       const isGo = baseUrl.includes('/inference/go/')
-      const effectiveContext = m.limit?.context ?? m.context_window ?? m.top_provider?.context_length ?? m.context_length
+      const effectiveContext =
+        m.limit?.context ?? m.context_window ?? m.top_provider?.context_length ?? m.context_length
       const modalities = m.modalities?.input ?? m.input_modalities
-      const hasApiMetadata = Boolean(
-        effectiveContext != null || modalities || m.name
-      )
+      const hasApiMetadata = Boolean(effectiveContext != null || modalities || m.name)
       const info = parseModelInfo(m.id, effectiveContext, m.pricing, {
         apiName: m.name,
         apiInputModalities: modalities,
         metadataFromApi: hasApiMetadata,
       })
       if (isGo) {
-        if (m.capabilities?.reasoning?.supported && !info.capabilities.includes('reasoning')) info.capabilities.push('reasoning')
+        if (m.capabilities?.reasoning?.supported && !info.capabilities.includes('reasoning'))
+          info.capabilities.push('reasoning')
       }
       return info
     })
@@ -259,9 +267,10 @@ export async function fetchModelsForProvider(
   }
 
   const apiKey = options?.apiKey
-  const baseUrl = providerType === 'opencode-go'
-    ? 'https://opencode.ai/inference/go/v1'
-    : options?.baseUrl || LLM_PROVIDER_CONFIGS[providerType]?.baseURL || ''
+  const baseUrl =
+    providerType === 'opencode-go'
+      ? 'https://opencode.ai/inference/go/v1'
+      : options?.baseUrl || LLM_PROVIDER_CONFIGS[providerType]?.baseURL || ''
 
   // Custom providers may run keyless (e.g. Ollama at localhost:11434/v1),
   // so a missing key is not an immediate error for them — only built-in
@@ -351,7 +360,12 @@ function parseModelInfo(
     info.inputModalities = apiMeta.apiInputModalities
     // Translate input modalities into capability tags so existing UI
     // (vision eye icon etc.) picks them up without further changes.
-    if (apiMeta.apiInputModalities.some((modality) => modality === 'image' || modality.startsWith('image/')) && !info.capabilities.includes('vision')) {
+    if (
+      apiMeta.apiInputModalities.some(
+        (modality) => modality === 'image' || modality.startsWith('image/')
+      ) &&
+      !info.capabilities.includes('vision')
+    ) {
       info.capabilities = [...info.capabilities, 'vision']
     }
   }
@@ -379,21 +393,21 @@ function formatModelName(id: string): string {
   const knownPrefixes: Record<string, string> = {
     'gpt-4': 'GPT-4',
     'gpt-3': 'GPT-3',
-    'o1': 'o1',
-    'o3': 'o3',
-    'o4': 'o4',
-    'claude': 'Claude',
-    'gemini': 'Gemini',
-    'llama': 'Llama',
-    'mixtral': 'Mixtral',
-    'mistral': 'Mistral',
-    'codestral': 'Codestral',
-    'glm': 'GLM',
-    'moonshot': 'Moonshot',
-    'qwen': 'Qwen',
-    'deepseek': 'DeepSeek',
-    'MiniMax': 'MiniMax',
-    'abab': 'ABAB',
+    o1: 'o1',
+    o3: 'o3',
+    o4: 'o4',
+    claude: 'Claude',
+    gemini: 'Gemini',
+    llama: 'Llama',
+    mixtral: 'Mixtral',
+    mistral: 'Mistral',
+    codestral: 'Codestral',
+    glm: 'GLM',
+    moonshot: 'Moonshot',
+    qwen: 'Qwen',
+    deepseek: 'DeepSeek',
+    MiniMax: 'MiniMax',
+    abab: 'ABAB',
   }
 
   for (const [prefix, replacement] of Object.entries(knownPrefixes)) {
@@ -419,13 +433,30 @@ function guessCapabilities(id: string): ModelCapability[] {
   if (lower.includes('vision') || lower.includes('4o') || lower.includes('gemini')) {
     caps.push('vision')
   }
-  if (lower.includes('flash') || lower.includes('mini') || lower.includes('turbo') || lower.includes('fast')) {
+  if (
+    lower.includes('flash') ||
+    lower.includes('mini') ||
+    lower.includes('turbo') ||
+    lower.includes('fast')
+  ) {
     caps.push('fast')
   }
-  if (lower.includes('reason') || lower.includes('o1') || lower.includes('o3') || lower.includes('o4') || lower.includes('pro') || lower.includes('max')) {
+  if (
+    lower.includes('reason') ||
+    lower.includes('o1') ||
+    lower.includes('o3') ||
+    lower.includes('o4') ||
+    lower.includes('pro') ||
+    lower.includes('max')
+  ) {
     caps.push('reasoning')
   }
-  if (lower.includes('128k') || lower.includes('200k') || lower.includes('1m') || lower.includes('long')) {
+  if (
+    lower.includes('128k') ||
+    lower.includes('200k') ||
+    lower.includes('1m') ||
+    lower.includes('long')
+  ) {
     caps.push('long-context')
   }
 

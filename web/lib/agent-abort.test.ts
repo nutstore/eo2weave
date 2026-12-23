@@ -45,9 +45,17 @@ describe('isExpectedAgentAbort', () => {
   })
 
   it('returns false for AbortErrors without the agent-cancelled prefix', () => {
-    expect(isExpectedAgentAbort(new DOMException('signal is aborted without reason', 'AbortError'))).toBe(false)
-    expect(isExpectedAgentAbort(new DOMException('The operation was aborted. TimeoutError', 'AbortError'))).toBe(false)
-    expect(isExpectedAgentAbort(new DOMException('agent-cancelled-by-user', 'TimeoutError'))).toBe(false)
+    expect(
+      isExpectedAgentAbort(new DOMException('signal is aborted without reason', 'AbortError'))
+    ).toBe(false)
+    expect(
+      isExpectedAgentAbort(
+        new DOMException('The operation was aborted. TimeoutError', 'AbortError')
+      )
+    ).toBe(false)
+    expect(isExpectedAgentAbort(new DOMException('agent-cancelled-by-user', 'TimeoutError'))).toBe(
+      false
+    )
     expect(isExpectedAgentAbort(new Error('agent-cancelled-by-user'))).toBe(false)
     expect(isExpectedAgentAbort('agent-cancelled-by-user')).toBe(false)
     expect(isExpectedAgentAbort(undefined)).toBe(false)
@@ -110,7 +118,9 @@ describe('AgentLoop reasoned aborts', () => {
     ;(loop as unknown as { abortController: AbortController | null }).abortController = controller
 
     loop.cancel()
-    expect((controller.signal.reason as DOMException).message.startsWith(AGENT_ABORT_PREFIX)).toBe(true)
+    expect((controller.signal.reason as DOMException).message.startsWith(AGENT_ABORT_PREFIX)).toBe(
+      true
+    )
   })
 })
 
@@ -125,7 +135,10 @@ describe('installAgentAbortRejectionFilter', () => {
     Object.defineProperty(event, 'reason', { value: reason })
     Object.defineProperty(event, 'promise', { value: Promise.resolve() })
     const original = event.preventDefault.bind(event)
-    event.preventDefault = () => { original(); prevented = true }
+    event.preventDefault = () => {
+      original()
+      prevented = true
+    }
     window.dispatchEvent(event)
   }
 
@@ -170,7 +183,9 @@ describe('installAgentAbortRejectionFilter', () => {
     // lets owned aborts reach the overlay; one that stops propagation for
     // everything would silence genuine errors.
     let laterListenerSawEvent = false
-    const laterListener = (): void => { laterListenerSawEvent = true }
+    const laterListener = (): void => {
+      laterListenerSawEvent = true
+    }
     window.addEventListener('unhandledrejection', laterListener)
     try {
       dispatchUnhandledRejection(createAgentAbortReason(AgentAbortReasonName.ByUser))
@@ -195,7 +210,7 @@ describe('installAgentAbortRejectionFilter', () => {
     ;(stub as unknown as { addEventListener: Window['addEventListener'] }).addEventListener = ((
       type: string,
       listener: EventListener,
-      options?: boolean | AddEventListenerOptions,
+      options?: boolean | AddEventListenerOptions
     ) => {
       if (type === 'unhandledrejection') registered.push(listener)
       return originalAdd(type, listener, options)

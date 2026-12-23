@@ -7,13 +7,20 @@ vi.mock('react', () => ({
   useEffect: () => {},
   useRef: (value: unknown) => ({ current: value }),
 }))
-vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() } }))
+vi.mock('sonner', () => ({
+  toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() },
+}))
 vi.mock('@/i18n', () => ({ useT: () => (key: string) => key }))
 const mocks = vi.hoisted(() => ({
   workspaceId: 'workspace',
   nativeDir: {},
-  detect: vi.fn(), snapshot: vi.fn(), sync: vi.fn(), mark: vi.fn(), discard: vi.fn(),
-  refresh: vi.fn(), showDiffPreview: vi.fn(),
+  detect: vi.fn(),
+  snapshot: vi.fn(),
+  sync: vi.fn(),
+  mark: vi.fn(),
+  discard: vi.fn(),
+  refresh: vi.fn(),
+  showDiffPreview: vi.fn(),
   changes: [
     { path: 'conflict.ts', type: 'modify' },
     { path: 'regular.ts', type: 'add' },
@@ -24,7 +31,8 @@ vi.mock('@/store/conversation-context.store', () => {
   const state = {
     pendingChanges: { changes: mocks.changes },
     refreshPendingChanges: mocks.refresh,
-    discardPendingPaths: vi.fn(), showDiffPreview: mocks.showDiffPreview,
+    discardPendingPaths: vi.fn(),
+    showDiffPreview: mocks.showDiffPreview,
   }
   const store = (selector: (s: typeof state) => unknown) => selector(state)
   return {
@@ -36,7 +44,8 @@ vi.mock('@/store/conversation-context.store', () => {
         getPendingChanges: () => mocks.changes,
         detectSyncConflicts: mocks.detect,
         createApprovedSnapshotForPaths: mocks.snapshot,
-        syncToDisk: mocks.sync, markSnapshotAsSynced: mocks.mark,
+        syncToDisk: mocks.sync,
+        markSnapshotAsSynced: mocks.mark,
         discardPendingPath: mocks.discard,
       },
     }),
@@ -50,16 +59,28 @@ beforeEach(() => {
   vi.resetAllMocks()
   dialog().reset()
   mocks.workspaceId = 'workspace'
-  mocks.detect.mockResolvedValue([{ path: 'conflict.ts', workspaceId: 'workspace', otherWorkspaces: [], opfsMtime: 1, currentFsMtime: 2 }])
+  mocks.detect.mockResolvedValue([
+    {
+      path: 'conflict.ts',
+      workspaceId: 'workspace',
+      otherWorkspaces: [],
+      opfsMtime: 1,
+      currentFsMtime: 2,
+    },
+  ])
   mocks.snapshot.mockResolvedValue({ snapshotId: 'snapshot' })
-  mocks.sync.mockImplementation(async (_dir, paths: string[]) => ({ success: paths.length, failed: 0, conflicts: [] }))
+  mocks.sync.mockImplementation(async (_dir, paths: string[]) => ({
+    success: paths.length,
+    failed: 0,
+    conflicts: [],
+  }))
 })
 
 async function start(paths = ['conflict.ts']) {
   expect(await usePendingSync().applyPaths(paths)).toEqual({ ok: false })
   expect(mocks.snapshot).not.toHaveBeenCalled()
   expect(mocks.sync).not.toHaveBeenCalled()
-  expect(dialog().conflictQueue.map(c => c.path)).toEqual(['conflict.ts'])
+  expect(dialog().conflictQueue.map((c) => c.path)).toEqual(['conflict.ts'])
 }
 
 describe('manual pending sync shared conflict flow', () => {
@@ -69,9 +90,14 @@ describe('manual pending sync shared conflict flow', () => {
     expect(dialog().approveDialogOpen).toBe(true)
     expect(mocks.sync).not.toHaveBeenCalled()
     await dialog().confirmApproval()
-    expect(mocks.snapshot).toHaveBeenCalledWith(['conflict.ts', 'regular.ts'], undefined, mocks.nativeDir)
+    expect(mocks.snapshot).toHaveBeenCalledWith(
+      ['conflict.ts', 'regular.ts'],
+      undefined,
+      mocks.nativeDir
+    )
     expect(mocks.sync.mock.calls).toEqual([
-      [mocks.nativeDir, ['regular.ts']], [mocks.nativeDir, ['conflict.ts'], true],
+      [mocks.nativeDir, ['regular.ts']],
+      [mocks.nativeDir, ['conflict.ts'], true],
     ])
     expect(mocks.mark).toHaveBeenCalledWith('snapshot')
     expect(dialog().approveDialogOpen).toBe(false)
@@ -115,24 +141,29 @@ describe('manual pending sync shared conflict flow', () => {
     const executor = dialog().syncExecutor
     expect(await usePendingSync().applyPaths(['regular.ts'])).toEqual({ ok: false })
     expect(dialog().syncExecutor).toBe(executor)
-    expect(dialog().pendingFiles.map(f => f.path)).toEqual(['conflict.ts'])
+    expect(dialog().pendingFiles.map((f) => f.path)).toEqual(['conflict.ts'])
     expect(mocks.detect).toHaveBeenCalledTimes(1)
     expect(mocks.sync).not.toHaveBeenCalled()
   })
 
-  it.each(['opfs', 'native'] as const)('aborts deferred %s actions after switching workspaces', async resolution => {
-    await start()
-    mocks.workspaceId = 'other-workspace'
-    await dialog().resolveConflict(resolution)
-    await dialog().confirmApproval()
-    expect(mocks.snapshot).not.toHaveBeenCalled()
-    expect(mocks.sync).not.toHaveBeenCalled()
-    expect(mocks.discard).not.toHaveBeenCalled()
-  })
+  it.each(['opfs', 'native'] as const)(
+    'aborts deferred %s actions after switching workspaces',
+    async (resolution) => {
+      await start()
+      mocks.workspaceId = 'other-workspace'
+      await dialog().resolveConflict(resolution)
+      await dialog().confirmApproval()
+      expect(mocks.snapshot).not.toHaveBeenCalled()
+      expect(mocks.sync).not.toHaveBeenCalled()
+      expect(mocks.discard).not.toHaveBeenCalled()
+    }
+  )
 
   it('reserves the shared flow before asynchronous conflict detection completes', async () => {
     let releaseDetection!: () => void
-    const detection = new Promise<[]>(resolve => { releaseDetection = () => resolve([]) })
+    const detection = new Promise<[]>((resolve) => {
+      releaseDetection = () => resolve([])
+    })
     const originalExecutor = vi.fn(async () => true)
     const first = dialog().beginApprovalFlow([mocks.changes[1]], {
       detect: () => detection,

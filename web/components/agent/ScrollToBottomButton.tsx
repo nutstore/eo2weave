@@ -29,14 +29,11 @@ export interface VirtualAtBottomHub {
  */
 interface ScrollToBottomButtonVirtualProps {
   /** Message-list handle — the virtual-mode click delegates to it. */
-  virtuosoRef: React.RefObject<
-    | {
-        scrollToLastTurn: (behavior?: 'smooth' | 'auto') => void
-        notifyVirtualAtBottom: (atBottom: boolean) => void
-        previewVirtualAtBottom: (atBottom: boolean) => void
-      }
-    | null
-  >
+  virtuosoRef: React.RefObject<{
+    scrollToLastTurn: (behavior?: 'smooth' | 'auto') => void
+    notifyVirtualAtBottom: (atBottom: boolean) => void
+    previewVirtualAtBottom: (atBottom: boolean) => void
+  } | null>
   /** Whether the conversation is currently rendered through react-virtuoso. */
   isVirtualized: true
   /** Shared hub receiving Virtuoso's atBottomStateChange (virtual mode). */
@@ -126,26 +123,29 @@ export const ScrollToBottomButton = memo(function ScrollToBottomButton({
   const markUserScrollIntent = useCallback(() => {
     lastUserScrollIntentAtRef.current = Date.now()
   }, [])
-  const setJumpPendingBoth = useCallback((v: boolean) => {
-    jumpPendingRef.current = v
-    setJumpPending(v)
-    if (jumpPendingTimerRef.current !== null) {
-      window.clearTimeout(jumpPendingTimerRef.current)
-      jumpPendingTimerRef.current = null
-    }
-    if (v) {
-      jumpPendingTimerRef.current = window.setTimeout(() => {
+  const setJumpPendingBoth = useCallback(
+    (v: boolean) => {
+      jumpPendingRef.current = v
+      setJumpPending(v)
+      if (jumpPendingTimerRef.current !== null) {
+        window.clearTimeout(jumpPendingTimerRef.current)
         jumpPendingTimerRef.current = null
-        if (!jumpPendingRef.current) return
-        // Stuck jump (no landing, no detectable gesture): resynchronize the
-        // list AND hub with Virtuoso's actual (not-at-bottom) state.
-        virtuosoRef?.current?.notifyVirtualAtBottom(false)
-        setJumpPending(false)
-      }, PENDING_JUMP_TIMEOUT_MS)
-    }
-    // virtuosoRef is a stable React ref object; including it keeps the
-    // exhaustive-deps contract honest.
-  }, [virtuosoRef])
+      }
+      if (v) {
+        jumpPendingTimerRef.current = window.setTimeout(() => {
+          jumpPendingTimerRef.current = null
+          if (!jumpPendingRef.current) return
+          // Stuck jump (no landing, no detectable gesture): resynchronize the
+          // list AND hub with Virtuoso's actual (not-at-bottom) state.
+          virtuosoRef?.current?.notifyVirtualAtBottom(false)
+          setJumpPending(false)
+        }, PENDING_JUMP_TIMEOUT_MS)
+      }
+      // virtuosoRef is a stable React ref object; including it keeps the
+      // exhaustive-deps contract honest.
+    },
+    [virtuosoRef]
+  )
 
   // ── Virtualized mode: receive Virtuoso's at-bottom state via the hub ──
   useEffect(() => {
@@ -246,7 +246,14 @@ export const ScrollToBottomButton = memo(function ScrollToBottomButton({
       }
       el.removeEventListener('keydown', onKeyDown)
     }
-  }, [isVirtualized, virtualAtBottomHub, scrollContainerRef, setJumpPendingBoth, virtuosoRef, markUserScrollIntent])
+  }, [
+    isVirtualized,
+    virtualAtBottomHub,
+    scrollContainerRef,
+    setJumpPendingBoth,
+    virtuosoRef,
+    markUserScrollIntent,
+  ])
 
   // Clear a still-pending jump timer on unmount (no resync — the component
   // is going away; the next mount starts from the hub's confirmed value).

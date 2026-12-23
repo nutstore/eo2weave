@@ -92,7 +92,10 @@ describe('snapshot.tool envelope + validation', () => {
 
   it('snapshot_diff forwards directoryHandle to opfs snapshotDiff', async () => {
     const directoryHandle = {} as FileSystemDirectoryHandle
-    const raw = await snapshotDiffExecutor({ mode: 'working' }, { workspaceId: 'ws_1', directoryHandle } as ToolContext)
+    const raw = await snapshotDiffExecutor({ mode: 'working' }, {
+      workspaceId: 'ws_1',
+      directoryHandle,
+    } as ToolContext)
     const parsed = JSON.parse(raw)
 
     expect(parsed.ok).toBe(true)
@@ -255,14 +258,20 @@ describe('snapshot.tool envelope + validation', () => {
   })
 
   it('returns no_active_project when project missing (snapshot_log)', async () => {
-    const raw = await snapshotLogExecutor({}, { workspaceId: 'ws_1', directoryHandle: null } as ToolContext)
+    const raw = await snapshotLogExecutor({}, {
+      workspaceId: 'ws_1',
+      directoryHandle: null,
+    } as ToolContext)
     const parsed = JSON.parse(raw)
     expect(parsed.ok).toBe(false)
     expect(parsed.error.code).toBe('no_active_project')
   })
 
   it('returns no_active_project when project missing (snapshot_show)', async () => {
-    const raw = await snapshotShowExecutor({}, { workspaceId: 'ws_1', directoryHandle: null } as ToolContext)
+    const raw = await snapshotShowExecutor({}, {
+      workspaceId: 'ws_1',
+      directoryHandle: null,
+    } as ToolContext)
     const parsed = JSON.parse(raw)
     expect(parsed.ok).toBe(false)
     expect(parsed.error.code).toBe('no_active_project')

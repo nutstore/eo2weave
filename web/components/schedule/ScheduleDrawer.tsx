@@ -16,11 +16,7 @@ import { BrandButton } from '@creatorweave/ui'
 import { useT } from '@/i18n'
 import { useScheduleStore } from '@/store/schedule.store'
 import { useConversationStore } from '@/store/conversation.store'
-import {
-  deleteSchedule,
-  saveSchedule,
-  type Schedule,
-} from '@/services/schedule-storage'
+import { deleteSchedule, saveSchedule, type Schedule } from '@/services/schedule-storage'
 import { triggerSchedule, isScheduleRunning } from '@/services/schedule-heartbeat'
 import { describeCron } from '@/utils/cron-utils'
 import { ScheduleForm } from './ScheduleForm'
@@ -45,7 +41,7 @@ export function ScheduleDrawer({
 
   // Build a set of conversation IDs in the current project scope
   const allConversations = useConversationStore((s) =>
-    s.conversations.map((c) => ({ id: c.id, title: c.title })),
+    s.conversations.map((c) => ({ id: c.id, title: c.title }))
   )
   const convMap = useMemo(() => {
     const m = new Map<string, string>()
@@ -65,7 +61,9 @@ export function ScheduleDrawer({
   const [editingSchedule, setEditingSchedule] = useState<Schedule | null>(null)
   const [runningIds, setRunningIds] = useState<Set<string>>(new Set())
   // Schedule awaiting delete confirmation in the anchored bubble
-  const [pendingDelete, setPendingDelete] = useState<{ id: string; anchor: HTMLElement } | null>(null)
+  const [pendingDelete, setPendingDelete] = useState<{ id: string; anchor: HTMLElement } | null>(
+    null
+  )
 
   const loadSchedules = useCallback(async () => {
     setLoading(true)
@@ -214,7 +212,9 @@ export function ScheduleDrawer({
                             )}
                             {schedule.error && (
                               <span className="rounded bg-red-100 px-1.5 py-0.5 text-[10px] text-red-600">
-                                {schedule.error === 'INVALID_CRON' ? t('schedule.invalidCron') : schedule.error}
+                                {schedule.error === 'INVALID_CRON'
+                                  ? t('schedule.invalidCron')
+                                  : schedule.error}
                               </span>
                             )}
                           </div>
@@ -232,7 +232,8 @@ export function ScheduleDrawer({
                           {schedule.lastRunAt && (
                             <div className="mt-0.5 text-xs text-muted">
                               {t('schedule.lastRun')}:{' '}
-                              {new Date(schedule.lastRunAt).toLocaleString()} #{schedule.lastRunNumber}
+                              {new Date(schedule.lastRunAt).toLocaleString()} #
+                              {schedule.lastRunNumber}
                             </div>
                           )}
                         </div>
@@ -296,7 +297,9 @@ export function ScheduleDrawer({
                           iconButton
                           title={t('schedule.delete')}
                           className="text-red-500 hover:text-red-600"
-                          onClick={(e) => setPendingDelete({ id: schedule.id, anchor: e.currentTarget })}
+                          onClick={(e) =>
+                            setPendingDelete({ id: schedule.id, anchor: e.currentTarget })
+                          }
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </BrandButton>

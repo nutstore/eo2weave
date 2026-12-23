@@ -25,7 +25,9 @@ export const ConversationSwitcher: React.FC<ConversationSwitcherProps> = ({
   const t = useT()
   const [open, setOpen] = useState(false)
   // Conversation awaiting delete confirmation in the anchored bubble
-  const [pendingDelete, setPendingDelete] = useState<{ id: string; anchor: HTMLElement } | null>(null)
+  const [pendingDelete, setPendingDelete] = useState<{ id: string; anchor: HTMLElement } | null>(
+    null
+  )
   const triggerRef = useRef<HTMLButtonElement>(null)
   const activeConversationId = useConversationContextStore((s) => s.activeWorkspaceId)
   const conversations = useConversationContextStore((s) => s.workspaces)
@@ -55,18 +57,18 @@ export const ConversationSwitcher: React.FC<ConversationSwitcherProps> = ({
     [switchWorkspace, onConversationSwitch]
   )
 
-  const handleDelete = useCallback(
-    (e: React.MouseEvent, conversationId: string) => {
-      e.stopPropagation() // Prevent triggering switch
-      // Close the dropdown first and anchor to the always-mounted trigger:
-      // deleteWorkspace rewrites the list, so the row that held the delete
-      // button unmounts mid-flight and a row-anchored bubble would lose its
-      // anchor (same pattern FolderSelector uses for root removal).
-      setOpen(false)
-      setPendingDelete({ id: conversationId, anchor: triggerRef.current ?? (e.currentTarget as HTMLElement) })
-    },
-    []
-  )
+  const handleDelete = useCallback((e: React.MouseEvent, conversationId: string) => {
+    e.stopPropagation() // Prevent triggering switch
+    // Close the dropdown first and anchor to the always-mounted trigger:
+    // deleteWorkspace rewrites the list, so the row that held the delete
+    // button unmounts mid-flight and a row-anchored bubble would lose its
+    // anchor (same pattern FolderSelector uses for root removal).
+    setOpen(false)
+    setPendingDelete({
+      id: conversationId,
+      anchor: triggerRef.current ?? (e.currentTarget as HTMLElement),
+    })
+  }, [])
 
   const handleConfirmDelete = useCallback(async () => {
     if (!pendingDelete) return
@@ -84,7 +86,11 @@ export const ConversationSwitcher: React.FC<ConversationSwitcherProps> = ({
 
   const displayName = useMemo(() => {
     if (!activeConversation) return t('session.conversationSwitcher.selectConversation')
-    return activeConversation.name || activeConversationId?.slice(0, 8) || t('session.conversationSwitcher.unknownConversation')
+    return (
+      activeConversation.name ||
+      activeConversationId?.slice(0, 8) ||
+      t('session.conversationSwitcher.unknownConversation')
+    )
   }, [activeConversation, activeConversationId, t])
 
   return (
@@ -99,10 +105,10 @@ export const ConversationSwitcher: React.FC<ConversationSwitcherProps> = ({
       >
         <span className="max-w-[120px] truncate text-secondary dark:text-muted">{displayName}</span>
         {conversations.length > 0 && (
-          <span className="text-xs text-tertiary">({conversations.length})</span>
+          <span className="text-tertiary text-xs">({conversations.length})</span>
         )}
         <ChevronDown
-          className={`h-4 w-4 text-tertiary transition-transform ${open ? 'rotate-180' : ''}`}
+          className={`text-tertiary h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`}
         />
       </button>
 
@@ -115,16 +121,20 @@ export const ConversationSwitcher: React.FC<ConversationSwitcherProps> = ({
           {/* Menu */}
           <div className="absolute right-0 top-full z-20 mt-1 w-72 rounded-md border bg-white shadow-lg dark:border-border dark:bg-card">
             {/* Header */}
-            <div className="border-b border px-3 py-2 dark:border-border">
+            <div className="border border-b px-3 py-2 dark:border-border">
               <span className="text-xs font-medium text-secondary dark:text-muted">
-                {t('session.conversationSwitcher.conversationList', { count: conversations.length })}
+                {t('session.conversationSwitcher.conversationList', {
+                  count: conversations.length,
+                })}
               </span>
             </div>
 
             {/* Conversation list */}
             <div className="custom-scrollbar max-h-80 overflow-y-auto">
               {sortedConversations.length === 0 ? (
-                <div className="px-3 py-4 text-center text-xs text-tertiary dark:text-muted">{t('session.conversationSwitcher.noConversations')}</div>
+                <div className="text-tertiary px-3 py-4 text-center text-xs dark:text-muted">
+                  {t('session.conversationSwitcher.noConversations')}
+                </div>
               ) : (
                 <ul>
                   {sortedConversations.map((conversation) => {
@@ -162,7 +172,9 @@ export const ConversationSwitcher: React.FC<ConversationSwitcherProps> = ({
                               {hasPending && (
                                 <span
                                   className="flex items-center gap-0.5 rounded-full bg-warning-bg px-1.5 text-[10px] text-warning"
-                                  title={t('session.conversationSwitcher.pendingSync', { count: conversation.pendingCount })}
+                                  title={t('session.conversationSwitcher.pendingSync', {
+                                    count: conversation.pendingCount,
+                                  })}
                                 >
                                   <Clock className="h-2.5 w-2.5" />
                                   {conversation.pendingCount}
@@ -171,7 +183,9 @@ export const ConversationSwitcher: React.FC<ConversationSwitcherProps> = ({
 
                               {/* No changes */}
                               {!hasPending && (
-                                <span className="text-[10px] text-tertiary">{t('session.conversationSwitcher.noChanges')}</span>
+                                <span className="text-tertiary text-[10px]">
+                                  {t('session.conversationSwitcher.noChanges')}
+                                </span>
                               )}
                             </div>
                           </div>
@@ -182,7 +196,7 @@ export const ConversationSwitcher: React.FC<ConversationSwitcherProps> = ({
                           <button
                             type="button"
                             onClick={(e) => handleDelete(e, conversation.id)}
-                            className="shrink-0 rounded p-1 text-tertiary hover:bg-red-50 hover:text-red-500"
+                            className="text-tertiary shrink-0 rounded p-1 hover:bg-red-50 hover:text-red-500"
                             title={t('session.conversationSwitcher.deleteCache')}
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -197,7 +211,7 @@ export const ConversationSwitcher: React.FC<ConversationSwitcherProps> = ({
 
             {/* Footer - Create new conversation */}
             {showCreate && (
-              <div className="border-t border p-2">
+              <div className="border border-t p-2">
                 <button
                   type="button"
                   className="flex w-full items-center justify-center gap-2 rounded-md px-3 py-2 text-xs font-medium text-secondary hover:bg-muted"

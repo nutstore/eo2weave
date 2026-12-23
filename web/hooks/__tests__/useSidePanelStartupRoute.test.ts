@@ -32,13 +32,14 @@ describe('useSidePanelStartupRoute', () => {
     const target = '/projects/site/workspaces/saved'
     let finishLookup!: () => void
     mocks.handleReady.mockImplementation(async (navigate) => {
-      await new Promise<void>((resolve) => { finishLookup = resolve })
+      await new Promise<void>((resolve) => {
+        finishLookup = resolve
+      })
       navigate(target)
     })
-    const { result, rerender } = renderHook(
-      ({ ready }) => useSidePanelStartupRoute(ready),
-      { initialProps: { ready: false } },
-    )
+    const { result, rerender } = renderHook(({ ready }) => useSidePanelStartupRoute(ready), {
+      initialProps: { ready: false },
+    })
     expect(result.current).toBe(true)
     expect(mocks.handleReady).not.toHaveBeenCalled()
 
@@ -82,9 +83,12 @@ describe('useSidePanelStartupRoute', () => {
 
   it('waits for the original lookup through StrictMode effect replay', async () => {
     let finishLookup!: () => void
-    mocks.handleReady.mockImplementation(() => new Promise<void>((resolve) => {
-      finishLookup = resolve
-    }))
+    mocks.handleReady.mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          finishLookup = resolve
+        })
+    )
     const { result } = renderHook(() => useSidePanelStartupRoute(true), {
       wrapper: ({ children }: PropsWithChildren) => createElement(StrictMode, null, children),
     })

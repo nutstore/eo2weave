@@ -45,9 +45,7 @@ describe('ContextUsageBar popover mounting', () => {
 
   it('renders nothing when neither usage nor a model window is known', () => {
     useSettingsStore.setState({ providerType: '' as never, modelName: '' })
-    const { container } = render(
-      <ContextUsageBar contextWindowUsage={null} isProcessing={false} />,
-    )
+    const { container } = render(<ContextUsageBar contextWindowUsage={null} isProcessing={false} />)
     expect(container).toBeEmptyDOMElement()
   })
 
@@ -70,7 +68,7 @@ describe('ContextUsageBar popover mounting', () => {
     render(
       <div data-testid="composer" style={{ overflow: 'hidden' }}>
         <ContextUsageBar contextWindowUsage={largeWindowUsage} isProcessing={false} />
-      </div>,
+      </div>
     )
 
     fireEvent.click(screen.getByRole('button', { name: /contextUsage/ }))
@@ -101,7 +99,7 @@ describe('ContextUsageBar popover mounting', () => {
     // The gate is named once, as a value — not as a budget equation.
     expect(popover.textContent).toContain('conversation.usage.triggersAtBudget')
     expect(
-      screen.getByRole('button', { name: /contextUsage/ }).getAttribute('aria-label'),
+      screen.getByRole('button', { name: /contextUsage/ }).getAttribute('aria-label')
     ).toContain('100K / 300K')
   })
 
@@ -124,7 +122,7 @@ describe('ContextUsageBar popover mounting', () => {
     expect(popover.textContent).toContain('conversation.usage.triggersAtWindow')
     // No tiers: the whole window is the budget.
     expect(
-      screen.getByRole('button', { name: /contextUsage/ }).getAttribute('aria-label'),
+      screen.getByRole('button', { name: /contextUsage/ }).getAttribute('aria-label')
     ).toContain('40K / 128K')
   })
 

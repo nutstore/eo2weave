@@ -34,8 +34,12 @@ describe('page action extension authorization', () => {
 
   it('rejects missing and lookalike sender URLs', () => {
     expect(isTrustedCreatorWeaveSenderUrl(undefined)).toBe(false)
-    expect(isTrustedCreatorWeaveSenderUrl(`${CW_WEBAPP_ORIGIN_LEGACY}.attacker.example`)).toBe(false)
-    expect(isTrustedCreatorWeaveSenderUrl(`https://evil.example/${CW_WEBAPP_ORIGIN_LEGACY}`)).toBe(false)
+    expect(isTrustedCreatorWeaveSenderUrl(`${CW_WEBAPP_ORIGIN_LEGACY}.attacker.example`)).toBe(
+      false
+    )
+    expect(isTrustedCreatorWeaveSenderUrl(`https://evil.example/${CW_WEBAPP_ORIGIN_LEGACY}`)).toBe(
+      false
+    )
     expect(isTrustedCreatorWeaveSenderUrl(`${CW_WEBAPP_ORIGIN_LEGACY}:444`)).toBe(false)
   })
 

@@ -34,10 +34,20 @@ describe('directMode tool filtering', () => {
   // names, the checks below fail LOUDLY instead of silently passing because
   // they iterate the very set under test.
   const REQUIRED_FOLDER_DEPENDENT_TOOLS = [
-    'read', 'write', 'edit', 'delete', 'ls', 'search',
-    'snapshot_status', 'snapshot_diff', 'snapshot_log', 'snapshot_show',
-    'snapshot_restore', 'sync-to-opfs',
-    'read_image', 'ocr',
+    'read',
+    'write',
+    'edit',
+    'delete',
+    'ls',
+    'search',
+    'snapshot_status',
+    'snapshot_diff',
+    'snapshot_log',
+    'snapshot_show',
+    'snapshot_restore',
+    'sync-to-opfs',
+    'read_image',
+    'ocr',
   ] as const
 
   // Independent enumeration of host-capable tools (exec/processes need the
@@ -46,8 +56,12 @@ describe('directMode tool filtering', () => {
   // exists). If the direct-mode guard ever drops one of these, the checks
   // below fail loudly.
   const REQUIRED_HOST_CAPABLE_TOOLS = [
-    'exec', 'processes', 'sync-to-disk', 'detect_conflicts',
-    'create_checkpoint', 'rollback_checkpoint',
+    'exec',
+    'processes',
+    'sync-to-disk',
+    'detect_conflicts',
+    'create_checkpoint',
+    'rollback_checkpoint',
   ] as const
 
   // Registry setup runs in shared setup, not inside the first test: the
@@ -94,10 +108,21 @@ describe('directMode tool filtering', () => {
     // Retained capabilities (design decision): page_*, run_python, skills,
     // webmcp app-tools (external bridge), spawn_subagent, schedule.
     for (const name of [
-      'run_python', 'bash', 'web_search', 'web_fetch',
-      'page_snapshot', 'page_click', 'page_screenshot',
-      'read_skill', 'search_skills', 'search_tools', 'call_tool',
-      'spawn_subagent', 'manage_schedule', 'ask_user_question', 'generate_image',
+      'run_python',
+      'bash',
+      'web_search',
+      'web_fetch',
+      'page_snapshot',
+      'page_click',
+      'page_screenshot',
+      'read_skill',
+      'search_skills',
+      'search_tools',
+      'call_tool',
+      'spawn_subagent',
+      'manage_schedule',
+      'ask_user_question',
+      'generate_image',
     ]) {
       expect(isToolAllowedInDirectMode(name), name).toBe(true)
     }
@@ -135,7 +160,14 @@ describe('directMode tool filtering', () => {
     // Retained capabilities survive in direct mode. web_search/web_fetch are
     // registered unconditionally (the extension is optional at runtime), so a
     // standalone chat keeps them too — a bare registry must expose them.
-    for (const name of ['run_python', 'bash', 'spawn_subagent', 'manage_schedule', 'web_search', 'web_fetch']) {
+    for (const name of [
+      'run_python',
+      'bash',
+      'spawn_subagent',
+      'manage_schedule',
+      'web_search',
+      'web_fetch',
+    ]) {
       expect(directNames, `direct must keep ${name}`).toContain(name)
     }
   })
@@ -217,7 +249,9 @@ describe('directMode tool filtering', () => {
     // project context with no directoryHandle the executor (not the guard)
     // answers with the specific no_directory error; and assert a positive
     // success via ask_user_question (documented fallback, proven above).
-    const projectContext = { directoryHandle: null } as unknown as Parameters<typeof registry.execute>[2]
+    const projectContext = { directoryHandle: null } as unknown as Parameters<
+      typeof registry.execute
+    >[2]
     const projectRaw = await registry.execute('ls', {}, projectContext)
     expect(JSON.parse(projectRaw)).toEqual({
       ok: false,
@@ -331,11 +365,7 @@ describe('directMode tool filtering', () => {
     const projectContext = {
       directoryHandle: null,
     } as unknown as Parameters<typeof registry.executeNoRetry>[2]
-    const raw = await registry.executeNoRetry(
-      'db_query',
-      { sql: 'nonsense' },
-      projectContext
-    )
+    const raw = await registry.executeNoRetry('db_query', { sql: 'nonsense' }, projectContext)
     const parsed = JSON.parse(raw) as { error?: { code?: string } | string }
     expect(typeof parsed.error === 'string' ? parsed.error : parsed.error?.code).toBeTruthy()
     expect(JSON.stringify(parsed)).not.toContain('standalone chat')

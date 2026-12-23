@@ -141,9 +141,7 @@ export function CreateProjectDialog({
       const picked = await pickNativeHostRoot()
       if (!picked) return
       if (pickedNative.some((entry) => entry.displayName === picked.displayName)) {
-        toast.info(
-          t('projectHome.dialogs.folderAlreadyAdded', { name: picked.displayName }),
-        )
+        toast.info(t('projectHome.dialogs.folderAlreadyAdded', { name: picked.displayName }))
         return
       }
       setPickedNative((current) => [...current, picked])
@@ -182,10 +180,7 @@ export function CreateProjectDialog({
         try {
           await setHandle(pid, entry.handle)
         } catch (error) {
-          console.error(
-            `[CreateProjectDialog] Failed to bind folder "${entry.name}":`,
-            error,
-          )
+          console.error(`[CreateProjectDialog] Failed to bind folder "${entry.name}":`, error)
         }
       }
       // Bind the native-host scopes authorized during this dialog session.
@@ -195,7 +190,7 @@ export function CreateProjectDialog({
         } catch (error) {
           console.error(
             `[CreateProjectDialog] Failed to bind native-host root "${entry.displayName}":`,
-            error,
+            error
           )
         }
       }
@@ -205,7 +200,17 @@ export function CreateProjectDialog({
       console.error('[CreateProjectDialog] Create failed:', error)
       setSubmitting(false)
     }
-  }, [name, pickedFs, pickedNative, submitting, ensureProject, setHandle, bindNativeHostRoot, onProjectCreated, onOpenChange])
+  }, [
+    name,
+    pickedFs,
+    pickedNative,
+    submitting,
+    ensureProject,
+    setHandle,
+    bindNativeHostRoot,
+    onProjectCreated,
+    onOpenChange,
+  ])
 
   const canSubmit = name.trim().length > 0 && !submitting
   const hasPicks = pickedFs.length > 0 || pickedNative.length > 0
@@ -350,21 +355,11 @@ export function CreateProjectDialog({
           </div>
         </BrandDialogBody>
         <BrandDialogFooter>
-          <BrandButton
-            variant="ghost"
-            onClick={handleClose}
-            disabled={submitting}
-          >
+          <BrandButton variant="ghost" onClick={handleClose} disabled={submitting}>
             {t('common.cancel')}
           </BrandButton>
-          <BrandButton
-            variant="primary"
-            onClick={() => void handleSubmit()}
-            disabled={!canSubmit}
-          >
-            {submitting
-              ? t('projectHome.dialogs.creating')
-              : t('projectHome.dialogs.createButton')}
+          <BrandButton variant="primary" onClick={() => void handleSubmit()} disabled={!canSubmit}>
+            {submitting ? t('projectHome.dialogs.creating') : t('projectHome.dialogs.createButton')}
           </BrandButton>
         </BrandDialogFooter>
       </BrandDialogContent>

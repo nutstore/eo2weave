@@ -20,7 +20,7 @@ export type AnalyticsProps = Record<string, unknown>
 
 /** Union of every allowed property name — used by the SDK-level safety net. */
 const ALL_ALLOWED_PROPERTIES: ReadonlySet<string> = new Set(
-  Object.values(ANALYTICS_PROPERTY_ALLOW_LIST).flat(),
+  Object.values(ANALYTICS_PROPERTY_ALLOW_LIST).flat()
 )
 
 export function isAnalyticsEventName(name: string): name is AnalyticsEventName {

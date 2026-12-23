@@ -61,7 +61,9 @@ vi.mock('@/store/folder-access.store', () => {
     selector ? selector(state) : state
   useFolderAccessStore.getState = () => state
   useFolderAccessStore.setState = (
-    partial: Partial<Record<string, unknown>> | ((s: Record<string, unknown>) => Partial<Record<string, unknown>>)
+    partial:
+      | Partial<Record<string, unknown>>
+      | ((s: Record<string, unknown>) => Partial<Record<string, unknown>>)
   ) => {
     state = { ...state, ...(typeof partial === 'function' ? partial(state) : partial) }
   }
@@ -176,18 +178,14 @@ describe('FolderPermissionBanner (issue #83)', () => {
     const user = userEvent.setup()
     const { rerender } = render(<FolderPermissionBanner />)
     await user.click(screen.getByRole('button', { name: 'projectRoots.bannerReauthorize' }))
-    await waitFor(() =>
-      expect(mocks.requestPermission).toHaveBeenCalledWith({ mode: 'readwrite' })
-    )
+    await waitFor(() => expect(mocks.requestPermission).toHaveBeenCalledWith({ mode: 'readwrite' }))
     // The successful restore must call loadRoots() to refresh root statuses.
     await waitFor(() => expect(mocks.loadRoots).toHaveBeenCalled())
     // The mock store doesn't notify subscribers — re-render to let the
     // component read the state loadRoots() just wrote. The banner must
     // disappear because of the grant flow's refresh, not a manual edit.
     rerender(<FolderPermissionBanner />)
-    await waitFor(() =>
-      expect(screen.queryByTestId('folder-permission-banner')).toBeNull()
-    )
+    await waitFor(() => expect(screen.queryByTestId('folder-permission-banner')).toBeNull())
   })
 
   it('still treats the grant as success when loadRoots rejects after a grant', async () => {
@@ -197,7 +195,9 @@ describe('FolderPermissionBanner (issue #83)', () => {
     render(<FolderPermissionBanner />)
     await user.click(screen.getByRole('button', { name: 'projectRoots.bannerReauthorize' }))
     // The grant must not be reported as a failure…
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('projectRoots.permissionRestored'))
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith('projectRoots.permissionRestored')
+    )
     expect(toast.error).not.toHaveBeenCalledWith('projectRoots.permissionFailed')
     // …and the agent store must still be synced with the granted handle.
     await waitFor(() => expect(useAgentStore.setState).toHaveBeenCalled())
@@ -209,8 +209,9 @@ describe('FolderPermissionBanner (issue #83)', () => {
     // next to a banner still showing that folder as expired.
     await waitFor(() =>
       expect(
-        (useFolderAccessStore.getState() as { roots: Array<{ id: string; status: string }> })
-          .roots.find((r) => r.id === 'root-photos')?.status
+        (
+          useFolderAccessStore.getState() as { roots: Array<{ id: string; status: string }> }
+        ).roots.find((r) => r.id === 'root-photos')?.status
       ).toBe('ready')
     )
   })

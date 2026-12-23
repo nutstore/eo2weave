@@ -37,10 +37,11 @@ export function assertHeaderAscii(
     if (!NON_LATIN1_RE.test(value)) continue
 
     // Collect distinct offending characters for a helpful diagnostic.
-    const badChars = Array.from(
-      new Set(Array.from(value).filter((ch) => NON_LATIN1_RE.test(ch)))
-    )
-    const preview = badChars.slice(0, 5).map((c) => `"${c}"`).join(', ')
+    const badChars = Array.from(new Set(Array.from(value).filter((ch) => NON_LATIN1_RE.test(ch))))
+    const preview = badChars
+      .slice(0, 5)
+      .map((c) => `"${c}"`)
+      .join(', ')
 
     throw new Error(
       `Invalid ${context}: header "${key}" contains non-ASCII characters ` +

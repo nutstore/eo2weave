@@ -28,11 +28,17 @@ const { findAllMetaMock, findByConversationMock, getWorkspaceManagerMock } = vi.
 }))
 
 vi.mock('@/sqlite/repositories/subagent.repository', () => ({
-  getSubagentRepository: () => ({ findByWorkspaceId: async () => [], findMetadataByWorkspaceId: async () => [], deleteTask: async () => {} }),
+  getSubagentRepository: () => ({
+    findByWorkspaceId: async () => [],
+    findMetadataByWorkspaceId: async () => [],
+    deleteTask: async () => {},
+  }),
 }))
 vi.mock('@/sqlite/repositories/subagent-completion.repository', () => ({
   getSubagentCompletionRepository: () => ({
-    listRecoverable: async () => [], listProcessing: async () => [], cleanupConversation: async () => {},
+    listRecoverable: async () => [],
+    listProcessing: async () => [],
+    cleanupConversation: async () => {},
   }),
 }))
 
@@ -222,9 +228,11 @@ describe('conversation.store — round-3 Sourcery fixes (issue #147, PR #149)', 
     await useConversationStore.getState().loadFromDB()
 
     let rejectOldRead!: (error: Error) => void
-    findByConversationMock.mockReturnValueOnce(new Promise((_resolve, reject) => {
-      rejectOldRead = reject
-    }))
+    findByConversationMock.mockReturnValueOnce(
+      new Promise((_resolve, reject) => {
+        rejectOldRead = reject
+      })
+    )
     const oldSelection = useConversationStore.getState().setActive(CONV_B)
     findByConversationMock.mockResolvedValueOnce([])
     await useConversationStore.getState().setActive(CONV_A)
@@ -241,9 +249,11 @@ describe('conversation.store — round-3 Sourcery fixes (issue #147, PR #149)', 
     await useConversationStore.getState().loadFromDB()
 
     let resolveOldRead!: (messages: unknown[]) => void
-    findByConversationMock.mockReturnValueOnce(new Promise((resolve) => {
-      resolveOldRead = resolve
-    }))
+    findByConversationMock.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveOldRead = resolve
+      })
+    )
     const oldSelection = useConversationStore.getState().setActive(CONV_B)
     findByConversationMock.mockRejectedValueOnce(new Error('new read failed'))
     await useConversationStore.getState().setActive(CONV_B)
@@ -410,9 +420,7 @@ describe('conversation.store — round-3 Sourcery fixes (issue #147, PR #149)', 
     useConversationStore.setState((state) => {
       const conv = state.conversations.find((c) => c.id === CONV_B)
       if (conv) {
-        conv.messages = [
-          { id: 'seed-b', role: 'user', content: 'cached', timestamp: 1 } as never,
-        ]
+        conv.messages = [{ id: 'seed-b', role: 'user', content: 'cached', timestamp: 1 } as never]
         conv.messagesLoaded = true
       }
     })
@@ -497,7 +505,7 @@ describe('conversation.store — round-3 Sourcery fixes (issue #147, PR #149)', 
     // An earlier unresolved failure on record (e.g. from a previous load).
     sessionStorage.setItem(
       CONVERSATION_STORE_LOAD_ERROR_KEY,
-      JSON.stringify({ message: 'earlier failure', at: new Date().toISOString() }),
+      JSON.stringify({ message: 'earlier failure', at: new Date().toISOString() })
     )
 
     // The metadata pass fails; the retry recovers metadata AND transcript.
@@ -536,13 +544,19 @@ describe('conversation.store — round-4 in-flight transcript read race (PRRT_kw
       JSON.stringify({
         message: 'opfs init failed',
         at: new Date().toISOString(),
-      }),
+      })
     )
 
     // A stale in-memory conversation so setActive takes the lazy-read path.
     useConversationStore.setState((state) => {
       state.conversations = [
-        { ...meta(CONV_B, 'stale'), messages: [], messagesLoaded: false, mountRefCount: 0, collectedAssets: [] } as never,
+        {
+          ...meta(CONV_B, 'stale'),
+          messages: [],
+          messagesLoaded: false,
+          mountRefCount: 0,
+          collectedAssets: [],
+        } as never,
       ]
       state.activeConversationId = null
     })

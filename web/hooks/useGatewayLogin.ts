@@ -79,11 +79,16 @@ export function useGatewayLogin(): UseGatewayLoginResult {
       // Capture the attempt start BEFORE approval: approval can take
       // minutes, and a logout during it must invalidate this attempt.
       const attemptStartedAt = Date.now()
-      const tokens = await performDeviceCodeFlow(baseURL, clientId, (state) => {
-        if (mountedRef.current && !attempt.signal.aborted) {
-          setAuthState(state)
-        }
-      }, attempt.signal)
+      const tokens = await performDeviceCodeFlow(
+        baseURL,
+        clientId,
+        (state) => {
+          if (mountedRef.current && !attempt.signal.aborted) {
+            setAuthState(state)
+          }
+        },
+        attempt.signal
+      )
       attempt.signal.throwIfAborted()
       if (DEV) console.log('[useGatewayLogin] got tokens, saving...')
 

@@ -12,7 +12,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const routerReplaceMock = vi.fn()
 
-const searchParamsMock = vi.fn<() => URLSearchParams>(() => new URLSearchParams('skill=cw-legal-evidence-chain'))
+const searchParamsMock = vi.fn<() => URLSearchParams>(
+  () => new URLSearchParams('skill=cw-legal-evidence-chain')
+)
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace: routerReplaceMock, push: vi.fn(), back: vi.fn() }),
@@ -60,8 +62,7 @@ vi.mock('@/skills/skill-manager', () => ({
 const checkAiReadinessMock = vi.fn()
 
 vi.mock('@/lib/skill-install-flow', async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import('@/lib/skill-install-flow')>()
+  const actual = await importOriginal<typeof import('@/lib/skill-install-flow')>()
   return {
     // Pure prefill helpers stay REAL (#135 review round 3): the page tests
     // must observe the production prefill contract (trailing space, prompt
@@ -139,7 +140,9 @@ const { setActiveProjectMock, useProjectStoreMock, projectState } = vi.hoisted((
 })
 
 vi.mock('@/store/input-draft.store', () => ({
-  useInputDraftStore: { getState: () => ({ saveDraft: saveDraftMock, peekDraft: () => inputDraftPeekMock() }) },
+  useInputDraftStore: {
+    getState: () => ({ saveDraft: saveDraftMock, peekDraft: () => inputDraftPeekMock() }),
+  },
 }))
 
 type InputDraft = { text: string; mentionedAgentIds: string[]; selectedFiles: string[] }
@@ -218,11 +221,11 @@ describe('SkillInstallPage (issue #126)', () => {
             ])
             resolve()
           }
-        }),
+        })
     )
     // Expose the resolver for tests that drive the flow manually.
-    ;(refreshUserSkillsMock as unknown as { __resolveRefresh: () => void }).__resolveRefresh =
-      () => resolveRefresh()
+    ;(refreshUserSkillsMock as unknown as { __resolveRefresh: () => void }).__resolveRefresh = () =>
+      resolveRefresh()
     checkAiReadinessMock.mockResolvedValue({ ready: true, creditExhausted: false })
     searchParamsMock.mockReturnValue(new URLSearchParams('skill=cw-legal-evidence-chain'))
   })
@@ -291,7 +294,7 @@ describe('SkillInstallPage (issue #126)', () => {
     installSkillFromUrlMock.mockReturnValue(
       new Promise((resolve) => {
         resolveInstall = () => resolve({ count: 4, manifest: ENTRY })
-      }),
+      })
     )
     render(<SkillInstallPage />)
     // Details render first.
@@ -303,7 +306,7 @@ describe('SkillInstallPage (issue #126)', () => {
       expect(installSkillFromUrlMock).toHaveBeenCalledWith(
         '/skills/cw-legal-evidence-chain.zip',
         expect.any(Function),
-        expect.objectContaining({ focusDirName: 'cw-legal-evidence-chain' }),
+        expect.objectContaining({ focusDirName: 'cw-legal-evidence-chain' })
       )
     })
     // While the download is pending, the page must neither register nor navigate.
@@ -331,13 +334,13 @@ describe('SkillInstallPage (issue #126)', () => {
     // Ordering: installation MUST be awaited before registration — refresh
     // may only start after the installer promise resolved.
     expect(refreshUserSkillsMock.mock.invocationCallOrder[0]).toBeGreaterThan(
-      installSkillFromUrlMock.mock.invocationCallOrder[0],
+      installSkillFromUrlMock.mock.invocationCallOrder[0]
     )
     // Ordering: registration MUST complete before navigation — with the
     // pending-then-resolved mock above, a missing `await` would navigate
     // while refreshUserSkills is still pending and fail this check.
     expect(refreshUserSkillsMock.mock.invocationCallOrder[0]).toBeLessThan(
-      routerReplaceMock.mock.invocationCallOrder[0],
+      routerReplaceMock.mock.invocationCallOrder[0]
     )
     // Ordering: the draft write MUST precede router.replace — otherwise a
     // visitor can arrive at the conversation without the prefill (the
@@ -381,7 +384,9 @@ describe('SkillInstallPage (issue #126)', () => {
     // pending-then-resolved — see beforeEach).
     await waitFor(() => expect(refreshUserSkillsMock).toHaveBeenCalled())
     ;(refreshUserSkillsMock as unknown as { __resolveRefresh: () => void }).__resolveRefresh()
-    await waitFor(() => expect(screen.getByText('skillInstall.creditExhausted')).toBeInTheDocument())
+    await waitFor(() =>
+      expect(screen.getByText('skillInstall.creditExhausted')).toBeInTheDocument()
+    )
     expect(routerReplaceMock).not.toHaveBeenCalled()
     // A follow-up start proceeds to the conversation.
     fireEvent.click(screen.getByText('skillInstall.startUsing'))
@@ -402,7 +407,9 @@ describe('SkillInstallPage (issue #126)', () => {
     ;(refreshUserSkillsMock as unknown as { __resolveRefresh: () => void }).__resolveRefresh()
     await waitFor(() => expect(setActiveProjectMock).toHaveBeenCalledWith('auto-default'))
     await waitFor(() => {
-      expect(routerReplaceMock).toHaveBeenCalledWith('/projects/auto-default/workspaces/recent-conv')
+      expect(routerReplaceMock).toHaveBeenCalledWith(
+        '/projects/auto-default/workspaces/recent-conv'
+      )
     })
   })
 
@@ -472,7 +479,7 @@ describe('SkillInstallPage (issue #126)', () => {
       expect(installSkillFromUrlMock).toHaveBeenCalledWith(
         '/skills/cw-legal-evidence-chain.zip',
         expect.any(Function),
-        expect.objectContaining({ focusDirName: 'cw-legal-evidence-chain' }),
+        expect.objectContaining({ focusDirName: 'cw-legal-evidence-chain' })
       )
     })
   })
@@ -487,7 +494,7 @@ describe('SkillInstallPage (issue #126)', () => {
       expect(installSkillFromUrlMock).toHaveBeenCalledWith(
         '/skills/cw-legal-evidence-chain.zip',
         expect.any(Function),
-        expect.objectContaining({ focusDirName: 'cw-legal-evidence-chain' }),
+        expect.objectContaining({ focusDirName: 'cw-legal-evidence-chain' })
       )
     })
   })
@@ -527,14 +534,23 @@ describe('SkillInstallPage (issue #126)', () => {
     fireEvent.click(screen.getByText('skillInstall.installButton'))
     await waitFor(() => expect(refreshUserSkillsMock).toHaveBeenCalled())
     ;(refreshUserSkillsMock as unknown as { __resolveRefresh: () => void }).__resolveRefresh()
-    await waitFor(() => expect(screen.getByText('skillInstall.creditExhausted')).toBeInTheDocument())
+    await waitFor(() =>
+      expect(screen.getByText('skillInstall.creditExhausted')).toBeInTheDocument()
+    )
 
     // Visitor changes the skill query → new entry loads; the OLD credit
     // warning must not linger on the new details view.
     checkAiReadinessMock.mockResolvedValue({ ready: true, creditExhausted: false })
     searchParamsMock.mockReturnValue(new URLSearchParams('skill=other-skill'))
     fetchSkillStoreManifestMock.mockResolvedValue({
-      skills: [{ ...ENTRY, dirName: 'other-skill', name: 'other-skill', zipUrl: '/skills/other-skill.zip' }],
+      skills: [
+        {
+          ...ENTRY,
+          dirName: 'other-skill',
+          name: 'other-skill',
+          zipUrl: '/skills/other-skill.zip',
+        },
+      ],
     })
     // A search-param change only reaches the component on a re-render.
     rerender(<SkillInstallPage />)
@@ -547,7 +563,7 @@ describe('SkillInstallPage (issue #126)', () => {
     installSkillFromUrlMock.mockReturnValue(
       new Promise((resolve) => {
         resolveInstall = () => resolve({ count: 4, manifest: ENTRY })
-      }),
+      })
     )
     const { rerender } = render(<SkillInstallPage />)
     await waitFor(() => expect(screen.getByText('cw-legal-evidence-chain')).toBeInTheDocument())
@@ -557,7 +573,7 @@ describe('SkillInstallPage (issue #126)', () => {
     // The prompt param changes while the install is pending: the OLD flow
     // must abandon (no navigation, no stale prefill draft).
     searchParamsMock.mockReturnValue(
-      new URLSearchParams('skill=cw-legal-evidence-chain&prompt=new-question'),
+      new URLSearchParams('skill=cw-legal-evidence-chain&prompt=new-question')
     )
     rerender(<SkillInstallPage />)
     resolveInstall()
@@ -572,7 +588,7 @@ describe('SkillInstallPage (issue #126)', () => {
 
   it('prompt param is appended to the prefill', async () => {
     searchParamsMock.mockReturnValue(
-      new URLSearchParams('skill=cw-legal-evidence-chain&prompt=整理本案证据'),
+      new URLSearchParams('skill=cw-legal-evidence-chain&prompt=整理本案证据')
     )
     render(<SkillInstallPage />)
     await waitFor(() => expect(screen.getByText('cw-legal-evidence-chain')).toBeInTheDocument())
@@ -582,7 +598,7 @@ describe('SkillInstallPage (issue #126)', () => {
     await waitFor(() => {
       expect(saveDraftMock).toHaveBeenCalledWith(
         'recent-conv',
-        expect.objectContaining({ text: '/cw-legal-evidence-chain 整理本案证据' }),
+        expect.objectContaining({ text: '/cw-legal-evidence-chain 整理本案证据' })
       )
     })
   })
@@ -593,9 +609,7 @@ describe('SkillInstallPage (issue #126)', () => {
     // pre-fill the command and navigate into a conversation that cannot
     // use it.
     scanInstalledDirNamesMock.mockResolvedValue(new Set([ENTRY.dirName]))
-    getSkillsMock.mockReturnValue([
-      { id: `user:${ENTRY.dirName}`, source: 'user', enabled: false },
-    ])
+    getSkillsMock.mockReturnValue([{ id: `user:${ENTRY.dirName}`, source: 'user', enabled: false }])
     render(<SkillInstallPage />)
     await waitFor(() => expect(screen.getByText('skillInstall.installedBadge')).toBeInTheDocument())
     fireEvent.click(screen.getByText('skillInstall.startUsing'))
@@ -627,7 +641,7 @@ describe('SkillInstallPage (issue #126)', () => {
     result.rerender(<SkillInstallPage />)
     await waitFor(() => expect(checkAiReadinessMock).toHaveBeenCalledTimes(2))
     await waitFor(() =>
-      expect(screen.getByText('skillInstall.creditExhausted')).toBeInTheDocument(),
+      expect(screen.getByText('skillInstall.creditExhausted')).toBeInTheDocument()
     )
     expect(routerReplaceMock).not.toHaveBeenCalled()
     gatewayAuthHolder.state = { status: 'idle' }
@@ -639,13 +653,13 @@ describe('SkillInstallPage (issue #126)', () => {
       checkAiReadinessMock.mockResolvedValue({ ready: false, creditExhausted: false })
       const view = render(<SkillInstallPage />)
       await vi.waitFor(() =>
-        expect(screen.getByText('cw-legal-evidence-chain')).toBeInTheDocument(),
+        expect(screen.getByText('cw-legal-evidence-chain')).toBeInTheDocument()
       )
       fireEvent.click(screen.getByText('skillInstall.installButton'))
       await vi.waitFor(() => expect(refreshUserSkillsMock).toHaveBeenCalled())
       ;(refreshUserSkillsMock as unknown as { __resolveRefresh: () => void }).__resolveRefresh()
       await vi.waitFor(() =>
-        expect(screen.getByText('skillInstall.aiNotReady')).toBeInTheDocument(),
+        expect(screen.getByText('skillInstall.aiNotReady')).toBeInTheDocument()
       )
       // Start the (never-settling) login, then advance past the
       // login-request timeout: the UI must leave `requesting` and surface
@@ -656,7 +670,7 @@ describe('SkillInstallPage (issue #126)', () => {
       expect(screen.queryByText('skillInstall.loginTimeout')).not.toBeInTheDocument()
       await vi.advanceTimersByTimeAsync(1)
       await vi.waitFor(() =>
-        expect(screen.getByText('skillInstall.loginTimeout')).toBeInTheDocument(),
+        expect(screen.getByText('skillInstall.loginTimeout')).toBeInTheDocument()
       )
       // The skip escape remains usable afterwards.
       expect(screen.getAllByText('skillInstall.aiLater').length).toBeGreaterThan(0)
@@ -679,7 +693,9 @@ describe('SkillInstallPage (issue #126)', () => {
       fireEvent.click(screen.getByText('skillInstall.installButton'))
       await vi.waitFor(() => expect(refreshUserSkillsMock).toHaveBeenCalled())
       ;(refreshUserSkillsMock as unknown as { __resolveRefresh: () => void }).__resolveRefresh()
-      await vi.waitFor(() => expect(screen.getByText('skillInstall.aiNotReady')).toBeInTheDocument())
+      await vi.waitFor(() =>
+        expect(screen.getByText('skillInstall.aiNotReady')).toBeInTheDocument()
+      )
       fireEvent.click(screen.getByText('settings.gateway.login'))
       gatewayAuthHolder.state = { status: 'waiting' }
       view.rerender(<SkillInstallPage />)
@@ -697,7 +713,7 @@ describe('SkillInstallPage (issue #126)', () => {
     installSkillFromUrlMock.mockReturnValue(
       new Promise((resolve) => {
         resolveInstall = () => resolve({ count: 4, manifest: ENTRY })
-      }),
+      })
     )
     const { unmount } = render(<SkillInstallPage />)
     await waitFor(() => expect(screen.getByText('cw-legal-evidence-chain')).toBeInTheDocument())
@@ -721,9 +737,7 @@ describe('SkillInstallPage (issue #126)', () => {
     // arm panelState.settingsOpenRequest so the unified SettingsDialog
     // opens on the LLM tab, instead of dumping them on /projects (no
     // layout, no settings dialog, dead end).
-    const { useWorkspacePreferencesStore } = await import(
-      '@/store/workspace-preferences.store'
-    )
+    const { useWorkspacePreferencesStore } = await import('@/store/workspace-preferences.store')
     deployRegionHolder.enableGateway = false
     checkAiReadinessMock.mockResolvedValue({ ready: false, creditExhausted: false })
     projectState.activeProjectId = ''
@@ -735,14 +749,12 @@ describe('SkillInstallPage (issue #126)', () => {
       await waitFor(() => expect(refreshUserSkillsMock).toHaveBeenCalled())
       ;(refreshUserSkillsMock as unknown as { __resolveRefresh: () => void }).__resolveRefresh()
       await waitFor(() =>
-        expect(screen.getByText('skillInstall.aiGatewayUnavailable')).toBeInTheDocument(),
+        expect(screen.getByText('skillInstall.aiGatewayUnavailable')).toBeInTheDocument()
       )
       fireEvent.click(screen.getByText('skillInstall.aiOpenSettings'))
       await waitFor(() => expect(setActiveProjectMock).toHaveBeenCalledWith('auto-default'))
       expect(routerReplaceMock).toHaveBeenCalledWith('/projects/auto-default')
-      expect(
-        useWorkspacePreferencesStore.getState().panelState.settingsOpenRequest,
-      ).toBe(true)
+      expect(useWorkspacePreferencesStore.getState().panelState.settingsOpenRequest).toBe(true)
     } finally {
       deployRegionHolder.enableGateway = true
     }

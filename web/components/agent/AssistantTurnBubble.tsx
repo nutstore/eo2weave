@@ -28,14 +28,19 @@ import { Fragment, memo, type ReactNode, useContext, useRef, useState } from 're
 import { useParams, useRouter } from 'next/navigation'
 import { projectWorkspacePath, chatPath } from '@/lib/route-paths'
 import { formatTokens } from '@/lib/utils'
-import { ChevronDown, ChevronRight, Database, Split, AlertTriangle, Download, Minus, Plus } from 'lucide-react'
+import {
+  ChevronDown,
+  ChevronRight,
+  Database,
+  Split,
+  AlertTriangle,
+  Download,
+  Minus,
+  Plus,
+} from 'lucide-react'
 import { AgentIdentity } from './AgentIdentity'
 import type { Turn } from './group-messages'
-import type {
-  DraftAssistantStep,
-  Message,
-  ToolCall,
-} from '@/agent/message-types'
+import type { DraftAssistantStep, Message, ToolCall } from '@/agent/message-types'
 import { isInteractiveTool, isShowcaseTool } from '@/agent/tools/tool-capabilities'
 import { ReasoningSection } from './ReasoningSection'
 import { ToolCallDisplay } from './ToolCallDisplay'
@@ -127,7 +132,7 @@ function buildTimeline(
   streamingContent: StreamingContent | undefined,
   streamingState: StreamingState | undefined,
   isProcessing: boolean,
-  turnTimestamp: number,
+  turnTimestamp: number
 ): TimelineItem[] {
   // ── Non-processing: just committed messages in array order ──
   if (!isProcessing) {
@@ -142,11 +147,11 @@ function buildTimeline(
 
   // Collect committed info for dedup
   const committedToolCallIds = new Set(
-    committed.flatMap((msg) => msg.toolCalls?.map((tc) => tc.id) || []),
+    committed.flatMap((msg) => msg.toolCalls?.map((tc) => tc.id) || [])
   )
   const latestCommittedTs = committed.reduce(
     (max, msg) => Math.max(max, typeof msg.timestamp === 'number' ? msg.timestamp : 0),
-    0,
+    0
   )
 
   // Filter runtime steps
@@ -186,7 +191,7 @@ function buildTimeline(
         const alreadyCommitted = committed.some(
           (msg) =>
             (step.type === 'reasoning' ? msg.reasoning : msg.content) === step.content &&
-            step.content !== '',
+            step.content !== ''
         )
         if (stepTs >= latestCommittedTs && !alreadyCommitted) visibleSteps.push(step)
         break
@@ -301,7 +306,7 @@ function buildTimeline(
 function buildSuppressedIds(
   runtimeSteps: DraftAssistantStep[],
   toolResults: Map<string, string>,
-  currentToolCall: ToolCall | null,
+  currentToolCall: ToolCall | null
 ): Set<string> {
   const suppressed = new Set<string>()
   for (const step of runtimeSteps) {
@@ -379,9 +384,7 @@ function roundStatus(message: Message): 'failed' | 'stopped' | 'empty' | null {
  * that actually contains the status may say so — a turn-wide flag marked
  * healthy boxes as failed too.
  */
-function segmentStatus(
-  items: SplitItem[],
-): 'failed' | 'stopped' | 'empty' | null {
+function segmentStatus(items: SplitItem[]): 'failed' | 'stopped' | 'empty' | null {
   let found: 'failed' | 'stopped' | 'empty' | null = null
   for (const { item, parts } of items) {
     // Only the process half suppresses its status text (`failureStatus` is null
@@ -404,13 +407,13 @@ function segmentStatus(
 function hasNarrativePayload(message: Message): boolean {
   return Boolean(
     message.content ||
-      message.errorMessage ||
-      message.runChanges ||
-      message.kind === 'error' ||
-      message.kind === 'aborted' ||
-      message.kind === 'empty' ||
-      (message.images && message.images.length > 0) ||
-      (message.assets && message.assets.length > 0),
+    message.errorMessage ||
+    message.runChanges ||
+    message.kind === 'error' ||
+    message.kind === 'aborted' ||
+    message.kind === 'empty' ||
+    (message.images && message.images.length > 0) ||
+    (message.assets && message.assets.length > 0)
   )
 }
 
@@ -425,7 +428,12 @@ function hasNarrativePayload(message: Message): boolean {
  * the user asked for, never a step to bury in the log.
  */
 function classifyRound(round: TimelineItem): 'process' | 'narrative' | 'mixed' {
-  if (roundToolCalls(round).some((tc) => isInteractiveTool(tc.function.name) || isShowcaseTool(tc.function.name))) return 'narrative'
+  if (
+    roundToolCalls(round).some(
+      (tc) => isInteractiveTool(tc.function.name) || isShowcaseTool(tc.function.name)
+    )
+  )
+    return 'narrative'
   switch (round.kind) {
     case 'committed': {
       // A compression summary is bookkeeping about the process (what the
@@ -517,14 +525,14 @@ function segmentTurnTimeline(timeline: TimelineItem[]): TurnSegment[] {
         // autonomous round opens a fresh box BELOW the card instead of pulling
         // it into the box above (reading order stays causal).
         const closesEpoch = roundToolCalls(item).some(
-          (tc) => isInteractiveTool(tc.function.name) || isShowcaseTool(tc.function.name),
+          (tc) => isInteractiveTool(tc.function.name) || isShowcaseTool(tc.function.name)
         )
         // Only a QUESTION resumes the turn — the user answered and the agent
         // picked the work back up. A showcase card (generate_image) is a
         // deliverable, not an interruption: the work after it is ordinary
         // follow-on work and keeps the plain "已完成" header.
         const resumesAfterAnswer = roundToolCalls(item).some((tc) =>
-          isInteractiveTool(tc.function.name),
+          isInteractiveTool(tc.function.name)
         )
         if (hasWorkAfter(index) && !closesEpoch) {
           // Commentary: fold it in with the work it introduces. Its text half
@@ -549,7 +557,11 @@ function segmentTurnTimeline(timeline: TimelineItem[]): TurnSegment[] {
           // Same rule as above: text that introduces more work is commentary.
           pushProcess(item, 'narrative')
         } else {
-          segments.push({ kind: 'narrative', key: `${item.key}-narr`, item: { item, parts: 'narrative' } })
+          segments.push({
+            kind: 'narrative',
+            key: `${item.key}-narr`,
+            item: { item, parts: 'narrative' },
+          })
         }
         break
     }
@@ -585,7 +597,7 @@ const IterationLimitStepper = memo(function IterationLimitStepper() {
   const setMaxIterations = useSettingsStore((s) => s.setMaxIterations)
   const [draft, setDraft] = useState<string | null>(null)
   const [lastFinite, setLastFinite] = useState(() =>
-    maxIterations === 0 ? ITERATION_LIMIT_DEFAULT : maxIterations,
+    maxIterations === 0 ? ITERATION_LIMIT_DEFAULT : maxIterations
   )
 
   /** Write through the store; remember the last finite value for the ∞ toggle */
@@ -631,7 +643,7 @@ const IterationLimitStepper = memo(function IterationLimitStepper() {
             if (e.key === 'Enter') commitDraft()
             if (e.key === 'Escape') setDraft(null)
           }}
-          className="h-5 w-8 rounded border border-brand-400 bg-white text-center text-xs tabular-nums text-neutral-700 outline-none dark:bg-neutral-900 dark:text-neutral-200"
+          className="border-brand-400 h-5 w-8 rounded border bg-white text-center text-xs tabular-nums text-neutral-700 outline-none dark:bg-neutral-900 dark:text-neutral-200"
         />
       ) : (
         <button
@@ -709,7 +721,7 @@ export const AssistantTurnBubble = memo(function AssistantTurnBubble({
     streamingContent,
     streamingState,
     !!isProcessing,
-    turn.timestamp,
+    turn.timestamp
   )
 
   // Compute suppressed tool call IDs for committed message rendering
@@ -731,24 +743,29 @@ export const AssistantTurnBubble = memo(function AssistantTurnBubble({
   // marker accused the healthy ones.
   const turnIncomplete = turn.messages.some((msg) => roundStatus(msg) !== null)
   const segments = segmentTurnTimeline(timeline)
-  const processSegments = segments.filter((seg): seg is Extract<TurnSegment, { kind: 'process' }> => seg.kind === 'process')
+  const processSegments = segments.filter(
+    (seg): seg is Extract<TurnSegment, { kind: 'process' }> => seg.kind === 'process'
+  )
   // Completed disk writes remain visible when their raw process calls collapse:
   // one commit card per snapshot, placed under the segment holding that call.
-  const legacySnapshots = new Set(turn.messages.flatMap(message =>
-    message.runChanges ? [message.runChanges.snapshotId] : [],
-  ))
+  const legacySnapshots = new Set(
+    turn.messages.flatMap((message) => (message.runChanges ? [message.runChanges.snapshotId] : []))
+  )
   const commitSnapshotsBySegment = !isProcessing
-    ? processSegments.map((seg) => {
-        const snapshots = new Map<string, SyncCommitResult>()
-        for (const { item } of seg.items) {
-          if (item.kind !== 'committed') continue
-          for (const call of item.message.toolCalls ?? []) {
-            const commit = getSyncCommitResult(call.function.name, toolResults.get(call.id))
-            if (commit && !legacySnapshots.has(commit.snapshotId)) snapshots.set(commit.snapshotId, commit)
+    ? processSegments
+        .map((seg) => {
+          const snapshots = new Map<string, SyncCommitResult>()
+          for (const { item } of seg.items) {
+            if (item.kind !== 'committed') continue
+            for (const call of item.message.toolCalls ?? []) {
+              const commit = getSyncCommitResult(call.function.name, toolResults.get(call.id))
+              if (commit && !legacySnapshots.has(commit.snapshotId))
+                snapshots.set(commit.snapshotId, commit)
+            }
           }
-        }
-        return { key: seg.key, snapshots: [...snapshots.values()] }
-      }).filter((entry) => entry.snapshots.length > 0)
+          return { key: seg.key, snapshots: [...snapshots.values()] }
+        })
+        .filter((entry) => entry.snapshots.length > 0)
     : []
   // While streaming the box is open (it IS the progress indicator); once the
   // run ends it closes to its header. A turn with an incomplete round opens its
@@ -774,7 +791,6 @@ export const AssistantTurnBubble = memo(function AssistantTurnBubble({
   // and the message list owns scrolling (which ConversationMessages already
   // follows while a turn streams, guarded by isUserAtBottomRef).
 
-
   // Last message with content for copy button
   const lastMessageWithContent = [...turn.messages].reverse().find((msg) => msg.content)
 
@@ -787,7 +803,9 @@ export const AssistantTurnBubble = memo(function AssistantTurnBubble({
     if (!branchPointMessageId) return
     setIsBranching(true)
     try {
-      const branched = await useConversationStore.getState().branchConversation(conversationId, branchPointMessageId)
+      const branched = await useConversationStore
+        .getState()
+        .branchConversation(conversationId, branchPointMessageId)
       // Navigate to the new branched conversation so syncFromRoute triggers workspace switching.
       // Standalone chats have no project segment: navigate inside /chats, otherwise the
       // route keeps the old chat id and the chats gate pins its loading spinner on the
@@ -832,7 +850,7 @@ export const AssistantTurnBubble = memo(function AssistantTurnBubble({
                   // In the answer flow only reasoning goes borderless: a tool
                   // card there is a result the user may want to inspect.
                   false,
-                  true,
+                  true
                 )}
               </Fragment>
             )
@@ -866,7 +884,7 @@ export const AssistantTurnBubble = memo(function AssistantTurnBubble({
                       !isProcessing,
                       // Inside the box: plain text rows, not a stack of cards.
                       true,
-                      true,
+                      true
                     )
                   }
                 />
@@ -874,9 +892,15 @@ export const AssistantTurnBubble = memo(function AssistantTurnBubble({
               {/* Completed disk writes stay visible under the segment whose
                   calls made them — outside the disclosure, so a collapsed
                   segment never hides an outcome. */}
-              {commits && commits.snapshots.map((commit) => (
-                <RunChangesCard key={commit.snapshotId} snapshotId={commit.snapshotId} syncedPaths={commit.syncedPaths} defaultExpanded />
-              ))}
+              {commits &&
+                commits.snapshots.map((commit) => (
+                  <RunChangesCard
+                    key={commit.snapshotId}
+                    snapshotId={commit.snapshotId}
+                    syncedPaths={commit.syncedPaths}
+                    defaultExpanded
+                  />
+                ))}
             </Fragment>
           )
         })}
@@ -901,14 +925,13 @@ export const AssistantTurnBubble = memo(function AssistantTurnBubble({
           </div>
         )}
 
-
         {/* Iteration limit reached hint (only when not processing) */}
         {!isProcessing && !isWaiting && iterationLimitReached && (
           <div className="flex items-start gap-1.5 rounded-md px-2.5 py-1.5 text-xs leading-relaxed text-neutral-400 dark:text-neutral-500">
             <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             <span className="flex-1">
               {t('conversation.iterationLimit.reached', { count: iterationLimitReached })}
-              <span className="ml-1 text-neutral-350 dark:text-neutral-550">
+              <span className="text-neutral-350 dark:text-neutral-550 ml-1">
                 {t('conversation.iterationLimit.hint')}
               </span>
             </span>
@@ -916,7 +939,12 @@ export const AssistantTurnBubble = memo(function AssistantTurnBubble({
             {conversationActions?.sendMessage && (
               <button
                 type="button"
-                onClick={() => conversationActions.sendMessage!('继续', { consumePendingAssets: false, isResume: true })}
+                onClick={() =>
+                  conversationActions.sendMessage!('继续', {
+                    consumePendingAssets: false,
+                    isResume: true,
+                  })
+                }
                 className="shrink-0 rounded px-1.5 py-0.5 text-xs font-medium text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-700 dark:text-neutral-400 dark:hover:bg-neutral-800/30 dark:hover:text-neutral-300"
               >
                 {t('conversation.iterationLimit.continue')}
@@ -928,14 +956,16 @@ export const AssistantTurnBubble = memo(function AssistantTurnBubble({
         {/* Summary footer (only when not processing) */}
         {!isProcessing && !isWaiting && (
           <div className="flex items-center gap-2 text-xs text-neutral-400">
-            <span title={new Date(turn.timestamp).toLocaleString('zh-CN', {
-              year: 'numeric',
-              month: '2-digit',
-              day: '2-digit',
-              hour: '2-digit',
-              minute: '2-digit',
-              second: '2-digit',
-            })}>
+            <span
+              title={new Date(turn.timestamp).toLocaleString('zh-CN', {
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+              })}
+            >
               {new Date(turn.timestamp).toLocaleTimeString('zh-CN', {
                 hour: '2-digit',
                 minute: '2-digit',
@@ -944,16 +974,27 @@ export const AssistantTurnBubble = memo(function AssistantTurnBubble({
             {turn.totalUsage && (
               <span className="inline-flex items-center gap-1.5">
                 <span title={t('conversation.usage.input') || 'input (excl. cache)'}>
-                  ↑{formatTokens(turn.totalUsage.accumulatedPromptTokens ?? turn.totalUsage.promptTokens)}
+                  ↑
+                  {formatTokens(
+                    turn.totalUsage.accumulatedPromptTokens ?? turn.totalUsage.promptTokens
+                  )}
                 </span>
                 <span title={t('conversation.usage.output') || 'output'}>
-                  ↓{formatTokens(turn.totalUsage.accumulatedCompletionTokens ?? turn.totalUsage.completionTokens)}
+                  ↓
+                  {formatTokens(
+                    turn.totalUsage.accumulatedCompletionTokens ?? turn.totalUsage.completionTokens
+                  )}
                 </span>
                 {(() => {
-                  const cache = turn.totalUsage.accumulatedCacheTokens ?? turn.totalUsage.cacheReadTokens
+                  const cache =
+                    turn.totalUsage.accumulatedCacheTokens ?? turn.totalUsage.cacheReadTokens
                   return cache ? (
-                    <span className="inline-flex items-center gap-0.5" title={t('conversation.usage.cache') || 'cache hit'}>
-                      <Database className="h-3 w-3 text-neutral-400" />{formatTokens(cache)}
+                    <span
+                      className="inline-flex items-center gap-0.5"
+                      title={t('conversation.usage.cache') || 'cache hit'}
+                    >
+                      <Database className="h-3 w-3 text-neutral-400" />
+                      {formatTokens(cache)}
                     </span>
                   ) : null
                 })()}
@@ -963,7 +1004,10 @@ export const AssistantTurnBubble = memo(function AssistantTurnBubble({
               <CopyButton content={lastMessageWithContent.content} />
             )}
             {lastMessageWithContent?.content && (
-              <ShareButton content={lastMessageWithContent.content} messageId={lastMessageWithContent.id} />
+              <ShareButton
+                content={lastMessageWithContent.content}
+                messageId={lastMessageWithContent.id}
+              />
             )}
             <button
               type="button"
@@ -980,9 +1024,7 @@ export const AssistantTurnBubble = memo(function AssistantTurnBubble({
       </div>
 
       {/* Lightbox overlay for click-to-enlarge images */}
-      {lightboxSrc && (
-        <Lightbox src={lightboxSrc} onClose={() => setLightboxSrc(null)} />
-      )}
+      {lightboxSrc && <Lightbox src={lightboxSrc} onClose={() => setLightboxSrc(null)} />}
     </div>
   )
 })
@@ -1005,7 +1047,7 @@ function renderTimelineItem(
   /** Inside the process log: tool rows render as plain text, not cards. */
   bareTools = false,
   /** Reasoning rows render as plain text wherever they appear. */
-  bareReasoning = false,
+  bareReasoning = false
 ): ReactNode {
   switch (item.kind) {
     case 'committed':
@@ -1033,7 +1075,7 @@ function renderTimelineItem(
         streamingToolArgsByCallId,
         conversationId,
         bareTools,
-        bareReasoning,
+        bareReasoning
       )
 
     case 'fallback-content':
@@ -1055,9 +1097,7 @@ function renderTimelineItem(
           isExecuting={true}
           bare={bareTools}
           streamingArgs={
-            streamingToolArgsByCallId?.[item.toolCall.id] ||
-            streamingToolArgs ||
-            undefined
+            streamingToolArgsByCallId?.[item.toolCall.id] || streamingToolArgs || undefined
           }
           conversationId={conversationId ?? undefined}
         />
@@ -1072,7 +1112,7 @@ function renderRuntimeStep(
   streamingToolArgsByCallId: Record<string, string> | undefined,
   conversationId: string | null | undefined,
   bareTools = false,
-  bareReasoning = false,
+  bareReasoning = false
 ): ReactNode {
   if (step.type === 'reasoning') {
     if (!step.content) return null
@@ -1303,9 +1343,7 @@ const ProcessDisclosure = memo(function ProcessDisclosure({
            long log feel stuck in a narrow side panel. Individual rows keep
            their own caps (reasoning, tool args/results) — one oversized result
            is a different problem from the log being long. */
-        <div className="space-y-1 py-1">
-          {children}
-        </div>
+        <div className="space-y-1 py-1">{children}</div>
       )}
     </div>
   )
@@ -1346,7 +1384,7 @@ const StreamingContentSection = memo(function StreamingContentSection({
 }) {
   const streamingMarkdown = useStreamingMarkdown(
     content ?? '',
-    isStreamingContent && !!renderMarkdownWhileStreaming,
+    isStreamingContent && !!renderMarkdownWhileStreaming
   )
   return (
     <>
@@ -1373,7 +1411,10 @@ const StreamingContentSection = memo(function StreamingContentSection({
             if (renderMarkdownWhileStreaming) {
               return streamingMarkdown.renderMarkdown ? (
                 <div className="prose max-w-prose overflow-x-auto break-words">
-                  <MarkdownContent content={streamingMarkdown.content} streaming={isStreamingContent} />
+                  <MarkdownContent
+                    content={streamingMarkdown.content}
+                    streaming={isStreamingContent}
+                  />
                 </div>
               ) : (
                 <div className="max-w-prose whitespace-pre-wrap break-words">{content}</div>
@@ -1398,220 +1439,239 @@ const StreamingContentSection = memo(function StreamingContentSection({
 })
 
 /** Renders one assistant message step inside a turn */
-const AssistantStep = memo(function AssistantStep({
-  message,
-  parts,
-  toolResults,
-  showDivider,
-  suppressExecutingToolCallIds,
-  conversationId,
-  onPreviewAsset,
-  onImageClick,
-  hideCommitCards,
-  bare = false,
-  bareReasoning = false,
-}: {
-  message: Message
-  /** Which halves of the round render here — a mixed message contributes its
-   *  reasoning/tool calls to the process log and its text/media to the flow. */
-  parts: SplitItem['parts']
-  toolResults: Map<string, string>
-  showDivider: boolean
-  suppressExecutingToolCallIds?: Set<string>
-  conversationId?: string
-  onPreviewAsset?: (name: string, blob: Blob) => void
-  onImageClick?: (src: string) => void
-  hideCommitCards?: boolean
-  /** Inside the process log: tool rows render as plain text, not cards. */
-  bare?: boolean
-  /** Reasoning rows render as plain text wherever they appear. */
-  bareReasoning?: boolean
-}) {
-  const t = useT()
-  const conversationActions = useContext(ConversationActionContext)
-  const contentRef = useRef<HTMLDivElement>(null)
-  // Mixed committed messages render in BOTH regions with different halves:
-  // the log gets reasoning + tool calls, the flow gets text/media/failure.
-  const showNarrativeParts = parts !== 'process'
-  const showProcessParts = parts !== 'narrative'
-  const hasReasoning = showProcessParts && !!message.reasoning
-  const hasContent = showNarrativeParts && !!message.content
-  const hasImages = showNarrativeParts && !!(message.images && message.images.length > 0)
-  const hasAssets = showNarrativeParts && !!(message.assets && message.assets.length > 0)
-  const visibleToolCalls = showProcessParts
-    ? message.toolCalls?.filter((tc) => !suppressExecutingToolCallIds?.has(tc.id)) || []
-    : []
-  const hasToolCalls = visibleToolCalls.length > 0
-  const isContextSummary = message.kind === 'context_summary'
-  const isRunChanges = showNarrativeParts && message.kind === 'run_changes'
-  const failureStatus = !showNarrativeParts
-    ? null
-    : message.kind === 'empty'
-      ? t('conversation.error.emptyTurn')
-      : message.kind === 'error'
-        ? t('conversation.error.failed')
+const AssistantStep = memo(
+  function AssistantStep({
+    message,
+    parts,
+    toolResults,
+    showDivider,
+    suppressExecutingToolCallIds,
+    conversationId,
+    onPreviewAsset,
+    onImageClick,
+    hideCommitCards,
+    bare = false,
+    bareReasoning = false,
+  }: {
+    message: Message
+    /** Which halves of the round render here — a mixed message contributes its
+     *  reasoning/tool calls to the process log and its text/media to the flow. */
+    parts: SplitItem['parts']
+    toolResults: Map<string, string>
+    showDivider: boolean
+    suppressExecutingToolCallIds?: Set<string>
+    conversationId?: string
+    onPreviewAsset?: (name: string, blob: Blob) => void
+    onImageClick?: (src: string) => void
+    hideCommitCards?: boolean
+    /** Inside the process log: tool rows render as plain text, not cards. */
+    bare?: boolean
+    /** Reasoning rows render as plain text wherever they appear. */
+    bareReasoning?: boolean
+  }) {
+    const t = useT()
+    const conversationActions = useContext(ConversationActionContext)
+    const contentRef = useRef<HTMLDivElement>(null)
+    // Mixed committed messages render in BOTH regions with different halves:
+    // the log gets reasoning + tool calls, the flow gets text/media/failure.
+    const showNarrativeParts = parts !== 'process'
+    const showProcessParts = parts !== 'narrative'
+    const hasReasoning = showProcessParts && !!message.reasoning
+    const hasContent = showNarrativeParts && !!message.content
+    const hasImages = showNarrativeParts && !!(message.images && message.images.length > 0)
+    const hasAssets = showNarrativeParts && !!(message.assets && message.assets.length > 0)
+    const visibleToolCalls = showProcessParts
+      ? message.toolCalls?.filter((tc) => !suppressExecutingToolCallIds?.has(tc.id)) || []
+      : []
+    const hasToolCalls = visibleToolCalls.length > 0
+    const isContextSummary = message.kind === 'context_summary'
+    const isRunChanges = showNarrativeParts && message.kind === 'run_changes'
+    const failureStatus = !showNarrativeParts
+      ? null
+      : message.kind === 'empty'
+        ? t('conversation.error.emptyTurn')
+        : message.kind === 'error'
+          ? t('conversation.error.failed')
+          : message.kind === 'aborted'
+            ? t('conversation.error.aborted')
+            : // A turn with visible text can still be INCOMPLETE (stop reason
+              // 'length') — chat must say so, aligning with the export path
+              // which already surfaces the same status (issue #165, item 5).
+              message.stopReason === 'length'
+              ? t('conversation.error.truncated')
+              : null
+    const failureStatusClass =
+      message.kind === 'error'
+        ? 'text-sm text-red-700 dark:text-red-300'
         : message.kind === 'aborted'
-          ? t('conversation.error.aborted')
-          : // A turn with visible text can still be INCOMPLETE (stop reason
-            // 'length') — chat must say so, aligning with the export path
-            // which already surfaces the same status (issue #165, item 5).
-            message.stopReason === 'length'
-            ? t('conversation.error.truncated')
-            : null
-  const failureStatusClass =
-    message.kind === 'error'
-      ? 'text-sm text-red-700 dark:text-red-300'
-      : message.kind === 'aborted'
-        ? 'text-sm text-neutral-600 dark:text-neutral-300'
-        : 'text-sm text-amber-700 dark:text-amber-300'
+          ? 'text-sm text-neutral-600 dark:text-neutral-300'
+          : 'text-sm text-amber-700 dark:text-amber-300'
 
-  return (
-    <>
-      {showDivider && <div className="border-t border-neutral-100 dark:border-neutral-700" />}
+    return (
+      <>
+        {showDivider && <div className="border-t border-neutral-100 dark:border-neutral-700" />}
 
-      {isRunChanges && message.runChanges && (
-        <RunChangesCard snapshotId={message.runChanges.snapshotId} />
-      )}
+        {isRunChanges && message.runChanges && (
+          <RunChangesCard snapshotId={message.runChanges.snapshotId} />
+        )}
 
-      {!isRunChanges && (hasReasoning || hasContent || hasImages || hasToolCalls || hasAssets || failureStatus || message.errorMessage) && (
-        <div className="space-y-2">
-          {failureStatus && (
-            <div role="status" className={failureStatusClass}>
-              {failureStatus}
-            </div>
-          )}
-          {showNarrativeParts && message.errorMessage && (
-            <div className="break-words text-xs text-neutral-600 dark:text-neutral-300">
-              {message.errorMessage}
-            </div>
-          )}
-          {hasReasoning && (
-            <ReasoningSection reasoning={message.reasoning!} durationMs={message.reasoningDurationMs} bare={bareReasoning} />
-          )}
-
-          {hasContent && (
-            <div
-              data-message-id={message.id}
-              className={
-                isContextSummary
-                  ? 'rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-base text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100'
-                  : // The answer is the page, not a card on it: a white box with a
-                    // ring around it made every reply look like a quoted document
-                    // and fought the process rows above it.
-                    'text-base text-neutral-800 dark:text-neutral-100'
-              }
-            >
-              {isContextSummary && <ContextSummaryCard content={message.content!} />}
-              {!isContextSummary && (
-                <div ref={contentRef} className="prose max-w-prose overflow-x-auto break-words select-text">
-                  <MarkdownContent content={message.content!} />
-                  <TextSelectionToolbar
-                    containerRef={contentRef}
-                    onQuote={conversationActions?.insertQuote}
-                  />
+        {!isRunChanges &&
+          (hasReasoning ||
+            hasContent ||
+            hasImages ||
+            hasToolCalls ||
+            hasAssets ||
+            failureStatus ||
+            message.errorMessage) && (
+            <div className="space-y-2">
+              {failureStatus && (
+                <div role="status" className={failureStatusClass}>
+                  {failureStatus}
                 </div>
+              )}
+              {showNarrativeParts && message.errorMessage && (
+                <div className="break-words text-xs text-neutral-600 dark:text-neutral-300">
+                  {message.errorMessage}
+                </div>
+              )}
+              {hasReasoning && (
+                <ReasoningSection
+                  reasoning={message.reasoning!}
+                  durationMs={message.reasoningDurationMs}
+                  bare={bareReasoning}
+                />
+              )}
+
+              {hasContent && (
+                <div
+                  data-message-id={message.id}
+                  className={
+                    isContextSummary
+                      ? 'rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-base text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100'
+                      : // The answer is the page, not a card on it: a white box with a
+                        // ring around it made every reply look like a quoted document
+                        // and fought the process rows above it.
+                        'text-base text-neutral-800 dark:text-neutral-100'
+                  }
+                >
+                  {isContextSummary && <ContextSummaryCard content={message.content!} />}
+                  {!isContextSummary && (
+                    <div
+                      ref={contentRef}
+                      className="prose max-w-prose select-text overflow-x-auto break-words"
+                    >
+                      <MarkdownContent content={message.content!} />
+                      <TextSelectionToolbar
+                        containerRef={contentRef}
+                        onQuote={conversationActions?.insertQuote}
+                      />
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Generated images — inline display */}
+              {hasImages && (
+                <div className="space-y-3">
+                  {message.images!.map((img, idx) => (
+                    <div
+                      key={idx}
+                      className="group relative overflow-hidden rounded-lg ring-1 ring-neutral-200 dark:ring-neutral-700"
+                    >
+                      <img
+                        src={`data:${img.mimeType};base64,${img.data}`}
+                        alt={`Generated image ${idx + 1}`}
+                        className="block h-auto max-w-full cursor-zoom-in"
+                        onClick={() => onImageClick?.(`data:${img.mimeType};base64,${img.data}`)}
+                      />
+                      {/* Hover overlay with action buttons */}
+                      <div className="absolute inset-0 flex items-end justify-end gap-1.5 bg-gradient-to-t from-black/40 via-transparent to-transparent p-2 opacity-0 transition-opacity group-hover:opacity-100">
+                        <button
+                          type="button"
+                          className="rounded-md bg-white/90 p-1.5 text-neutral-700 shadow-sm backdrop-blur-sm transition-colors hover:bg-white dark:bg-neutral-800/90 dark:text-neutral-200 dark:hover:bg-neutral-700"
+                          title={t('conversation.imageGen.downloadImage')}
+                          aria-label={t('conversation.imageGen.downloadImage')}
+                          onClick={() => downloadImage(img.data, img.mimeType, `image-${idx + 1}`)}
+                        >
+                          <Download className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {hasToolCalls && (
+                <div className={bare ? 'space-y-0' : 'space-y-1'}>
+                  {visibleToolCalls.map((tc) => (
+                    <ToolCallDisplay
+                      key={tc.id}
+                      toolCall={tc}
+                      result={toolResults.get(tc.id)}
+                      hideCommitCard={hideCommitCards}
+                      bare={bare}
+                      conversationId={conversationId}
+                    />
+                  ))}
+                </div>
+              )}
+
+              {message.assets && message.assets.length > 0 && (
+                <AssetCompactList assets={message.assets} onPreview={onPreviewAsset} />
               )}
             </div>
           )}
+      </>
+    )
+  },
+  (prev, next) => {
+    // Fast-path: same references → skip
+    if (
+      prev.message === next.message &&
+      prev.parts === next.parts &&
+      prev.toolResults === next.toolResults &&
+      prev.showDivider === next.showDivider &&
+      prev.suppressExecutingToolCallIds === next.suppressExecutingToolCallIds &&
+      prev.conversationId === next.conversationId &&
+      prev.hideCommitCards === next.hideCommitCards
+    ) {
+      return true
+    }
 
-          {/* Generated images — inline display */}
-          {hasImages && (
-            <div className="space-y-3">
-              {message.images!.map((img, idx) => (
-                <div
-                  key={idx}
-                  className="group relative overflow-hidden rounded-lg ring-1 ring-neutral-200 dark:ring-neutral-700"
-                >
-                  <img
-                    src={`data:${img.mimeType};base64,${img.data}`}
-                    alt={`Generated image ${idx + 1}`}
-                    className="block max-w-full h-auto cursor-zoom-in"
-                    onClick={() => onImageClick?.(`data:${img.mimeType};base64,${img.data}`)}
-                  />
-                  {/* Hover overlay with action buttons */}
-                  <div className="absolute inset-0 flex items-end justify-end gap-1.5 bg-gradient-to-t from-black/40 via-transparent to-transparent p-2 opacity-0 transition-opacity group-hover:opacity-100">
-                    <button
-                      type="button"
-                      className="rounded-md bg-white/90 p-1.5 text-neutral-700 shadow-sm backdrop-blur-sm transition-colors hover:bg-white dark:bg-neutral-800/90 dark:text-neutral-200 dark:hover:bg-neutral-700"
-                      title={t('conversation.imageGen.downloadImage')}
-                      aria-label={t('conversation.imageGen.downloadImage')}
-                      onClick={() => downloadImage(img.data, img.mimeType, `image-${idx + 1}`)}
-                    >
-                      <Download className="h-4 w-4" />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+    // Message identity is the primary key — if it's the same message object, no re-render needed
+    if (prev.message !== next.message) return false
 
-          {hasToolCalls && (
-            <div className={bare ? 'space-y-0' : 'space-y-1'}>
-              {visibleToolCalls.map((tc) => (
-                <ToolCallDisplay
-                  key={tc.id}
-                  toolCall={tc}
-                  result={toolResults.get(tc.id)}
-                  hideCommitCard={hideCommitCards}
-                  bare={bare}
-                  conversationId={conversationId}
-                />
-              ))}
-            </div>
-          )}
+    // A mixed message renders in both regions with different parts — parts can
+    // change while the message object stays identical.
+    if (prev.parts !== next.parts) return false
 
-          {message.assets && message.assets.length > 0 && <AssetCompactList assets={message.assets} onPreview={onPreviewAsset} />}
-        </div>
-      )}
-    </>
-  )
-}, (prev, next) => {
-  // Fast-path: same references → skip
-  if (
-    prev.message === next.message &&
-    prev.parts === next.parts &&
-    prev.toolResults === next.toolResults &&
-    prev.showDivider === next.showDivider &&
-    prev.suppressExecutingToolCallIds === next.suppressExecutingToolCallIds &&
-    prev.conversationId === next.conversationId &&
-    prev.hideCommitCards === next.hideCommitCards
-  ) {
+    if (prev.hideCommitCards !== next.hideCommitCards) return false
+    if (prev.showDivider !== next.showDivider) return false
+    if (prev.conversationId !== next.conversationId) return false
+    if (prev.onPreviewAsset !== next.onPreviewAsset) return false
+
+    // Only check tool results for the tool calls this message actually uses
+    const toolCalls = prev.message.toolCalls
+    if (toolCalls && toolCalls.length > 0) {
+      for (const tc of toolCalls) {
+        if (prev.toolResults.get(tc.id) !== next.toolResults.get(tc.id)) return false
+      }
+    }
+
+    // Shallow-compare suppressed set by checking each entry
+    const prevSup = prev.suppressExecutingToolCallIds
+    const nextSup = next.suppressExecutingToolCallIds
+    if (prevSup !== nextSup) {
+      if (!prevSup || !nextSup) return false
+      if (prevSup.size !== nextSup.size) return false
+      for (const id of prevSup) {
+        if (!nextSup.has(id)) return false
+      }
+    }
+
     return true
   }
-
-  // Message identity is the primary key — if it's the same message object, no re-render needed
-  if (prev.message !== next.message) return false
-
-  // A mixed message renders in both regions with different parts — parts can
-  // change while the message object stays identical.
-  if (prev.parts !== next.parts) return false
-
-  if (prev.hideCommitCards !== next.hideCommitCards) return false
-  if (prev.showDivider !== next.showDivider) return false
-  if (prev.conversationId !== next.conversationId) return false
-  if (prev.onPreviewAsset !== next.onPreviewAsset) return false
-
-  // Only check tool results for the tool calls this message actually uses
-  const toolCalls = prev.message.toolCalls
-  if (toolCalls && toolCalls.length > 0) {
-    for (const tc of toolCalls) {
-      if (prev.toolResults.get(tc.id) !== next.toolResults.get(tc.id)) return false
-    }
-  }
-
-  // Shallow-compare suppressed set by checking each entry
-  const prevSup = prev.suppressExecutingToolCallIds
-  const nextSup = next.suppressExecutingToolCallIds
-  if (prevSup !== nextSup) {
-    if (!prevSup || !nextSup) return false
-    if (prevSup.size !== nextSup.size) return false
-    for (const id of prevSup) {
-      if (!nextSup.has(id)) return false
-    }
-  }
-
-  return true
-})
+)
 
 /** Compression status card — shows progress of context compression */
 function CompressionStatusCard({ text, streaming }: { text: string; streaming: boolean }) {

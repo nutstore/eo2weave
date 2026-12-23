@@ -372,7 +372,7 @@ export function getToolDiscoveryMessage(userMessage: string): string | null {
  */
 export function getAgentModeEnhancement(
   mode: 'plan' | 'act',
-  options?: { canSwitchMode?: boolean },
+  options?: { canSwitchMode?: boolean }
 ): string {
   const canSwitchMode = options?.canSwitchMode !== false
   if (mode === 'plan') {
@@ -414,8 +414,12 @@ You are currently in **Plan Mode** - a read-only mode designed for analysis, exp
 - Focus on understanding and analysis rather than implementation
 - Clearly communicate what you find and recommend
 - Suggest next steps for Act mode when appropriate
-${canSwitchMode ? `
-If you determine that you need to make file changes to fulfill the user's request, use \`switch_agent_mode\` with \`mode="act"\` and a concise \`reason\` (for example: \`reason="Need to edit files to implement requested changes"\`) to switch to Act mode. You will then have immediate access to write tools (write, edit, delete).` : ''}`
+${
+  canSwitchMode
+    ? `
+If you determine that you need to make file changes to fulfill the user's request, use \`switch_agent_mode\` with \`mode="act"\` and a concise \`reason\` (for example: \`reason="Need to edit files to implement requested changes"\`) to switch to Act mode. You will then have immediate access to write tools (write, edit, delete).`
+    : ''
+}`
   } else {
     return `
 
@@ -439,7 +443,11 @@ You are currently in **Act Mode** - full read/write access to the workspace.
 - Be decisive and take action
 - Execute changes efficiently
 - Confirm successful operations to the user
-${canSwitchMode ? `
-If you want to switch back to read-only mode for analysis or review, use \`switch_agent_mode\` with \`mode="plan"\` and a concise \`reason\` (for example: \`reason="Switching back to read-only analysis mode"\`).` : ''}`
+${
+  canSwitchMode
+    ? `
+If you want to switch back to read-only mode for analysis or review, use \`switch_agent_mode\` with \`mode="plan"\` and a concise \`reason\` (for example: \`reason="Switching back to read-only analysis mode"\`).`
+    : ''
+}`
   }
 }

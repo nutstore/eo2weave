@@ -13,40 +13,75 @@ const mocks = vi.hoisted(() => ({
   run: vi.fn(),
 }))
 
-vi.mock('@/agent/agent-loop', () => ({ AgentLoop: class { run = mocks.run } }))
+vi.mock('@/agent/agent-loop', () => ({
+  AgentLoop: class {
+    run = mocks.run
+  },
+}))
 vi.mock('@/agent/context-manager', () => ({ ContextManager: vi.fn() }))
 vi.mock('@/agent/llm/provider-factory', () => ({ createLLMProvider: mocks.createProvider }))
 vi.mock('@/agent/tool-registry', () => ({ getToolRegistry: vi.fn() }))
 vi.mock('@/services/schedule-storage', () => ({
-  loadSchedule: mocks.loadSchedule, saveSchedule: mocks.saveSchedule, showScheduleNotification: mocks.notify,
+  loadSchedule: mocks.loadSchedule,
+  saveSchedule: mocks.saveSchedule,
+  showScheduleNotification: mocks.notify,
 }))
-vi.mock('@/services/schedule-run-logger', () => ({ writeRunLog: mocks.log, truncateForLog: vi.fn() }))
-vi.mock('@/store/folder-access.store', () => ({ useFolderAccessStore: { getState: () => ({ records: {} }) } }))
+vi.mock('@/services/schedule-run-logger', () => ({
+  writeRunLog: mocks.log,
+  truncateForLog: vi.fn(),
+}))
+vi.mock('@/store/folder-access.store', () => ({
+  useFolderAccessStore: { getState: () => ({ records: {} }) },
+}))
 vi.mock('@/opfs', () => ({ getWorkspaceManager: async () => ({ getWorkspace: async () => null }) }))
 vi.mock('@/store/conversation.store.sqlite', () => ({ isDirectConversation: () => false }))
 vi.mock('@/sqlite', () => ({ getApiKeyRepository: () => ({ load: vi.fn() }) }))
 vi.mock('@/agent/providers/gateway-dispatch-key', () => ({ resolveDispatchApiKey: mocks.resolve }))
-vi.mock('@/store/conversation.store', () => ({ useConversationStore: { getState: () => ({
-  conversations: [{ id: 'chat-1' }], addMessage: mocks.addMessage,
-}) } }))
+vi.mock('@/store/conversation.store', () => ({
+  useConversationStore: {
+    getState: () => ({
+      conversations: [{ id: 'chat-1' }],
+      addMessage: mocks.addMessage,
+    }),
+  },
+}))
 
 import { runSchedule } from '@/services/schedule-runner'
 import { useI18nStore } from '@/i18n/store'
 import { useSettingsStore } from '@/store/settings.store'
-import { getProviderConfig, registerDynamicProvider, unregisterDynamicProvider } from '@/agent/providers/types'
+import {
+  getProviderConfig,
+  registerDynamicProvider,
+  unregisterDynamicProvider,
+} from '@/agent/providers/types'
 
 const initialSettings = useSettingsStore.getState()
 const initialLocale = useI18nStore.getState().locale
 
 function registerCustomProvider(id: string, modelName: string) {
-  registerDynamicProvider(id, { baseURL: `https://${id}.example/v1`, modelName }, {
-    category: 'custom', displayName: id, models: [],
+  registerDynamicProvider(
+    id,
+    { baseURL: `https://${id}.example/v1`, modelName },
+    {
+      category: 'custom',
+      displayName: id,
+      models: [],
+    }
+  )
+  useSettingsStore.setState({
+    customProviders: [
+      ...useSettingsStore.getState().customProviders.filter((p) => p.id !== id),
+      {
+        id,
+        name: id,
+        baseUrl: `https://${id}.example/v1`,
+        models: modelName ? [modelName] : [],
+        apiMode: 'responses',
+        createdAt: 0,
+        updatedAt: 0,
+      },
+    ],
   })
-  useSettingsStore.setState({ customProviders: [
-    ...useSettingsStore.getState().customProviders.filter(p => p.id !== id),
-    { id, name: id, baseUrl: `https://${id}.example/v1`, models: modelName ? [modelName] : [],
-      apiMode: 'responses', createdAt: 0, updatedAt: 0 },
-  ] })
 }
 
 async function setScheduleLLM(llm: Schedule['llm']) {
@@ -57,19 +92,39 @@ async function setScheduleLLM(llm: Schedule['llm']) {
 beforeEach(() => {
   vi.resetAllMocks()
   localStorage.clear()
-  useSettingsStore.setState({ providerType: 'llm-gateway', modelName: 'chat-model', customProviders: [] })
-  registerDynamicProvider('llm-gateway', {
-    baseURL: 'https://provider.example/v1', modelName: 'chat-model', headers: {},
-  }, {
-    category: 'custom', displayName: 'Nutstore AI', catalogStatus: 'ready',
-    models: [{ id: 'chat-model', name: 'chat-model', capabilities: ['code'] }],
+  useSettingsStore.setState({
+    providerType: 'llm-gateway',
+    modelName: 'chat-model',
+    customProviders: [],
   })
+  registerDynamicProvider(
+    'llm-gateway',
+    {
+      baseURL: 'https://provider.example/v1',
+      modelName: 'chat-model',
+      headers: {},
+    },
+    {
+      category: 'custom',
+      displayName: 'Nutstore AI',
+      catalogStatus: 'ready',
+      models: [{ id: 'chat-model', name: 'chat-model', capabilities: ['code'] }],
+    }
+  )
   useI18nStore.setState({ locale: 'en-US' })
   mocks.loadSchedule.mockResolvedValue({
-    id: 'schedule-1', projectId: 'project-1', workspaceId: 'chat-1',
-    name: 'Daily task', prompt: 'Write a report', enabled: true,
+    id: 'schedule-1',
+    projectId: 'project-1',
+    workspaceId: 'chat-1',
+    name: 'Daily task',
+    prompt: 'Write a report',
+    enabled: true,
     schedule: { type: 'cron', expression: '* * * * *' },
-    lastRunNumber: 0, lastRunAt: null, error: null, createdAt: 0, updatedAt: 0,
+    lastRunNumber: 0,
+    lastRunAt: null,
+    error: null,
+    createdAt: 0,
+    updatedAt: 0,
     notification: { onFailure: true, onSuccess: false },
   } satisfies Schedule)
   mocks.log.mockResolvedValue('schedule.log')
@@ -79,7 +134,8 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  for (const id of ['llm-gateway', 'custom-schedule-a', 'custom-selected-b']) unregisterDynamicProvider(id)
+  for (const id of ['llm-gateway', 'custom-schedule-a', 'custom-selected-b'])
+    unregisterDynamicProvider(id)
   useSettingsStore.setState(initialSettings, true)
   useI18nStore.setState({ locale: initialLocale })
   localStorage.clear()
@@ -92,9 +148,12 @@ async function expectFailure(kind: string, message: string) {
   expect(mocks.saveSchedule).toHaveBeenCalledWith(expect.objectContaining({ error, enabled: true }))
   expect(mocks.log).toHaveBeenCalledWith(expect.objectContaining({ error, status: 'FAILED' }))
   expect(mocks.notify).toHaveBeenCalledWith(expect.any(String), expect.stringContaining(message))
-  expect(mocks.addMessage).toHaveBeenCalledWith('chat-1', expect.objectContaining({
-    content: expect.stringContaining(message),
-  }))
+  expect(mocks.addMessage).toHaveBeenCalledWith(
+    'chat-1',
+    expect.objectContaining({
+      content: expect.stringContaining(message),
+    })
+  )
   expect(mocks.createProvider).not.toHaveBeenCalled()
 }
 
@@ -137,8 +196,11 @@ describe('scheduled task provider configuration', () => {
 
     expect(mocks.resolve).toHaveBeenCalledWith('custom-schedule-a', expect.any(Function))
     expect(mocks.createProvider).toHaveBeenCalledWith({
-      apiKey: 'resolved-key', providerType: 'custom-schedule-a',
-      baseUrl: 'https://custom-schedule-a.example/v1', model: 'a-scheduled', apiMode: 'responses',
+      apiKey: 'resolved-key',
+      providerType: 'custom-schedule-a',
+      baseUrl: 'https://custom-schedule-a.example/v1',
+      model: 'a-scheduled',
+      apiMode: 'responses',
     })
     expect(mocks.saveSchedule).toHaveBeenCalledWith(expect.objectContaining({ error: null }))
   })
@@ -151,8 +213,11 @@ describe('scheduled task provider configuration', () => {
 
     expect(mocks.resolve).toHaveBeenCalledWith('__llm_gateway_token__', expect.any(Function))
     expect(mocks.createProvider).toHaveBeenCalledWith({
-      apiKey: 'resolved-key', providerType: 'llm-gateway', baseUrl: 'https://provider.example/v1',
-      model: 'scheduled-gateway-model', apiMode: 'chat-completions',
+      apiKey: 'resolved-key',
+      providerType: 'llm-gateway',
+      baseUrl: 'https://provider.example/v1',
+      model: 'scheduled-gateway-model',
+      apiMode: 'chat-completions',
     })
   })
 
@@ -163,24 +228,32 @@ describe('scheduled task provider configuration', () => {
     await runSchedule('schedule-1', { force: true })
 
     expect(mocks.resolve).toHaveBeenCalledWith('custom-schedule-a', expect.any(Function))
-    expect(mocks.createProvider).toHaveBeenCalledWith(expect.objectContaining({
-      providerType: 'custom-schedule-a', baseUrl: 'https://custom-schedule-a.example/v1',
-    }))
+    expect(mocks.createProvider).toHaveBeenCalledWith(
+      expect.objectContaining({
+        providerType: 'custom-schedule-a',
+        baseUrl: 'https://custom-schedule-a.example/v1',
+      })
+    )
   })
 
-  it.each(['custom-missing', 'custom-schedule-a'])('rejects unavailable scheduled provider %s before credential dispatch', async (id) => {
-    registerCustomProvider('custom-schedule-a', 'a-default')
-    unregisterDynamicProvider(id)
-    await setScheduleLLM({ provider: id, model: 'scheduled-model' })
+  it.each(['custom-missing', 'custom-schedule-a'])(
+    'rejects unavailable scheduled provider %s before credential dispatch',
+    async (id) => {
+      registerCustomProvider('custom-schedule-a', 'a-default')
+      unregisterDynamicProvider(id)
+      await setScheduleLLM({ provider: id, model: 'scheduled-model' })
 
-    await runSchedule('schedule-1', { force: true })
+      await runSchedule('schedule-1', { force: true })
 
-    expect(mocks.saveSchedule).toHaveBeenCalledWith(expect.objectContaining({
-      error: expect.stringContaining('LLM_NOT_AVAILABLE'),
-    }))
-    expect(mocks.resolve).not.toHaveBeenCalled()
-    expect(mocks.createProvider).not.toHaveBeenCalled()
-  })
+      expect(mocks.saveSchedule).toHaveBeenCalledWith(
+        expect.objectContaining({
+          error: expect.stringContaining('LLM_NOT_AVAILABLE'),
+        })
+      )
+      expect(mocks.resolve).not.toHaveBeenCalled()
+      expect(mocks.createProvider).not.toHaveBeenCalled()
+    }
+  )
 
   it('keeps the selected provider and current model for schedules without an override', async () => {
     useSettingsStore.setState({ providerType: 'openai', modelName: 'selected-openai-model' })
@@ -189,8 +262,11 @@ describe('scheduled task provider configuration', () => {
 
     expect(mocks.resolve).toHaveBeenCalledWith('openai', expect.any(Function))
     expect(mocks.createProvider).toHaveBeenCalledWith({
-      apiKey: 'resolved-key', providerType: 'openai', baseUrl: getProviderConfig('openai')!.baseURL,
-      model: 'selected-openai-model', apiMode: undefined,
+      apiKey: 'resolved-key',
+      providerType: 'openai',
+      baseUrl: getProviderConfig('openai')!.baseURL,
+      model: 'selected-openai-model',
+      apiMode: undefined,
     })
   })
 
@@ -202,7 +278,9 @@ describe('scheduled task provider configuration', () => {
     await runSchedule('schedule-1', { force: true })
 
     expect(mocks.resolve).toHaveBeenCalledWith('custom-schedule-a', expect.any(Function))
-    expect(mocks.createProvider).toHaveBeenCalledWith(expect.objectContaining({ model: 'a-scheduled' }))
+    expect(mocks.createProvider).toHaveBeenCalledWith(
+      expect.objectContaining({ model: 'a-scheduled' })
+    )
     expect(mocks.saveSchedule).toHaveBeenCalledWith(expect.objectContaining({ error: null }))
   })
 })

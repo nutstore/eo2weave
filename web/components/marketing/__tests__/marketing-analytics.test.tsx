@@ -35,7 +35,7 @@ function renderLayout(page: MarketingPageKey): void {
   render(
     <MarketingLayout page={page} region="cn">
       <div />
-    </MarketingLayout>,
+    </MarketingLayout>
   )
 }
 
@@ -99,7 +99,7 @@ describe('landing page views', () => {
     const { rerender } = render(
       <MarketingLayout page="home" region="cn">
         <div />
-      </MarketingLayout>,
+      </MarketingLayout>
     )
     expect(mocks.track).toHaveBeenCalledTimes(1)
 
@@ -109,7 +109,7 @@ describe('landing page views', () => {
     rerender(
       <MarketingLayout page="home" region="cn">
         <div />
-      </MarketingLayout>,
+      </MarketingLayout>
     )
     expect(mocks.track).toHaveBeenCalledTimes(1)
   })

@@ -15,8 +15,9 @@ export function isProtectedAgentCoreFile(path: string): boolean {
 }
 
 export function isSubagentPermissionDenied(error: unknown): error is Error {
-  return error instanceof Error && (
-    error.message.startsWith(`${SUBAGENT_PERMISSION_DENIED}:`) ||
-    error.message.startsWith('EACCES: delegated subagent')
+  return (
+    error instanceof Error &&
+    (error.message.startsWith(`${SUBAGENT_PERMISSION_DENIED}:`) ||
+      error.message.startsWith('EACCES: delegated subagent'))
   )
 }

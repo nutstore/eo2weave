@@ -14,8 +14,18 @@ const fetchMock = vi.fn<typeof fetch>()
 vi.stubGlobal('fetch', fetchMock)
 
 import { fetchGatewayModels } from '@/agent/providers/llm-gateway-auth'
-import { getModelsForProvider, getProviderCatalogStatus, registerDynamicProvider, unregisterDynamicProvider } from '@/agent/providers/types'
-import { registerGatewayModels, unregisterLLMGatewayProvider, updateGatewayModels, LLM_GATEWAY_PROVIDER_TYPE } from '@/agent/providers/llm-gateway-provider'
+import {
+  getModelsForProvider,
+  getProviderCatalogStatus,
+  registerDynamicProvider,
+  unregisterDynamicProvider,
+} from '@/agent/providers/types'
+import {
+  registerGatewayModels,
+  unregisterLLMGatewayProvider,
+  updateGatewayModels,
+  LLM_GATEWAY_PROVIDER_TYPE,
+} from '@/agent/providers/llm-gateway-provider'
 import type { ModelInfo } from '@/agent/providers/types'
 
 function okResponse(body: unknown): Response {
@@ -77,7 +87,9 @@ describe('fetchGatewayModels: ready / empty / failed statuses', () => {
     fetchMock.mockResolvedValue({
       ok: true,
       status: 200,
-      json: async () => { throw new SyntaxError('Unexpected token < in JSON') },
+      json: async () => {
+        throw new SyntaxError('Unexpected token < in JSON')
+      },
     } as unknown as Response)
     const result = await fetchGatewayModels('https://gw.example', 'tok')
     expect(result.models).toEqual([])
@@ -95,7 +107,9 @@ describe('fetchGatewayModels: ready / empty / failed statuses', () => {
     const abortError = new DOMException('The operation was aborted.', 'AbortError')
     const signal = new AbortController().signal
     fetchMock.mockRejectedValue(abortError)
-    await expect(fetchGatewayModels('https://gw.example', 'tok', signal)).rejects.toBeInstanceOf(DOMException)
+    await expect(fetchGatewayModels('https://gw.example', 'tok', signal)).rejects.toBeInstanceOf(
+      DOMException
+    )
   })
 
   // Sourcery: "Timed-out body read erases gateway models" — an abort that
@@ -114,9 +128,9 @@ describe('fetchGatewayModels: ready / empty / failed statuses', () => {
         throw abortError
       },
     } as unknown as Response)
-    await expect(
-      fetchGatewayModels('https://gw.example', 'tok', controller.signal),
-    ).rejects.toBe(abortError)
+    await expect(fetchGatewayModels('https://gw.example', 'tok', controller.signal)).rejects.toBe(
+      abortError
+    )
   })
 
   // Sourcery round 6, "Malformed gateway models are accepted": a 200 whose
@@ -167,11 +181,18 @@ describe('registry catalog status bookkeeping', () => {
   })
 
   it('records and exposes an explicit catalog status', () => {
-    const models: ModelInfo[] = [{ id: 'm1', name: 'M1', capabilities: ['code'], contextWindow: 128000 }]
+    const models: ModelInfo[] = [
+      { id: 'm1', name: 'M1', capabilities: ['code'], contextWindow: 128000 },
+    ]
     registerDynamicProvider(
       GW,
-      { baseURL: 'https://gw.example/v1', modelName: 'm1', headers: {}, apiMode: 'chat-completions' },
-      { category: 'chinese', displayName: 'GW', models, catalogStatus: 'empty' },
+      {
+        baseURL: 'https://gw.example/v1',
+        modelName: 'm1',
+        headers: {},
+        apiMode: 'chat-completions',
+      },
+      { category: 'chinese', displayName: 'GW', models, catalogStatus: 'empty' }
     )
     expect(getProviderCatalogStatus(GW)).toBe('empty')
   })
@@ -180,15 +201,22 @@ describe('registry catalog status bookkeeping', () => {
     registerDynamicProvider(
       GW,
       { baseURL: 'https://gw.example/v1', modelName: '', headers: {}, apiMode: 'chat-completions' },
-      { category: 'chinese', displayName: 'GW', models: [] },
+      { category: 'chinese', displayName: 'GW', models: [] }
     )
     expect(getProviderCatalogStatus(GW)).toBe('failed')
 
-    const models: ModelInfo[] = [{ id: 'm1', name: 'M1', capabilities: ['code'], contextWindow: 128000 }]
+    const models: ModelInfo[] = [
+      { id: 'm1', name: 'M1', capabilities: ['code'], contextWindow: 128000 },
+    ]
     registerDynamicProvider(
       GW,
-      { baseURL: 'https://gw.example/v1', modelName: 'm1', headers: {}, apiMode: 'chat-completions' },
-      { category: 'chinese', displayName: 'GW', models },
+      {
+        baseURL: 'https://gw.example/v1',
+        modelName: 'm1',
+        headers: {},
+        apiMode: 'chat-completions',
+      },
+      { category: 'chinese', displayName: 'GW', models }
     )
     expect(getProviderCatalogStatus(GW)).toBe('ready')
   })
@@ -199,7 +227,12 @@ describe('registry catalog status bookkeeping', () => {
 })
 
 describe('gateway last known catalog', () => {
-  const model: ModelInfo = { id: 'glm-5.2', name: 'GLM', capabilities: ['code'], contextWindow: 128000 }
+  const model: ModelInfo = {
+    id: 'glm-5.2',
+    name: 'GLM',
+    capabilities: ['code'],
+    contextWindow: 128000,
+  }
 
   afterEach(() => unregisterLLMGatewayProvider())
 
@@ -222,11 +255,13 @@ describe('gateway last known catalog', () => {
   it('clears cached models when another tab changes the credential pair', async () => {
     registerGatewayModels([model], 'ready')
     const tokens = (refresh_token: string) => JSON.stringify({ refresh_token })
-    window.dispatchEvent(new StorageEvent('storage', {
-      key: 'llm-gateway-tokens',
-      oldValue: tokens('old-account'),
-      newValue: tokens('new-account'),
-    }))
+    window.dispatchEvent(
+      new StorageEvent('storage', {
+        key: 'llm-gateway-tokens',
+        oldValue: tokens('old-account'),
+        newValue: tokens('new-account'),
+      })
+    )
 
     // The listener no longer unregisters (a transient write must not make the
     // provider unavailable); it clears the catalog to 'loading' instead, via

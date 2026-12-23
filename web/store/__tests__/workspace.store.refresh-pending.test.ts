@@ -95,7 +95,10 @@ describe('refreshPendingChanges in-flight coalescing', () => {
     expect(scans).toEqual([['before.md'], ['after.md']])
     expect(workspace.refreshPendingChanges).toHaveBeenCalledTimes(2)
     expect(
-      useWorkspaceStore.getState().getPendingChanges()?.changes.map((c) => c.path)
+      useWorkspaceStore
+        .getState()
+        .getPendingChanges()
+        ?.changes.map((c) => c.path)
     ).toEqual(['after.md'])
   })
 

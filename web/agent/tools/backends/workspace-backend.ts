@@ -9,11 +9,21 @@
  */
 
 import { useOPFSStore } from '@/store/opfs.store'
-import type { VfsBackend, VfsReadResult, VfsReadOptions, VfsDirEntry, VfsListOptions } from '../vfs-backend'
+import type {
+  VfsBackend,
+  VfsReadResult,
+  VfsReadOptions,
+  VfsDirEntry,
+  VfsListOptions,
+} from '../vfs-backend'
 import { resolveNativeDirectoryHandle } from '../tool-utils'
 import type { ReadPolicy } from '@/opfs/types/opfs-types'
 import { getWorkspaceManager } from '@/opfs'
-import { isGitIgnored, parseGitIgnore, type GitIgnoreRule } from '@/opfs/native-disk/gitignore-policy'
+import {
+  isGitIgnored,
+  parseGitIgnore,
+  type GitIgnoreRule,
+} from '@/opfs/native-disk/gitignore-policy'
 import { inferMimeType } from '@/types/asset'
 import { fromFileSystemHandle } from '@creatorweave/fs-provider/file-system-handle'
 import { FsError } from '@creatorweave/fs-provider'
@@ -21,9 +31,19 @@ import { assertAgentMayRead, type GitignoreGateWorkspace } from '../gitignore-ga
 
 /** Workspace-runtime surfaces the deletion gitignore loader may use. */
 type DeleteIgnoreReads = {
-  resolvePath?: (path: string, projectId?: string | null) => Promise<{ rootId: string | null; relativePath: string }>
-  readFromDiskRoot?: (rootId: string, path: string) => Promise<{ content: string | ArrayBuffer | Blob }>
-  readFile?: (path: string, handle?: unknown, options?: { projectId?: string | null }) => Promise<{ content: string | ArrayBuffer | Blob }>
+  resolvePath?: (
+    path: string,
+    projectId?: string | null
+  ) => Promise<{ rootId: string | null; relativePath: string }>
+  readFromDiskRoot?: (
+    rootId: string,
+    path: string
+  ) => Promise<{ content: string | ArrayBuffer | Blob }>
+  readFile?: (
+    path: string,
+    handle?: unknown,
+    options?: { projectId?: string | null }
+  ) => Promise<{ content: string | ArrayBuffer | Blob }>
 }
 
 /**
@@ -76,11 +96,15 @@ function createDeleteIgnoreChecker(
       try {
         const readFromDiskRoot = workspace.readFromDiskRoot
         if (typeof readFromDiskRoot !== 'function') return inherited
-        const resolved = typeof workspace.resolvePath === 'function'
-          ? await workspace.resolvePath(basePath, null)
-          : null
+        const resolved =
+          typeof workspace.resolvePath === 'function'
+            ? await workspace.resolvePath(basePath, null)
+            : null
         const rootId = resolved?.rootId ?? ''
-        const file = await readFromDiskRoot(rootId, directory ? `${directory}/.gitignore` : '.gitignore')
+        const file = await readFromDiskRoot(
+          rootId,
+          directory ? `${directory}/.gitignore` : '.gitignore'
+        )
         return typeof file.content === 'string'
           ? [...inherited, ...parseGitIgnore(file.content, directory)]
           : inherited
@@ -107,22 +131,29 @@ export class WorkspaceBackend implements VfsBackend {
     private workspaceId?: string | null,
     private directoryHandle?: FileSystemDirectoryHandle | null,
     private projectId?: string | null,
-    private onWorkspacePathsChanged?: (paths: readonly string[]) => void,
+    private onWorkspacePathsChanged?: (paths: readonly string[]) => void
   ) {}
 
   async stat(path: string) {
     if (!path) return { kind: 'directory' as const }
     const { workspace } = await this.getWorkspaceForBackend()
     const changes = workspace?.getPendingChanges?.() ?? useOPFSStore.getState().getPendingChanges()
-    const pending = changes.find((change: { path: string; type: string }) => change.path === path ||
-      (change.type === 'delete' && path.startsWith(`${change.path}/`)))
+    const pending = changes.find(
+      (change: { path: string; type: string }) =>
+        change.path === path || (change.type === 'delete' && path.startsWith(`${change.path}/`))
+    )
     if (pending?.type === 'delete') throw new FsError('ENOENT', path)
     if (workspace) {
       if (!pending) {
         const resolved = await workspace.resolvePath(path, this.projectId)
         if (resolved.rootId) {
           const stat = await workspace.diskExec.stat(resolved.rootId, resolved.relativePath)
-          if (stat) return { kind: stat.isFile ? 'file' as const : 'directory' as const, size: stat.size, mtime: stat.mtime }
+          if (stat)
+            return {
+              kind: stat.isFile ? ('file' as const) : ('directory' as const),
+              size: stat.size,
+              mtime: stat.mtime,
+            }
         }
       }
       return fromFileSystemHandle(await workspace.getFilesDir()).stat(path)
@@ -149,7 +180,8 @@ export class WorkspaceBackend implements VfsBackend {
     // format handlers, bash/just-bash, python-vfs bridges) is covered.
     let gateWorkspace: GitignoreGateWorkspace | null = null
     try {
-      gateWorkspace = ((await this.getWorkspaceForBackend()).workspace ?? null) as GitignoreGateWorkspace | null
+      gateWorkspace = ((await this.getWorkspaceForBackend()).workspace ??
+        null) as GitignoreGateWorkspace | null
     } catch {
       gateWorkspace = null
     }
@@ -223,7 +255,8 @@ export class WorkspaceBackend implements VfsBackend {
     let discoveredFiles = new Set<string>()
     let nativeDirs: VfsDirEntry[] = []
     let loadedRules: GitIgnoreRule[] = []
-    let opfsIsIgnored: ((path: string, kind: 'file' | 'directory') => Promise<boolean>) | null = null
+    let opfsIsIgnored: ((path: string, kind: 'file' | 'directory') => Promise<boolean>) | null =
+      null
 
     try {
       const nativeEntries = await this.listDir(path, { recursive: true, maxDepth: 100 })
@@ -285,13 +318,14 @@ export class WorkspaceBackend implements VfsBackend {
     // OPFS-only files (cached paths, pending creates/modifies) stay on disk
     // exactly like ignored native files. A null checker (no ignore state)
     // keeps the fail-open behavior.
-    const opfsAllowed = discoveredFiles.size > 0 || nativeDirs.length > 0
-      ? async (p: string): Promise<boolean> => {
-          if (isGitIgnored(p, loadedRules, 'file')) return false
-          if (!opfsIsIgnored) return true
-          return !(await opfsIsIgnored(p, 'file'))
-        }
-      : null
+    const opfsAllowed =
+      discoveredFiles.size > 0 || nativeDirs.length > 0
+        ? async (p: string): Promise<boolean> => {
+            if (isGitIgnored(p, loadedRules, 'file')) return false
+            if (!opfsIsIgnored) return true
+            return !(await opfsIsIgnored(p, 'file'))
+          }
+        : null
 
     // From cached paths (files written to OPFS but not on native disk)
     const { getCachedPaths } = useOPFSStore.getState()
@@ -463,7 +497,8 @@ export class WorkspaceBackend implements VfsBackend {
                   throw new Error(`ENOTDIR: not a directory, scandir '${path}'`)
                 } catch (fileErr) {
                   // getFileHandle also failed — re-throw as ENOTDIR or let it propagate
-                  if (fileErr instanceof Error && fileErr.message.startsWith('ENOTDIR')) throw fileErr
+                  if (fileErr instanceof Error && fileErr.message.startsWith('ENOTDIR'))
+                    throw fileErr
                   throw dirErr
                 }
               }
@@ -513,7 +548,7 @@ export class WorkspaceBackend implements VfsBackend {
             nativeEntries,
             maxDepth,
             1,
-            nativePathSet,
+            nativePathSet
           )
         }
       } catch {
@@ -620,8 +655,20 @@ export class WorkspaceBackend implements VfsBackend {
         const physical: VfsDirEntry[] = []
         await this._listDirRecursive(dir, path, physical, recursive ? maxDepth : 1, 1)
         for (const entry of physical) {
-          if (entry.kind !== 'directory' || nativePathSet.has(entry.path) || opfsExtraPaths.has(entry.path)) continue
-          if (pendingChanges.some(change => change.type === 'delete' && (change.path === entry.path || entry.path.startsWith(`${change.path}/`)))) continue
+          if (
+            entry.kind !== 'directory' ||
+            nativePathSet.has(entry.path) ||
+            opfsExtraPaths.has(entry.path)
+          )
+            continue
+          if (
+            pendingChanges.some(
+              (change) =>
+                change.type === 'delete' &&
+                (change.path === entry.path || entry.path.startsWith(`${change.path}/`))
+            )
+          )
+            continue
           opfsExtraEntries.push(entry)
           opfsExtraPaths.add(entry.path)
         }
@@ -636,9 +683,10 @@ export class WorkspaceBackend implements VfsBackend {
     // If nothing found, check if the path itself is an OPFS-only file
     // (e.g. a file written by Python/Pyodide that never hit native disk)
     if (merged.length === 0 && path) {
-      const isOpfsFile = allOpfsPaths.includes(path)
-        || cachedPaths.includes(path)
-        || pendingChanges.some(c => c.path === path && (c.type === 'create' || c.type === 'modify'))
+      const isOpfsFile =
+        allOpfsPaths.includes(path) ||
+        cachedPaths.includes(path) ||
+        pendingChanges.some((c) => c.path === path && (c.type === 'create' || c.type === 'modify'))
       if (isOpfsFile) {
         throw new Error(`ENOTDIR: not a directory, scandir '${path}'`)
       }
@@ -652,7 +700,7 @@ export class WorkspaceBackend implements VfsBackend {
     currentPath: string,
     acc: VfsDirEntry[],
     maxDepth: number,
-    currentDepth: number,
+    currentDepth: number
   ): Promise<void> {
     for await (const [name, entry] of (dirHandle as any).entries()) {
       const entryPath = currentPath ? `${currentPath}/${name}` : name
@@ -683,14 +731,19 @@ export class WorkspaceBackend implements VfsBackend {
    * original path namespace — same convention as the FS Access API scanner.
    */
   private async _listDirDiskRecursive(
-    diskExec: { listDir(rootId: string, relativePath: string): Promise<Array<{ name: string; kind: 'file' | 'directory' }>> },
+    diskExec: {
+      listDir(
+        rootId: string,
+        relativePath: string
+      ): Promise<Array<{ name: string; kind: 'file' | 'directory' }>>
+    },
     rootId: string,
     currentRelativePath: string,
     currentFullPath: string,
     acc: VfsDirEntry[],
     maxDepth: number,
     currentDepth: number,
-    pathSet: Set<string>,
+    pathSet: Set<string>
   ): Promise<void> {
     let entries: Array<{ name: string; kind: 'file' | 'directory' }>
     try {
@@ -712,7 +765,7 @@ export class WorkspaceBackend implements VfsBackend {
           acc,
           maxDepth,
           currentDepth + 1,
-          pathSet,
+          pathSet
         )
       }
     }
@@ -822,7 +875,10 @@ export class WorkspaceBackend implements VfsBackend {
     }
     if (!workspace) throw new MissingGitignoreRulesError('workspace runtime unavailable')
 
-    if (typeof workspace.readFromDiskRoot !== 'function' && typeof workspace.readFile !== 'function') {
+    if (
+      typeof workspace.readFromDiskRoot !== 'function' &&
+      typeof workspace.readFile !== 'function'
+    ) {
       throw new MissingGitignoreRulesError('no gitignore read surface')
     }
 
@@ -833,9 +889,10 @@ export class WorkspaceBackend implements VfsBackend {
       let answeredHere = false
       if (typeof workspace.readFromDiskRoot === 'function') {
         try {
-          const resolved = typeof workspace.resolvePath === 'function'
-            ? await workspace.resolvePath('', this.projectId)
-            : null
+          const resolved =
+            typeof workspace.resolvePath === 'function'
+              ? await workspace.resolvePath('', this.projectId)
+              : null
           const rootId = resolved?.rootId ?? ''
           const file = await workspace.readFromDiskRoot(rootId, ignorePath)
           sawLiveRead = true

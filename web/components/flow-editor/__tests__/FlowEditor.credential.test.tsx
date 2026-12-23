@@ -8,23 +8,42 @@ const mocks = vi.hoisted(() => ({
   run: vi.fn(),
   error: vi.fn(),
   handle: {},
-  flow: { activeInstance: {
-    conversationId: 'chat-1', nodes: [{ id: 'output', kind: 'output', config: {} }], edges: [],
-  }, nodeResults: [] },
+  flow: {
+    activeInstance: {
+      conversationId: 'chat-1',
+      nodes: [{ id: 'output', kind: 'output', config: {} }],
+      edges: [],
+    },
+    nodeResults: [],
+  },
 }))
 
 vi.mock('sonner', () => ({ toast: { error: mocks.error } }))
-vi.mock('@/store/flow.store', () => ({ useFlowStore: (select: (state: unknown) => unknown) => select(mocks.flow) }))
-vi.mock('@/store/settings.store', () => ({ useSettingsStore: (select: (state: unknown) => unknown) => select({
-  providerType: mocks.provider,
-  getEffectiveProviderConfig: () => ({
-    apiKeyProviderKey: mocks.provider === 'llm-gateway' ? '__llm_gateway_token__' : mocks.provider,
-    baseUrl: 'https://provider.example/v1', modelName: 'model',
-  }),
-}) }))
-vi.mock('@/store/agent.store', () => ({ useAgentStore: (select: (state: unknown) => unknown) => select({ directoryHandle: mocks.handle }) }))
-vi.mock('@/store/conversation.store', () => ({ useConversationStore: (select: (state: unknown) => unknown) => select({ activeConversationId: null }) }))
-vi.mock('@/sqlite/repositories/api-key.repository', () => ({ getApiKeyRepository: () => ({ load: vi.fn() }) }))
+vi.mock('@/store/flow.store', () => ({
+  useFlowStore: (select: (state: unknown) => unknown) => select(mocks.flow),
+}))
+vi.mock('@/store/settings.store', () => ({
+  useSettingsStore: (select: (state: unknown) => unknown) =>
+    select({
+      providerType: mocks.provider,
+      getEffectiveProviderConfig: () => ({
+        apiKeyProviderKey:
+          mocks.provider === 'llm-gateway' ? '__llm_gateway_token__' : mocks.provider,
+        baseUrl: 'https://provider.example/v1',
+        modelName: 'model',
+      }),
+    }),
+}))
+vi.mock('@/store/agent.store', () => ({
+  useAgentStore: (select: (state: unknown) => unknown) => select({ directoryHandle: mocks.handle }),
+}))
+vi.mock('@/store/conversation.store', () => ({
+  useConversationStore: (select: (state: unknown) => unknown) =>
+    select({ activeConversationId: null }),
+}))
+vi.mock('@/sqlite/repositories/api-key.repository', () => ({
+  getApiKeyRepository: () => ({ load: vi.fn() }),
+}))
 vi.mock('@/agent/providers/gateway-dispatch-key', () => ({ resolveDispatchApiKey: mocks.resolve }))
 vi.mock('../FlowCanvas', () => ({ FlowCanvas: () => null }))
 vi.mock('../NodePropertiesPanel', () => ({ NodePropertiesPanel: () => null }))
@@ -43,11 +62,20 @@ import { registerDynamicProvider } from '@/agent/providers/types'
 beforeEach(() => {
   vi.resetAllMocks()
   mocks.provider = 'llm-gateway'
-  registerDynamicProvider('custom-local', {
-    baseURL: 'http://localhost:11434/v1', modelName: 'model', headers: {},
-  }, {
-    category: 'custom', displayName: 'Local', models: [], catalogStatus: 'ready',
-  })
+  registerDynamicProvider(
+    'custom-local',
+    {
+      baseURL: 'http://localhost:11434/v1',
+      modelName: 'model',
+      headers: {},
+    },
+    {
+      category: 'custom',
+      displayName: 'Local',
+      models: [],
+      catalogStatus: 'ready',
+    }
+  )
   useI18nStore.setState({ locale: 'en-US' })
 })
 
@@ -71,9 +99,13 @@ describe('flow editor credential failures', () => {
     render(<FlowEditor />)
     fireEvent.click(screen.getByRole('button', { name: '运行' }))
 
-    await waitFor(() => expect(mocks.run).toHaveBeenCalledWith(expect.objectContaining({
-      llm: expect.objectContaining({ apiKey: '' }),
-    })))
+    await waitFor(() =>
+      expect(mocks.run).toHaveBeenCalledWith(
+        expect.objectContaining({
+          llm: expect.objectContaining({ apiKey: '' }),
+        })
+      )
+    )
     expect(mocks.error).not.toHaveBeenCalled()
   })
 })

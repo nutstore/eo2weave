@@ -25,7 +25,10 @@ const mockRequestPermission = vi.fn<() => Promise<NotificationPermission>>()
 class MockNotification {
   static permission: NotificationPermission = 'granted'
   static requestPermission = mockRequestPermission
-  constructor(public title: string, public options?: NotificationOptions) {
+  constructor(
+    public title: string,
+    public options?: NotificationOptions
+  ) {
     MockNotification.lastInstance = this
   }
   static lastInstance: MockNotification | null = null
@@ -44,9 +47,8 @@ vi.mock('@/store/settings.store', () => ({
   },
 }))
 
-const mockShowNotification = vi.fn<
-  (title: string, options?: AgentNotificationOptions) => Promise<void>
->()
+const mockShowNotification =
+  vi.fn<(title: string, options?: AgentNotificationOptions) => Promise<void>>()
 let mockReadyPromise: Promise<ServiceWorkerRegistration> | null = null
 
 const mockController = {
@@ -79,7 +81,8 @@ beforeEach(() => {
     writable: true,
     configurable: true,
   })
-  ;(MockNotification as unknown as { permission: NotificationPermission }).permission = mockPermission
+  ;(MockNotification as unknown as { permission: NotificationPermission }).permission =
+    mockPermission
 
   Object.defineProperty(globalThis.navigator, 'serviceWorker', {
     value: {
@@ -108,11 +111,8 @@ afterEach(() => {
 })
 
 // Now import (after global mocks are set up via beforeEach)
-const {
-  notifyAgentComplete,
-  getCachedClientId,
-  _resetClientIdCache,
-} = await import('./agent-notification')
+const { notifyAgentComplete, getCachedClientId, _resetClientIdCache } =
+  await import('./agent-notification')
 
 // ---------------------------------------------------------------------------
 // Tests
@@ -312,9 +312,11 @@ describe('getCachedClientId', () => {
   }, 2000)
 
   it('handles postMessage errors gracefully', async () => {
-    ;(mockController as unknown as { postMessage: ReturnType<typeof vi.fn> }).postMessage = vi.fn(() => {
-      throw new Error('postMessage failed')
-    })
+    ;(mockController as unknown as { postMessage: ReturnType<typeof vi.fn> }).postMessage = vi.fn(
+      () => {
+        throw new Error('postMessage failed')
+      }
+    )
 
     const id = await getCachedClientId()
     expect(id).toBeNull()
@@ -345,20 +347,28 @@ describe('_resetClientIdCache', () => {
   })
 })
 
-
-  it('skips the notification when serviceWorker.ready never resolves', async () => {
-    vi.useFakeTimers()
-    try {
-      Object.defineProperty(globalThis.navigator, 'serviceWorker', {
-        value: { controller: null, ready: new Promise(() => {}), getRegistrations: vi.fn(async () => []) },
-        writable: true,
-        configurable: true,
-      })
-      const pending = notifyAgentComplete({ conversationId: 'c1', projectId: 'p1', title: 't', body: 'b' })
-      await vi.advanceTimersByTimeAsync(3000)
-      await expect(pending).resolves.toBeUndefined()
-      expect(mockShowNotification).not.toHaveBeenCalled()
-    } finally {
-      vi.useRealTimers()
-    }
-  })
+it('skips the notification when serviceWorker.ready never resolves', async () => {
+  vi.useFakeTimers()
+  try {
+    Object.defineProperty(globalThis.navigator, 'serviceWorker', {
+      value: {
+        controller: null,
+        ready: new Promise(() => {}),
+        getRegistrations: vi.fn(async () => []),
+      },
+      writable: true,
+      configurable: true,
+    })
+    const pending = notifyAgentComplete({
+      conversationId: 'c1',
+      projectId: 'p1',
+      title: 't',
+      body: 'b',
+    })
+    await vi.advanceTimersByTimeAsync(3000)
+    await expect(pending).resolves.toBeUndefined()
+    expect(mockShowNotification).not.toHaveBeenCalled()
+  } finally {
+    vi.useRealTimers()
+  }
+})

@@ -10,12 +10,7 @@ const GLOB_META_RE = /[*?[\]{}()!+@]/
  * separately: they are listed, but not descended into by default — see
  * `shouldDescendDirectory`.
  */
-export const DEFAULT_EXCLUDED_DIRS = new Set([
-  'node_modules',
-  'dist',
-  'build',
-  'coverage',
-])
+export const DEFAULT_EXCLUDED_DIRS = new Set(['node_modules', 'dist', 'build', 'coverage'])
 
 export function normalizeSubPath(rawPath: unknown): string {
   if (typeof rawPath !== 'string') return ''
@@ -77,7 +72,10 @@ export function shouldDescendDirectory(dirName: string, includeIgnored: boolean)
 }
 
 export function getStaticGlobPrefix(pattern: string): string {
-  const normalized = pattern.trim().replace(/^\.?\//, '').replace(/\/+/g, '/')
+  const normalized = pattern
+    .trim()
+    .replace(/^\.?\//, '')
+    .replace(/\/+/g, '/')
   if (!normalized) return ''
   const parts = normalized.split('/').filter(Boolean)
   const prefix: string[] = []
@@ -121,7 +119,9 @@ export async function resolveDirectoryHandle(
   return { handle: current, exists: true }
 }
 
-export async function readDirectoryEntriesSorted(dir: FileSystemDirectoryHandle): Promise<FileSystemHandle[]> {
+export async function readDirectoryEntriesSorted(
+  dir: FileSystemDirectoryHandle
+): Promise<FileSystemHandle[]> {
   const entries: FileSystemHandle[] = []
   for await (const [, handle] of dir.entries()) {
     entries.push(handle)

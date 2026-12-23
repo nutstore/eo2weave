@@ -16,7 +16,9 @@ function Message({ onQuote }: { onQuote?: (lines: string[]) => void }) {
   const containerRef = useRef<HTMLDivElement>(null)
   return (
     <>
-      <div ref={containerRef} data-testid="message">First line{'\n'}Second line</div>
+      <div ref={containerRef} data-testid="message">
+        First line{'\n'}Second line
+      </div>
       <TextSelectionToolbar containerRef={containerRef} onQuote={onQuote} />
     </>
   )
@@ -129,32 +131,38 @@ describe('TextSelectionToolbar', () => {
     expect(writeText).not.toHaveBeenCalled()
   })
 
-  it.each(dismissActions)('cancels the pending menu on %s while keeping auto-copy', async (_name, dismiss) => {
-    render(<Message onQuote={vi.fn()} />)
-    selectMessage()
-    advanceTime(100)
+  it.each(dismissActions)(
+    'cancels the pending menu on %s while keeping auto-copy',
+    async (_name, dismiss) => {
+      render(<Message onQuote={vi.fn()} />)
+      selectMessage()
+      advanceTime(100)
 
-    dismiss()
-    advanceTime(1000)
-    await act(async () => {})
+      dismiss()
+      advanceTime(1000)
+      await act(async () => {})
 
-    expect(screen.queryByRole('button', { name: 'common.copy' })).not.toBeInTheDocument()
-    expect(writeText).toHaveBeenCalledTimes(1)
-    expect(writeText).toHaveBeenCalledWith('First line\nSecond line')
-  })
+      expect(screen.queryByRole('button', { name: 'common.copy' })).not.toBeInTheDocument()
+      expect(writeText).toHaveBeenCalledTimes(1)
+      expect(writeText).toHaveBeenCalledWith('First line\nSecond line')
+    }
+  )
 
-  it.each(dismissActions)('dismisses the visible menu on %s while keeping auto-copy', async (_name, dismiss) => {
-    render(<Message onQuote={vi.fn()} />)
-    selectMessage()
-    advanceTime(150)
-    expect(screen.getByRole('button', { name: 'common.copy' })).toBeInTheDocument()
+  it.each(dismissActions)(
+    'dismisses the visible menu on %s while keeping auto-copy',
+    async (_name, dismiss) => {
+      render(<Message onQuote={vi.fn()} />)
+      selectMessage()
+      advanceTime(150)
+      expect(screen.getByRole('button', { name: 'common.copy' })).toBeInTheDocument()
 
-    dismiss()
-    advanceTime(1000)
-    await act(async () => {})
+      dismiss()
+      advanceTime(1000)
+      await act(async () => {})
 
-    expect(screen.queryByRole('button', { name: 'common.copy' })).not.toBeInTheDocument()
-    expect(writeText).toHaveBeenCalledTimes(1)
-    expect(writeText).toHaveBeenCalledWith('First line\nSecond line')
-  })
+      expect(screen.queryByRole('button', { name: 'common.copy' })).not.toBeInTheDocument()
+      expect(writeText).toHaveBeenCalledTimes(1)
+      expect(writeText).toHaveBeenCalledWith('First line\nSecond line')
+    }
+  )
 })

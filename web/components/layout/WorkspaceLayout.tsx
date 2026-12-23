@@ -42,7 +42,11 @@ import { SharedSyncDialogs } from '@/components/sync/SharedSyncDialogs'
 import { Drawer } from '@/components/ui/drawer'
 import { SkillsManager } from '@/components/skills/SkillsManager'
 import { ToolsPanel, QuickActionsPanel } from '@/components/tools'
-import { scanProjectSkills, syncResourcesToOPFS, syncProjectSkillsToActiveWorkspace } from '@/skills/skill-scanner'
+import {
+  scanProjectSkills,
+  syncResourcesToOPFS,
+  syncProjectSkillsToActiveWorkspace,
+} from '@/skills/skill-scanner'
 import type { Skill, SkillResource } from '@/skills/skill-types'
 import { getSkillManager } from '@/skills/skill-manager'
 import { useSkillsStore } from '@/store/skills.store'
@@ -132,7 +136,7 @@ export function WorkspaceLayout({
   // Only select what we need from conversations — avoids re-renders when
   // agent streaming updates change the conversations array reference.
   const hasActiveConversation = useConversationStore(
-    (s) => !!s.activeConversationId && s.conversations.some((c) => c.id === s.activeConversationId),
+    (s) => !!s.activeConversationId && s.conversations.some((c) => c.id === s.activeConversationId)
   )
   const createNew = useConversationStore((s) => s.createNew)
   const setActive = useConversationStore((s) => s.setActive)
@@ -164,9 +168,7 @@ export function WorkspaceLayout({
   // Prevents redundant scans on reference-only updates while still scanning
   // on project switch and explicit manual refresh.
   const prevScanKeyRef = useRef<string>('')
-  const rootsKey = roots
-    .map((r) => `${r.name}:${r.status}:${r.handle ? 'y' : 'n'}`)
-    .join('|')
+  const rootsKey = roots.map((r) => `${r.name}:${r.status}:${r.handle ? 'y' : 'n'}`).join('|')
   const skillsScanVersion = useSkillsStore((s) => s.skillsScanVersion)
   const providerRefreshVersion = useSettingsStore((s) => s._providerRefreshVersion)
   const providerType = useSettingsStore((s) => s.providerType)
@@ -198,11 +200,9 @@ export function WorkspaceLayout({
   // this effect opens the manager on mount and clears the flag (consume =
   // one-shot, so a later manual close is not re-opened by a remount).
   const pendingSkillsManagerOpen = useWorkspacePreferencesStore(
-    (s) => s.panelState.skillsManagerOpen,
+    (s) => s.panelState.skillsManagerOpen
   )
-  const setPanelSkillsManagerOpen = useWorkspacePreferencesStore(
-    (s) => s.setSkillsManagerOpen,
-  )
+  const setPanelSkillsManagerOpen = useWorkspacePreferencesStore((s) => s.setSkillsManagerOpen)
   useEffect(() => {
     if (!pendingSkillsManagerOpen) return
     setSkillsManagerOpen(true)
@@ -213,11 +213,9 @@ export function WorkspaceLayout({
   // open the unified SettingsDialog on the LLM tab, then clear the flag
   // (one-shot, so a later manual close is not re-opened by a remount).
   const pendingSettingsOpenRequest = useWorkspacePreferencesStore(
-    (s) => s.panelState.settingsOpenRequest,
+    (s) => s.panelState.settingsOpenRequest
   )
-  const setPanelSettingsOpenRequest = useWorkspacePreferencesStore(
-    (s) => s.setSettingsOpenRequest,
-  )
+  const setPanelSettingsOpenRequest = useWorkspacePreferencesStore((s) => s.setSettingsOpenRequest)
   useEffect(() => {
     if (!pendingSettingsOpenRequest) return
     setSettingsInitialTab('llm')
@@ -283,7 +281,9 @@ export function WorkspaceLayout({
   // Single kind check (isDirectConversation) — the sidebar and agent loop read
   // the same selector, so a kind upgrade applies everywhere on next render.
   const activeConversationIsDirect = useConversationStore(
-    (s) => !!s.activeConversationId && s.conversations.find((c) => c.id === s.activeConversationId)?.kind === 'direct'
+    (s) =>
+      !!s.activeConversationId &&
+      s.conversations.find((c) => c.id === s.activeConversationId)?.kind === 'direct'
   )
 
   // Guard against accidental page close when there are unsaved changes or running agent loops
@@ -369,24 +369,30 @@ export function WorkspaceLayout({
   // Start schedule heartbeat on mount
   useEffect(() => {
     let cancelled = false
-    import('@/services/schedule-heartbeat').then(({ startHeartbeat, stopHeartbeat }) => {
-      if (cancelled) {
-        stopHeartbeat()
-        return
-      }
-      startHeartbeat()
-    }).catch(err => {
-      console.warn('[WorkspaceLayout] Failed to start schedule heartbeat:', err)
-    })
+    import('@/services/schedule-heartbeat')
+      .then(({ startHeartbeat, stopHeartbeat }) => {
+        if (cancelled) {
+          stopHeartbeat()
+          return
+        }
+        startHeartbeat()
+      })
+      .catch((err) => {
+        console.warn('[WorkspaceLayout] Failed to start schedule heartbeat:', err)
+      })
     // Also load schedule badges for sidebar
-    import('@/store/schedule.store').then(({ useScheduleStore }) => {
-      if (!cancelled) useScheduleStore.getState().refresh()
-    }).catch(() => {})
+    import('@/store/schedule.store')
+      .then(({ useScheduleStore }) => {
+        if (!cancelled) useScheduleStore.getState().refresh()
+      })
+      .catch(() => {})
     return () => {
       cancelled = true
-      import('@/services/schedule-heartbeat').then(({ stopHeartbeat }) => {
-        stopHeartbeat()
-      }).catch(() => {})
+      import('@/services/schedule-heartbeat')
+        .then(({ stopHeartbeat }) => {
+          stopHeartbeat()
+        })
+        .catch(() => {})
     }
   }, [])
 
@@ -408,11 +414,13 @@ export function WorkspaceLayout({
   // Pre-initialize Pyodide runtime in the background so first Python execution is fast
   useEffect(() => {
     const trigger = () => {
-      import('@/python/api').then(({ pythonExecutor }) => {
-        pythonExecutor.warmup()
-      }).catch(() => {
-        // Warmup failure is non-fatal, ignore
-      })
+      import('@/python/api')
+        .then(({ pythonExecutor }) => {
+          pythonExecutor.warmup()
+        })
+        .catch(() => {
+          // Warmup failure is non-fatal, ignore
+        })
     }
 
     if ('requestIdleCallback' in window) {
@@ -429,76 +437,78 @@ export function WorkspaceLayout({
   }, [activeConversationId, syncModelForWorkspace])
 
   useEffect(() => {
-    void useSettingsStore.getState().getAvailableProviders().then((providers) => {
-      // A SUPERSEDED run must not reconcile: when a newer
-      // getAvailableProviders() started while this one was awaiting, this
-      // snapshot is stale and the store already skipped its own
-      // reconciliation for it (Sourcery: "Stale discovery changes
-      // selection"). Feeding it into ensureValidModelSelection here would
-      // let the stale catalog switch the active model after the newer run
-      // began. The newer run re-derives everything from fresher state.
-      if (providers.runCurrent === false || !providers.every((p) => p.current)) return
-      ensureValidModelSelection(providers, { preserveExpiredCredential: true })
-    }).catch((error) => {
-      console.warn('[WorkspaceLayout] model reconciliation deferred:', error)
-    })
+    void useSettingsStore
+      .getState()
+      .getAvailableProviders()
+      .then((providers) => {
+        // A SUPERSEDED run must not reconcile: when a newer
+        // getAvailableProviders() started while this one was awaiting, this
+        // snapshot is stale and the store already skipped its own
+        // reconciliation for it (Sourcery: "Stale discovery changes
+        // selection"). Feeding it into ensureValidModelSelection here would
+        // let the stale catalog switch the active model after the newer run
+        // began. The newer run re-derives everything from fresher state.
+        if (providers.runCurrent === false || !providers.every((p) => p.current)) return
+        ensureValidModelSelection(providers, { preserveExpiredCredential: true })
+      })
+      .catch((error) => {
+        console.warn('[WorkspaceLayout] model reconciliation deferred:', error)
+      })
   }, [activeConversationId, ensureValidModelSelection, providerRefreshVersion])
 
   // Persist current model selection for active workspace
   useEffect(() => {
     if (!activeConversationId) return
     saveModelOverrideForWorkspace(activeConversationId)
-  }, [
-    activeConversationId,
-    providerType,
-    modelName,
-    saveModelOverrideForWorkspace,
-  ])
+  }, [activeConversationId, providerType, modelName, saveModelOverrideForWorkspace])
 
   // Phase 4: Enhanced command palette commands
-  const commands: Command[] = buildEnhancedCommands({
-    // Conversations
-    onNewConversation: () => {
-      // Immediate creation: the conversation row is persisted right away and
-      // the URL moves to its canonical page (no draft state). Space semantics
-      // match the sidebar/TopBar New chat (see handleCreateConversation).
-      const newConv =
-        routeSpace === 'chats'
-          ? createNew(t('chats.home.newChatTitle'), { kind: 'direct' })
-          : createNew('New conversation')
-      onSelectWorkspace?.(newConv.id)
-    },
-    onContinueLast: () => {
-      const { conversations } = useConversationStore.getState()
-      if (conversations.length === 0) return
-      const sorted = [...conversations].sort((a, b) => b.updatedAt - a.updatedAt)
-      const target = sorted.find((conv) => conv.id !== activeConversationId) || sorted[0]
-      void setActive(target.id)
-    },
-    // Files
-    onOpenFile: () => {
-      setShowGoToFile(true)
-    },
+  const commands: Command[] = buildEnhancedCommands(
+    {
+      // Conversations
+      onNewConversation: () => {
+        // Immediate creation: the conversation row is persisted right away and
+        // the URL moves to its canonical page (no draft state). Space semantics
+        // match the sidebar/TopBar New chat (see handleCreateConversation).
+        const newConv =
+          routeSpace === 'chats'
+            ? createNew(t('chats.home.newChatTitle'), { kind: 'direct' })
+            : createNew('New conversation')
+        onSelectWorkspace?.(newConv.id)
+      },
+      onContinueLast: () => {
+        const { conversations } = useConversationStore.getState()
+        if (conversations.length === 0) return
+        const sorted = [...conversations].sort((a, b) => b.updatedAt - a.updatedAt)
+        const target = sorted.find((conv) => conv.id !== activeConversationId) || sorted[0]
+        void setActive(target.id)
+      },
+      // Files
+      onOpenFile: () => {
+        setShowGoToFile(true)
+      },
 
-    // View
-    onToggleSidebar: () => setSidebarCollapsed(!panelState.sidebarCollapsed),
-    onToggleTheme: () => {
-      const { mode, setTheme } = useThemeStore.getState()
-      setTheme(mode === 'dark' ? 'light' : 'dark')
+      // View
+      onToggleSidebar: () => setSidebarCollapsed(!panelState.sidebarCollapsed),
+      onToggleTheme: () => {
+        const { mode, setTheme } = useThemeStore.getState()
+        setTheme(mode === 'dark' ? 'light' : 'dark')
+      },
+      // Tools
+      onOpenSkills: handleSkillsManagerOpen,
+      onOpenTools: () => setToolsPanelOpen(true),
+      onOpenMCP: () => {
+        setShowMcpSettings(true)
+      },
+      // Settings & Help
+      onOpenSettings: () => setShowWorkspaceSettings(true),
+      onShowShortcuts: () => setShowShortcutsHelp(true),
     },
-    // Tools
-    onOpenSkills: handleSkillsManagerOpen,
-    onOpenTools: () => setToolsPanelOpen(true),
-    onOpenMCP: () => {
-      setShowMcpSettings(true)
-    },
-    // Settings & Help
-    onOpenSettings: () => setShowWorkspaceSettings(true),
-    onShowShortcuts: () => setShowShortcutsHelp(true),
-  }, {
-    t,
-    enableLocalization: locale === 'zh-CN' || locale === 'en-US',
-  })
+    {
+      t,
+      enableLocalization: locale === 'zh-CN' || locale === 'en-US',
+    }
+  )
 
   // Initialize skills on mount
   useEffect(() => {
@@ -559,7 +569,10 @@ export function WorkspaceLayout({
         manager.clearProjectSkills()
         await loadSkills()
 
-        if (DEV) console.log(`[WorkspaceLayout] Scanning project skills across ${handlesToScan.length} root(s)...`)
+        if (DEV)
+          console.log(
+            `[WorkspaceLayout] Scanning project skills across ${handlesToScan.length} root(s)...`
+          )
 
         let allSkills: Skill[] = []
         let allResources: SkillResource[] = []
@@ -602,9 +615,10 @@ export function WorkspaceLayout({
         } else {
           manager.clearProjectSkills()
           await loadSkills()
-          if (DEV) console.log(
-            '[WorkspaceLayout] No project skills found (checked .claude/skills/ and .skills/)'
-          )
+          if (DEV)
+            console.log(
+              '[WorkspaceLayout] No project skills found (checked .claude/skills/ and .skills/)'
+            )
         }
 
         // Sync skill resources to OPFS so Pyodide can access them at /mnt/.skills/
@@ -628,7 +642,16 @@ export function WorkspaceLayout({
     }
 
     void scanForSkills()
-  }, [roots, skillsLoaded, loadSkills, activeProjectId, activeConversationId, waitForWorkspaceReady, rootsKey, skillsScanVersion])
+  }, [
+    roots,
+    skillsLoaded,
+    loadSkills,
+    activeProjectId,
+    activeConversationId,
+    waitForWorkspaceReady,
+    rootsKey,
+    skillsScanVersion,
+  ])
 
   // Global keyboard shortcuts
   useEffect(() => {
@@ -750,44 +773,50 @@ export function WorkspaceLayout({
   }, [hidePreviewPanel])
 
   // Handle file click - set selected file for drawer preview
-  const handleSidebarFileSelect = useCallback((path: string, handle: FileSystemFileHandle | null) => {
-    setSelectedFilePath(path)
-    setSelectedFileHandle(handle)
-    setSelectedFileBlob(null) // sidebar files are read via OPFS/disk
-    if (isMobile) {
-      setIsSidebarOpen(false)
-    }
-  }, [isMobile])
+  const handleSidebarFileSelect = useCallback(
+    (path: string, handle: FileSystemFileHandle | null) => {
+      setSelectedFilePath(path)
+      setSelectedFileHandle(handle)
+      setSelectedFileBlob(null) // sidebar files are read via OPFS/disk
+      if (isMobile) {
+        setIsSidebarOpen(false)
+      }
+    },
+    [isMobile]
+  )
 
   // Handle element inspector from sidebar - open in new tab
-  const handleElementInspect = useCallback(async (path: string, handle: FileSystemFileHandle | null) => {
-    try {
-      let content: string
-      if (handle) {
-        // Read from disk file handle
-        const file = await handle.getFile()
-        content = await file.text()
-      } else {
-        // Read from OPFS for pending create files
-        const opfs = (await import('@/store/opfs.store')).useOPFSStore.getState()
-        const result = await opfs.readFile(path)
-        if (typeof result.content === 'string') {
-          content = result.content
-        } else if (result.content instanceof Blob) {
-          content = await result.content.text()
+  const handleElementInspect = useCallback(
+    async (path: string, handle: FileSystemFileHandle | null) => {
+      try {
+        let content: string
+        if (handle) {
+          // Read from disk file handle
+          const file = await handle.getFile()
+          content = await file.text()
         } else {
-          const decoder = new TextDecoder()
-          content = decoder.decode(result.content as ArrayBuffer)
+          // Read from OPFS for pending create files
+          const opfs = (await import('@/store/opfs.store')).useOPFSStore.getState()
+          const result = await opfs.readFile(path)
+          if (typeof result.content === 'string') {
+            content = result.content
+          } else if (result.content instanceof Blob) {
+            content = await result.content.text()
+          } else {
+            const decoder = new TextDecoder()
+            content = decoder.decode(result.content as ArrayBuffer)
+          }
         }
+        // Save to localStorage
+        localStorage.setItem('preview-content-' + path, content)
+        // Open in new tab
+        window.open(`/preview?path=${encodeURIComponent(path)}`, '_blank')
+      } catch (err) {
+        console.error('[WorkspaceLayout] Failed to open inspector:', err)
       }
-      // Save to localStorage
-      localStorage.setItem('preview-content-' + path, content)
-      // Open in new tab
-      window.open(`/preview?path=${encodeURIComponent(path)}`, '_blank')
-    } catch (err) {
-      console.error('[WorkspaceLayout] Failed to open inspector:', err)
-    }
-  }, [])
+    },
+    []
+  )
 
   // Close file preview drawer
   const handleCloseFilePreview = useCallback(() => {
@@ -1040,7 +1069,7 @@ export function WorkspaceLayout({
               onCreateConversation={handleCreateConversation}
               onOpenSearch={() => setShowMessageSearch(true)}
               hideProjectResources={activeConversationIsDirect}
-              />
+            />
           </div>
         )}
 
@@ -1063,9 +1092,7 @@ export function WorkspaceLayout({
                 aria-label={t('common.loading')}
                 className="flex h-full min-h-0 w-full items-center justify-center bg-background dark:bg-neutral-950"
               >
-                <div
-                  className="h-4 w-4 animate-spin rounded-full border-2 border-neutral-300 border-t-primary-600 dark:border-neutral-700 dark:border-t-primary-500"
-                />
+                <div className="h-4 w-4 animate-spin rounded-full border-2 border-neutral-300 border-t-primary-600 dark:border-neutral-700 dark:border-t-primary-500" />
                 <span className="sr-only">{t('common.loading')}</span>
               </div>
             ) : hasActiveConversation ? (
@@ -1110,7 +1137,9 @@ export function WorkspaceLayout({
                 <div className="absolute inset-y-0 -left-1.5 -right-1.5 z-10" />
                 <div
                   className={`absolute inset-y-0 left-0 w-px transition-colors ${
-                    dragPreviewWidth !== null ? 'bg-blue-500' : 'bg-neutral-200 group-hover:bg-blue-400 dark:bg-neutral-700'
+                    dragPreviewWidth !== null
+                      ? 'bg-blue-500'
+                      : 'bg-neutral-200 group-hover:bg-blue-400 dark:bg-neutral-700'
                   }`}
                 />
               </div>
@@ -1149,7 +1178,9 @@ export function WorkspaceLayout({
                 {/* Visible divider line on hover/drag */}
                 <div
                   className={`absolute inset-y-0 left-0 w-px transition-colors ${
-                    dragPreviewWidth !== null ? 'bg-blue-500' : 'bg-neutral-200 group-hover:bg-blue-400 dark:border-neutral-700'
+                    dragPreviewWidth !== null
+                      ? 'bg-blue-500'
+                      : 'bg-neutral-200 group-hover:bg-blue-400 dark:border-neutral-700'
                   }`}
                 />
               </div>
@@ -1180,7 +1211,9 @@ export function WorkspaceLayout({
                 {/* Visible divider line on hover/drag */}
                 <div
                   className={`absolute inset-y-0 left-0 w-px transition-colors ${
-                    dragPreviewWidth !== null ? 'bg-blue-500' : 'bg-neutral-200 group-hover:bg-blue-400 dark:bg-neutral-700'
+                    dragPreviewWidth !== null
+                      ? 'bg-blue-500'
+                      : 'bg-neutral-200 group-hover:bg-blue-400 dark:bg-neutral-700'
                   }`}
                 />
               </div>
@@ -1218,7 +1251,10 @@ export function WorkspaceLayout({
           {/* Pending-change diff — split (side-by-side) on desktop, drawer on
               narrow viewports. Takes the split slot only when the file preview
               / agent profile are not already using it. */}
-          {diffPreviewPath && !isMobile && !showMessageSearch && !(filePreviewMode === 'split' && selectedFilePath) ? (
+          {diffPreviewPath &&
+          !isMobile &&
+          !showMessageSearch &&
+          !(filePreviewMode === 'split' && selectedFilePath) ? (
             <>
               {/* Draggable resize handle */}
               <div
@@ -1229,7 +1265,9 @@ export function WorkspaceLayout({
                 <div className="absolute inset-y-0 -left-1.5 -right-1.5 z-10" />
                 <div
                   className={`absolute inset-y-0 left-0 w-px transition-colors ${
-                    dragPreviewWidth !== null ? 'bg-blue-500' : 'bg-neutral-200 group-hover:bg-blue-400 dark:bg-neutral-700'
+                    dragPreviewWidth !== null
+                      ? 'bg-blue-500'
+                      : 'bg-neutral-200 group-hover:bg-blue-400 dark:bg-neutral-700'
                   }`}
                 />
               </div>
@@ -1284,9 +1322,7 @@ export function WorkspaceLayout({
         open={skillsManagerOpen}
         onClose={() => setSkillsManagerOpen(false)}
         directoryHandle={directoryHandle}
-        roots={roots
-          .filter((r) => r.handle)
-          .map((r) => ({ name: r.name, handle: r.handle! }))}
+        roots={roots.filter((r) => r.handle).map((r) => ({ name: r.name, handle: r.handle! }))}
       />
 
       {/* Tools Panel */}

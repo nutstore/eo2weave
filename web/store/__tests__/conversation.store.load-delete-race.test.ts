@@ -14,7 +14,14 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { findAllMetaMock, findByConversationMock, migrateFromJsonBlobMock, restartInitializationMock, getWorkspaceManagerMock, createWorkspaceMock } = vi.hoisted(() => ({
+const {
+  findAllMetaMock,
+  findByConversationMock,
+  migrateFromJsonBlobMock,
+  restartInitializationMock,
+  getWorkspaceManagerMock,
+  createWorkspaceMock,
+} = vi.hoisted(() => ({
   findAllMetaMock: vi.fn(),
   findByConversationMock: vi.fn(),
   migrateFromJsonBlobMock: vi.fn(),
@@ -24,11 +31,17 @@ const { findAllMetaMock, findByConversationMock, migrateFromJsonBlobMock, restar
 }))
 
 vi.mock('@/sqlite/repositories/subagent.repository', () => ({
-  getSubagentRepository: () => ({ findByWorkspaceId: async () => [], findMetadataByWorkspaceId: async () => [], deleteTask: async () => {} }),
+  getSubagentRepository: () => ({
+    findByWorkspaceId: async () => [],
+    findMetadataByWorkspaceId: async () => [],
+    deleteTask: async () => {},
+  }),
 }))
 vi.mock('@/sqlite/repositories/subagent-completion.repository', () => ({
   getSubagentCompletionRepository: () => ({
-    listRecoverable: async () => [], listProcessing: async () => [], cleanupConversation: async () => {},
+    listRecoverable: async () => [],
+    listProcessing: async () => [],
+    cleanupConversation: async () => {},
   }),
 }))
 
@@ -192,7 +205,10 @@ describe('conversation.store delete during a pending load (issue #251)', () => {
 
     let releaseMeta!: (rows: unknown) => void
     findAllMetaMock.mockImplementationOnce(
-      () => new Promise((resolve) => { releaseMeta = resolve })
+      () =>
+        new Promise((resolve) => {
+          releaseMeta = resolve
+        })
     )
 
     const pending = useConversationStore.getState().loadFromDB()
@@ -219,7 +235,10 @@ describe('conversation.store delete during a pending load (issue #251)', () => {
     findAllMetaMock.mockRejectedValueOnce(new Error('metadata read failed'))
     let releaseFallback!: (rows: unknown) => void
     findAllMetaMock.mockImplementationOnce(
-      () => new Promise((resolve) => { releaseFallback = resolve })
+      () =>
+        new Promise((resolve) => {
+          releaseFallback = resolve
+        })
     )
     const pending = useConversationStore.getState().loadFromDB()
     await vi.waitFor(() => expect(findAllMetaMock).toHaveBeenCalledTimes(3))
@@ -252,7 +271,10 @@ describe('conversation.store delete during a pending load (issue #251)', () => {
 
     let releaseEnsure!: () => void
     createWorkspaceMock.mockImplementationOnce(
-      () => new Promise<void>((resolve) => { releaseEnsure = resolve })
+      () =>
+        new Promise<void>((resolve) => {
+          releaseEnsure = resolve
+        })
     )
 
     const pending = useConversationStore.getState().loadFromDB()

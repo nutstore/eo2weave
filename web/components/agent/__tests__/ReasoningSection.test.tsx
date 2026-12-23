@@ -10,8 +10,10 @@ describe('ReasoningSection', () => {
   it('renders reasoning summaries with the shared Markdown renderer', () => {
     render(
       <ReasoningSection
-        reasoning={'**Assessing persistence policy**\n\n- Current preference: `confirm`\n- User confirmation is required'}
-      />,
+        reasoning={
+          '**Assessing persistence policy**\n\n- Current preference: `confirm`\n- User confirmation is required'
+        }
+      />
     )
 
     fireEvent.click(screen.getByRole('button', { name: /workflow\.thinkingProcess/i }))

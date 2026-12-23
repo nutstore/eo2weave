@@ -35,13 +35,19 @@ describe('ConversationRepository', () => {
       }
       // This test exercises the PRE-kind fallback tier: no compression and no
       // kind column, so both probes must reject.
-      if (sql.includes('compressed_context_summary') || sql.includes('SELECT kind FROM conversations')) {
+      if (
+        sql.includes('compressed_context_summary') ||
+        sql.includes('SELECT kind FROM conversations')
+      ) {
         return Promise.reject(new Error('no such column'))
       }
       return Promise.resolve(undefined)
     })
     queryAll.mockImplementation((sql: string) => {
-      if (sql.includes('compressed_context_summary') || sql.includes('SELECT kind FROM conversations')) {
+      if (
+        sql.includes('compressed_context_summary') ||
+        sql.includes('SELECT kind FROM conversations')
+      ) {
         return Promise.reject(new Error('no such column'))
       }
       return Promise.resolve([
@@ -155,13 +161,27 @@ describe('ConversationRepository', () => {
     // First saveMeta call hits the transient failure and must THROW, not
     // silently cache hasKindColumn=false and fall back to the base tier.
     await expect(
-      repo.saveMeta({ id: 'c1', title: 't', titleMode: 'auto', kind: 'direct', createdAt: 1, updatedAt: 1 })
+      repo.saveMeta({
+        id: 'c1',
+        title: 't',
+        titleMode: 'auto',
+        kind: 'direct',
+        createdAt: 1,
+        updatedAt: 1,
+      })
     ).rejects.toThrow('DB busy')
 
     // Second call must RE-PROBE the kind column (not reuse a cached false):
     // the transient failure left the flag unset, so the probe runs again —
     // and now succeeds, so the INSERT lands on the modern kind-carrying tier.
-    await repo.saveMeta({ id: 'c2', title: 't', titleMode: 'auto', kind: 'direct', createdAt: 2, updatedAt: 2 })
+    await repo.saveMeta({
+      id: 'c2',
+      title: 't',
+      titleMode: 'auto',
+      kind: 'direct',
+      createdAt: 2,
+      updatedAt: 2,
+    })
     expect(kindProbes).toBe(2)
     const [sql] = execute.mock.calls.at(-1) as unknown as [string, unknown[]]
     expect(sql).toContain('kind')
@@ -177,11 +197,44 @@ describe('ConversationRepository', () => {
 
   // Modern schema tier (all column probes succeed → KIND_SELECT), so the read
   // path actually includes the kind column and the row converters run.
-  it('findAllMeta maps raw kind column values: only \'direct\' survives, absent defaults to \'project\'', async () => {
+  it("findAllMeta maps raw kind column values: only 'direct' survives, absent defaults to 'project'", async () => {
     queryAll.mockResolvedValue([
-      { id: 'c-direct', title: 'd', title_mode: 'manual', context_usage_json: null, compressed_context_summary: null, compressed_context_cutoff_ts: null, flow_instance_json: null, kind: 'direct', created_at: 1, updated_at: 1 },
-      { id: 'c-project', title: 'p', title_mode: 'manual', context_usage_json: null, compressed_context_summary: null, compressed_context_cutoff_ts: null, flow_instance_json: null, kind: 'project', created_at: 2, updated_at: 2 },
-      { id: 'c-absent', title: 'a', title_mode: 'manual', context_usage_json: null, compressed_context_summary: null, compressed_context_cutoff_ts: null, flow_instance_json: null, kind: undefined, created_at: 3, updated_at: 3 },
+      {
+        id: 'c-direct',
+        title: 'd',
+        title_mode: 'manual',
+        context_usage_json: null,
+        compressed_context_summary: null,
+        compressed_context_cutoff_ts: null,
+        flow_instance_json: null,
+        kind: 'direct',
+        created_at: 1,
+        updated_at: 1,
+      },
+      {
+        id: 'c-project',
+        title: 'p',
+        title_mode: 'manual',
+        context_usage_json: null,
+        compressed_context_summary: null,
+        compressed_context_cutoff_ts: null,
+        flow_instance_json: null,
+        kind: 'project',
+        created_at: 2,
+        updated_at: 2,
+      },
+      {
+        id: 'c-absent',
+        title: 'a',
+        title_mode: 'manual',
+        context_usage_json: null,
+        compressed_context_summary: null,
+        compressed_context_cutoff_ts: null,
+        flow_instance_json: null,
+        kind: undefined,
+        created_at: 3,
+        updated_at: 3,
+      },
     ])
 
     const metas = await new ConversationRepository().findAllMeta()
@@ -204,12 +257,22 @@ describe('ConversationRepository', () => {
       return Promise.resolve(undefined)
     })
     queryAll.mockResolvedValue([
-      { id: 'c-legacy', title: 'l', title_mode: 'manual', context_usage_json: null, kind: 'direct', created_at: 1, updated_at: 1 },
+      {
+        id: 'c-legacy',
+        title: 'l',
+        title_mode: 'manual',
+        context_usage_json: null,
+        kind: 'direct',
+        created_at: 1,
+        updated_at: 1,
+      },
     ])
 
     const metas = await new ConversationRepository().findAllMeta()
 
-    expect(queryAll.mock.calls[0][0]).toContain('SELECT id, title, title_mode, context_usage_json, kind')
+    expect(queryAll.mock.calls[0][0]).toContain(
+      'SELECT id, title, title_mode, context_usage_json, kind'
+    )
     expect(metas[0]?.kind).toBe('direct')
   })
 })

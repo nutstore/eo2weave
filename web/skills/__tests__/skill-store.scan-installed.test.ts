@@ -36,7 +36,7 @@ const notFound = (path: string): Error => new Error(`NotFoundError: ${path}`)
 const makeDir = (
   name: string,
   children: Record<string, DirStub> = {},
-  subdirs: string[] = [],
+  subdirs: string[] = []
 ): DirStub => ({
   kind: 'directory',
   name,
@@ -53,8 +53,7 @@ const makeDir = (
 
 const useOpfsRoot = (root: DirStub | { fail: Error }): void => {
   ;(navigator as unknown as { storage: { getDirectory: () => Promise<unknown> } }).storage = {
-    getDirectory: () =>
-      'fail' in root ? Promise.reject(root.fail) : Promise.resolve(root),
+    getDirectory: () => ('fail' in root ? Promise.reject(root.fail) : Promise.resolve(root)),
   }
 }
 
@@ -74,20 +73,16 @@ describe('scanInstalledDirNames (#185 fallback policy)', () => {
         '.skills': makeDir('.skills', {
           user: makeDir('user', {}, ['alpha', 'beta']),
         }),
-      }),
+      })
     )
-    await expect(scanInstalledDirNames()).resolves.toEqual(
-      new Set(['alpha', 'beta']),
-    )
+    await expect(scanInstalledDirNames()).resolves.toEqual(new Set(['alpha', 'beta']))
   })
 
   it('falls back to the store cache when `.skills/user/` is absent (NotFoundError)', async () => {
     useOpfsRoot(makeDir('opfs-root'))
     // Fallback strips the `user:` id prefix so callers comparing against
     // bare directory names still match (#154 round 8, merged from main).
-    await expect(scanInstalledDirNames()).resolves.toEqual(
-      new Set(['cached-skill', 'other-skill']),
-    )
+    await expect(scanInstalledDirNames()).resolves.toEqual(new Set(['cached-skill', 'other-skill']))
   })
 
   it('propagates a non-NotFound OPFS failure instead of using the stale store cache', async () => {
@@ -109,7 +104,7 @@ describe('scanInstalledDirNames (#185 fallback policy)', () => {
     useOpfsRoot(
       makeDir('opfs-root', {
         '.skills': makeDir('.skills', { user: brokenUserDir }),
-      }),
+      })
     )
     await expect(scanInstalledDirNames()).rejects.toThrow('walk failed')
   })
@@ -132,7 +127,7 @@ describe('scanInstalledDirNames (#185 fallback policy)', () => {
     useOpfsRoot(
       makeDir('opfs-root', {
         '.skills': makeDir('.skills', { user: vanishingUserDir }),
-      }),
+      })
     )
     await expect(scanInstalledDirNames()).rejects.toThrow()
   })

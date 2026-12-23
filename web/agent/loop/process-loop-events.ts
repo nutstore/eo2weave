@@ -1,6 +1,12 @@
 import { produce } from 'immer'
-import type { AgentEvent as PiAgentEvent, AgentMessage as PiAgentMessage } from '@earendil-works/pi-agent-core'
-import type { AssistantMessageEvent as PiAssistantMessageEvent, ToolResultMessage as PiToolResultMessage } from '@earendil-works/pi-ai'
+import type {
+  AgentEvent as PiAgentEvent,
+  AgentMessage as PiAgentMessage,
+} from '@earendil-works/pi-agent-core'
+import type {
+  AssistantMessageEvent as PiAssistantMessageEvent,
+  ToolResultMessage as PiToolResultMessage,
+} from '@earendil-works/pi-ai'
 import type { AgentCallbacks } from './types'
 import type { Message, ToolCall } from '../message-types'
 
@@ -114,8 +120,13 @@ export async function processPiLoopEvents(
     }
 
     if (typedEvent.type === 'tool_execution_end') {
-      const details = (typedEvent.result as PiToolResultMessage)?.details as { displayContent?: string } | undefined
-      const resultText = details?.displayContent ?? input.extractTextContent((typedEvent.result as PiToolResultMessage)?.content) ?? ''
+      const details = (typedEvent.result as PiToolResultMessage)?.details as
+        | { displayContent?: string }
+        | undefined
+      const resultText =
+        details?.displayContent ??
+        input.extractTextContent((typedEvent.result as PiToolResultMessage)?.content) ??
+        ''
       pendingToolCompletions.set(typedEvent.toolCallId, {
         toolCall: {
           id: typedEvent.toolCallId,
@@ -145,18 +156,25 @@ export async function processPiLoopEvents(
       // Detect error assistant messages from the LLM provider (e.g. HTTP 404, 429, 500).
       // pi-agent-core finishes the loop normally for these, but we need to propagate
       // the error so the UI shows it instead of silently completing with an empty message.
-      const providerError = typedEvent.message.role === 'assistant' && typedEvent.message.stopReason === 'error'
-        ? typeof typedEvent.message.errorMessage === 'string' && typedEvent.message.errorMessage.trim()
-          ? typedEvent.message.errorMessage
-          : 'The model provider returned an error.'
-        : undefined
+      const providerError =
+        typedEvent.message.role === 'assistant' && typedEvent.message.stopReason === 'error'
+          ? typeof typedEvent.message.errorMessage === 'string' &&
+            typedEvent.message.errorMessage.trim()
+            ? typedEvent.message.errorMessage
+            : 'The model provider returned an error.'
+          : undefined
 
       const mapped = input.mapPiToInternal(typedEvent.message)
       if (!mapped || mapped.role === 'user') continue
       if (mapped.role === 'assistant') {
         assistantMessageStarted = false
       }
-      if (mapped.role === 'assistant' && mapped.kind !== 'empty' && mapped.kind !== 'error' && mapped.kind !== 'aborted') {
+      if (
+        mapped.role === 'assistant' &&
+        mapped.kind !== 'empty' &&
+        mapped.kind !== 'error' &&
+        mapped.kind !== 'aborted'
+      ) {
         assistantMessageCount++
         const hasIterationLimit = input.maxIterations > 0
         if (hasIterationLimit && assistantMessageCount > input.maxIterations) {

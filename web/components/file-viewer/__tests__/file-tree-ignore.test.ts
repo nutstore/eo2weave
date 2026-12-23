@@ -16,12 +16,16 @@ function loadRules(directories: Array<[string, string]>): TreeIgnoreRules {
   )
 }
 
-function ignored(rulesByDirectory: TreeIgnoreRules, path: string, kind: 'file' | 'directory' = 'file'): boolean {
+function ignored(
+  rulesByDirectory: TreeIgnoreRules,
+  path: string,
+  kind: 'file' | 'directory' = 'file'
+): boolean {
   return isTreeEntryIgnored({ path, kind }, treeIgnoreRulesFor(path, rulesByDirectory))
 }
 
 describe('file tree ignore status', () => {
-  it('marks a directory-only rule\'s contents ignored and its root not', () => {
+  it("marks a directory-only rule's contents ignored and its root not", () => {
     const rules = parseTreeIgnoreRules('dist/\n')
 
     // The directory itself is ignored (git check-ignore: `dist/`).
@@ -32,7 +36,7 @@ describe('file tree ignore status', () => {
     expect(isTreeEntryIgnored({ path: 'dist', kind: 'file' }, rules)).toBe(false)
   })
 
-  it('does not mark a trailing-/** rule\'s base directory ignored', () => {
+  it("does not mark a trailing-/** rule's base directory ignored", () => {
     // git check-ignore: `dist/**` covers the contents, not the directory
     // itself, so the tree must not dim the `dist` row.
     const rules = parseTreeIgnoreRules('dist/**\n')

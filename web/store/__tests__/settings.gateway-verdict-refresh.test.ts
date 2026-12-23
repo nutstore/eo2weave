@@ -33,7 +33,7 @@ async function registerGateway() {
       displayName: 'Nutstore AI',
       models: [{ id: 'gw-model', name: 'gw-model', capabilities: ['code'] }],
       catalogStatus: 'ready',
-    },
+    }
   )
 }
 

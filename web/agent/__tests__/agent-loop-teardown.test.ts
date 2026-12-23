@@ -42,31 +42,50 @@ vi.mock('@/agent/loop/agent-loop-stream', () => ({
 // run #1's teardown executes, and later runs finish immediately.
 const firstRunGate: { resolve: () => void; promise: Promise<void> } = (() => {
   let resolve!: () => void
-  const promise = new Promise<void>((r) => { resolve = r })
+  const promise = new Promise<void>((r) => {
+    resolve = r
+  })
   return { resolve, promise }
 })()
 const secondRunGate: { resolve: () => void; promise: Promise<void> } = (() => {
   let resolve!: () => void
-  const promise = new Promise<void>((r) => { resolve = r })
+  const promise = new Promise<void>((r) => {
+    resolve = r
+  })
   return { resolve, promise }
 })()
 let runCount = 0
 
 const mockAgentLoopContinue = vi.mocked(
-  (await import('@/agent/loop/agent-loop-stream')).continueAgentLoop,
+  (await import('@/agent/loop/agent-loop-stream')).continueAgentLoop
 ) as any
 mockAgentLoopContinue.mockImplementation(() => {
   runCount += 1
-  const gate = runCount === 1 ? firstRunGate.promise : runCount === 2 ? secondRunGate.promise : Promise.resolve()
+  const gate =
+    runCount === 1
+      ? firstRunGate.promise
+      : runCount === 2
+        ? secondRunGate.promise
+        : Promise.resolve()
   return (async function* () {
     await gate
     yield {
       type: 'message_start',
-      message: { role: 'assistant', content: [{ type: 'text', text: 'done' }], usage: { input: 1, output: 1, totalTokens: 2 }, timestamp: Date.now() },
+      message: {
+        role: 'assistant',
+        content: [{ type: 'text', text: 'done' }],
+        usage: { input: 1, output: 1, totalTokens: 2 },
+        timestamp: Date.now(),
+      },
     }
     yield {
       type: 'message_end',
-      message: { role: 'assistant', content: [{ type: 'text', text: 'done' }], usage: { input: 1, output: 1, totalTokens: 2 }, timestamp: Date.now() },
+      message: {
+        role: 'assistant',
+        content: [{ type: 'text', text: 'done' }],
+        usage: { input: 1, output: 1, totalTokens: 2 },
+        timestamp: Date.now(),
+      },
     }
   })()
 })
@@ -101,9 +120,17 @@ describe('AgentLoop.run teardown isolation', () => {
         getToolDefinitionsForMode: vi.fn(() => []),
       } as any,
       contextManager: {
-        trimMessages: vi.fn((msgs: ChatMessage[]) => ({ messages: msgs, wasTruncated: false, droppedGroups: 0 })),
+        trimMessages: vi.fn((msgs: ChatMessage[]) => ({
+          messages: msgs,
+          wasTruncated: false,
+          droppedGroups: 0,
+        })),
         setSystemPrompt: vi.fn(),
-        getConfig: vi.fn(() => ({ systemPrompt: 'sys', maxContextTokens: 128000, reserveTokens: 4096 })),
+        getConfig: vi.fn(() => ({
+          systemPrompt: 'sys',
+          maxContextTokens: 128000,
+          reserveTokens: 4096,
+        })),
       } as any,
       toolContext: { directoryHandle: null } as ToolContext,
       skipEnhancements: true,
@@ -143,9 +170,17 @@ describe('AgentLoop.run teardown isolation', () => {
         getToolDefinitionsForMode: vi.fn(() => []),
       } as any,
       contextManager: {
-        trimMessages: vi.fn((msgs: ChatMessage[]) => ({ messages: msgs, wasTruncated: false, droppedGroups: 0 })),
+        trimMessages: vi.fn((msgs: ChatMessage[]) => ({
+          messages: msgs,
+          wasTruncated: false,
+          droppedGroups: 0,
+        })),
         setSystemPrompt: vi.fn(),
-        getConfig: vi.fn(() => ({ systemPrompt: 'sys', maxContextTokens: 128000, reserveTokens: 4096 })),
+        getConfig: vi.fn(() => ({
+          systemPrompt: 'sys',
+          maxContextTokens: 128000,
+          reserveTokens: 4096,
+        })),
       } as any,
       toolContext: { directoryHandle: null } as ToolContext,
       skipEnhancements: true,
@@ -159,7 +194,9 @@ describe('AgentLoop.run teardown isolation', () => {
     expect(controller.signal.aborted).toBe(true)
     expect(controller.signal.reason).toBeInstanceOf(DOMException)
     expect((controller.signal.reason as DOMException).name).toBe('AbortError')
-    expect((controller.signal.reason as DOMException).message).toBe(AgentAbortReasonName.LifecycleTeardown)
+    expect((controller.signal.reason as DOMException).message).toBe(
+      AgentAbortReasonName.LifecycleTeardown
+    )
     expect(internals.abortController).toBeNull()
   })
 })

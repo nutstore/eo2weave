@@ -31,10 +31,16 @@ import {
 // Ensure format handlers are registered before first use
 import './formats'
 
-
-
 /** Format hunks from structuredPatch into a compact unified-diff string */
-function formatHunksToDiff(hunks: Array<{ oldStart: number; oldLines: number; newStart: number; newLines: number; lines: string[] }>): string {
+function formatHunksToDiff(
+  hunks: Array<{
+    oldStart: number
+    oldLines: number
+    newStart: number
+    newLines: number
+    lines: string[]
+  }>
+): string {
   if (!hunks.length) return ''
   const parts: string[] = []
   for (const hunk of hunks) {
@@ -85,18 +91,21 @@ export const editDefinition: ToolDefinition = {
       properties: {
         path: {
           type: 'string',
-          description: 'File path to edit. MUST start with a top-level folder name (a mounted root or a browser-only folder, e.g. "myRoot/src/config.ts"). Also supports vfs://agents/{id}/... paths.',
+          description:
+            'File path to edit. MUST start with a top-level folder name (a mounted root or a browser-only folder, e.g. "myRoot/src/config.ts"). Also supports vfs://agents/{id}/... paths.',
         },
         edits: {
           type: 'array',
-          description: 'Array of edits applied to the file with per-edit isolation. Even a single edit must be wrapped in the array. Edits are applied bottom-to-top to avoid offset drift. A failing edit (not found / ambiguous / overlapping) is skipped and reported in failedEdits while the rest still apply. At most 50 edits per call; split larger batches into multiple calls.',
+          description:
+            'Array of edits applied to the file with per-edit isolation. Even a single edit must be wrapped in the array. Edits are applied bottom-to-top to avoid offset drift. A failing edit (not found / ambiguous / overlapping) is skipped and reported in failedEdits while the rest still apply. At most 50 edits per call; split larger batches into multiple calls.',
           maxItems: 50,
           items: {
             type: 'object',
             properties: {
               old_text: {
                 type: 'string',
-                description: 'Text to find in the file. Matched with a tolerant cascade (exact → whitespace/indent-normalized → fuzzy with line anchors); must resolve to exactly one location. Copy from read() output for best fidelity.',
+                description:
+                  'Text to find in the file. Matched with a tolerant cascade (exact → whitespace/indent-normalized → fuzzy with line anchors); must resolve to exactly one location. Copy from read() output for best fidelity.',
               },
               new_text: {
                 type: 'string',
@@ -210,15 +219,13 @@ function buildNotFoundError(
   outcome: Extract<MatchOutcome, { kind: 'not_found' }>
 ): string {
   let message =
-    `edits[${editIndex}].old_text not found in ${path}. ` +
-    'Read the file and adjust old_text. '
+    `edits[${editIndex}].old_text not found in ${path}. ` + 'Read the file and adjust old_text. '
   if (outcome.candidates.length > 0) {
     const lines = outcome.candidates.map(
       (c) => `  line ${c.line} (similarity ${c.similarity}): ${c.text}`
     )
     message +=
-      `Closest candidates (best similarity ${outcome.bestSimilarity}):\n` +
-      lines.join('\n')
+      `Closest candidates (best similarity ${outcome.bestSimilarity}):\n` + lines.join('\n')
   } else {
     message += 'No similar region found in the file.'
   }
@@ -253,7 +260,11 @@ export const editExecutor: ToolExecutor = async (args, context) => {
   }
 
   // Reject removed old_text/new_text/replace_all parameters
-  if (args.old_text !== undefined || args.new_text !== undefined || args.replace_all !== undefined) {
+  if (
+    args.old_text !== undefined ||
+    args.new_text !== undefined ||
+    args.replace_all !== undefined
+  ) {
     return toolErrorJson(
       'edit',
       'invalid_arguments',
@@ -369,13 +380,14 @@ async function executeEdits(
         const backendResult = await withToolTimeout(
           target.backend.readFile(target.path, { encoding: 'binary' }),
           timeoutMs,
-          'edit',
+          'edit'
         )
-        const rawData = backendResult.content instanceof ArrayBuffer
-          ? new Uint8Array(backendResult.content)
-          : backendResult.content instanceof Uint8Array
-            ? backendResult.content
-            : null
+        const rawData =
+          backendResult.content instanceof ArrayBuffer
+            ? new Uint8Array(backendResult.content)
+            : backendResult.content instanceof Uint8Array
+              ? backendResult.content
+              : null
         if (!rawData) {
           // Shouldn't happen (we asked for binary encoding), but if the
           // backend returned a string anyway, use it directly.
@@ -400,16 +412,17 @@ async function executeEdits(
         const backendResult = await withToolTimeout(
           target.backend.readFile(target.path, { encoding: 'text' }),
           timeoutMs,
-          'edit',
+          'edit'
         )
         if (typeof backendResult.content === 'string') {
           fileContent = backendResult.content
         } else {
-          const bytes = backendResult.content instanceof ArrayBuffer
-            ? new Uint8Array(backendResult.content)
-            : backendResult.content instanceof Uint8Array
-              ? backendResult.content
-              : null
+          const bytes =
+            backendResult.content instanceof ArrayBuffer
+              ? new Uint8Array(backendResult.content)
+              : backendResult.content instanceof Uint8Array
+                ? backendResult.content
+                : null
           const decoded = bytes ? tryDecodeAsText(bytes) : null
           if (decoded === null) {
             return toolErrorJson(
@@ -439,13 +452,13 @@ async function executeEdits(
 
     // ── Phase 1: Resolve all matches via the fuzzy cascade ─────────
     interface ResolvedMatch {
-      index: number           // position in original fileContent
-      editIndex: number       // index into edits array
-      actualOldText: string   // the actual text from the file
-      actualNewText: string   // new_text adjusted for indentation
+      index: number // position in original fileContent
+      editIndex: number // index into edits array
+      actualOldText: string // the actual text from the file
+      actualNewText: string // new_text adjusted for indentation
       tier: MatchTier
       similarity: number
-      line: number            // 1-based line of the match start
+      line: number // 1-based line of the match start
     }
 
     // new_text carries trailing-whitespace semantics only for markdown
@@ -481,9 +494,10 @@ async function executeEdits(
         failedEdits.push({
           editIndex: i,
           code: 'old_text_not_found',
-          reason: outcome.candidates.length > 0
-            ? `old_text not found (closest candidates: ${candidateLines})`
-            : 'old_text not found',
+          reason:
+            outcome.candidates.length > 0
+              ? `old_text not found (closest candidates: ${candidateLines})`
+              : 'old_text not found',
         })
         firstFailure ??= { code: 'old_text_not_found', errorJson }
         continue
@@ -502,19 +516,14 @@ async function executeEdits(
         const ambiguousMessage =
           `edits[${i}].old_text matches ${occurrences.length} location(s) at pre-edit line(s): ${locList}. ` +
           `Line numbers refer to the file as it was BEFORE this edit call. ${hint}`
-        const errorJson = toolErrorJson(
-          'edit',
-          'ambiguous_match',
-          ambiguousMessage,
-          {
-            details: {
-              editIndex: i,
-              path,
-              tier: outcome.tier,
-              occurrences,
-            },
-          }
-        )
+        const errorJson = toolErrorJson('edit', 'ambiguous_match', ambiguousMessage, {
+          details: {
+            editIndex: i,
+            path,
+            tier: outcome.tier,
+            occurrences,
+          },
+        })
         failedEdits.push({
           editIndex: i,
           code: 'ambiguous_match',
@@ -604,7 +613,11 @@ async function executeEdits(
     // ── Phase 3: Write result ──────────────────────────────────────
     if (appliedCount > 0) {
       if (formatHandler?.write) {
-        const writeContext = await buildFormatWriteContext(target.backend, target.path, context.workspaceId)
+        const writeContext = await buildFormatWriteContext(
+          target.backend,
+          target.path,
+          context.workspaceId
+        )
         const binaryData = await formatHandler.write(updatedContent, path, writeContext)
         await withToolTimeout(target.backend.writeFile(target.path, binaryData), timeoutMs, 'edit')
       } else if (formatHandler && !formatHandler.write) {
@@ -612,10 +625,18 @@ async function executeEdits(
           'edit',
           'no_format_writer',
           `Cannot edit .${formatHandler.extension} files directly with the edit tool. Use the run_python tool instead if you need to modify this file.`,
-          { hint: formatHandler.formatHint ?? `The .${formatHandler.extension} format handler only supports reading.` }
+          {
+            hint:
+              formatHandler.formatHint ??
+              `The .${formatHandler.extension} format handler only supports reading.`,
+          }
         )
       } else {
-        await withToolTimeout(target.backend.writeFile(target.path, updatedContent), timeoutMs, 'edit')
+        await withToolTimeout(
+          target.backend.writeFile(target.path, updatedContent),
+          timeoutMs,
+          'edit'
+        )
       }
     }
 

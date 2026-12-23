@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import {
-  isOpfsTopLevelEntry,
-  listOpfsTopLevelEntries,
-} from '@/opfs/workspace/opfs-top-level'
+import { isOpfsTopLevelEntry, listOpfsTopLevelEntries } from '@/opfs/workspace/opfs-top-level'
 
-function makeDirHandle(
-  entries: Array<[string, 'directory' | 'file']>
-): FileSystemDirectoryHandle {
+function makeDirHandle(entries: Array<[string, 'directory' | 'file']>): FileSystemDirectoryHandle {
   return {
     kind: 'directory',
     name: 'files',
@@ -62,7 +57,8 @@ describe('opfs top-level entries', () => {
       name: 'files',
       entries,
       getDirectoryHandle: async (name: string) => {
-        if (name === 'git-probe') return { kind: 'directory', name } as unknown as FileSystemDirectoryHandle
+        if (name === 'git-probe')
+          return { kind: 'directory', name } as unknown as FileSystemDirectoryHandle
         throw new Error(`NotFoundError: ${name}`)
       },
       getFileHandle: async (name: string) => {

@@ -1,15 +1,18 @@
 import { toolErrorJson } from './tool-envelope'
 import type { ToolContext } from './tool-types'
 import { isVfsPath } from './vfs-resolver'
-import { isWorkspaceOpfsTopLevelEntry, listWorkspaceOpfsTopLevelNames } from '@/opfs/workspace/opfs-top-level'
+import {
+  isWorkspaceOpfsTopLevelEntry,
+  listWorkspaceOpfsTopLevelNames,
+} from '@/opfs/workspace/opfs-top-level'
 
 function isPythonMountPath(input: string): boolean {
   const normalized = input.trim().replace(/\\/g, '/')
   return (
-    normalized === '/mnt'
-    || normalized.startsWith('/mnt/')
-    || normalized === '/mnt_assets'
-    || normalized.startsWith('/mnt_assets/')
+    normalized === '/mnt' ||
+    normalized.startsWith('/mnt/') ||
+    normalized === '/mnt_assets' ||
+    normalized.startsWith('/mnt_assets/')
   )
 }
 
@@ -70,9 +73,8 @@ export async function validateRootPrefix(
   if (!projectId) return null
 
   try {
-    const { getProjectRootRepository } = await import(
-      '@/sqlite/repositories/project-root.repository'
-    )
+    const { getProjectRootRepository } =
+      await import('@/sqlite/repositories/project-root.repository')
     const repo = getProjectRootRepository()
     const roots = await repo.findByProject(projectId)
     if (roots.length === 0) return null

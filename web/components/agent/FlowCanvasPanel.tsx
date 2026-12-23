@@ -49,7 +49,9 @@ export function FlowCanvasPanel({ conversationId }: FlowCanvasPanelProps) {
       if (cancelled) return
       if (!instance) initInstance(conversationId)
     })
-    return () => { cancelled = true }
+    return () => {
+      cancelled = true
+    }
   }, [panelOpen, conversationId, initInstance, loadInstanceForConversation])
 
   const nodeCount = activeInstance?.nodes.length ?? 0
@@ -64,9 +66,7 @@ export function FlowCanvasPanel({ conversationId }: FlowCanvasPanelProps) {
     <div
       className={cn(
         'fixed z-50 flex flex-col rounded-2xl border border-neutral-200 bg-white shadow-2xl dark:border-neutral-700 dark:bg-neutral-900',
-        isFullscreen
-          ? 'inset-4'
-          : 'bottom-20 right-6 top-20 w-[680px]'
+        isFullscreen ? 'inset-4' : 'bottom-20 right-6 top-20 w-[680px]'
       )}
     >
       {/* Drag handle / title bar */}

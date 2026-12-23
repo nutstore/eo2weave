@@ -6,9 +6,7 @@
  */
 
 import { useState, useEffect, useCallback } from 'react'
-import {
-  X, Eye, Save, FileCode, Lock,
-} from 'lucide-react'
+import { X, Eye, Save, FileCode, Lock } from 'lucide-react'
 import {
   BrandDialog,
   BrandDialogContent,
@@ -138,8 +136,14 @@ export function SkillEditor({ skill, open, onClose, readOnly = false }: SkillEdi
   }, [name, description, instruction, skill])
 
   const handleSave = async () => {
-    if (!name.trim()) { setError(t('skillEditor.nameRequired')); return }
-    if (!description.trim()) { setError(t('skillEditor.descriptionRequired')); return }
+    if (!name.trim()) {
+      setError(t('skillEditor.nameRequired'))
+      return
+    }
+    if (!description.trim()) {
+      setError(t('skillEditor.descriptionRequired'))
+      return
+    }
     setError(null)
     setIsSaving(true)
     try {
@@ -166,7 +170,9 @@ export function SkillEditor({ skill, open, onClose, readOnly = false }: SkillEdi
       } else {
         setError(result.error || t('skillEditor.saveFailed'))
       }
-    } finally { setIsSaving(false) }
+    } finally {
+      setIsSaving(false)
+    }
   }
 
   const dialogTitle = readOnly
@@ -176,7 +182,12 @@ export function SkillEditor({ skill, open, onClose, readOnly = false }: SkillEdi
       : t('skillEditor.createSkill')
 
   return (
-    <BrandDialog open={open} onOpenChange={(isOpen) => { if (!isOpen) onClose() }}>
+    <BrandDialog
+      open={open}
+      onOpenChange={(isOpen) => {
+        if (!isOpen) onClose()
+      }}
+    >
       <BrandDialogContent className="flex max-h-[85vh] max-w-xl flex-col overflow-hidden p-0">
         {/* Header — consistent with system BrandDialogHeader */}
         <BrandDialogHeader>
@@ -187,11 +198,9 @@ export function SkillEditor({ skill, open, onClose, readOnly = false }: SkillEdi
               <FileCode className="h-4.5 w-4.5 text-blue-500" />
             )}
             {dialogTitle}
-            {readOnly && (
-              <Lock className="h-3.5 w-3.5 text-neutral-500 text-neutral-500 dark:text-neutral-500" />
-            )}
+            {readOnly && <Lock className="h-3.5 w-3.5 text-neutral-500 dark:text-neutral-500" />}
           </BrandDialogTitle>
-          <BrandDialogClose className="text-neutral-400 hover:text-neutral-600 text-neutral-500 text-neutral-500 dark:text-neutral-500 dark:hover:text-neutral-300">
+          <BrandDialogClose className="text-neutral-400 text-neutral-500 hover:text-neutral-600 dark:text-neutral-500 dark:hover:text-neutral-300">
             <X className="h-5 w-5" />
           </BrandDialogClose>
         </BrandDialogHeader>
@@ -209,22 +218,22 @@ export function SkillEditor({ skill, open, onClose, readOnly = false }: SkillEdi
             <div className="space-y-5">
               {skill?.description && (
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-neutral-400 text-neutral-400 dark:text-neutral-400">
+                  <label className="mb-1 block text-xs font-medium text-neutral-400 dark:text-neutral-400">
                     {t('skillEditor.description')}
                   </label>
-                  <p className="text-sm leading-relaxed text-neutral-300 text-neutral-300 dark:text-neutral-300">
+                  <p className="text-sm leading-relaxed text-neutral-300 dark:text-neutral-300">
                     {skill.description}
                   </p>
                 </div>
               )}
               {instruction && (
                 <div>
-                  <label className="mb-2 block text-xs font-medium text-neutral-400 text-neutral-400 dark:text-neutral-400">
+                  <label className="mb-2 block text-xs font-medium text-neutral-400 dark:text-neutral-400">
                     {t('skillEditor.instruction')}
                   </label>
                   <div className="overflow-hidden rounded-lg border border-neutral-200 dark:border-neutral-700">
                     <div className="bg-white p-4 dark:bg-neutral-800/50">
-                      <div className="whitespace-pre-wrap font-mono text-sm leading-relaxed text-neutral-300 text-neutral-300 dark:text-neutral-300">
+                      <div className="whitespace-pre-wrap font-mono text-sm leading-relaxed text-neutral-300 dark:text-neutral-300">
                         {instruction}
                       </div>
                     </div>
@@ -291,14 +300,18 @@ export function SkillEditor({ skill, open, onClose, readOnly = false }: SkillEdi
 // FormField - Label wrapper
 // ============================================================================
 
-function FormField({ label, required, children }: {
+function FormField({
+  label,
+  required,
+  children,
+}: {
   label: string
   required?: boolean
   children: React.ReactNode
 }) {
   return (
     <div>
-      <label className="mb-1.5 flex items-center text-sm font-medium text-neutral-400 text-neutral-400 dark:text-neutral-400">
+      <label className="mb-1.5 flex items-center text-sm font-medium text-neutral-400 dark:text-neutral-400">
         {label}
         {required && <span className="ml-1 text-red-500">*</span>}
       </label>

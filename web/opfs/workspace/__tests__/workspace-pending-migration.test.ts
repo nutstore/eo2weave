@@ -101,4 +101,3 @@ describe('WorkspacePendingManager migration conflict fallback', () => {
     expect(check.isConflict).toBe(false)
   })
 })
-

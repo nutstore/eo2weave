@@ -95,7 +95,11 @@ export class WorkspacePendingManager {
    * Add pending record for file modification
    * @param path File path
    */
-  async add(path: string, fsMtime?: number, options?: { forceUpdateMtime?: boolean }): Promise<void> {
+  async add(
+    path: string,
+    fsMtime?: number,
+    options?: { forceUpdateMtime?: boolean }
+  ): Promise<void> {
     if (!this.initialized) await this.initialize()
 
     const repo = getFSOverlayRepository()
@@ -411,7 +415,13 @@ export class WorkspacePendingManager {
             result.failed++
             result.failedPaths.push(change.path)
             await repo.keepOpPending(change.id, 'No cached content found')
-            await repo.recordSyncItem(batchId, change.id, change.path, 'failed', 'No cached content')
+            await repo.recordSyncItem(
+              batchId,
+              change.id,
+              change.path,
+              'failed',
+              'No cached content'
+            )
           }
         }
       } catch (err: unknown) {
@@ -435,13 +445,7 @@ export class WorkspacePendingManager {
             result.failedPaths.push(change.path)
             const notFoundMessage = this.getErrorMessage(err, 'NotFoundError')
             await repo.keepOpPending(change.id, notFoundMessage)
-            await repo.recordSyncItem(
-              batchId,
-              change.id,
-              change.path,
-              'failed',
-              notFoundMessage
-            )
+            await repo.recordSyncItem(batchId, change.id, change.path, 'failed', notFoundMessage)
           }
         } else {
           result.failed++
@@ -669,7 +673,12 @@ export class WorkspacePendingManager {
       if (currentFsMtime !== null && currentFsMtime > baselineFsMtime) {
         // Check if disk content matches OPFS — if so, not a conflict
         // (our own sync or Python write produced identical content).
-        const diskMatchesOpfs = await this.isNativeAlignedWithOpfs(directoryHandle, change.path, nativePath, disk)
+        const diskMatchesOpfs = await this.isNativeAlignedWithOpfs(
+          directoryHandle,
+          change.path,
+          nativePath,
+          disk
+        )
         if (diskMatchesOpfs) {
           return { isConflict: false, currentFsMtime }
         }
@@ -696,11 +705,21 @@ export class WorkspacePendingManager {
         // other paths that bypass WorkspaceRuntime.writeFile: they update
         // OPFS directly, then after sync the disk mtime changes, but the
         // content is identical to OPFS → should not be flagged as conflict.
-        const diskMatchesOpfs = await this.isNativeAlignedWithOpfs(directoryHandle, change.path, nativePath, disk)
+        const diskMatchesOpfs = await this.isNativeAlignedWithOpfs(
+          directoryHandle,
+          change.path,
+          nativePath,
+          disk
+        )
         if (diskMatchesOpfs) {
           return { isConflict: false, currentFsMtime: currentFsMtime ?? 0 }
         }
-        const alignedWithBaseline = await this.isNativeAlignedWithBaseline(directoryHandle, change.path, nativePath, disk)
+        const alignedWithBaseline = await this.isNativeAlignedWithBaseline(
+          directoryHandle,
+          change.path,
+          nativePath,
+          disk
+        )
         if (alignedWithBaseline) {
           return { isConflict: false, currentFsMtime: currentFsMtime ?? 0 }
         }
@@ -714,12 +733,13 @@ export class WorkspacePendingManager {
     }
 
     if (change.type === 'delete') {
-      if (
-        baselineFsMtime > 0 &&
-        currentFsMtime !== null &&
-        currentFsMtime > baselineFsMtime
-      ) {
-        const alignedWithBaseline = await this.isNativeAlignedWithBaseline(directoryHandle, change.path, nativePath, disk)
+      if (baselineFsMtime > 0 && currentFsMtime !== null && currentFsMtime > baselineFsMtime) {
+        const alignedWithBaseline = await this.isNativeAlignedWithBaseline(
+          directoryHandle,
+          change.path,
+          nativePath,
+          disk
+        )
         if (alignedWithBaseline) {
           return { isConflict: false, currentFsMtime }
         }
@@ -895,10 +915,7 @@ export class WorkspacePendingManager {
 
   // —— DiskExecutor-backed variants (used when `disk` accessor is provided) ——
 
-  private async readNativeMtimeViaExec(
-    disk: DiskAccessor,
-    path: string
-  ): Promise<number | null> {
+  private async readNativeMtimeViaExec(disk: DiskAccessor, path: string): Promise<number | null> {
     try {
       const stat = await disk.exec.stat(disk.rootId, path)
       return stat ? stat.mtime : null
@@ -970,5 +987,4 @@ export class WorkspacePendingManager {
       return null
     }
   }
-
 }

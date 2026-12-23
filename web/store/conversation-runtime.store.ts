@@ -252,7 +252,10 @@ export interface ConversationRuntimeState {
   isConversationMounted: (convId: string) => boolean
 
   // ─── Message queue actions ───
-  enqueueMessage: (convId: string, message: QueuedMessage) => { enqueued: boolean; position: number }
+  enqueueMessage: (
+    convId: string,
+    message: QueuedMessage
+  ) => { enqueued: boolean; position: number }
   dequeueMessage: (convId: string) => QueuedMessage | null
   /**
    * Drain the head of the queue as one follow-up turn: every real message that
@@ -266,7 +269,11 @@ export interface ConversationRuntimeState {
   clearQueue: (convId: string) => void
   removeQueuedMessage: (convId: string, index: number) => void
   /** Update a queued message's text/assets by index */
-  updateQueuedMessage: (convId: string, index: number, patch: Partial<Pick<QueuedMessage, 'text' | 'assets'>>) => void
+  updateQueuedMessage: (
+    convId: string,
+    index: number,
+    patch: Partial<Pick<QueuedMessage, 'text' | 'assets'>>
+  ) => void
   /** Move a queued message from one index to another */
   moveQueuedMessage: (convId: string, fromIndex: number, toIndex: number) => void
   /** Get a single queued message by index (non-reactive) */
@@ -490,11 +497,19 @@ export const useConversationRuntimeStore = create<ConversationRuntimeState>()(
       let chars = 0
 
       for (const item of queue) {
-        if (consumed >= MAX_QUEUE_BATCH_SIZE || item.mcpTaskId ||
-          (item.agentOverrideId ?? null) !== agentOverrideId || Boolean(item.background) !== background) {
+        if (
+          consumed >= MAX_QUEUE_BATCH_SIZE ||
+          item.mcpTaskId ||
+          (item.agentOverrideId ?? null) !== agentOverrideId ||
+          Boolean(item.background) !== background
+        ) {
           break
         }
-        if (!item.rerunOnly && messages.length > 0 && chars + item.text.length > MAX_QUEUE_BATCH_CHARS) {
+        if (
+          !item.rerunOnly &&
+          messages.length > 0 &&
+          chars + item.text.length > MAX_QUEUE_BATCH_CHARS
+        ) {
           break
         }
         consumed++
@@ -571,7 +586,14 @@ export const useConversationRuntimeStore = create<ConversationRuntimeState>()(
     moveQueuedMessage: (convId, fromIndex, toIndex) => {
       set((state) => {
         const q = state.pendingMessageQueues.get(convId)
-        if (!q || fromIndex < 0 || fromIndex >= q.length || toIndex < 0 || toIndex >= q.length || fromIndex === toIndex) {
+        if (
+          !q ||
+          fromIndex < 0 ||
+          fromIndex >= q.length ||
+          toIndex < 0 ||
+          toIndex >= q.length ||
+          fromIndex === toIndex
+        ) {
           return
         }
         const [item] = q.splice(fromIndex, 1)

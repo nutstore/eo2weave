@@ -202,14 +202,18 @@ export const useWorkspacePreferencesStore = create<WorkspacePreferencesState>()(
     immer((set) => ({
       ...DEFAULT_PREFERENCES,
       setWorkspaceAgentId: (workspaceId, agentId) =>
-        set((state) => { state.agentIdByWorkspace[workspaceId] = agentId }),
+        set((state) => {
+          state.agentIdByWorkspace[workspaceId] = agentId
+        }),
 
       // Deleted conversations have no reopening path — their persisted Agent
       // selection would otherwise stay in local storage forever and re-apply
       // if a new conversation ever reuses the id (same lifecycle rule as the
       // session-allow/yolo grants cleared in deleteConversation).
       clearWorkspaceAgentId: (workspaceId) =>
-        set((state) => { delete state.agentIdByWorkspace[workspaceId] }),
+        set((state) => {
+          delete state.agentIdByWorkspace[workspaceId]
+        }),
 
       // Panel sizes actions (rounded to integers — drag gestures produce floats)
       setSidebarWidth: (width) =>
@@ -310,7 +314,9 @@ export const useWorkspacePreferencesStore = create<WorkspacePreferencesState>()(
 
       syncAgentModeForWorkspace: (workspaceId) =>
         set((state) => {
-          const hasMappedWorkspaceMode = workspaceId ? state.agentModeByWorkspace[workspaceId] !== undefined : false
+          const hasMappedWorkspaceMode = workspaceId
+            ? state.agentModeByWorkspace[workspaceId] !== undefined
+            : false
           const hasLegacyGlobalModeOnly =
             Object.keys(state.agentModeByWorkspace).length === 0 &&
             state.agentMode !== DEFAULT_PREFERENCES.agentMode
@@ -322,7 +328,7 @@ export const useWorkspacePreferencesStore = create<WorkspacePreferencesState>()(
           }
 
           state.agentMode = workspaceId
-            ? state.agentModeByWorkspace[workspaceId] ?? DEFAULT_PREFERENCES.agentMode
+            ? (state.agentModeByWorkspace[workspaceId] ?? DEFAULT_PREFERENCES.agentMode)
             : DEFAULT_PREFERENCES.agentMode
         }),
 
@@ -350,7 +356,7 @@ export const useWorkspacePreferencesStore = create<WorkspacePreferencesState>()(
       syncDiskWritePolicyForWorkspace: (workspaceId) =>
         set((state) => {
           state.diskWritePolicy = workspaceId
-            ? state.diskWritePolicyByWorkspace[workspaceId] ?? DEFAULT_PREFERENCES.diskWritePolicy
+            ? (state.diskWritePolicyByWorkspace[workspaceId] ?? DEFAULT_PREFERENCES.diskWritePolicy)
             : DEFAULT_PREFERENCES.diskWritePolicy
         }),
 
@@ -459,7 +465,8 @@ export const useWorkspacePreferencesStore = create<WorkspacePreferencesState>()(
           diskWritePolicyByWorkspace: migratedByWorkspace,
           diskWritePolicy:
             state.diskWritePolicy ?? legacyGlobalPolicy ?? DEFAULT_PREFERENCES.diskWritePolicy,
-          pinnedWorkspaceIds: (state as Record<string, unknown>).pinnedWorkspaceIds as string[] || [],
+          pinnedWorkspaceIds:
+            ((state as Record<string, unknown>).pinnedWorkspaceIds as string[]) || [],
           filePreviewMode: state.filePreviewMode || 'split',
         }
       },
@@ -499,9 +506,7 @@ export function getCurrentWorkspaceAgentMode(): 'plan' | 'act' {
  * Missing workspace: `DEFAULT_PREFERENCES.agentMode`, the same default a
  * never-touched conversation resolves to.
  */
-export function getAgentModeForWorkspace(
-  workspaceId: string | null | undefined
-): 'plan' | 'act' {
+export function getAgentModeForWorkspace(workspaceId: string | null | undefined): 'plan' | 'act' {
   if (!workspaceId) return DEFAULT_PREFERENCES.agentMode
   const state = useWorkspacePreferencesStore.getState()
   return state.agentModeByWorkspace[workspaceId] ?? DEFAULT_PREFERENCES.agentMode

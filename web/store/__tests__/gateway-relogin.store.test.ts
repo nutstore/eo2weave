@@ -55,9 +55,14 @@ describe('gateway-relogin.store', () => {
 
     const ok = await promise
     expect(ok).toBe(true)
-    expect(applyGatewayLoginTokensMock).toHaveBeenCalledWith('tok', expect.objectContaining({ onCommit: expect.any(Function) }))
+    expect(applyGatewayLoginTokensMock).toHaveBeenCalledWith(
+      'tok',
+      expect.objectContaining({ onCommit: expect.any(Function) })
+    )
     expect(persistDeviceLoginTokensMock).toHaveBeenCalledWith(
-      expect.objectContaining({ access_token: 'tok' }), 'test-client-id', 'https://ai.jianguoyun.com',
+      expect.objectContaining({ access_token: 'tok' }),
+      'test-client-id',
+      'https://ai.jianguoyun.com'
     )
     expect(onSuccess).toHaveBeenCalledTimes(1)
     // Store settles back to idle so the dialog closes and a later failure
@@ -79,7 +84,10 @@ describe('gateway-relogin.store', () => {
     )
 
     const promise = useGatewayReloginStore.getState().start()
-    expect(useGatewayReloginStore.getState().authState).toEqual({ status: 'polling', userCode: 'XYZ' })
+    expect(useGatewayReloginStore.getState().authState).toEqual({
+      status: 'polling',
+      userCode: 'XYZ',
+    })
     await promise
   })
 
@@ -97,7 +105,9 @@ describe('gateway-relogin.store', () => {
 
   it('reports a local device-flow timeout', async () => {
     performDeviceCodeFlowMock.mockRejectedValue(
-      Object.assign(new Error('Device authorization session expired'), { code: 'device_flow_timeout' })
+      Object.assign(new Error('Device authorization session expired'), {
+        code: 'device_flow_timeout',
+      })
     )
 
     await useGatewayReloginStore.getState().start()
@@ -108,7 +118,12 @@ describe('gateway-relogin.store', () => {
 
   it('ignores concurrent start() calls while a flow is running', async () => {
     let resolveFlow!: (v: unknown) => void
-    performDeviceCodeFlowMock.mockImplementation(() => new Promise((resolve) => { resolveFlow = resolve }))
+    performDeviceCodeFlowMock.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveFlow = resolve
+        })
+    )
 
     const first = useGatewayReloginStore.getState().start()
     const second = await useGatewayReloginStore.getState().start()

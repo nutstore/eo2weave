@@ -15,7 +15,11 @@ import type { FileContent, FileMetadata } from '../types/opfs-types'
 import { getRuntimeDirectoryHandle, getRuntimeHandlesForProject, buildHandleKey } from '@/native-fs'
 import type { DiskExecutor } from '../native-disk/executor'
 import { toWorkspaceRelativePath } from '@/lib/python-mount-path'
-import { isGitIgnored, parseGitIgnore, type GitIgnoreRule } from '@/opfs/native-disk/gitignore-policy'
+import {
+  isGitIgnored,
+  parseGitIgnore,
+  type GitIgnoreRule,
+} from '@/opfs/native-disk/gitignore-policy'
 import { isOpfsTopLevelEntry } from './opfs-top-level'
 
 /**
@@ -76,12 +80,23 @@ export interface WorkspaceRuntimeInternals {
   resolvePath(path: string, projectId?: string | null): Promise<ResolvedRoot>
   isReadOnlyRoot(rootName: string): Promise<boolean>
   invalidateRootCache(): void
-  getNativeDirectoryHandleForPath(path: string, projectId?: string | null): Promise<FileSystemDirectoryHandle | null>
-  getAllNativeDirectoryHandles(projectId?: string | null): Promise<Map<string, FileSystemDirectoryHandle>>
+  getNativeDirectoryHandleForPath(
+    path: string,
+    projectId?: string | null
+  ): Promise<FileSystemDirectoryHandle | null>
+  getAllNativeDirectoryHandles(
+    projectId?: string | null
+  ): Promise<Map<string, FileSystemDirectoryHandle>>
   hasAnyNativeDirectoryHandle(): Promise<boolean>
   resolveRootIdForHandle(directoryHandle: FileSystemDirectoryHandle): Promise<string>
-  readNativeFileContent(directoryHandle: FileSystemDirectoryHandle, path: string): Promise<string | ArrayBuffer>
-  readNativeFileContentForPath(path: string, fallbackHandle?: FileSystemDirectoryHandle | null): Promise<string | ArrayBuffer | null>
+  readNativeFileContent(
+    directoryHandle: FileSystemDirectoryHandle,
+    path: string
+  ): Promise<string | ArrayBuffer>
+  readNativeFileContentForPath(
+    path: string,
+    fallbackHandle?: FileSystemDirectoryHandle | null
+  ): Promise<string | ArrayBuffer | null>
 }
 
 /**
@@ -96,9 +111,7 @@ export interface WorkspaceRuntimeInternals {
 export async function resolveProjectIdImpl(rt: WorkspaceRuntimeInternals): Promise<string | null> {
   if (rt._cachedProjectId !== undefined) return rt._cachedProjectId
   try {
-    const { getWorkspaceRepository } = await import(
-      '@/sqlite/repositories/workspace.repository'
-    )
+    const { getWorkspaceRepository } = await import('@/sqlite/repositories/workspace.repository')
     const workspace = await getWorkspaceRepository().findWorkspaceById(rt.workspaceId)
     rt._cachedProjectId = workspace?.projectId ?? null
     rt._projectIdLookupFailed = false
@@ -125,9 +138,8 @@ export async function ensureRootMapImpl(
   }
 
   try {
-    const { getProjectRootRepository } = await import(
-      '@/sqlite/repositories/project-root.repository'
-    )
+    const { getProjectRootRepository } =
+      await import('@/sqlite/repositories/project-root.repository')
     const repo = getProjectRootRepository()
     const roots = await repo.findByProject(projectId)
     rt._rootMapLoadFailed = false
@@ -146,9 +158,8 @@ export async function ensureRootMapImpl(
         readOnly: root.readOnly,
         isDefault: root.isDefault,
         backend: root.backend,
-        rootId: root.backend === 'native-host'
-          ? root.scopeId
-          : buildHandleKey(projectId, root.name),
+        rootId:
+          root.backend === 'native-host' ? root.scopeId : buildHandleKey(projectId, root.name),
       })
     }
 
@@ -251,7 +262,13 @@ export async function resolvePathImpl(
 
   // No root map → fallback
   if (!rootMap || rootMap.size === 0) {
-    return { rootName: projectId, rootId: null, backend: 'fsaccess', relativePath: normalized, readOnly: false }
+    return {
+      rootName: projectId,
+      rootId: null,
+      backend: 'fsaccess',
+      relativePath: normalized,
+      readOnly: false,
+    }
   }
 
   // Check if first segment matches a known root
@@ -289,9 +306,9 @@ export async function resolvePathImpl(
     const rootNames = Array.from(rootMap.keys())
     throw new Error(
       `Path "${normalized}" is missing a rootName prefix. ` +
-      `This workspace has multiple roots: ${rootNames.map(r => `"${r}"`).join(', ')}. ` +
-      `Use the format "{rootName}/${normalized}" — ` +
-      `e.g. "${rootNames[0]}/${normalized}" or "${rootNames[rootNames.length - 1]}/${normalized}".`
+        `This workspace has multiple roots: ${rootNames.map((r) => `"${r}"`).join(', ')}. ` +
+        `Use the format "{rootName}/${normalized}" — ` +
+        `e.g. "${rootNames[0]}/${normalized}" or "${rootNames[rootNames.length - 1]}/${normalized}".`
     )
   }
   // Single root: no ambiguity, route to the only root silently
@@ -384,7 +401,9 @@ export async function hasAnyNativeDirectoryHandleImpl(
   if (handles.size > 0) return true
   const projectId = await rt.resolveProjectId()
   const rootMap = projectId ? await rt.ensureRootMap(projectId) : null
-  return [...(rootMap?.values() ?? [])].some((root) => root.backend === 'native-host' && !!root.rootId)
+  return [...(rootMap?.values() ?? [])].some(
+    (root) => root.backend === 'native-host' && !!root.rootId
+  )
 }
 
 /**
@@ -398,7 +417,12 @@ export async function listDiskDirImpl(
   rt: WorkspaceRuntimeInternals,
   path: string,
   projectId?: string | null
-): Promise<Array<{ name: string; kind: 'file' | 'directory'; size?: number; mtime?: number }> | null> {
+): Promise<Array<{
+  name: string
+  kind: 'file' | 'directory'
+  size?: number
+  mtime?: number
+}> | null> {
   if (!rt.initialized) await rt.initialize()
   try {
     const resolved = await rt.resolvePath(path, projectId)
@@ -428,8 +452,20 @@ export async function scanDiskTreeImpl(
   path: string,
   maxDepth: number,
   projectId?: string | null,
-  options?: { includeSizes?: boolean; excludeDirs?: string[]; maxEntries?: number; deadlineMs?: number; respectGitignore?: boolean; includeIgnored?: boolean }
-): Promise<Array<{ path: string; type: 'file' | 'directory'; size: number; depth: number }> | null> {
+  options?: {
+    includeSizes?: boolean
+    excludeDirs?: string[]
+    maxEntries?: number
+    deadlineMs?: number
+    respectGitignore?: boolean
+    includeIgnored?: boolean
+  }
+): Promise<Array<{
+  path: string
+  type: 'file' | 'directory'
+  size: number
+  depth: number
+}> | null> {
   if (!rt.initialized) await rt.initialize()
   try {
     const resolved = await rt.resolvePath(path, projectId)
@@ -439,27 +475,41 @@ export async function scanDiskTreeImpl(
 
     const rootId = resolved.rootId
     const basePath = resolved.relativePath || ''
-    const excludeSet = new Set(options?.includeIgnored ? [] : options?.excludeDirs ?? [])
+    const excludeSet = new Set(options?.includeIgnored ? [] : (options?.excludeDirs ?? []))
     const maxEntries = options?.maxEntries
     const deadlineAt = Date.now() + (options?.deadlineMs ?? 25000)
     const includeSizes = options?.includeSizes ?? false
 
-    const entries: Array<{ path: string; type: 'file' | 'directory'; size: number; depth: number }> = []
+    const entries: Array<{
+      path: string
+      type: 'file' | 'directory'
+      size: number
+      depth: number
+    }> = []
 
     const initialRules: GitIgnoreRule[] = []
     if (options?.respectGitignore && basePath) {
       let parent = ''
       for (const segment of basePath.split('/').filter(Boolean)) {
         try {
-          const result = await rt.diskExec.read(rootId, parent ? `${parent}/.gitignore` : '.gitignore')
-          if (typeof result.content === 'string') initialRules.push(...parseGitIgnore(result.content, parent))
-        } catch { /* Optional ignore file. */ }
+          const result = await rt.diskExec.read(
+            rootId,
+            parent ? `${parent}/.gitignore` : '.gitignore'
+          )
+          if (typeof result.content === 'string')
+            initialRules.push(...parseGitIgnore(result.content, parent))
+        } catch {
+          /* Optional ignore file. */
+        }
         parent = parent ? `${parent}/${segment}` : segment
       }
     }
-    const queue: Array<{ dirPath: string; displayPath: string; depth: number; rules: GitIgnoreRule[] }> = [
-      { dirPath: basePath, displayPath: '', depth: 0, rules: initialRules },
-    ]
+    const queue: Array<{
+      dirPath: string
+      displayPath: string
+      depth: number
+      rules: GitIgnoreRule[]
+    }> = [{ dirPath: basePath, displayPath: '', depth: 0, rules: initialRules }]
 
     while (queue.length > 0) {
       if (Date.now() > deadlineAt) break
@@ -473,12 +523,18 @@ export async function scanDiskTreeImpl(
       }
 
       let rules = current.rules
-      if (options?.respectGitignore && dirEntries.some((entry) => entry.name === '.gitignore' && entry.kind === 'file')) {
+      if (
+        options?.respectGitignore &&
+        dirEntries.some((entry) => entry.name === '.gitignore' && entry.kind === 'file')
+      ) {
         try {
           const ignorePath = current.dirPath ? `${current.dirPath}/.gitignore` : '.gitignore'
           const result = await rt.diskExec.read(rootId, ignorePath)
-          if (typeof result.content === 'string') rules = [...rules, ...parseGitIgnore(result.content, current.dirPath)]
-        } catch { /* Optional ignore file. */ }
+          if (typeof result.content === 'string')
+            rules = [...rules, ...parseGitIgnore(result.content, current.dirPath)]
+        } catch {
+          /* Optional ignore file. */
+        }
       }
 
       for (const entry of dirEntries) {
@@ -498,7 +554,14 @@ export async function scanDiskTreeImpl(
           // Don't recurse into known heavy dirs to avoid massive scans.
           // The ls tool's default maxDepth (2) usually keeps these shallow,
           // but we skip recursion into them regardless of depth.
-          if (!options?.includeIgnored && (lowerName === 'node_modules' || lowerName === '.git' || lowerName === 'target' || lowerName === '.next' || lowerName === 'dist')) {
+          if (
+            !options?.includeIgnored &&
+            (lowerName === 'node_modules' ||
+              lowerName === '.git' ||
+              lowerName === 'target' ||
+              lowerName === '.next' ||
+              lowerName === 'dist')
+          ) {
             entries.push({ path: relPath, type: 'directory', size: 0, depth: childDepth })
             continue // list the dir itself, but don't recurse into it
           }
@@ -538,7 +601,12 @@ export async function readFromDiskRootImpl(
   const result = await rt.diskExec.read(rootId, path)
   return {
     content: result.content,
-    metadata: { path, mtime: result.stat.mtime, size: result.stat.size, contentType: result.stat.contentType },
+    metadata: {
+      path,
+      mtime: result.stat.mtime,
+      size: result.stat.size,
+      contentType: result.stat.contentType,
+    },
   }
 }
 

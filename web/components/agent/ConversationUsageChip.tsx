@@ -68,7 +68,7 @@ export function ConversationUsageChip() {
           setOpenedForId(activeConversationId)
           setOpen(true)
         }}
-        className="flex h-[34px] items-center whitespace-nowrap rounded-lg px-2 text-xs leading-none tabular-nums text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-200 dark:focus-visible:ring-offset-neutral-950"
+        className="flex h-[34px] items-center whitespace-nowrap rounded-lg px-2 text-xs tabular-nums leading-none text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-200 dark:focus-visible:ring-offset-neutral-950"
       >
         {/* amountLabel carries the "~" prefix: the figure is an estimate from
             published model pricing, never a billed amount. */}

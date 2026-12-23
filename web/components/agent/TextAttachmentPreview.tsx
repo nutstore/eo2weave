@@ -5,7 +5,11 @@ import { X } from 'lucide-react'
 import { useT } from '@/i18n'
 import '@/lib/monaco-setup'
 import { BrandDialog, BrandDialogContent, BrandDialogTitle } from '@creatorweave/ui'
-import { readAdjacentWindow, readForwardWindow, type LoadedWindow } from '@/components/agent/text-preview-window'
+import {
+  readAdjacentWindow,
+  readForwardWindow,
+  type LoadedWindow,
+} from '@/components/agent/text-preview-window'
 
 loader.config({ monaco })
 
@@ -44,12 +48,19 @@ function normalizeEol(text: string): string {
  * is looking at — anchoring the swap to that character keeps the reading
  * position instead of snapping back to the start of the line.
  */
-function topVisiblePosition(editor: monaco.editor.IStandaloneCodeEditor, win: LoadedWindow): { offset: number; column: number; text: string } {
+function topVisiblePosition(
+  editor: monaco.editor.IStandaloneCodeEditor,
+  win: LoadedWindow
+): { offset: number; column: number; text: string } {
   const model = editor.getModel()
   const range = editor.getVisibleRanges()[0]
   if (!model || !range) return { offset: 0, column: 1, text: normalizeEol(win.text) }
   const column = Math.min(range.startColumn, model.getLineMaxColumn(range.startLineNumber))
-  return { offset: model.getOffsetAt({ lineNumber: range.startLineNumber, column }), column, text: normalizeEol(win.text) }
+  return {
+    offset: model.getOffsetAt({ lineNumber: range.startLineNumber, column }),
+    column,
+    text: normalizeEol(win.text),
+  }
 }
 
 /**
@@ -63,7 +74,15 @@ function topVisiblePosition(editor: monaco.editor.IStandaloneCodeEditor, win: Lo
  * always scrollable. Any file size is viewable at constant memory; Ctrl+F
  * only searches the loaded window — the model never holds the whole file.
  */
-export default function TextAttachmentPreview({ file, onClose, onRestoreFocus }: { file: File; onClose: () => void; onRestoreFocus: () => void }) {
+export default function TextAttachmentPreview({
+  file,
+  onClose,
+  onRestoreFocus,
+}: {
+  file: File
+  onClose: () => void
+  onRestoreFocus: () => void
+}) {
   const t = useT()
   const [win, setWin] = useState<LoadedWindow | null>(null)
   const [error, setError] = useState(false)
@@ -98,17 +117,28 @@ export default function TextAttachmentPreview({ file, onClose, onRestoreFocus }:
         winRef.current = first
         setWin(first)
       })
-      .catch(() => { if (active) setError(true) })
-    return () => { active = false }
+      .catch(() => {
+        if (active) setError(true)
+      })
+    return () => {
+      active = false
+    }
   }, [file, attempt])
 
   useEffect(() => {
-    const observer = new MutationObserver(() => setDark(document.documentElement.classList.contains('dark')))
+    const observer = new MutationObserver(() =>
+      setDark(document.documentElement.classList.contains('dark'))
+    )
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
     return () => observer.disconnect()
   }, [])
 
-  useEffect(() => () => { if (timerRef.current) clearTimeout(timerRef.current) }, [])
+  useEffect(
+    () => () => {
+      if (timerRef.current) clearTimeout(timerRef.current)
+    },
+    []
+  )
 
   // Restore the reading position after a swap: scroll so the character the
   // user was on sits at the top of the viewport again.
@@ -138,34 +168,39 @@ export default function TextAttachmentPreview({ file, onClose, onRestoreFocus }:
 
   const swapToRef = useRef<(direction: 'next' | 'prev') => void>(() => {})
 
-  const swapTo = useCallback(async (direction: 'next' | 'prev') => {
-    const current = winRef.current
-    const editor = editorRef.current
-    if (!current || !editor || busyRef.current) return
-    if (direction === 'next' ? current.atEof : current.atStart) return
-    busyRef.current = true
-    try {
-      // Remember where the user is reading before the model changes.
-      pendingRef.current = topVisiblePosition(editor, current)
-      const next = await readAdjacentWindow(file, current, direction)
-      winRef.current = next
-      setWin(next)
-      // A successful adjacent read supersedes any earlier failure banner.
-      setSwapError(false)
-    } catch {
-      // A failed adjacent read must not tear down the pane: the window the
-      // user is reading stays on screen, and the error is reported next to
-      // it so the failed read can be retried without losing the position.
-      setSwapError(true)
-      pendingRef.current = null
-    } finally {
-      busyRef.current = false
-      // Cooldown: gives the re-anchor scroll time to settle without the edge
-      // handler re-triggering a swap. A user who keeps scrolling re-arms the
-      // debounce themselves, so no edge event can be stranded by it.
-      timerRef.current = setTimeout(() => { timerRef.current = null }, SWAP_DEBOUNCE_MS)
-    }
-  }, [file])
+  const swapTo = useCallback(
+    async (direction: 'next' | 'prev') => {
+      const current = winRef.current
+      const editor = editorRef.current
+      if (!current || !editor || busyRef.current) return
+      if (direction === 'next' ? current.atEof : current.atStart) return
+      busyRef.current = true
+      try {
+        // Remember where the user is reading before the model changes.
+        pendingRef.current = topVisiblePosition(editor, current)
+        const next = await readAdjacentWindow(file, current, direction)
+        winRef.current = next
+        setWin(next)
+        // A successful adjacent read supersedes any earlier failure banner.
+        setSwapError(false)
+      } catch {
+        // A failed adjacent read must not tear down the pane: the window the
+        // user is reading stays on screen, and the error is reported next to
+        // it so the failed read can be retried without losing the position.
+        setSwapError(true)
+        pendingRef.current = null
+      } finally {
+        busyRef.current = false
+        // Cooldown: gives the re-anchor scroll time to settle without the edge
+        // handler re-triggering a swap. A user who keeps scrolling re-arms the
+        // debounce themselves, so no edge event can be stranded by it.
+        timerRef.current = setTimeout(() => {
+          timerRef.current = null
+        }, SWAP_DEBOUNCE_MS)
+      }
+    },
+    [file]
+  )
   swapToRef.current = swapTo
 
   // A failed adjacent read is retried from the retained window: the retry
@@ -176,41 +211,54 @@ export default function TextAttachmentPreview({ file, onClose, onRestoreFocus }:
     swapToRef.current('next')
   }, [])
 
-  const handleEditorMount = useCallback((editor: monaco.editor.IStandaloneCodeEditor) => {
-    editorRef.current = editor
+  const handleEditorMount = useCallback(
+    (editor: monaco.editor.IStandaloneCodeEditor) => {
+      editorRef.current = editor
 
-    editor.onDidChangeModelContent(() => { applyPendingScroll() })
+      editor.onDidChangeModelContent(() => {
+        applyPendingScroll()
+      })
 
-    editor.onDidScrollChange((event) => {
-      // Ignore the scroll event caused by the anchor after a swap.
-      if (anchorScrollRef.current !== null && Math.abs(event.scrollTop - anchorScrollRef.current) < 2) {
-        anchorScrollRef.current = null
-        return
-      }
-      const current = winRef.current
-      if (!current || busyRef.current) return
-      const atBottom = event.scrollTop + editor.getLayoutInfo().height >= event.scrollHeight - EDGE_TRIGGER_PX
-      const atTop = event.scrollTop <= EDGE_TRIGGER_PX
-      const wanted = atBottom && !current.atEof ? 'next' : atTop && !current.atStart ? 'prev' : null
-      if (!wanted) {
-        // The user left the edge (or reversed direction) before the debounce
-        // fired: drop the pending swap, or it would replace the window after
-        // the user has moved away from the edge.
-        if (timerRef.current) {
-          clearTimeout(timerRef.current)
-          timerRef.current = null
+      editor.onDidScrollChange((event) => {
+        // Ignore the scroll event caused by the anchor after a swap.
+        if (
+          anchorScrollRef.current !== null &&
+          Math.abs(event.scrollTop - anchorScrollRef.current) < 2
+        ) {
+          anchorScrollRef.current = null
+          return
         }
-        return
-      }
-      // (Re)arm the debounce with the latest edge direction: keeping a timer
-      // armed by an earlier edge event would fire a stale direction after the
-      // user reversed course. Re-arming also lets a scroll that reaches an
-      // edge during the post-swap cooldown schedule its swap, instead of the
-      // cooldown silently swallowing it.
-      if (timerRef.current) clearTimeout(timerRef.current)
-      timerRef.current = setTimeout(() => { timerRef.current = null; void swapTo(wanted) }, SWAP_DEBOUNCE_MS)
-    })
-  }, [swapTo, applyPendingScroll])
+        const current = winRef.current
+        if (!current || busyRef.current) return
+        const atBottom =
+          event.scrollTop + editor.getLayoutInfo().height >= event.scrollHeight - EDGE_TRIGGER_PX
+        const atTop = event.scrollTop <= EDGE_TRIGGER_PX
+        const wanted =
+          atBottom && !current.atEof ? 'next' : atTop && !current.atStart ? 'prev' : null
+        if (!wanted) {
+          // The user left the edge (or reversed direction) before the debounce
+          // fired: drop the pending swap, or it would replace the window after
+          // the user has moved away from the edge.
+          if (timerRef.current) {
+            clearTimeout(timerRef.current)
+            timerRef.current = null
+          }
+          return
+        }
+        // (Re)arm the debounce with the latest edge direction: keeping a timer
+        // armed by an earlier edge event would fire a stale direction after the
+        // user reversed course. Re-arming also lets a scroll that reaches an
+        // edge during the post-swap cooldown schedule its swap, instead of the
+        // cooldown silently swallowing it.
+        if (timerRef.current) clearTimeout(timerRef.current)
+        timerRef.current = setTimeout(() => {
+          timerRef.current = null
+          void swapTo(wanted)
+        }, SWAP_DEBOUNCE_MS)
+      })
+    },
+    [swapTo, applyPendingScroll]
+  )
 
   // Apply the pending scroll once the new window is rendered. Runs on every
   // win change, so it also covers swaps whose new window has the same text
@@ -218,28 +266,93 @@ export default function TextAttachmentPreview({ file, onClose, onRestoreFocus }:
   // anchor would otherwise never be applied (leaving the viewport stuck).
   useEffect(() => {
     if (!win) return
-    const id = window.setTimeout(() => { applyPendingScroll() }, 0)
+    const id = window.setTimeout(() => {
+      applyPendingScroll()
+    }, 0)
     return () => window.clearTimeout(id)
   }, [win, applyPendingScroll])
 
-  useEffect(() => () => { editorRef.current = null }, [])
+  useEffect(
+    () => () => {
+      editorRef.current = null
+    },
+    []
+  )
 
   const multiWindow = win !== null && !(win.atStart && win.atEof)
 
   return (
-    <BrandDialog open onOpenChange={(open) => { if (!open) onClose() }}>
-      <BrandDialogContent aria-describedby={undefined} onCloseAutoFocus={(event) => { event.preventDefault(); onRestoreFocus() }} onEscapeKeyDown={(event) => {
-        if (document.querySelector('.monaco-editor .find-widget.visible')) event.preventDefault()
-      }} className="flex h-[90vh] w-[90vw] max-w-[860px] flex-col overflow-hidden rounded-lg bg-white p-0 shadow-2xl dark:bg-neutral-900">
+    <BrandDialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose()
+      }}
+    >
+      <BrandDialogContent
+        aria-describedby={undefined}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault()
+          onRestoreFocus()
+        }}
+        onEscapeKeyDown={(event) => {
+          if (document.querySelector('.monaco-editor .find-widget.visible')) event.preventDefault()
+        }}
+        className="flex h-[90vh] w-[90vw] max-w-[860px] flex-col overflow-hidden rounded-lg bg-white p-0 shadow-2xl dark:bg-neutral-900"
+      >
         <div className="flex items-center justify-between border-b border-neutral-200 px-4 py-2 dark:border-neutral-700">
-          <BrandDialogTitle className="min-w-0 break-all text-sm font-medium text-neutral-700 dark:text-neutral-200">{file.name}</BrandDialogTitle>
-          <button type="button" onClick={onClose} aria-label={t('conversation.input.closePreview')} className="rounded p-1 text-neutral-500 hover:bg-neutral-100 focus-visible:outline focus-visible:outline-2 dark:hover:bg-neutral-800"><X className="h-4 w-4" /></button>
+          <BrandDialogTitle className="min-w-0 break-all text-sm font-medium text-neutral-700 dark:text-neutral-200">
+            {file.name}
+          </BrandDialogTitle>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t('conversation.input.closePreview')}
+            className="rounded p-1 text-neutral-500 hover:bg-neutral-100 focus-visible:outline focus-visible:outline-2 dark:hover:bg-neutral-800"
+          >
+            <X className="h-4 w-4" />
+          </button>
         </div>
         <div className="flex min-h-0 flex-1 flex-col">
-          {error ? <div role="alert" className="p-4 text-sm">{t('conversation.input.textPreviewFailed')} <button type="button" onClick={() => setAttempt((n) => n + 1)} className="underline">{t('conversation.input.retryPreview')}</button></div> : win === null ? <div role="status" className="p-4 text-sm">{t('conversation.input.loadingPreview')}</div> : (
+          {error ? (
+            <div role="alert" className="p-4 text-sm">
+              {t('conversation.input.textPreviewFailed')}{' '}
+              <button type="button" onClick={() => setAttempt((n) => n + 1)} className="underline">
+                {t('conversation.input.retryPreview')}
+              </button>
+            </div>
+          ) : win === null ? (
+            <div role="status" className="p-4 text-sm">
+              {t('conversation.input.loadingPreview')}
+            </div>
+          ) : (
             <div className="flex min-h-0 flex-1 flex-col">
-              {swapError && <div role="alert" className="border-b border-neutral-200 px-4 py-2 text-xs text-neutral-500 dark:border-neutral-700 dark:text-neutral-400">{t('conversation.input.textPreviewFailed')} <button type="button" onClick={retrySwap} className="underline">{t('conversation.input.retryPreview')}</button></div>}
-              {multiWindow && <div role="note" className="border-b border-neutral-200 px-4 py-2 text-xs text-neutral-500 dark:border-neutral-700 dark:text-neutral-400">{win.atEof ? t('conversation.input.textPreviewWindowEof', { start: formatChars(win.startPoint + 1), end: formatChars(win.endPoint) }) : t('conversation.input.textPreviewWindow', { start: formatChars(win.startPoint + 1), end: formatChars(win.endPoint) })}</div>}
+              {swapError && (
+                <div
+                  role="alert"
+                  className="border-b border-neutral-200 px-4 py-2 text-xs text-neutral-500 dark:border-neutral-700 dark:text-neutral-400"
+                >
+                  {t('conversation.input.textPreviewFailed')}{' '}
+                  <button type="button" onClick={retrySwap} className="underline">
+                    {t('conversation.input.retryPreview')}
+                  </button>
+                </div>
+              )}
+              {multiWindow && (
+                <div
+                  role="note"
+                  className="border-b border-neutral-200 px-4 py-2 text-xs text-neutral-500 dark:border-neutral-700 dark:text-neutral-400"
+                >
+                  {win.atEof
+                    ? t('conversation.input.textPreviewWindowEof', {
+                        start: formatChars(win.startPoint + 1),
+                        end: formatChars(win.endPoint),
+                      })
+                    : t('conversation.input.textPreviewWindow', {
+                        start: formatChars(win.startPoint + 1),
+                        end: formatChars(win.endPoint),
+                      })}
+                </div>
+              )}
               <div className="min-h-0 flex-1">
                 {/* Ctrl+F only searches the loaded ~200k-char window, not the
                     whole file — see the component header comment. */}
@@ -249,7 +362,13 @@ export default function TextAttachmentPreview({ file, onClose, onRestoreFocus }:
                   value={win.text}
                   theme={dark ? 'vs-dark' : 'vs'}
                   onMount={handleEditorMount}
-                  options={{ readOnly: true, minimap: { enabled: false }, scrollBeyondLastLine: false, automaticLayout: true, wordWrap: 'on' }}
+                  options={{
+                    readOnly: true,
+                    minimap: { enabled: false },
+                    scrollBeyondLastLine: false,
+                    automaticLayout: true,
+                    wordWrap: 'on',
+                  }}
                 />
               </div>
             </div>

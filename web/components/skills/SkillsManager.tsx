@@ -6,7 +6,18 @@
  */
 
 import { useState, useMemo, useEffect, useCallback, useRef } from 'react'
-import { Plus, FolderOpen, User, Building, Puzzle, X, Inbox, Upload, ChevronDown, ChevronRight } from 'lucide-react'
+import {
+  Plus,
+  FolderOpen,
+  User,
+  Building,
+  Puzzle,
+  X,
+  Inbox,
+  Upload,
+  ChevronDown,
+  ChevronRight,
+} from 'lucide-react'
 import {
   BrandDialog,
   BrandDialogContent,
@@ -49,7 +60,12 @@ type FilterType = 'all' | 'enabled' | 'disabled'
 type EditorMode = 'view' | 'edit' | undefined
 type ViewMode = 'manage' | 'discover'
 
-export function SkillsManager({ open, onClose, directoryHandle = null, roots = [] }: SkillsManagerProps) {
+export function SkillsManager({
+  open,
+  onClose,
+  directoryHandle = null,
+  roots = [],
+}: SkillsManagerProps) {
   // Select narrow slices from the store to avoid re-rendering the whole
   // component on any unrelated store change. Zustand selectors are referentially
   // stable when their slice is unchanged.
@@ -73,7 +89,9 @@ export function SkillsManager({ open, onClose, directoryHandle = null, roots = [
   }, [])
 
   useEffect(() => {
-    return () => { if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current) }
+    return () => {
+      if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current)
+    }
   }, [])
 
   const [fileEditorOpen, setFileEditorOpen] = useState(false)
@@ -103,7 +121,9 @@ export function SkillsManager({ open, onClose, directoryHandle = null, roots = [
       .catch(() => {
         // Non-critical — SkillCard just won't show secret status
       })
-    return () => { cancelled = true }
+    return () => {
+      cancelled = true
+    }
   }, [open, activeProjectId])
 
   // Reload skills every time the dialog opens, not just the first time.
@@ -112,27 +132,33 @@ export function SkillsManager({ open, onClose, directoryHandle = null, roots = [
   // loadSkills() has its own `loading` guard to prevent concurrent runs.
   useEffect(() => {
     if (!open) return
-    void loadSkills().then(() => import('@/skills/provider-skills')).then(m => m.refreshProviderSkillsIntoStore())
+    void loadSkills()
+      .then(() => import('@/skills/provider-skills'))
+      .then((m) => m.refreshProviderSkillsIntoStore())
   }, [open, loadSkills])
 
-  const { projectSkills, userSkills, builtinSkills, providerSkills, totalFiltered } = useMemo(() => {
-    let filtered = skills
-    if (debouncedQuery) {
-      const query = debouncedQuery.toLowerCase()
-      filtered = filtered.filter(
-        (s) => s.name.toLowerCase().includes(query) || s.description.toLowerCase().includes(query) || s.tags.some((tag) => tag.toLowerCase().includes(query))
-      )
-    }
-    if (filterType === 'enabled') filtered = filtered.filter((s) => s.enabled)
-    else if (filterType === 'disabled') filtered = filtered.filter((s) => !s.enabled)
-    return {
-      projectSkills: filtered.filter((s) => s.source === 'project'),
-      userSkills: filtered.filter((s) => s.source === 'user'),
-      providerSkills: filtered.filter(s => s.source === 'provider'),
-      builtinSkills: filtered.filter((s) => s.source === 'builtin'),
-      totalFiltered: filtered.length,
-    }
-  }, [skills, debouncedQuery, filterType])
+  const { projectSkills, userSkills, builtinSkills, providerSkills, totalFiltered } =
+    useMemo(() => {
+      let filtered = skills
+      if (debouncedQuery) {
+        const query = debouncedQuery.toLowerCase()
+        filtered = filtered.filter(
+          (s) =>
+            s.name.toLowerCase().includes(query) ||
+            s.description.toLowerCase().includes(query) ||
+            s.tags.some((tag) => tag.toLowerCase().includes(query))
+        )
+      }
+      if (filterType === 'enabled') filtered = filtered.filter((s) => s.enabled)
+      else if (filterType === 'disabled') filtered = filtered.filter((s) => !s.enabled)
+      return {
+        projectSkills: filtered.filter((s) => s.source === 'project'),
+        userSkills: filtered.filter((s) => s.source === 'user'),
+        providerSkills: filtered.filter((s) => s.source === 'provider'),
+        builtinSkills: filtered.filter((s) => s.source === 'builtin'),
+        totalFiltered: filtered.length,
+      }
+    }, [skills, debouncedQuery, filterType])
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true)
@@ -142,19 +168,29 @@ export function SkillsManager({ open, onClose, directoryHandle = null, roots = [
         await manager.scanProject(directoryHandle, activeProjectId)
       }
       await loadSkills()
-    } finally { setRefreshing(false) }
+    } finally {
+      setRefreshing(false)
+    }
   }, [directoryHandle, loadSkills, activeProjectId])
 
-  const handleToggle = useCallback(async (id: string, enabled: boolean) => { await toggleSkill(id, enabled) }, [loadSkills, bumpSkillsScanVersion])
+  const handleToggle = useCallback(
+    async (id: string, enabled: boolean) => {
+      await toggleSkill(id, enabled)
+    },
+    [loadSkills, bumpSkillsScanVersion]
+  )
   // Opening and closing the confirmation must not carry a previous attempt's
   // error into the next skill's dialog (#197): clear it on every target change
   // and every close.
-  const requestDelete = useCallback((id: string) => {
-    const skill = skills.find((s) => s.id === id)
-    if (!skill) return
-    setDeleteError(null)
-    setDeleteTarget({ id, name: skill.name })
-  }, [skills])
+  const requestDelete = useCallback(
+    (id: string) => {
+      const skill = skills.find((s) => s.id === id)
+      if (!skill) return
+      setDeleteError(null)
+      setDeleteTarget({ id, name: skill.name })
+    },
+    [skills]
+  )
   const closeDeleteDialog = useCallback(() => {
     setDeleteTarget(null)
     setDeleteError(null)
@@ -170,7 +206,9 @@ export function SkillsManager({ open, onClose, directoryHandle = null, roots = [
       // can retry instead of pretending the deletion succeeded (#185).
       console.error('[SkillsManager] delete failed:', error)
       setDeleteError(
-        error instanceof Error ? error.message : t('skills.deleteFailed') || 'Failed to delete. Please try again.'
+        error instanceof Error
+          ? error.message
+          : t('skills.deleteFailed') || 'Failed to delete. Please try again.'
       )
     }
   }, [deleteSkill, deleteTarget, t])
@@ -178,47 +216,70 @@ export function SkillsManager({ open, onClose, directoryHandle = null, roots = [
   // user/builtin → SkillFileEditor (VSCode-style file tree + Monaco)
   // project/import → SkillEditor (form-based, since files are on native FS not OPFS)
   // Plain predicate (no hooks) — the "use" prefix would trip rules-of-hooks.
-  const resolveFileEditor = (skill: SkillMetadata) => skill.source === 'user' || skill.source === 'builtin'
+  const resolveFileEditor = (skill: SkillMetadata) =>
+    skill.source === 'user' || skill.source === 'builtin'
 
   const handleView = useCallback((skill: SkillMetadata) => {
-    setEditingSkill(skill); setEditorMode('view')
+    setEditingSkill(skill)
+    setEditorMode('view')
     if (resolveFileEditor(skill)) setFileEditorOpen(true)
     else setFormEditorOpen(true)
   }, [])
   const handleEdit = useCallback((skill: SkillMetadata) => {
-    setEditingSkill(skill); setEditorMode('edit')
+    setEditingSkill(skill)
+    setEditorMode('edit')
     if (resolveFileEditor(skill)) setFileEditorOpen(true)
     else setFormEditorOpen(true)
   }, [])
-  const handleCreateNew = useCallback(() => { setCreateDialogOpen(true) }, [])
+  const handleCreateNew = useCallback(() => {
+    setCreateDialogOpen(true)
+  }, [])
   // After the CreateSkillDialog generates a skeleton, look up the freshly
   // scanned skill metadata and open the file editor on it — unifying the
   // create and edit experience through the same SkillFileEditor.
-  const handleCreated = useCallback((skillId: string) => {
-    setCreateDialogOpen(false)
-    const created = skills.find((s) => s.id === skillId)
-    if (created) {
-      setEditingSkill(created)
-      setEditorMode('edit')
-      setFileEditorOpen(true)
-    }
-  }, [skills])
+  const handleCreated = useCallback(
+    (skillId: string) => {
+      setCreateDialogOpen(false)
+      const created = skills.find((s) => s.id === skillId)
+      if (created) {
+        setEditingSkill(created)
+        setEditorMode('edit')
+        setFileEditorOpen(true)
+      }
+    },
+    [skills]
+  )
   const handleUploadDone = useCallback(() => {
-    setUploadOpen(false); bumpSkillsScanVersion(); void loadSkills()
+    setUploadOpen(false)
+    bumpSkillsScanVersion()
+    void loadSkills()
   }, [loadSkills, bumpSkillsScanVersion])
   const handleUserImportDone = useCallback(() => {
-    setUserImportOpen(false); bumpSkillsScanVersion(); void loadSkills()
+    setUserImportOpen(false)
+    bumpSkillsScanVersion()
+    void loadSkills()
   }, [loadSkills, bumpSkillsScanVersion])
-  const handleEditorClose = useCallback(() => { setFileEditorOpen(false); setEditingSkill(undefined); setEditorMode(undefined) }, [])
-  const handleFormEditorClose = useCallback(() => { setFormEditorOpen(false); setEditingSkill(undefined); setEditorMode(undefined) }, [])
-  const handleExport = useCallback(async (skill: SkillMetadata) => {
-    try {
-      await exportSkillAsZip(skill.id, skill.name, activeProjectId)
-    } catch (e) {
-      console.error('[SkillsManager] Export failed:', e)
-      alert(t('skillCard.exportFailed') + ': ' + (e instanceof Error ? e.message : String(e)))
-    }
-  }, [activeProjectId, t])
+  const handleEditorClose = useCallback(() => {
+    setFileEditorOpen(false)
+    setEditingSkill(undefined)
+    setEditorMode(undefined)
+  }, [])
+  const handleFormEditorClose = useCallback(() => {
+    setFormEditorOpen(false)
+    setEditingSkill(undefined)
+    setEditorMode(undefined)
+  }, [])
+  const handleExport = useCallback(
+    async (skill: SkillMetadata) => {
+      try {
+        await exportSkillAsZip(skill.id, skill.name, activeProjectId)
+      } catch (e) {
+        console.error('[SkillsManager] Export failed:', e)
+        alert(t('skillCard.exportFailed') + ': ' + (e instanceof Error ? e.message : String(e)))
+      }
+    },
+    [activeProjectId, t]
+  )
 
   const toggleCollapse = useCallback((key: string) => {
     setCollapsed((prev) => ({ ...prev, [key]: !prev[key] }))
@@ -255,9 +316,14 @@ export function SkillsManager({ open, onClose, directoryHandle = null, roots = [
         requestDelete(id)
       },
       onExport: handleExport,
-      action: roots.length > 0
-        ? { label: t('skills.importSkill'), icon: <Upload className="h-4 w-4" />, onClick: () => setUploadOpen(true) }
-        : undefined,
+      action:
+        roots.length > 0
+          ? {
+              label: t('skills.importSkill'),
+              icon: <Upload className="h-4 w-4" />,
+              onClick: () => setUploadOpen(true),
+            }
+          : undefined,
     },
     {
       key: 'user',
@@ -268,8 +334,17 @@ export function SkillsManager({ open, onClose, directoryHandle = null, roots = [
         requestDelete(id)
       },
       onExport: handleExport,
-      action: { label: t('skills.createNew'), icon: <Plus className="h-4 w-4" />, onClick: handleCreateNew, primary: true },
-      secondaryAction: { label: t('skills.importSkill'), icon: <Upload className="h-4 w-4" />, onClick: () => setUserImportOpen(true) },
+      action: {
+        label: t('skills.createNew'),
+        icon: <Plus className="h-4 w-4" />,
+        onClick: handleCreateNew,
+        primary: true,
+      },
+      secondaryAction: {
+        label: t('skills.importSkill'),
+        icon: <Upload className="h-4 w-4" />,
+        onClick: () => setUserImportOpen(true),
+      },
     },
     {
       key: 'provider',
@@ -321,38 +396,42 @@ export function SkillsManager({ open, onClose, directoryHandle = null, roots = [
               flicker). */}
           {/* Manage view */}
           <div className={cn('flex min-h-0 flex-1 flex-col', viewMode !== 'manage' && 'hidden')}>
-              {/* Toolbar — search + filter + refresh */}
-              <div className="flex items-center gap-2 px-6 py-3">
-                <SkillSearchInput
-                  value={searchQuery}
-                  onChange={handleSearchChange}
-                  placeholder={t('skills.searchPlaceholder')}
-                />
-                <SkillSegmentFilter
-                  value={filterType}
-                  onChange={(v) => setFilterType(v as FilterType)}
-                  options={filterOptions}
-                />
-                <SkillRefreshButton
-                  onClick={handleRefresh}
-                  disabled={refreshing}
-                  label={t('common.refresh')}
-                />
-              </div>
+            {/* Toolbar — search + filter + refresh */}
+            <div className="flex items-center gap-2 px-6 py-3">
+              <SkillSearchInput
+                value={searchQuery}
+                onChange={handleSearchChange}
+                placeholder={t('skills.searchPlaceholder')}
+              />
+              <SkillSegmentFilter
+                value={filterType}
+                onChange={(v) => setFilterType(v as FilterType)}
+                options={filterOptions}
+              />
+              <SkillRefreshButton
+                onClick={handleRefresh}
+                disabled={refreshing}
+                label={t('common.refresh')}
+              />
+            </div>
 
-              {/* Skills List */}
-              <div className="custom-scrollbar flex-1 overflow-y-auto px-6 pb-5">
-                {totalFiltered === 0 && (debouncedQuery || filterType !== 'all') ? (
-                  <div className="flex flex-col items-center justify-center gap-2 py-16 text-xs text-neutral-500 dark:text-neutral-500">
-                    <Inbox className="h-8 w-8 opacity-40" />
-                    <p>{t('skills.noResults')}</p>
-                    {debouncedQuery && (
-                      <p className="text-xs text-neutral-600 dark:text-neutral-400">&quot;{debouncedQuery}&quot;</p>
-                    )}
-                  </div>
-                ) : (
-                  <div className="space-y-6">
-                    {sections.filter((section) => section.key !== 'provider' || section.skills.length > 0).map((section) => (
+            {/* Skills List */}
+            <div className="custom-scrollbar flex-1 overflow-y-auto px-6 pb-5">
+              {totalFiltered === 0 && (debouncedQuery || filterType !== 'all') ? (
+                <div className="flex flex-col items-center justify-center gap-2 py-16 text-xs text-neutral-500 dark:text-neutral-500">
+                  <Inbox className="h-8 w-8 opacity-40" />
+                  <p>{t('skills.noResults')}</p>
+                  {debouncedQuery && (
+                    <p className="text-xs text-neutral-600 dark:text-neutral-400">
+                      &quot;{debouncedQuery}&quot;
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <div className="space-y-6">
+                  {sections
+                    .filter((section) => section.key !== 'provider' || section.skills.length > 0)
+                    .map((section) => (
                       <SkillSection
                         key={section.key}
                         icon={section.icon}
@@ -372,20 +451,24 @@ export function SkillsManager({ open, onClose, directoryHandle = null, roots = [
                         t={t}
                       />
                     ))}
-                  </div>
-                )}
-              </div>
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Discover view — always mounted to preserve SkillDiscover state. */}
-          <div className={cn('custom-scrollbar flex-1 overflow-y-auto px-6 py-4', viewMode !== 'discover' && 'hidden')}>
-              <SkillDiscover
-                onInstalled={() => {
-                  void loadSkills()
-                }}
-              />
+          <div
+            className={cn(
+              'custom-scrollbar flex-1 overflow-y-auto px-6 py-4',
+              viewMode !== 'discover' && 'hidden'
+            )}
+          >
+            <SkillDiscover
+              onInstalled={() => {
+                void loadSkills()
+              }}
+            />
           </div>
-
         </BrandDialogContent>
       </BrandDialog>
 
@@ -404,22 +487,35 @@ export function SkillsManager({ open, onClose, directoryHandle = null, roots = [
       />
 
       {/* Skill Form Editor — for creating new skills and viewing project/import skills */}
-      <SkillEditor skill={editingSkill} open={formEditorOpen} onClose={handleFormEditorClose} readOnly={editorMode === 'view'} />
+      <SkillEditor
+        skill={editingSkill}
+        open={formEditorOpen}
+        onClose={handleFormEditorClose}
+        readOnly={editorMode === 'view'}
+      />
 
       {/* Delete Confirmation */}
-      <BrandDialog open={deleteTarget !== null} onOpenChange={(isOpen) => { if (!isOpen) closeDeleteDialog() }}>
+      <BrandDialog
+        open={deleteTarget !== null}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) closeDeleteDialog()
+        }}
+      >
         <BrandDialogContent className="max-w-sm">
           <BrandDialogHeader>
-            <BrandDialogTitle>
-              {t('skills.deleteTitle') || 'Delete Skill'}
-            </BrandDialogTitle>
+            <BrandDialogTitle>{t('skills.deleteTitle') || 'Delete Skill'}</BrandDialogTitle>
           </BrandDialogHeader>
           <BrandDialogBody>
             <p className="text-sm text-secondary">
-              {(t('skills.deleteConfirmMessage') || 'Are you sure you want to delete "{name}"? This action cannot be undone.').replace('{name}', deleteTarget?.name || '')}
+              {(
+                t('skills.deleteConfirmMessage') ||
+                'Are you sure you want to delete "{name}"? This action cannot be undone.'
+              ).replace('{name}', deleteTarget?.name || '')}
             </p>
             {deleteError && (
-              <p className="mt-2 text-sm text-red-600 dark:text-red-400" role="alert">{deleteError}</p>
+              <p className="mt-2 text-sm text-red-600 dark:text-red-400" role="alert">
+                {deleteError}
+              </p>
             )}
           </BrandDialogBody>
           <BrandDialogFooter>
@@ -434,12 +530,12 @@ export function SkillsManager({ open, onClose, directoryHandle = null, roots = [
       </BrandDialog>
 
       {/* Upload Dialog */}
-      <ImportDialog
-        open={uploadOpen}
-        onOpenChange={setUploadOpen}
-        title={t('skills.importSkill')}
-      >
-        <ProjectSkillDropZone roots={roots} onUploaded={handleUploadDone} onClose={handleUploadDone} />
+      <ImportDialog open={uploadOpen} onOpenChange={setUploadOpen} title={t('skills.importSkill')}>
+        <ProjectSkillDropZone
+          roots={roots}
+          onUploaded={handleUploadDone}
+          onClose={handleUploadDone}
+        />
       </ImportDialog>
 
       {/* User Skill Import Dialog — imports a folder into OPFS .skills/user/ */}
@@ -508,8 +604,21 @@ interface SkillSectionProps {
 }
 
 function SkillSection({
-  icon, label, skills, isCollapsed, onToggleCollapse,
-  isReadOnly, onToggle, onView, onEdit, onDelete, onExport, action, secondaryAction, configuredSecrets, t,
+  icon,
+  label,
+  skills,
+  isCollapsed,
+  onToggleCollapse,
+  isReadOnly,
+  onToggle,
+  onView,
+  onEdit,
+  onDelete,
+  onExport,
+  action,
+  secondaryAction,
+  configuredSecrets,
+  t,
 }: SkillSectionProps) {
   return (
     <section>
@@ -521,7 +630,11 @@ function SkillSection({
           aria-expanded={!isCollapsed}
           className="flex items-center gap-1.5 rounded-md px-1.5 py-1 text-sm font-medium text-neutral-700 transition-colors hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800"
         >
-          {isCollapsed ? <ChevronRight className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+          {isCollapsed ? (
+            <ChevronRight className="h-3.5 w-3.5" />
+          ) : (
+            <ChevronDown className="h-3.5 w-3.5" />
+          )}
           {icon}
           {label}
           <span className="text-xs font-normal text-neutral-500 dark:text-neutral-500">
@@ -553,7 +666,7 @@ function SkillSection({
                   'flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors',
                   action.primary
                     ? 'text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-950/30'
-                    : 'text-neutral-500 hover:bg-neutral-100 hover:text-neutral-700 dark:text-neutral-400 dark:hover:bg-neutral-800',
+                    : 'text-neutral-500 hover:bg-neutral-100 hover:text-neutral-700 dark:text-neutral-400 dark:hover:bg-neutral-800'
                 )}
               >
                 {action.icon}

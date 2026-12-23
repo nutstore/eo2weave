@@ -126,7 +126,16 @@ export interface AuthorizeRequest {
 }
 
 export type AuthResult =
-  | { decision: 'allow'; via: 'forbidden-never' | 'session-memory' | 'yolo' | 'trusted-source' | 'auto' | 'disk-write-policy' }
+  | {
+      decision: 'allow'
+      via:
+        | 'forbidden-never'
+        | 'session-memory'
+        | 'yolo'
+        | 'trusted-source'
+        | 'auto'
+        | 'disk-write-policy'
+    }
   | { decision: 'deny'; reason: string }
 
 /**
@@ -151,8 +160,7 @@ export async function authorize(req: AuthorizeRequest): Promise<AuthResult> {
   // forbidden (still absolute) and before every shortcut. Only the tools that
   // opt in via `requiresExplicitApproval` are affected; the caller decides
   // whether the policy is active at all.
-  const explicitOnly =
-    req.explicitApprovalOnly === true && policy.requiresExplicitApproval === true
+  const explicitOnly = req.explicitApprovalOnly === true && policy.requiresExplicitApproval === true
 
   // 2. conversation-scoped "always allow" memory. Suppressed in plan mode —
   // an approval granted during plan exploration must not pre-authorize the
@@ -252,21 +260,52 @@ function createPolicyTable(): Map<string, ToolPolicy> {
 
   // -- auto: read-only & sandboxed -----------------------------------------
   for (const name of [
-    'read', 'write', 'edit', 'delete', 'search', 'ls',
-    'run_python', 'bash', 'run_code',
-    'ocr', 'read_image',
-    'canvas_add_node', 'canvas_connect', 'canvas_create', 'canvas_disconnect',
-    'canvas_get', 'canvas_remove', 'canvas_run', 'canvas_update',
-    'create_checkpoint', 'detect_conflicts', 'rollback_checkpoint',
-    'search_conversations', 'search_skills', 'install_skill',
-    'read_skill', 'read_skill_resource',
+    'read',
+    'write',
+    'edit',
+    'delete',
+    'search',
+    'ls',
+    'run_python',
+    'bash',
+    'run_code',
+    'ocr',
+    'read_image',
+    'canvas_add_node',
+    'canvas_connect',
+    'canvas_create',
+    'canvas_disconnect',
+    'canvas_get',
+    'canvas_remove',
+    'canvas_run',
+    'canvas_update',
+    'create_checkpoint',
+    'detect_conflicts',
+    'rollback_checkpoint',
+    'search_conversations',
+    'search_skills',
+    'install_skill',
+    'read_skill',
+    'read_skill_resource',
     'ask_user_question',
-    'spawn_subagent', 'send_message_to_subagent',
-    'stop_subagent', 'resume_subagent', 'get_subagent_status', 'get_subagent_trace', 'list_subagents',
-    'sync-to-opfs', 'search_tools', 'get_page_tools',
-    'web_search', 'web_fetch', 'generate_image',
-    'page_snapshot', 'page_text_content', 'page_find_elements',
-    'page_synthesize_locators', 'page_screenshot',
+    'spawn_subagent',
+    'send_message_to_subagent',
+    'stop_subagent',
+    'resume_subagent',
+    'get_subagent_status',
+    'get_subagent_trace',
+    'list_subagents',
+    'sync-to-opfs',
+    'search_tools',
+    'get_page_tools',
+    'web_search',
+    'web_fetch',
+    'generate_image',
+    'page_snapshot',
+    'page_text_content',
+    'page_find_elements',
+    'page_synthesize_locators',
+    'page_screenshot',
   ]) {
     set(name, { level: 'auto' })
   }
@@ -296,8 +335,7 @@ function createPolicyTable(): Map<string, ToolPolicy> {
         // exactly which files will be removed from disk.
         const shown = deletes.slice(0, SYNC_DELETE_PATH_LIMIT)
         const overflow = deletes.length - shown.length
-        const pathsDisplay =
-          shown.join(', ') + (overflow > 0 ? ` …(+${overflow} more)` : '')
+        const pathsDisplay = shown.join(', ') + (overflow > 0 ? ` …(+${overflow} more)` : '')
         return {
           key: 'describeSyncToDiskDelete',
           params: { count: deletes.length, paths: pathsDisplay },
@@ -348,9 +386,7 @@ function createPolicyTable(): Map<string, ToolPolicy> {
       level: 'prompt',
       describe: (args) => {
         const url = (args as { url?: string } | null)?.url
-        return url
-          ? { key: 'describePageWriteUrl', params: { url } }
-          : { key: 'describePageWrite' }
+        return url ? { key: 'describePageWriteUrl', params: { url } } : { key: 'describePageWrite' }
       },
       // The URL blacklist (page-action-auth.ts) is a separate hard pre-check;
       // memory is deliberately coarse — one grant covers page-action writes.

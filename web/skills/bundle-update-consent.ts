@@ -37,12 +37,14 @@ export interface BundleUpdateCandidate {
  * something the user never approved. Consent copy must show the literal name.
  */
 export function plainSkillLabel(name: string): string {
-  return name
-    // Markdown structure characters: links/images, emphasis, code, HTML,
-    // table cells, heading markers and list bullets.
-    .replace(/[[\]()<>*_`#|\\]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
+  return (
+    name
+      // Markdown structure characters: links/images, emphasis, code, HTML,
+      // table cells, heading markers and list bullets.
+      .replace(/[[\]()<>*_`#|\\]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+  )
 }
 
 /**
@@ -58,7 +60,7 @@ export function plainSkillLabel(name: string): string {
 export function collectBundleUpdateCandidates(
   members: BundleMemberUpdateFacts[],
   installedVersions: ReadonlyMap<string, string | null>,
-  focusDirName?: string,
+  focusDirName?: string
 ): BundleUpdateCandidate[] {
   const candidates: BundleUpdateCandidate[] = []
   for (const member of members) {
@@ -81,7 +83,7 @@ export function collectBundleUpdateCandidates(
  */
 export function resolveBundleUpdateConsent(
   candidates: BundleUpdateCandidate[],
-  approved: Iterable<string>,
+  approved: Iterable<string>
 ): { approved: string[]; skipped: string[] } {
   const approvedSet = new Set(approved)
   const approvedDirNames: string[] = []

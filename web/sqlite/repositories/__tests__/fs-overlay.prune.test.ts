@@ -27,9 +27,8 @@ const fakeDb = {
 }
 
 vi.mock('../../sqlite-database', async () => {
-  const actual = await vi.importActual<typeof import('../../sqlite-database')>(
-    '../../sqlite-database'
-  )
+  const actual =
+    await vi.importActual<typeof import('../../sqlite-database')>('../../sqlite-database')
   return {
     ...actual,
     getSQLiteDB: () => fakeDb,
@@ -93,9 +92,7 @@ describe('FSOverlayRepository.pruneProjectSnapshots', () => {
   })
 
   it('returns 0 deleted on exact-boundary count (100 == high)', async () => {
-    stubQueryFirstHandlers([
-      { match: /SELECT\s+COUNT/i, row: { n: 100 } },
-    ])
+    stubQueryFirstHandlers([{ match: /SELECT\s+COUNT/i, row: { n: 100 } }])
 
     const repo = new FSOverlayRepository()
     const result = await repo.pruneProjectSnapshots('proj-1', 100, 50)
@@ -104,9 +101,7 @@ describe('FSOverlayRepository.pruneProjectSnapshots', () => {
   })
 
   it('deletes oldest snapshots down to low watermark', async () => {
-    stubQueryFirstHandlers([
-      { match: /SELECT\s+COUNT/i, row: { n: 120 } },
-    ])
+    stubQueryFirstHandlers([{ match: /SELECT\s+COUNT/i, row: { n: 120 } }])
     // total = 120, high = 100, low = 50 → should delete 70 oldest.
     stubQueryAllHandlers([
       // The "ids to delete" query: returns 70 oldest ids.
@@ -133,9 +128,7 @@ describe('FSOverlayRepository.pruneProjectSnapshots', () => {
   })
 
   it('deletes all snapshots when low=0', async () => {
-    stubQueryFirstHandlers([
-      { match: /SELECT\s+COUNT/i, row: { n: 120 } },
-    ])
+    stubQueryFirstHandlers([{ match: /SELECT\s+COUNT/i, row: { n: 120 } }])
     stubQueryAllHandlers([
       // low=0 → total - low = 120 rows to delete.
       {
@@ -152,9 +145,7 @@ describe('FSOverlayRepository.pruneProjectSnapshots', () => {
   })
 
   it('respects custom watermarks from app_settings', async () => {
-    stubQueryFirstHandlers([
-      { match: /SELECT\s+COUNT/i, row: { n: 10 } },
-    ])
+    stubQueryFirstHandlers([{ match: /SELECT\s+COUNT/i, row: { n: 10 } }])
     stubQueryAllHandlers([
       // Custom values: high=20, low=5
       {
@@ -173,9 +164,7 @@ describe('FSOverlayRepository.pruneProjectSnapshots', () => {
   })
 
   it('falls back to defaults when app_settings value is non-numeric', async () => {
-    stubQueryFirstHandlers([
-      { match: /SELECT\s+COUNT/i, row: { n: 100 } },
-    ])
+    stubQueryFirstHandlers([{ match: /SELECT\s+COUNT/i, row: { n: 100 } }])
     stubQueryAllHandlers([
       {
         match: /FROM\s+app_settings/i,
@@ -193,9 +182,7 @@ describe('FSOverlayRepository.pruneProjectSnapshots', () => {
   })
 
   it('coerces low ≥ high to defaults defensively', async () => {
-    stubQueryFirstHandlers([
-      { match: /SELECT\s+COUNT/i, row: { n: 100 } },
-    ])
+    stubQueryFirstHandlers([{ match: /SELECT\s+COUNT/i, row: { n: 100 } }])
     stubQueryAllHandlers([
       // Misconfigured: low=200, high=100 (low > high) → fall back to defaults.
       {
@@ -226,7 +213,10 @@ describe('FSOverlayRepository.createApprovedSnapshotForPaths → prune trigger',
   it('invokes pruneProjectSnapshots after a successful snapshot creation', async () => {
     stubQueryFirstHandlers([
       // 1. project_id lookup (new in project-level prune wiring).
-      { match: /project_id\s+FROM\s+workspaces\s+WHERE\s+id\s+=\s+\?/i, row: { project_id: 'proj-1' } },
+      {
+        match: /project_id\s+FROM\s+workspaces\s+WHERE\s+id\s+=\s+\?/i,
+        row: { project_id: 'proj-1' },
+      },
       // getProjectSnapshotCount: under watermark → no-op prune.
       { match: /SELECT\s+COUNT/i, row: { n: 30 } },
     ])
@@ -248,9 +238,10 @@ describe('FSOverlayRepository.createApprovedSnapshotForPaths → prune trigger',
     )
     expect(insertSnapshot).toBeDefined()
 
-    const updateOps = fakeDb.execute.mock.calls.find(([sql]) =>
-      (sql as string).includes('UPDATE fs_ops') &&
-      (sql as string).includes("review_status = 'approved'")
+    const updateOps = fakeDb.execute.mock.calls.find(
+      ([sql]) =>
+        (sql as string).includes('UPDATE fs_ops') &&
+        (sql as string).includes("review_status = 'approved'")
     )
     expect(updateOps).toBeDefined()
 

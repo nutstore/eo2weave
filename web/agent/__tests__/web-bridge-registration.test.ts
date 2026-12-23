@@ -54,29 +54,29 @@ describe('web bridge tools without the Browser Extension', () => {
   })
 
   it('exposes them from the shared registry used by the agent loop', () => {
-    const names = getToolRegistry().getToolDefinitions().map((d) => d.function.name)
+    const names = getToolRegistry()
+      .getToolDefinitions()
+      .map((d) => d.function.name)
     expect(names).toContain('web_search')
     expect(names).toContain('web_fetch')
   })
 
   it('web_search returns a non-retryable BRIDGE_UNAVAILABLE envelope', async () => {
-    expectBridgeUnavailable(
-      await webSearchExecutor({ query: 'hello' }, {} as never),
-      'web_search',
-    )
+    expectBridgeUnavailable(await webSearchExecutor({ query: 'hello' }, {} as never), 'web_search')
   })
 
   it('web_fetch returns a non-retryable BRIDGE_UNAVAILABLE envelope', async () => {
     expectBridgeUnavailable(
       await webFetchExecutor({ url: 'https://example.com' }, {} as never),
-      'web_fetch',
+      'web_fetch'
     )
   })
 
   it('registers neither tool on mobile (extensions cannot be installed there)', () => {
     const original = Object.getOwnPropertyDescriptor(window.navigator, 'userAgent')
     Object.defineProperty(window.navigator, 'userAgent', {
-      value: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
+      value:
+        'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
       configurable: true,
     })
     try {

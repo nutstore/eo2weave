@@ -146,9 +146,7 @@ export function PackageOptInModal({ packageInfo, legacy, onClose }: PackageOptIn
         ? packageInfo.totalTools
         : 0
   const showAdditionalTools =
-    !isLegacy &&
-    typeof packageInfo.totalTools === 'number' &&
-    packageInfo.totalTools > tools.length
+    !isLegacy && typeof packageInfo.totalTools === 'number' && packageInfo.totalTools > tools.length
 
   const handleConfirm = async () => {
     track('eo2weave_webmcp_auth_btn', { action: 'enable' })
@@ -207,10 +205,13 @@ export function PackageOptInModal({ packageInfo, legacy, onClose }: PackageOptIn
       // (the background still accepts it within its TTL) and a fresh probe
       // replaces the token when it is truly expired.
 
-      console.warn('[PackageOptInModal] consent token rejected — retry guidance stays in the modal', {
-        packageId: packageInfo.id,
-        error: result.error,
-      })
+      console.warn(
+        '[PackageOptInModal] consent token rejected — retry guidance stays in the modal',
+        {
+          packageId: packageInfo.id,
+          error: result.error,
+        }
+      )
       setErrorMessage(t('sidePanelPackage.consentRetryToast'))
       return
     } else if (result.errorCode === 'TIMEOUT') {
@@ -221,12 +222,18 @@ export function PackageOptInModal({ packageInfo, legacy, onClose }: PackageOptIn
       // correct the picture when the enable actually lands. A retry clears
       // the message; the Not-now button remains available.
 
-      console.warn('[PackageOptInModal] enable timed out — waiting for the late outcome; the modal stays open', {
-        packageId: packageInfo.id,
-      })
+      console.warn(
+        '[PackageOptInModal] enable timed out — waiting for the late outcome; the modal stays open',
+        {
+          packageId: packageInfo.id,
+        }
+      )
       setErrorMessage(t('sidePanelPackage.enableTimeoutToast'))
       return
-    } else if (result.errorCode === 'VERIFY_INCOMPLETE' || result.errorCode === 'ENABLE_NOTIFY_FAILED') {
+    } else if (
+      result.errorCode === 'VERIFY_INCOMPLETE' ||
+      result.errorCode === 'ENABLE_NOTIFY_FAILED'
+    ) {
       // Finding "Enabled package reported failed": the background wrote the
       // config AND reloaded the tab, but the post-write verification read
       // kept failing transiently — the enable itself is committed and the
@@ -239,12 +246,15 @@ export function PackageOptInModal({ packageInfo, legacy, onClose }: PackageOptIn
       // config write committed but the catalog-refresh sentinel could not be
       // delivered — the tools register on the next unrelated refresh.
 
-      console.warn('[PackageOptInModal] enable landed but could not be verified — no cooldown recorded', {
-        packageId: packageInfo.id,
-        error: result.error,
-      })
+      console.warn(
+        '[PackageOptInModal] enable landed but could not be verified — no cooldown recorded',
+        {
+          packageId: packageInfo.id,
+          error: result.error,
+        }
+      )
       toast.warning(
-        t('sidePanelPackage.enabledVerificationUnavailableToast', { name: packageInfo.id }),
+        t('sidePanelPackage.enabledVerificationUnavailableToast', { name: packageInfo.id })
       )
       onClose()
     } else {
@@ -311,9 +321,7 @@ export function PackageOptInModal({ packageInfo, legacy, onClose }: PackageOptIn
           <div className="mt-3 flex items-start gap-2.5 rounded-lg bg-muted/60 px-3 py-2.5">
             <Icon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-medium text-foreground">
-                {packageInfo.id}
-              </p>
+              <p className="truncate text-xs font-medium text-foreground">{packageInfo.id}</p>
               <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                 {packageInfo.description}
               </p>
@@ -326,9 +334,13 @@ export function PackageOptInModal({ packageInfo, legacy, onClose }: PackageOptIn
               <button
                 type="button"
                 className="flex w-full items-center gap-1.5 px-3 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                onClick={() => setShowTools(value => !value)}
+                onClick={() => setShowTools((value) => !value)}
                 aria-expanded={showTools}
-                aria-label={showTools ? t('sidePanelPackage.toolsCollapse') : t('sidePanelPackage.toolsExpand')}
+                aria-label={
+                  showTools
+                    ? t('sidePanelPackage.toolsCollapse')
+                    : t('sidePanelPackage.toolsExpand')
+                }
               >
                 {showTools ? (
                   <ChevronDown className="h-3.5 w-3.5 shrink-0" />
@@ -390,7 +402,10 @@ export function PackageOptInModal({ packageInfo, legacy, onClose }: PackageOptIn
             </p>
           )}
           {lateNotice && (
-            <p role="status" className="mt-2 text-xs leading-relaxed text-emerald-600 dark:text-emerald-400">
+            <p
+              role="status"
+              className="mt-2 text-xs leading-relaxed text-emerald-600 dark:text-emerald-400"
+            >
               {lateNotice}
             </p>
           )}

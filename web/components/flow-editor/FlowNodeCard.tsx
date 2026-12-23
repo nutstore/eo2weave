@@ -5,7 +5,17 @@
 
 import { memo } from 'react'
 import { Handle, Position, type NodeProps, type Node } from '@xyflow/react'
-import { FileInput, Wrench, Sparkles, ShieldCheck, CornerDownRight, Loader2, CheckCircle2, XCircle, GitBranch } from 'lucide-react'
+import {
+  FileInput,
+  Wrench,
+  Sparkles,
+  ShieldCheck,
+  CornerDownRight,
+  Loader2,
+  CheckCircle2,
+  XCircle,
+  GitBranch,
+} from 'lucide-react'
 import { cn } from '@creatorweave/ui'
 import { NODE_KIND_CONFIG } from './constants'
 import type { FlowNodeKind } from '@/agent/flow/types'
@@ -32,7 +42,7 @@ function FlowNodeCardComponent({ data, selected }: NodeProps<Node<FlowNodeData>>
         'hover:scale-[1.02] hover:shadow-lg',
         selected && 'scale-[1.02] shadow-lg',
         status === 'running' && 'scale-[1.03] shadow-lg ring-2',
-        status === 'running' && 'ring-primary-400',
+        status === 'running' && 'ring-primary-400'
       )}
     >
       {/* Selection ring */}
@@ -52,12 +62,12 @@ function FlowNodeCardComponent({ data, selected }: NodeProps<Node<FlowNodeData>>
       >
         {/* Color accent bar */}
         <div
-          className="absolute left-0 top-3 bottom-3 w-[3px] rounded-r-full"
+          className="absolute bottom-3 left-0 top-3 w-[3px] rounded-r-full"
           style={{ backgroundColor: config.accentHex }}
         />
 
         {/* Header */}
-        <div className="flex items-center gap-2 pl-4 pr-3 pt-2.5 pb-1.5">
+        <div className="flex items-center gap-2 pb-1.5 pl-4 pr-3 pt-2.5">
           <div className="flex h-6 w-6 shrink-0 items-center justify-center">
             {status === 'running' ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin text-neutral-500" />
@@ -110,13 +120,13 @@ function formatConfigPreview(data: FlowNodeData): string {
     case 'input':
       if (c.inputType === 'today') return '📅 读取今日日记'
       if (c.inputType === 'file') return `📄 ${c.path ?? ''}`
-      return `📝 ${(c.value as string ?? '').slice(0, 50)}`
+      return `📝 ${((c.value as string) ?? '').slice(0, 50)}`
     case 'tool':
       return `🔧 ${c.toolName ?? 'tool'}`
     case 'llm':
-      return `✦ ${(c.prompt as string ?? '').slice(0, 60) || 'AI 处理'}`
+      return `✦ ${((c.prompt as string) ?? '').slice(0, 60) || 'AI 处理'}`
     case 'review':
-      return `✓ ${(c.criteria as string ?? '').slice(0, 50)}`
+      return `✓ ${((c.criteria as string) ?? '').slice(0, 50)}`
     case 'output':
       return `💾 ${c.path ?? '结果卡片'}`
     case 'router': {

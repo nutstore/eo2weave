@@ -69,9 +69,10 @@ export async function exportToCSV(
     onProgress?.(10, 'Preparing data...')
 
     // Convert to CSV string
-    const csv = Array.isArray(data) && data.length > 0 && !Array.isArray(data[0])
-      ? objectToCSV(data as Record<string, unknown>[])
-      : arrayToCSV(data as unknown[][])
+    const csv =
+      Array.isArray(data) && data.length > 0 && !Array.isArray(data[0])
+        ? objectToCSV(data as Record<string, unknown>[])
+        : arrayToCSV(data as unknown[][])
 
     onProgress?.(50, 'Generating file...')
 
@@ -109,10 +110,12 @@ function objectToCSV(data: Record<string, unknown>[]): string {
 
   const headers = Object.keys(data[0])
   const rows = data.map((row) =>
-    headers.map((header) => {
-      const value = row[header]
-      return formatCSVValue(value)
-    }).join(',')
+    headers
+      .map((header) => {
+        const value = row[header]
+        return formatCSVValue(value)
+      })
+      .join(',')
   )
 
   return [headers.map(formatCSVValue).join(','), ...rows].join('\n')
@@ -124,9 +127,7 @@ function objectToCSV(data: Record<string, unknown>[]): string {
 function arrayToCSV(data: unknown[][]): string {
   if (data.length === 0) return ''
 
-  return data
-    .map((row) => row.map((cell) => formatCSVValue(cell)).join(','))
-    .join('\n')
+  return data.map((row) => row.map((cell) => formatCSVValue(cell)).join(',')).join('\n')
 }
 
 /**
@@ -434,7 +435,9 @@ export function detectExportFormat(data: unknown): ExportFormat {
 /**
  * Get recommended export format for data
  */
-export function getRecommendedFormat(dataType: 'table' | 'hierarchical' | 'key-value'): ExportFormat {
+export function getRecommendedFormat(
+  dataType: 'table' | 'hierarchical' | 'key-value'
+): ExportFormat {
   switch (dataType) {
     case 'table':
       return 'excel'

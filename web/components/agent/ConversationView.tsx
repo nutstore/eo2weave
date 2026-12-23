@@ -149,11 +149,14 @@ export function ConversationView({
     if (!hasUsableModel || !isPotentiallyDynamicProviderType(providerType)) return false
     return !getProviderConfig(providerType)
   }, [hasUsableModel, providerType])
-  const hasSelectableModel = hasUsableModel || modelCredentialStatus === 'expired' || selectedProviderUnregistered
+  const hasSelectableModel =
+    hasUsableModel || modelCredentialStatus === 'expired' || selectedProviderUnregistered
   // Single kind check — direct conversations hide project semantics (auto-apply)
   // and use the direct-chat placeholder copy.
   const isDirect = useConversationStore(
-    (s) => !!s.activeConversationId && s.conversations.find((c) => c.id === s.activeConversationId)?.kind === 'direct'
+    (s) =>
+      !!s.activeConversationId &&
+      s.conversations.find((c) => c.id === s.activeConversationId)?.kind === 'direct'
   )
 
   // ── Issue #141: Virtuoso at-bottom listener hub ──
@@ -162,19 +165,49 @@ export function ConversationView({
   // ConversationView. ConversationMessages writes the latest value through
   // the funnel on every `atBottomStateChange` and invokes registered
   // listeners; ScrollToBottomButton subscribes directly via the hub object.
-  const virtualAtBottomHubRef = useRef<VirtualAtBottomHub>({ listeners: new Set(), lastAtBottom: null })
+  const virtualAtBottomHubRef = useRef<VirtualAtBottomHub>({
+    listeners: new Set(),
+    lastAtBottom: null,
+  })
   const {
-    hasInput, setInput, setMentionedAgentIds, inputResetToken, messagesEndRef, scrollContainerRef,
+    hasInput,
+    setInput,
+    setMentionedAgentIds,
+    inputResetToken,
+    messagesEndRef,
+    scrollContainerRef,
     isUserAtBottomRef,
-    draftTextToRestore, onDraftRestored,
-    allAgents, activeAgentId, setActiveAgent, createAgent, deleteAgent, mentionAgents,
-    convId, activeMessages, sendScrollRequest,
-    conversationError, dismissedError, activeContextWindowUsage,
-    isProcessing, status, suggestedFollowUps, toolResults,
-    hasApiKey, enableThinking, thinkingLevel, setEnableThinking, setThinkingLevel,
-    agentMode, setAgentMode,
-    sendMessage, handleSend, handleCancel,
-    handleDeleteAgentLoop, handleEditAndResend, handleRegenerate,
+    draftTextToRestore,
+    onDraftRestored,
+    allAgents,
+    activeAgentId,
+    setActiveAgent,
+    createAgent,
+    deleteAgent,
+    mentionAgents,
+    convId,
+    activeMessages,
+    sendScrollRequest,
+    conversationError,
+    dismissedError,
+    activeContextWindowUsage,
+    isProcessing,
+    status,
+    suggestedFollowUps,
+    toolResults,
+    hasApiKey,
+    enableThinking,
+    thinkingLevel,
+    setEnableThinking,
+    setThinkingLevel,
+    agentMode,
+    setAgentMode,
+    sendMessage,
+    handleSend,
+    handleCancel,
+    handleDeleteAgentLoop,
+    handleEditAndResend,
+    handleRegenerate,
   } = logic
 
   // Global search jump: the search pane writes a target, and we apply it once
@@ -253,9 +286,12 @@ export function ConversationView({
     setChipsVisible(false)
     return undefined
   }, [suggestedFollowUps, status, convId])
-  useEffect(() => () => {
-    if (chipsTimerRef.current) clearTimeout(chipsTimerRef.current)
-  }, [])
+  useEffect(
+    () => () => {
+      if (chipsTimerRef.current) clearTimeout(chipsTimerRef.current)
+    },
+    []
+  )
   const lastActiveMessage = activeMessages.at(-1)
   const hasPersistedRetryError =
     !isProcessing && (lastActiveMessage?.kind === 'empty' || lastActiveMessage?.kind === 'error')
@@ -304,103 +340,109 @@ export function ConversationView({
   const searchReqIdRef = useRef(0)
   const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  const handleSearchFiles = useCallback(
-    async (query: string): Promise<FileMentionItem[]> => {
-      // Guard: skip search while IME is composing (pinyin letters should not trigger search)
-      if (isComposingRef.current) return []
-      const normalizedQuery = query.trim().toLowerCase()
-      // Monotonic request ID — lets us discard stale results
-      const reqId = ++searchReqIdRef.current
+  const handleSearchFiles = useCallback(async (query: string): Promise<FileMentionItem[]> => {
+    // Guard: skip search while IME is composing (pinyin letters should not trigger search)
+    if (isComposingRef.current) return []
+    const normalizedQuery = query.trim().toLowerCase()
+    // Monotonic request ID — lets us discard stale results
+    const reqId = ++searchReqIdRef.current
 
-      const scoreItem = (path: string, name: string, isDirectory: boolean, q: string) => {
-        const lowerPath = path.toLowerCase()
-        const lowerName = name.toLowerCase()
-        const firstSegment = lowerPath.split(/[\\/]/)[0] ?? ''
-        const qLower = q.toLowerCase()
-        const depth = lowerPath.split(/[\\/]/).length
-        if (!qLower) {
-          return [isDirectory ? 0 : 1, depth, lowerPath.length]
+    const scoreItem = (path: string, name: string, isDirectory: boolean, q: string) => {
+      const lowerPath = path.toLowerCase()
+      const lowerName = name.toLowerCase()
+      const firstSegment = lowerPath.split(/[\\/]/)[0] ?? ''
+      const qLower = q.toLowerCase()
+      const depth = lowerPath.split(/[\\/]/).length
+      if (!qLower) {
+        return [isDirectory ? 0 : 1, depth, lowerPath.length]
+      }
+      if (lowerName === qLower) return [0, depth, lowerPath.length]
+      if (firstSegment === qLower) return [0.2, depth, lowerPath.length]
+      if (lowerName.startsWith(qLower)) return [1, depth, lowerPath.length]
+      if (firstSegment.startsWith(qLower)) return [1.2, depth, lowerPath.length]
+      if (lowerPath.endsWith(`/${qLower}`) || lowerPath.endsWith(qLower))
+        return [2, depth, lowerPath.length]
+      if (lowerName.includes(qLower)) return [3, depth, lowerPath.length]
+      if (lowerPath.includes(qLower)) return [4, depth, lowerPath.length]
+      return [100, depth, lowerPath.length]
+    }
+
+    const compareItems = (a: FileMentionItem, b: FileMentionItem, q: string) => {
+      const sa = scoreItem(a.path, a.name, !!a.isDirectory, q)
+      const sb = scoreItem(b.path, b.name, !!b.isDirectory, q)
+      if (sa[0] !== sb[0]) return sa[0] - sb[0]
+      if (a.isDirectory !== b.isDirectory) return a.isDirectory ? -1 : 1
+      if (sa[1] !== sb[1]) return sa[1] - sb[1]
+      if (sa[2] !== sb[2]) return sa[2] - sb[2]
+      return a.path.localeCompare(b.path)
+    }
+
+    const toItems = (paths: string[]): FileMentionItem[] =>
+      paths.map((p) => {
+        const name = p.includes('/') ? p.slice(p.lastIndexOf('/') + 1) : p
+        const ext = name.includes('.') ? name.slice(name.lastIndexOf('.') + 1) : undefined
+        const isDirectory = !name.includes('.')
+        return { path: p, name, extension: ext, isDirectory }
+      })
+
+    try {
+      // Use the shared local file path cache from folder-access.store.
+      const { useFolderAccessStore } = await import('@/store/folder-access.store')
+      let allPaths = await useFolderAccessStore.getState().ensureFilePaths()
+
+      if (reqId !== searchReqIdRef.current) return []
+
+      // Merge OPFS cachedPaths for pending files not yet on disk
+      const { useOPFSStore } = await import('@/store/opfs.store')
+      const opfsCached = useOPFSStore.getState().cachedPaths
+      if (opfsCached.length > 0) {
+        const existing = new Set(allPaths)
+        const mergedPaths = [...allPaths]
+        for (const p of opfsCached) {
+          if (!existing.has(p)) mergedPaths.push(p)
         }
-        if (lowerName === qLower) return [0, depth, lowerPath.length]
-        if (firstSegment === qLower) return [0.2, depth, lowerPath.length]
-        if (lowerName.startsWith(qLower)) return [1, depth, lowerPath.length]
-        if (firstSegment.startsWith(qLower)) return [1.2, depth, lowerPath.length]
-        if (lowerPath.endsWith(`/${qLower}`) || lowerPath.endsWith(qLower)) return [2, depth, lowerPath.length]
-        if (lowerName.includes(qLower)) return [3, depth, lowerPath.length]
-        if (lowerPath.includes(qLower)) return [4, depth, lowerPath.length]
-        return [100, depth, lowerPath.length]
+        allPaths = mergedPaths
       }
 
-      const compareItems = (a: FileMentionItem, b: FileMentionItem, q: string) => {
-        const sa = scoreItem(a.path, a.name, !!a.isDirectory, q)
-        const sb = scoreItem(b.path, b.name, !!b.isDirectory, q)
-        if (sa[0] !== sb[0]) return sa[0] - sb[0]
-        if (a.isDirectory !== b.isDirectory) return a.isDirectory ? -1 : 1
-        if (sa[1] !== sb[1]) return sa[1] - sb[1]
-        if (sa[2] !== sb[2]) return sa[2] - sb[2]
-        return a.path.localeCompare(b.path)
-      }
+      if (reqId !== searchReqIdRef.current) return []
 
-      const toItems = (paths: string[]): FileMentionItem[] =>
-        paths.map((p) => {
-          const name = p.includes('/') ? p.slice(p.lastIndexOf('/') + 1) : p
-          const ext = name.includes('.') ? name.slice(name.lastIndexOf('.') + 1) : undefined
-          const isDirectory = !name.includes('.')
-          return { path: p, name, extension: ext, isDirectory }
-        })
-
-      try {
-        // Use the shared local file path cache from folder-access.store.
-        const { useFolderAccessStore } = await import('@/store/folder-access.store')
-        let allPaths = await useFolderAccessStore.getState().ensureFilePaths()
-
-        if (reqId !== searchReqIdRef.current) return []
-
-        // Merge OPFS cachedPaths for pending files not yet on disk
-        const { useOPFSStore } = await import('@/store/opfs.store')
-        const opfsCached = useOPFSStore.getState().cachedPaths
-        if (opfsCached.length > 0) {
-          const existing = new Set(allPaths)
-          const mergedPaths = [...allPaths]
-          for (const p of opfsCached) {
-            if (!existing.has(p)) mergedPaths.push(p)
-          }
-          allPaths = mergedPaths
-        }
-
-        if (reqId !== searchReqIdRef.current) return []
-
-        if (!normalizedQuery) {
-          return toItems(allPaths)
-            .sort((a, b) => compareItems(a, b, normalizedQuery))
-            .slice(0, 10)
-        }
-
-        const rootMatches = toItems(allPaths)
-          .filter((item) => item.path.toLowerCase().split(/[\\/]/)[0] === normalizedQuery)
-          .sort((a, b) => compareItems(a, b, normalizedQuery))
-          .slice(0, 3)
-
-        if (rootMatches.length > 0) {
-          const rest = toItems(allPaths)
-            .filter((item) => !rootMatches.some((m) => m.path === item.path))
-            .filter((item) => item.path.toLowerCase().includes(normalizedQuery) || item.name.toLowerCase().includes(normalizedQuery))
-            .sort((a, b) => compareItems(a, b, normalizedQuery))
-            .slice(0, 7)
-          return [...rootMatches, ...rest].slice(0, 10)
-        }
-
+      if (!normalizedQuery) {
         return toItems(allPaths)
-          .filter((item) => item.path.toLowerCase().includes(normalizedQuery) || item.name.toLowerCase().includes(normalizedQuery))
           .sort((a, b) => compareItems(a, b, normalizedQuery))
           .slice(0, 10)
-      } catch (err) {
-        console.warn('[handleSearchFiles] error:', err)
-        return []
       }
-    },
-    [],
-  )
+
+      const rootMatches = toItems(allPaths)
+        .filter((item) => item.path.toLowerCase().split(/[\\/]/)[0] === normalizedQuery)
+        .sort((a, b) => compareItems(a, b, normalizedQuery))
+        .slice(0, 3)
+
+      if (rootMatches.length > 0) {
+        const rest = toItems(allPaths)
+          .filter((item) => !rootMatches.some((m) => m.path === item.path))
+          .filter(
+            (item) =>
+              item.path.toLowerCase().includes(normalizedQuery) ||
+              item.name.toLowerCase().includes(normalizedQuery)
+          )
+          .sort((a, b) => compareItems(a, b, normalizedQuery))
+          .slice(0, 7)
+        return [...rootMatches, ...rest].slice(0, 10)
+      }
+
+      return toItems(allPaths)
+        .filter(
+          (item) =>
+            item.path.toLowerCase().includes(normalizedQuery) ||
+            item.name.toLowerCase().includes(normalizedQuery)
+        )
+        .sort((a, b) => compareItems(a, b, normalizedQuery))
+        .slice(0, 10)
+    } catch (err) {
+      console.warn('[handleSearchFiles] error:', err)
+      return []
+    }
+  }, [])
 
   /** Debounced wrapper — 200ms delay to avoid hammering search on every keystroke. */
   const debouncedSearchFiles = useCallback(
@@ -414,13 +456,12 @@ export function ConversationView({
         }, 200)
       })
     },
-    [handleSearchFiles],
+    [handleSearchFiles]
   )
 
-  const setIsComposing = useCallback(
-    (v: boolean) => { isComposingRef.current = v },
-    [],
-  )
+  const setIsComposing = useCallback((v: boolean) => {
+    isComposingRef.current = v
+  }, [])
 
   // ── Stable onChange for AgentRichInput ──
   const handleInputChange = useCallback(
@@ -428,7 +469,7 @@ export function ConversationView({
       setInput(text)
       setMentionedAgentIds(ids)
     },
-    [setInput, setMentionedAgentIds],
+    [setInput, setMentionedAgentIds]
   )
 
   // Cleanup debounce timer on unmount
@@ -481,7 +522,7 @@ export function ConversationView({
         onInputRejected: (text) => setInput(text),
       })
     },
-    [sendMessage, setInput],
+    [sendMessage, setInput]
   )
 
   // ── Summarize the page the side panel is following ──
@@ -493,7 +534,7 @@ export function ConversationView({
     (page: { title: string | null; selectedText: string | null }) => {
       void sendMessage(buildSummarizePagePrompt(page), { consumePendingAssets: false })
     },
-    [sendMessage],
+    [sendMessage]
   )
 
   // ── Quote a selected passage into the composer (issue #276) ──
@@ -509,7 +550,7 @@ export function ConversationView({
         useConversationRuntimeStore.getState().resetConversationState(convId)
       }
     },
-    [convId],
+    [convId]
   )
 
   // ── Re-focus input after sending ──
@@ -527,117 +568,131 @@ export function ConversationView({
 
   return (
     <ConversationActionContext.Provider value={actionContextValue}>
-    <ErrorBoundary
-      onError={handleErrorBoundaryError}
-    >
-      <div className="flex h-full min-h-0 w-full min-w-0 flex-col overflow-hidden bg-white dark:bg-neutral-950">
-        {/* Messages area. `relative` anchors two things: the scroll container
+      <ErrorBoundary onError={handleErrorBoundaryError}>
+        <div className="flex h-full min-h-0 w-full min-w-0 flex-col overflow-hidden bg-white dark:bg-neutral-950">
+          {/* Messages area. `relative` anchors two things: the scroll container
             that fills it, and the cumulative-usage chip pinned to its top-right
             corner. The chip needs a right-hand gutter to sit in — the centered
             message column (`mx-auto max-w-3xl`) leaves one on wide viewports,
             but in the side panel the column fills the container and the chip
             covered the transcript. So the chip is wide-viewport only; below
             this breakpoint the top bar carries the same entry. */}
-        <div ref={messagesAreaRef} className="relative min-h-0 flex-1">
-          <div ref={scrollContainerRef} className="custom-scrollbar absolute inset-0 overflow-y-auto">
-          {activeMessages.length === 0 && !isProcessing ? (
-            <ConversationEmptyState
-              isDouban={isDouban}
-              doubanGated={doubanGated}
-              onPickQuestion={handlePickFollowUp}
-            />
-          ) : (
-            <ConversationMessages
-              ref={conversationMessagesRef}
-              activeMessages={activeMessages}
-              sendScrollRequest={sendScrollRequest}
-              toolResults={toolResults}
-              isProcessing={isProcessing}
-              status={status}
-              onDeleteAgentLoop={handleDeleteAgentLoop}
-              onEditAndResend={handleEditAndResend}
-              onRegenerate={handleRegenerate}
-              onCancel={handleCancel}
-              messagesEndRef={messagesEndRef}
-              isUserAtBottomRef={isUserAtBottomRef}
-              conversationId={convId}
-              mentionAgents={mentionAgents}
-              onSearchFiles={debouncedSearchFiles}
-              onPreviewAsset={onPreviewAsset}
-              virtualAtBottomHub={virtualAtBottomHubRef.current}
-              suggestedFollowUps={chipsVisible ? suggestedFollowUps : undefined}
-              onPickFollowUp={handlePickFollowUp}
-            />
-          )}
-        </div>
+          <div ref={messagesAreaRef} className="relative min-h-0 flex-1">
+            <div
+              ref={scrollContainerRef}
+              className="custom-scrollbar absolute inset-0 overflow-y-auto"
+            >
+              {activeMessages.length === 0 && !isProcessing ? (
+                <ConversationEmptyState
+                  isDouban={isDouban}
+                  doubanGated={doubanGated}
+                  onPickQuestion={handlePickFollowUp}
+                />
+              ) : (
+                <ConversationMessages
+                  ref={conversationMessagesRef}
+                  activeMessages={activeMessages}
+                  sendScrollRequest={sendScrollRequest}
+                  toolResults={toolResults}
+                  isProcessing={isProcessing}
+                  status={status}
+                  onDeleteAgentLoop={handleDeleteAgentLoop}
+                  onEditAndResend={handleEditAndResend}
+                  onRegenerate={handleRegenerate}
+                  onCancel={handleCancel}
+                  messagesEndRef={messagesEndRef}
+                  isUserAtBottomRef={isUserAtBottomRef}
+                  conversationId={convId}
+                  mentionAgents={mentionAgents}
+                  onSearchFiles={debouncedSearchFiles}
+                  onPreviewAsset={onPreviewAsset}
+                  virtualAtBottomHub={virtualAtBottomHubRef.current}
+                  suggestedFollowUps={chipsVisible ? suggestedFollowUps : undefined}
+                  onPickFollowUp={handlePickFollowUp}
+                />
+              )}
+            </div>
 
-        {/* Wide viewports only: below 1024px the top bar shows the same entry
+            {/* Wide viewports only: below 1024px the top bar shows the same entry
             instead (see TopBar's narrow branch). */}
-        {!isMobile && <ConversationUsageChip />}
+            {!isMobile && <ConversationUsageChip />}
 
-        {/* Scroll-to-bottom floating button — isolated component to avoid re-rendering ConversationView on scroll.
+            {/* Scroll-to-bottom floating button — isolated component to avoid re-rendering ConversationView on scroll.
             Issue #141: in virtualized mode its visibility follows Virtuoso's atBottomStateChange
             (surfaced through the shared hub) and clicks delegate to the list handle (re-enabling
             followOutput and jumping to the true scroller bottom, footer included); the native
             geometry path stays for the plain renderer. */}
-        <ScrollToBottomButton
-          scrollContainerRef={scrollContainerRef}
-          messagesEndRef={messagesEndRef}
-          isUserAtBottomRef={isUserAtBottomRef}
-          convId={convId ?? undefined}
-          {...(isConversationVirtualized
-            ? { isVirtualized: true as const, virtuosoRef: conversationMessagesRef, virtualAtBottomHub: virtualAtBottomHubRef.current }
-            : { isVirtualized: false as const })}
-        />
-
-        {/* Message navigation dots */}
-        {activeMessages.length > 1 && (
-          <MessageNavBar
-            messagesHandle={conversationMessagesRef}
-            scrollContainerRef={scrollContainerRef}
-            messageCount={activeMessages.length}
-          />
-        )}
-
-      </div>
-
-        {(() => {
-          // Issue #370: the banner can be manually dismissed. `dismissedError`
-          // is subscribed through useActiveConversation, so clicking × hides
-          // the banner immediately; it only hides the string it was clicked on,
-          // and a new run starts with a clean marker (reset at run start).
-          const bannerError = resolveErrorBanner({
-            conversationError,
-            persistedRetryError: !isProcessing && hasPersistedRetryError ? persistedRetryError : null,
-            dismissedError,
-          })
-          if (!convId || !bannerError) return null
-          return (
-            <ConversationErrorBanner
-              error={bannerError}
-              onRetry={handleRetry}
-              onDismiss={() =>
-                useConversationRuntimeStore.getState().dismissConversationError(convId, bannerError)
-              }
+            <ScrollToBottomButton
+              scrollContainerRef={scrollContainerRef}
+              messagesEndRef={messagesEndRef}
+              isUserAtBottomRef={isUserAtBottomRef}
+              convId={convId ?? undefined}
+              {...(isConversationVirtualized
+                ? {
+                    isVirtualized: true as const,
+                    virtuosoRef: conversationMessagesRef,
+                    virtualAtBottomHub: virtualAtBottomHubRef.current,
+                  }
+                : { isVirtualized: false as const })}
             />
-          )
-        })()}
 
-        {/* Flow canvas panel — overlay, opened from the TopBar workflow button */}
-        <FlowCanvasPanel conversationId={convId} />
+            {/* Message navigation dots */}
+            {activeMessages.length > 1 && (
+              <MessageNavBar
+                messagesHandle={conversationMessagesRef}
+                scrollContainerRef={scrollContainerRef}
+                messageCount={activeMessages.length}
+              />
+            )}
+          </div>
 
-        <div className="relative shrink-0 bg-white px-2 py-2 dark:bg-neutral-900 sm:px-4 sm:py-3">
-          <div className="mx-auto flex max-w-3xl flex-col">
-            {/* Keep progress in flow while task details float above the summary. */}
-            <BackgroundSubagentTasks key={`background-${convId ?? 'new'}`} conversationId={convId} />
-            <MCPTaskCards key={`${convId ?? 'new'}`} conversationId={convId ?? undefined} viewportRef={messagesAreaRef} />
-            {/* Quick chip — shares the generate_image availability gate, so it
+          {(() => {
+            // Issue #370: the banner can be manually dismissed. `dismissedError`
+            // is subscribed through useActiveConversation, so clicking × hides
+            // the banner immediately; it only hides the string it was clicked on,
+            // and a new run starts with a clean marker (reset at run start).
+            const bannerError = resolveErrorBanner({
+              conversationError,
+              persistedRetryError:
+                !isProcessing && hasPersistedRetryError ? persistedRetryError : null,
+              dismissedError,
+            })
+            if (!convId || !bannerError) return null
+            return (
+              <ConversationErrorBanner
+                error={bannerError}
+                onRetry={handleRetry}
+                onDismiss={() =>
+                  useConversationRuntimeStore
+                    .getState()
+                    .dismissConversationError(convId, bannerError)
+                }
+              />
+            )
+          })()}
+
+          {/* Flow canvas panel — overlay, opened from the TopBar workflow button */}
+          <FlowCanvasPanel conversationId={convId} />
+
+          <div className="relative shrink-0 bg-white px-2 py-2 dark:bg-neutral-900 sm:px-4 sm:py-3">
+            <div className="mx-auto flex max-w-3xl flex-col">
+              {/* Keep progress in flow while task details float above the summary. */}
+              <BackgroundSubagentTasks
+                key={`background-${convId ?? 'new'}`}
+                conversationId={convId}
+              />
+              <MCPTaskCards
+                key={`${convId ?? 'new'}`}
+                conversationId={convId ?? undefined}
+                viewportRef={messagesAreaRef}
+              />
+              {/* Quick chip — shares the generate_image availability gate, so it
                 only ever promises what the current provider can deliver. Moved
                 into the composer's context row: it belongs with the other
                 composer-attached controls, not on a line of its own. */}
-            {/* Pending changes: one line; details open in the right diff pane */}
-            <PendingChangesStrip />
-            {/* Proactive low-balance warning (prototype: 即将用尽 card).
+              {/* Pending changes: one line; details open in the right diff pane */}
+              <PendingChangesStrip />
+              {/* Proactive low-balance warning (prototype: 即将用尽 card).
                 Self-queries rate-limits at mount, on tab-visible edges, on
                 credential changes and when any agent run finishes (also
                 runs in switched-out conversations); hidden at 0 credit —
@@ -645,141 +700,144 @@ export function ConversationView({
                 Dismissal is session-scoped (module store): closing it
                 hides the card across conversation switches until a page
                 reload or until the balance recovers/zeroes. */}
-            <CreditShortageBanner t={t} />
-            {/* Monthly credit claim prompt (prototype: 签到领积分 card above
+              <CreditShortageBanner t={t} />
+              {/* Monthly credit claim prompt (prototype: 签到领积分 card above
                 the composer). Self-gates on the gateway's monthly_claim hint;
                 renders nothing when not claimable. */}
-            <MonthlyClaimBanner
-              t={t}
-              dismissed={monthlyClaimDismissed}
-              onDismiss={() => setMonthlyClaimDismissed(true)}
-              onReopen={() => setMonthlyClaimDismissed(false)}
-              onClaimed={() => requestAnimationFrame(() => richInputRef.current?.focus())}
-            />
-            {/* Composer-attached controls, as ONE row: the page chip on the
+              <MonthlyClaimBanner
+                t={t}
+                dismissed={monthlyClaimDismissed}
+                onDismiss={() => setMonthlyClaimDismissed(true)}
+                onReopen={() => setMonthlyClaimDismissed(false)}
+                onClaimed={() => requestAnimationFrame(() => richInputRef.current?.focus())}
+              />
+              {/* Composer-attached controls, as ONE row: the page chip on the
                 left, the action cluster on the right. They belong to the
                 input, so they sit AFTER the banners and stay glued to it. */}
-            <ComposerContextBar
-              leading={
-                <>
-                  <ActiveTabIndicator inline onSummarize={handleSummarizePage} />
-                  <ImageGenQuickChip onPrefill={handleChipPrefill} />
-                </>
-              }
-              convId={convId ?? undefined}
-              onPreviewAsset={onPreviewAsset}
-              onNewConversation={onNewConversation}
-            />
-            <div className="relative">
-              <AgentRichInput
-                ref={richInputRef}
-                key={convId ?? 'new'}
-                placeholder={
-                  isProcessing
-                    ? t('conversation.input.placeholderQueuing')
-                    : doubanGated
-                      ? t('conversation.empty.doubanStarters.gatedPlaceholder')
-                      : hasUsableModel
-                      ? (isDirect
-                          ? t('conversation.directChat.inputPlaceholder')
-                          : t('conversation.input.placeholder'))
-                      : hasApiKey
-                        ? t('conversation.input.placeholderNoModel')
-                        : t('conversation.input.placeholderNoKey')
+              <ComposerContextBar
+                leading={
+                  <>
+                    <ActiveTabIndicator inline onSummarize={handleSummarizePage} />
+                    <ImageGenQuickChip onPrefill={handleChipPrefill} />
+                  </>
                 }
-                ariaLabel={t('conversation.input.ariaLabel')}
-                disabled={!hasSelectableModel || disabled || doubanGated}
-                resetToken={inputResetToken}
-                initialText={draftTextToRestore ?? undefined}
-                onDraftRestored={onDraftRestored}
-                agents={mentionAgents}
-                onSearchFiles={debouncedSearchFiles}
-                onSetIsComposing={setIsComposing}
-                isProcessing={isProcessing}
-                onCancel={handleCancel}
-                activeAgentId={activeAgentId}
-                allAgents={allAgents}
-                onSetActiveAgent={setActiveAgent}
-                onCreateAgent={createAgent}
-                onDeleteAgent={deleteAgent}
-                onChange={handleInputChange}
-                onSubmit={handleSendAndFocus}
-                onSlashCommand={logic.handleSlashCommand}
-                sendState={{
-                  isProcessing,
-                  // Plan A: staged attachments alone are a sendable payload
-                  // (non-vision models fall back to OCR), so empty text must
-                  // not disable the send button. With no usable model the
-                  // send stays disabled (#82) — the expired-credential case
-                  // keeps the input editable but still blocks sending (the
-                  // send path toasts the re-auth prompt).
-                  isSendDisabled: (!hasInput && pendingAssetCount === 0) || !hasUsableModel || disabled || doubanGated,
-                  onSend: handleSendAndFocus,
-                  onCancel: handleCancel,
-                  sendTitle: t('conversation.buttons.send'),
-                  cancelTitle: t('conversation.buttons.stop'),
-                }}
-                onCapturePage={
-                  canCaptureScreenshot ? () => void handleCaptureScreenshot() : undefined
-                }
-                beforeSendAccessory={(
-                  <div className="flex min-w-0 items-center gap-0.5">
-                    {/* Prototype order inside compose-right: context ring →
+                convId={convId ?? undefined}
+                onPreviewAsset={onPreviewAsset}
+                onNewConversation={onNewConversation}
+              />
+              <div className="relative">
+                <AgentRichInput
+                  ref={richInputRef}
+                  key={convId ?? 'new'}
+                  placeholder={
+                    isProcessing
+                      ? t('conversation.input.placeholderQueuing')
+                      : doubanGated
+                        ? t('conversation.empty.doubanStarters.gatedPlaceholder')
+                        : hasUsableModel
+                          ? isDirect
+                            ? t('conversation.directChat.inputPlaceholder')
+                            : t('conversation.input.placeholder')
+                          : hasApiKey
+                            ? t('conversation.input.placeholderNoModel')
+                            : t('conversation.input.placeholderNoKey')
+                  }
+                  ariaLabel={t('conversation.input.ariaLabel')}
+                  disabled={!hasSelectableModel || disabled || doubanGated}
+                  resetToken={inputResetToken}
+                  initialText={draftTextToRestore ?? undefined}
+                  onDraftRestored={onDraftRestored}
+                  agents={mentionAgents}
+                  onSearchFiles={debouncedSearchFiles}
+                  onSetIsComposing={setIsComposing}
+                  isProcessing={isProcessing}
+                  onCancel={handleCancel}
+                  activeAgentId={activeAgentId}
+                  allAgents={allAgents}
+                  onSetActiveAgent={setActiveAgent}
+                  onCreateAgent={createAgent}
+                  onDeleteAgent={deleteAgent}
+                  onChange={handleInputChange}
+                  onSubmit={handleSendAndFocus}
+                  onSlashCommand={logic.handleSlashCommand}
+                  sendState={{
+                    isProcessing,
+                    // Plan A: staged attachments alone are a sendable payload
+                    // (non-vision models fall back to OCR), so empty text must
+                    // not disable the send button. With no usable model the
+                    // send stays disabled (#82) — the expired-credential case
+                    // keeps the input editable but still blocks sending (the
+                    // send path toasts the re-auth prompt).
+                    isSendDisabled:
+                      (!hasInput && pendingAssetCount === 0) ||
+                      !hasUsableModel ||
+                      disabled ||
+                      doubanGated,
+                    onSend: handleSendAndFocus,
+                    onCancel: handleCancel,
+                    sendTitle: t('conversation.buttons.send'),
+                    cancelTitle: t('conversation.buttons.stop'),
+                  }}
+                  onCapturePage={
+                    canCaptureScreenshot ? () => void handleCaptureScreenshot() : undefined
+                  }
+                  beforeSendAccessory={
+                    <div className="flex min-w-0 items-center gap-0.5">
+                      {/* Prototype order inside compose-right: context ring →
                         model selector → send. The ring is prepended there, so
                         it sits to the LEFT of the model selector, and the whole
                         group hugs the send button — no `w-full`, which would
                         spread the three controls across the row. */}
-                    <ContextUsageBar
-                      contextWindowUsage={activeContextWindowUsage}
-                      isProcessing={isProcessing}
-                    />
-                    {hasImageModels && <ImageGenDropdown compact />}
-                    <ModelThinkingControls
-                      enableThinking={enableThinking}
-                      thinkingLevel={thinkingLevel}
-                      setEnableThinking={setEnableThinking}
-                      setThinkingLevel={setThinkingLevel}
-                      showVisionBadge
-                    />
-                  </div>
-                )}
-                toolbarPills={(
-                  <>
-                    {/* Authorized folders sit left of the agent pill — the
+                      <ContextUsageBar
+                        contextWindowUsage={activeContextWindowUsage}
+                        isProcessing={isProcessing}
+                      />
+                      {hasImageModels && <ImageGenDropdown compact />}
+                      <ModelThinkingControls
+                        enableThinking={enableThinking}
+                        thinkingLevel={thinkingLevel}
+                        setEnableThinking={setEnableThinking}
+                        setThinkingLevel={setThinkingLevel}
+                        showVisionBadge
+                      />
+                    </div>
+                  }
+                  toolbarPills={
+                    <>
+                      {/* Authorized folders sit left of the agent pill — the
                         "what can it read / who does it run as" pair. Direct
                         chats have no folder semantics, so it is omitted. */}
-                    {!isDirect && <FolderSelector />}
-                    <AgentDropdown
-                      allAgents={allAgents}
-                      activeAgentId={activeAgentId}
-                      setActiveAgent={setActiveAgent}
-                      deleteAgent={deleteAgent}
-                    />
-                    <AgentModeSelect mode={agentMode} onModeChange={setAgentMode} />
-                    {!isDirect && (
-                      <DiskWritePolicySelect
-                        diskWritePolicy={diskWritePolicy}
-                        onDiskWritePolicyChange={setDiskWritePolicy}
-                        disabled={disabled}
+                      {!isDirect && <FolderSelector />}
+                      <AgentDropdown
+                        allAgents={allAgents}
+                        activeAgentId={activeAgentId}
+                        setActiveAgent={setActiveAgent}
+                        deleteAgent={deleteAgent}
                       />
-                    )}
-                  </>
-                )}
-              />
+                      <AgentModeSelect mode={agentMode} onModeChange={setAgentMode} />
+                      {!isDirect && (
+                        <DiskWritePolicySelect
+                          diskWritePolicy={diskWritePolicy}
+                          onDiskWritePolicyChange={setDiskWritePolicy}
+                          disabled={disabled}
+                        />
+                      )}
+                    </>
+                  }
+                />
+              </div>
             </div>
           </div>
         </div>
-      </div>
 
-      {screenshotDataUrl && (
-        <PageScreenshotCropDialog
-          imageDataUrl={screenshotDataUrl}
-          onConfirm={handleScreenshotConfirm}
-          onCancel={() => setScreenshotDataUrl(null)}
-        />
-      )}
-
-    </ErrorBoundary>
+        {screenshotDataUrl && (
+          <PageScreenshotCropDialog
+            imageDataUrl={screenshotDataUrl}
+            onConfirm={handleScreenshotConfirm}
+            onCancel={() => setScreenshotDataUrl(null)}
+          />
+        )}
+      </ErrorBoundary>
     </ConversationActionContext.Provider>
   )
 }
@@ -794,7 +852,10 @@ const CODEX_ERROR_PATTERNS: Array<{
   color: 'red' | 'amber' | 'blue'
   getTitleKey: () => string
   getDescriptionKey: () => string
-  action?: { labelKey: string; onClick: (store: ReturnType<typeof useExtensionStore.getState>) => void }
+  action?: {
+    labelKey: string
+    onClick: (store: ReturnType<typeof useExtensionStore.getState>) => void
+  }
 }> = [
   {
     codes: ['NOT_AUTHORIZED', 'REAUTH_REQUIRED'],
@@ -841,8 +902,11 @@ function parseErrorCode(errorMessage: string): string | null {
 
   // Exact-match known codes (no fuzzy matching — too many false positives)
   const exactMatch = [
-    'EXTENSION_UNAVAILABLE', 'NOT_AUTHORIZED', 'REAUTH_REQUIRED',
-    'UPSTREAM_RATE_LIMITED', 'UPSTREAM_SERVER_ERROR',
+    'EXTENSION_UNAVAILABLE',
+    'NOT_AUTHORIZED',
+    'REAUTH_REQUIRED',
+    'UPSTREAM_RATE_LIMITED',
+    'UPSTREAM_SERVER_ERROR',
   ].find((code) => errorMessage.startsWith(code))
   if (exactMatch) return exactMatch
 
@@ -880,9 +944,8 @@ const ConversationErrorBanner = memo(function ConversationErrorBanner({
   // only be stamped by the llm-gateway fetch path, and the providerType at
   // render time may already have been switched.
   const errorCode = parseErrorCode(error)
-  const pattern = errorCode && isCodex
-    ? CODEX_ERROR_PATTERNS.find((p) => p.codes.includes(errorCode))
-    : null
+  const pattern =
+    errorCode && isCodex ? CODEX_ERROR_PATTERNS.find((p) => p.codes.includes(errorCode)) : null
 
   // Gateway credential fully dead (401 + refresh ended 'expired'): the only
   // correct recovery is re-running the Device Code Flow, so offer the
@@ -955,7 +1018,9 @@ const ConversationErrorBanner = memo(function ConversationErrorBanner({
         onDismiss={onDismiss}
         dismissLabel={t('conversation.error.dismiss')}
       >
-        <p className="m-0 break-all">{error.replace(/^\[GATEWAY_CREDENTIALS_(?:EXPIRED|MISSING)\]\s*/, '')}</p>
+        <p className="m-0 break-all">
+          {error.replace(/^\[GATEWAY_CREDENTIALS_(?:EXPIRED|MISSING)\]\s*/, '')}
+        </p>
       </ErrorActionCard>
     )
   }
@@ -1001,11 +1066,7 @@ const ConversationErrorBanner = memo(function ConversationErrorBanner({
             ? t('conversation.error.retry')
             : undefined
       }
-      onAction={
-        hasPatternAction
-          ? () => pattern.action!.onClick(store)
-          : onRetry ?? undefined
-      }
+      onAction={hasPatternAction ? () => pattern.action!.onClick(store) : (onRetry ?? undefined)}
       onDismiss={onDismiss}
       dismissLabel={t('conversation.error.dismiss')}
     >

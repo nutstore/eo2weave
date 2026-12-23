@@ -36,7 +36,9 @@ function listenersOf(win: Window): Map<string, Set<(event?: unknown) => void>> {
 }
 
 function dispatch(win: Window, type: string, event?: unknown) {
-  listenersOf(win).get(type)?.forEach((handler) => handler(event))
+  listenersOf(win)
+    .get(type)
+    ?.forEach((handler) => handler(event))
 }
 
 function makePromptEvent() {
@@ -142,7 +144,9 @@ describe('createInstallPromptController', () => {
 
   describe('installed detection', () => {
     it('refresh() detects standalone display-mode', () => {
-      const win = createFakeWindow({ matchMedia: (q: string) => ({ matches: q.includes('standalone') }) })
+      const win = createFakeWindow({
+        matchMedia: (q: string) => ({ matches: q.includes('standalone') }),
+      })
       const controller = createInstallPromptController(win)
       expect(controller.getState().installed).toBe(false)
 

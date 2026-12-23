@@ -53,7 +53,9 @@ vi.mock('@/agent/providers/model-store', () => ({
   getCachedModels: vi.fn(() => null),
   getCachedModelsResult: vi.fn(() => null),
   getModelContextWindow: vi.fn(() => 200_000),
-  mergeModelLists: vi.fn((_providerType: string, dynamicModels: Array<{ id: string }>) => dynamicModels),
+  mergeModelLists: vi.fn(
+    (_providerType: string, dynamicModels: Array<{ id: string }>) => dynamicModels
+  ),
 }))
 
 vi.mock('sonner', () => ({

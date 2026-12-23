@@ -150,12 +150,18 @@ export async function readForwardWindow(
   startChar: number,
   startByte: number,
   windowChars: number = WINDOW_CHARS,
-  startPoint: number = 0,
+  startPoint: number = 0
 ): Promise<LoadedWindow> {
-  if (file.size > 0 && startByte >= file.size) throw new Error('readForwardWindow: startByte past end of file')
-  if (startChar < 0 || startPoint < 0) throw new Error('readForwardWindow: boundary offsets must not be negative')
-  if (startByte === 0 && (startChar !== 0 || startPoint !== 0)) throw new Error('readForwardWindow: a read at byte 0 must carry zero character offsets')
-  const readBytes = Math.min(windowChars * MAX_UTF8_BYTES_PER_CHAR + READ_SLACK_BYTES, file.size - startByte)
+  if (file.size > 0 && startByte >= file.size)
+    throw new Error('readForwardWindow: startByte past end of file')
+  if (startChar < 0 || startPoint < 0)
+    throw new Error('readForwardWindow: boundary offsets must not be negative')
+  if (startByte === 0 && (startChar !== 0 || startPoint !== 0))
+    throw new Error('readForwardWindow: a read at byte 0 must carry zero character offsets')
+  const readBytes = Math.min(
+    windowChars * MAX_UTF8_BYTES_PER_CHAR + READ_SLACK_BYTES,
+    file.size - startByte
+  )
   const raw = new Uint8Array(await file.slice(startByte, startByte + readBytes).arrayBuffer())
   const rangeEndsAtEof = startByte + readBytes >= file.size
   // A BOM is a byte-order mark, not content: skip it in byte space so every
@@ -225,14 +231,20 @@ export async function readBackwardWindow(
   endChar: number,
   endByte: number,
   windowChars: number = WINDOW_CHARS,
-  endPoint: number = 0,
+  endPoint: number = 0
 ): Promise<LoadedWindow> {
   if (endByte <= 0) throw new Error('readBackwardWindow: endByte before start of file')
-  if (endChar < 0 || endPoint < 0) throw new Error('readBackwardWindow: boundary offsets must not be negative')
+  if (endChar < 0 || endPoint < 0)
+    throw new Error('readBackwardWindow: boundary offsets must not be negative')
   if (endByte === file.size && (endChar !== file.size || endPoint !== file.size)) {
-    throw new Error('readBackwardWindow: an endByte at EOF must carry the file-length character offsets')
+    throw new Error(
+      'readBackwardWindow: an endByte at EOF must carry the file-length character offsets'
+    )
   }
-  const budgetStart = Math.max(0, endByte - (windowChars * MAX_UTF8_BYTES_PER_CHAR + READ_SLACK_BYTES))
+  const budgetStart = Math.max(
+    0,
+    endByte - (windowChars * MAX_UTF8_BYTES_PER_CHAR + READ_SLACK_BYTES)
+  )
   // Read a few bytes before the budget so the sequence that contains the
   // arbitrary read start is visible.
   const from = Math.max(0, budgetStart - BACKWARD_CONTEXT_BYTES)
@@ -272,7 +284,8 @@ export async function readBackwardWindow(
   if (k === bounds.length - 1 && bounds.length > 1) k--
   // Never start between '\r' and '\n': pull the CR into this window so the
   // pair decodes as a single line break here.
-  if (k > 0 && bounds[k]! < raw.length && raw[bounds[k]!] === 0x0a && raw[bounds[k]! - 1] === 0x0d) k--
+  if (k > 0 && bounds[k]! < raw.length && raw[bounds[k]!] === 0x0a && raw[bounds[k]! - 1] === 0x0d)
+    k--
   const head = bounds[k]!
   const text = new TextDecoder('utf-8', { ignoreBOM: true }).decode(raw.subarray(head, raw.length))
   return {
@@ -283,7 +296,7 @@ export async function readBackwardWindow(
     endPoint,
     endByte,
     text,
-    atStart: (from + head) <= (bom ? 3 : 0),
+    atStart: from + head <= (bom ? 3 : 0),
     atEof: endByte >= file.size,
   }
 }
@@ -302,18 +315,36 @@ export async function readAdjacentWindow(
   file: FileLike,
   current: LoadedWindow,
   direction: 'next' | 'prev',
-  windowChars: number = WINDOW_CHARS,
+  windowChars: number = WINDOW_CHARS
 ): Promise<LoadedWindow> {
   if (direction === 'next') {
     // Start the new window `OVERLAP_CHARS` before the current one ends, so
     // the seam text is in both windows.
-    const tail = await readBackwardWindow(file, current.endChar, current.endByte, OVERLAP_CHARS, current.endPoint)
+    const tail = await readBackwardWindow(
+      file,
+      current.endChar,
+      current.endByte,
+      OVERLAP_CHARS,
+      current.endPoint
+    )
     return readForwardWindow(file, tail.startChar, tail.startByte, windowChars, tail.startPoint)
   }
   // The previous window ends where the current one starts; extend it
   // `OVERLAP_CHARS` past that boundary into the current window's head.
-  const prev = await readBackwardWindow(file, current.startChar, current.startByte, windowChars, current.startPoint)
-  const back = await readForwardWindow(file, prev.startChar, prev.startByte, windowChars + OVERLAP_CHARS, prev.startPoint)
+  const prev = await readBackwardWindow(
+    file,
+    current.startChar,
+    current.startByte,
+    windowChars,
+    current.startPoint
+  )
+  const back = await readForwardWindow(
+    file,
+    prev.startChar,
+    prev.startByte,
+    windowChars + OVERLAP_CHARS,
+    prev.startPoint
+  )
   // A backward window that reached the start of the file knows it, even when
   // a BOM sits between byte 0 and the first content byte: without this the
   // window reports atStart: false and the top-edge handler keeps reloading

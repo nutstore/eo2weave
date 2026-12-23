@@ -14,28 +14,56 @@ describe('fetchModelsForProvider', () => {
   it('loads Go models from its dedicated catalog with v2 metadata', async () => {
     const fetchMock = vi.fn(async () => ({
       ok: true,
-      json: async () => ({ data: [
-        { id: 'glm-5.3', name: 'GLM-5.3', type: 'chat', limit: { context: 1000000 },
-          modalities: { input: ['text', 'image/png'] }, capabilities: { tools: { supported: true }, reasoning: { supported: true } },
-          api: { 'chat-completions': { base_url: 'https://opencode.ai/inference/go/openai/v1' } } },
-        { id: 'grok-4.7', type: 'chat', limit: { context: 500000 }, modalities: { input: ['text'] },
-          capabilities: { tools: { supported: true } }, api: { responses: { base_url: 'https://opencode.ai/inference/go/openai/v1' } } },
-        { id: 'embedding-only', type: 'embedding', capabilities: { tools: { supported: false } } },
-      ] }),
+      json: async () => ({
+        data: [
+          {
+            id: 'glm-5.3',
+            name: 'GLM-5.3',
+            type: 'chat',
+            limit: { context: 1000000 },
+            modalities: { input: ['text', 'image/png'] },
+            capabilities: { tools: { supported: true }, reasoning: { supported: true } },
+            api: { 'chat-completions': { base_url: 'https://opencode.ai/inference/go/openai/v1' } },
+          },
+          {
+            id: 'grok-4.7',
+            type: 'chat',
+            limit: { context: 500000 },
+            modalities: { input: ['text'] },
+            capabilities: { tools: { supported: true } },
+            api: { responses: { base_url: 'https://opencode.ai/inference/go/openai/v1' } },
+          },
+          {
+            id: 'embedding-only',
+            type: 'embedding',
+            capabilities: { tools: { supported: false } },
+          },
+        ],
+      }),
     }))
     vi.stubGlobal('fetch', fetchMock)
 
     const result = await fetchModelsForProvider('opencode-go', { apiKey: 'test-key' })
 
-    expect(fetchMock).toHaveBeenCalledWith('https://opencode.ai/inference/go/v1/models', expect.objectContaining({
-      headers: expect.objectContaining({ Authorization: 'Bearer test-key' }),
-    }))
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://opencode.ai/inference/go/v1/models',
+      expect.objectContaining({
+        headers: expect.objectContaining({ Authorization: 'Bearer test-key' }),
+      })
+    )
     expect(result.source).toBe('dynamic')
-    expect(result.models).toEqual(expect.arrayContaining([
-      expect.objectContaining({ id: 'glm-5.3', name: 'GLM-5.3', contextWindow: 1000000,
-        inputModalities: ['text', 'image/png'], capabilities: expect.arrayContaining(['vision', 'reasoning']) }),
-      expect.objectContaining({ id: 'grok-4.7', contextWindow: 500000 }),
-    ]))
+    expect(result.models).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: 'glm-5.3',
+          name: 'GLM-5.3',
+          contextWindow: 1000000,
+          inputModalities: ['text', 'image/png'],
+          capabilities: expect.arrayContaining(['vision', 'reasoning']),
+        }),
+        expect.objectContaining({ id: 'grok-4.7', contextWindow: 500000 }),
+      ])
+    )
     expect(result.models).toHaveLength(2)
   })
 
@@ -45,7 +73,11 @@ describe('fetchModelsForProvider', () => {
     const mcpNetworkFetch = vi.fn((_request: Record<string, unknown>) => ({
       cancel: vi.fn(),
       async *[Symbol.asyncIterator]() {
-        yield { type: 'response_start', status: 200, headers: { 'content-type': 'application/json' } }
+        yield {
+          type: 'response_start',
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }
         yield {
           type: 'bytes',
           data: btoa(JSON.stringify({ data: [{ id: 'glm-5.3-flash', context_window: 131072 }] })),
@@ -61,11 +93,15 @@ describe('fetchModelsForProvider', () => {
     const result = await fetchModelsForProvider('volcengine-coding', { apiKey: 'test-key' })
 
     expect(result.source).toBe('dynamic')
-    expect(result.models).toEqual([expect.objectContaining({ id: 'glm-5.3-flash', contextWindow: 131072 })])
-    expect(mcpNetworkFetch).toHaveBeenCalledWith(expect.objectContaining({
-      url: 'https://ark.cn-beijing.volces.com/api/coding/v3/models',
-      method: 'GET',
-    }))
+    expect(result.models).toEqual([
+      expect.objectContaining({ id: 'glm-5.3-flash', contextWindow: 131072 }),
+    ])
+    expect(mcpNetworkFetch).toHaveBeenCalledWith(
+      expect.objectContaining({
+        url: 'https://ark.cn-beijing.volces.com/api/coding/v3/models',
+        method: 'GET',
+      })
+    )
     const request = mcpNetworkFetch.mock.calls[0][0]
     expect(new Headers(request.headers as HeadersInit).get('authorization')).toBe('Bearer test-key')
     expect(browserFetch).not.toHaveBeenCalled()
@@ -110,10 +146,12 @@ describe('fetchModelsForProvider', () => {
       expect.objectContaining({
         method: 'GET',
         headers: expect.objectContaining({ Authorization: 'Bearer test-key' }),
-      }),
+      })
     )
     expect(result.source).toBe('dynamic')
-    expect(result.models).toEqual([expect.objectContaining({ id: 'glm-5.3-flash', contextWindow: 131072 })])
+    expect(result.models).toEqual([
+      expect.objectContaining({ id: 'glm-5.3-flash', contextWindow: 131072 }),
+    ])
     expect(result.error).toBeUndefined()
   })
 
@@ -126,9 +164,9 @@ describe('fetchModelsForProvider', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1)
     expect(result.source).toBe('static')
     expect(result.error).toBe('HTTP 404: Not Found')
-    expect(result.models.map((model) => model.id)).toEqual(expect.arrayContaining([
-      'ark-code-latest', 'doubao-seed-2.1-lite', 'glm-5.3-flash',
-    ]))
+    expect(result.models.map((model) => model.id)).toEqual(
+      expect.arrayContaining(['ark-code-latest', 'doubao-seed-2.1-lite', 'glm-5.3-flash'])
+    )
   })
 
   it('offers the built-in Volcengine Coding catalog before a key is saved', async () => {
@@ -156,13 +194,15 @@ describe('fetchModelsForProvider', () => {
       {
         category: 'custom',
         displayName: 'Codex (Browser OAuth)',
-        models: [{
-          id: 'gpt-5.6-terra',
-          name: 'GPT-5.6 Terra',
-          contextWindow: 258000,
-          capabilities: ['code', 'reasoning', 'vision'],
-        }],
-      },
+        models: [
+          {
+            id: 'gpt-5.6-terra',
+            name: 'GPT-5.6 Terra',
+            contextWindow: 258000,
+            capabilities: ['code', 'reasoning', 'vision'],
+          },
+        ],
+      }
     )
 
     const result = await fetchModelsForProvider(CODEX_PROVIDER, {
@@ -177,33 +217,36 @@ describe('fetchModelsForProvider', () => {
   })
 
   it('parses DeepSeek-style rich metadata (name, context_window, input_modalities)', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => ({
-      ok: true,
-      json: async () => ({
-        object: 'list',
-        data: [
-          {
-            id: 'deepseek-flash',
-            object: 'model',
-            owned_by: 'deepseek',
-            name: 'DeepSeek-V4.1-Flash',
-            context_window: 1048576,
-            max_output_tokens: 393216,
-            input_modalities: ['text', 'image'],
-            output_modalities: ['text'],
-          },
-          {
-            id: 'deepseek-v4-pro',
-            object: 'model',
-            owned_by: 'deepseek',
-            name: 'DeepSeek-V4-Pro',
-            context_window: 1048576,
-            input_modalities: ['text'],
-            output_modalities: ['text'],
-          },
-        ],
-      }),
-    })))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        json: async () => ({
+          object: 'list',
+          data: [
+            {
+              id: 'deepseek-flash',
+              object: 'model',
+              owned_by: 'deepseek',
+              name: 'DeepSeek-V4.1-Flash',
+              context_window: 1048576,
+              max_output_tokens: 393216,
+              input_modalities: ['text', 'image'],
+              output_modalities: ['text'],
+            },
+            {
+              id: 'deepseek-v4-pro',
+              object: 'model',
+              owned_by: 'deepseek',
+              name: 'DeepSeek-V4-Pro',
+              context_window: 1048576,
+              input_modalities: ['text'],
+              output_modalities: ['text'],
+            },
+          ],
+        }),
+      }))
+    )
 
     const result = await fetchModelsForProvider('deepseek', { apiKey: 'test-key' })
 
@@ -225,17 +268,22 @@ describe('fetchModelsForProvider', () => {
   })
 
   it('still parses OpenRouter-style responses (top_provider.context_length + pricing)', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => ({
-      ok: true,
-      json: async () => ({
-        data: [{
-          id: 'anthropic/claude-haiku-5.5',
-          context_length: 1000000,
-          top_provider: { context_length: 1000000 },
-          pricing: { prompt: '0.0000001', completion: '0.0000005' },
-        }],
-      }),
-    })))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        json: async () => ({
+          data: [
+            {
+              id: 'anthropic/claude-haiku-5.5',
+              context_length: 1000000,
+              top_provider: { context_length: 1000000 },
+              pricing: { prompt: '0.0000001', completion: '0.0000005' },
+            },
+          ],
+        }),
+      }))
+    )
 
     const result = await fetchModelsForProvider('openrouter', { apiKey: 'test-key' })
     const m = result.models[0]

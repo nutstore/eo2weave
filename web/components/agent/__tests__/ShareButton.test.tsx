@@ -12,8 +12,9 @@ vi.mock('@/i18n', () => ({
 }))
 
 vi.mock('@/store/conversation.store', () => ({
-  useConversationStore: <T,>(selector: (state: { activeConversation: () => { title: string } }) => T) =>
-    selector({ activeConversation: () => ({ title: 'Release notes' }) }),
+  useConversationStore: <T,>(
+    selector: (state: { activeConversation: () => { title: string } }) => T
+  ) => selector({ activeConversation: () => ({ title: 'Release notes' }) }),
 }))
 
 vi.mock('file-saver', () => ({ saveAs: mockSaveAs }))
@@ -37,7 +38,9 @@ describe('ShareButton', () => {
     fireEvent.click(screen.getByRole('button', { name: 'conversation.share' }))
 
     expect(screen.getByRole('menu')).toBeInTheDocument()
-    expect(screen.getByRole('menuitem', { name: 'conversation.shareAsMarkdown' })).toBeInTheDocument()
+    expect(
+      screen.getByRole('menuitem', { name: 'conversation.shareAsMarkdown' })
+    ).toBeInTheDocument()
     expect(screen.getByRole('menuitem', { name: 'conversation.shareAsImage' })).toBeInTheDocument()
   })
 

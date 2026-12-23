@@ -124,7 +124,6 @@ export function removePendingQuestion(conversationId: string, toolCallId: string
   if (pendingQuestions.delete(makeKey(conversationId, toolCallId))) notify()
 }
 
-
 /** Clear all pending questions for a conversation (e.g. on cancel) */
 export function clearPendingQuestions(conversationId: string): void {
   let removed = false

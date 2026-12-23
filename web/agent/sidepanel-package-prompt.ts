@@ -102,7 +102,7 @@ interface AgentWebLegacyRecipeBridge {
   recipeCheckStatus?: (binding: string) => Promise<LegacyRecipeStatus>
   recipeEnable?: (
     binding: string,
-    recipeId: string,
+    recipeId: string
   ) => Promise<{ ok?: boolean; error?: string; errorCode?: string; reloaded?: boolean }>
 }
 
@@ -288,7 +288,6 @@ export async function getPendingPackagePrompt(): Promise<
   const { getSidePanelBindingId } = await import('@/agent/workspace-assistant-context')
   const binding = getSidePanelBindingId()
   if (!binding) {
-
     console.info('[SidePanelPackagePrompt] skip: no side-panel binding (not side-panel mode)')
     return null
   }
@@ -330,7 +329,8 @@ export async function getPendingPackagePrompt(): Promise<
     // session).
     const legacy = await legacyProbe()
     const legacyAnsweredDefinitively =
-      !!agentWeb.recipeCheckStatus && !(legacy !== null && 'retryable' in legacy && legacy.retryable)
+      !!agentWeb.recipeCheckStatus &&
+      !(legacy !== null && 'retryable' in legacy && legacy.retryable)
     // Guarded assignment: an overlapping probe may have established 'new'
     // while this call awaited — never downgrade a working new bridge.
     if (legacyAnsweredDefinitively && protocolSupport !== 'new') protocolSupport = 'legacy-only'
@@ -361,14 +361,13 @@ export async function getPendingPackagePrompt(): Promise<
       protocolSupport = 'none'
 
       console.info(
-        '[SidePanelPackagePrompt] skip: extension bridge unavailable (no opt-in protocol; plain web or pre-1.1.7 extension)',
+        '[SidePanelPackagePrompt] skip: extension bridge unavailable (no opt-in protocol; plain web or pre-1.1.7 extension)'
       )
     }
     return null
   }
   const legacy = await legacyProbe()
-  const legacyAnsweredDefinitively =
-    !(legacy !== null && 'retryable' in legacy && legacy.retryable)
+  const legacyAnsweredDefinitively = !(legacy !== null && 'retryable' in legacy && legacy.retryable)
   if (legacyAnsweredDefinitively && protocolSupport !== 'new') protocolSupport = 'legacy-only'
   return legacy
 }
@@ -399,7 +398,7 @@ interface NewProtocolOutcome {
  */
 async function probeNewProtocol(
   binding: string,
-  probe: (binding: string) => Promise<PackageOptInStatus>,
+  probe: (binding: string) => Promise<PackageOptInStatus>
 ): Promise<NewProtocolOutcome> {
   let status: PackageOptInStatus | null = null
   let timedOut = false
@@ -409,7 +408,7 @@ async function probeNewProtocol(
     // without stalling the modal long when the extension is half-dead.
     status = await Promise.race([
       probe(binding),
-      new Promise<null>(resolve => {
+      new Promise<null>((resolve) => {
         setTimeout(() => {
           timedOut = true
           resolve(null)
@@ -444,12 +443,10 @@ async function probeNewProtocol(
     }
   }
   if (!status.applicable || !status.package || typeof status.package.id !== 'string') {
-
     console.info('[SidePanelPackagePrompt] skip: no package matches bound tab URL', { status })
     return { verdict: 'done', result: null }
   }
   if (status.enabled || status.package.activation === 'enabled') {
-
     console.info('[SidePanelPackagePrompt] skip: package already enabled', status.package.id)
     return { verdict: 'done', result: null }
   }
@@ -465,7 +462,10 @@ async function probeNewProtocol(
     if (!alternative || typeof alternative.id !== 'string') continue
     if (isPackagePromptDismissed(alternative.id)) continue
 
-    console.info('[SidePanelPackagePrompt] best candidate dismissed; offering sibling', alternative.id)
+    console.info(
+      '[SidePanelPackagePrompt] best candidate dismissed; offering sibling',
+      alternative.id
+    )
     return {
       verdict: 'done',
       result: {
@@ -482,7 +482,8 @@ async function probeNewProtocol(
             typeof alternative.consentToken === 'string' && alternative.consentToken !== ''
               ? alternative.consentToken
               : undefined,
-          totalTools: typeof alternative.totalTools === 'number' ? alternative.totalTools : undefined,
+          totalTools:
+            typeof alternative.totalTools === 'number' ? alternative.totalTools : undefined,
         },
         enabled: false,
         ok: true,
@@ -515,7 +516,7 @@ async function probeNewProtocol(
  */
 async function probeLegacyProtocol(
   binding: string,
-  checkStatus?: (binding: string) => Promise<LegacyRecipeStatus>,
+  checkStatus?: (binding: string) => Promise<LegacyRecipeStatus>
 ): Promise<
   | (PackageOptInStatus & { applicable: true; package: PackageOptInInfo; enabled: false })
   | { applicable: false; retryable: boolean }
@@ -526,7 +527,7 @@ async function probeLegacyProtocol(
   try {
     status = await Promise.race([
       checkStatus(binding),
-      new Promise<null>(resolve => {
+      new Promise<null>((resolve) => {
         setTimeout(() => resolve(null), PROBE_TIMEOUT_MS)
       }),
     ])
@@ -536,8 +537,9 @@ async function probeLegacyProtocol(
     return { applicable: false, retryable: true }
   }
   if (!status || status.ok === false) {
-
-    console.warn('[SidePanelPackagePrompt] skip: legacy bridge returned failure/timeout', { status })
+    console.warn('[SidePanelPackagePrompt] skip: legacy bridge returned failure/timeout', {
+      status,
+    })
     // A legacy timeout (null) or a transient background error is NOT a
     // definitive "nothing to offer" answer: returning null here would let
     // the caller cache the 'legacy-only' verdict and skip a new-protocol
@@ -550,17 +552,16 @@ async function probeLegacyProtocol(
   }
   const recipe = status.recipe
   if (!status.applicable || !recipe || typeof recipe.id !== 'string') {
-
-    console.info('[SidePanelPackagePrompt] skip: no legacy recipe matches bound tab URL', { status })
+    console.info('[SidePanelPackagePrompt] skip: no legacy recipe matches bound tab URL', {
+      status,
+    })
     return null
   }
   if (status.enabled) {
-
     console.info('[SidePanelPackagePrompt] skip: legacy recipe already enabled', recipe.id)
     return null
   }
   if (isPackagePromptDismissed(recipe.id)) {
-
     console.info('[SidePanelPackagePrompt] skip: within dismissal cooldown (legacy)', recipe.id)
     return null
   }
@@ -595,7 +596,7 @@ async function probeLegacyProtocol(
 
 /** Wrap a status payload into the prompt shape the modal consumes. */
 function toPrompt(
-  status: PackageOptInStatus,
+  status: PackageOptInStatus
 ): (PackageOptInStatus & { applicable: true; package: PackageOptInInfo; enabled: false }) | null {
   if (!status.package) return null
   // Attach the status-level consent token and package-wide tool count to the
@@ -624,7 +625,7 @@ function toPrompt(
 export async function enablePackageAndReload(
   packageId: string,
   consentToken: string,
-  onSettledLate?: (result: PackageOptInEnableResult) => void,
+  onSettledLate?: (result: PackageOptInEnableResult) => void
 ): Promise<PackageOptInEnableResult> {
   const { getSidePanelBindingId } = await import('@/agent/workspace-assistant-context')
   const binding = getSidePanelBindingId()
@@ -636,7 +637,7 @@ export async function enablePackageAndReload(
         webMCPPackageOptInEnable?: (
           binding: string,
           packageId: string,
-          consentToken: string,
+          consentToken: string
         ) => Promise<{ ok?: boolean; error?: string; errorCode?: string; reloaded?: boolean }>
       }
     }
@@ -645,12 +646,16 @@ export async function enablePackageAndReload(
     return { ok: false, errorCode: 'BRIDGE_UNAVAILABLE' }
   }
 
-  const toResult = (raw: {
-    ok?: boolean
-    error?: string
-    errorCode?: string
-    reloaded?: boolean
-  } | undefined): PackageOptInEnableResult => ({
+  const toResult = (
+    raw:
+      | {
+          ok?: boolean
+          error?: string
+          errorCode?: string
+          reloaded?: boolean
+        }
+      | undefined
+  ): PackageOptInEnableResult => ({
     ok: raw?.ok === true,
     errorCode: raw?.errorCode ?? (raw?.ok === true ? undefined : 'ENABLE_FAILED'),
     error: raw?.error,
@@ -659,7 +664,7 @@ export async function enablePackageAndReload(
 
   let winner: 'bridge' | 'timeout' | null = null
   try {
-    const result = await new Promise<PackageOptInEnableResult>(resolve => {
+    const result = await new Promise<PackageOptInEnableResult>((resolve) => {
       // ONE bridge call, shared by both racers — the timeout branch must
       // observe the SAME pending promise, not fire a second enable.
       const enable = agentWeb.webMCPPackageOptInEnable
@@ -672,7 +677,7 @@ export async function enablePackageAndReload(
         // lands so the caller can correct the UI instead of silently
         // enabling behind a dismissal.
         bridgeCall
-          .then(late => {
+          .then((late) => {
             if (winner !== 'timeout') return
             onSettledLate?.(toResult(late))
           })
@@ -686,7 +691,7 @@ export async function enablePackageAndReload(
           })
       }, ENABLE_TIMEOUT_MS)
       bridgeCall
-        .then(late => {
+        .then((late) => {
           if (winner) return
           winner = 'bridge'
           clearTimeout(timer)
@@ -740,7 +745,7 @@ export async function enablePackageAndReload(
  */
 export async function enableLegacyRecipeAndReload(
   recipeId: string,
-  onSettledLate?: (result: PackageOptInEnableResult) => void,
+  onSettledLate?: (result: PackageOptInEnableResult) => void
 ): Promise<PackageOptInEnableResult> {
   const { getSidePanelBindingId } = await import('@/agent/workspace-assistant-context')
   const binding = getSidePanelBindingId()
@@ -761,18 +766,19 @@ export async function enableLegacyRecipeAndReload(
   const key = `${binding}:${recipeId}`
   const existing = pendingLegacyEnables.get(key)
   if (existing) {
-
-    console.info('[SidePanelPackagePrompt] legacy enable already in flight; awaiting it', { recipeId })
+    console.info('[SidePanelPackagePrompt] legacy enable already in flight; awaiting it', {
+      recipeId,
+    })
     const raced = await Promise.race([
       existing,
-      new Promise<null>(resolve => {
+      new Promise<null>((resolve) => {
         setTimeout(() => resolve(null), ENABLE_TIMEOUT_MS)
       }),
     ])
     if (raced) return raced
     // The in-flight call is STILL running: report the timeout and let the
     // late outcome reach the modal through the callback.
-    void existing.then(result => onSettledLate?.(result))
+    void existing.then((result) => onSettledLate?.(result))
     return { ok: false, errorCode: 'TIMEOUT' }
   }
 
@@ -784,25 +790,27 @@ export async function enableLegacyRecipeAndReload(
   let bridgeCall: Promise<PackageOptInEnableResult>
   try {
     bridgeCall = agentWeb.recipeEnable(binding, recipeId).then(
-      raw => ({
+      (raw) => ({
         ok: raw?.ok === true,
         errorCode: raw?.ok === true ? undefined : (raw?.errorCode ?? 'ENABLE_FAILED'),
         error: raw?.error,
         reloaded: raw?.reloaded,
       }),
       (err: unknown) => {
-
-        console.error('[SidePanelPackagePrompt] legacy enable bridge call failed:', err, { recipeId })
+        console.error('[SidePanelPackagePrompt] legacy enable bridge call failed:', err, {
+          recipeId,
+        })
         return {
           ok: false,
           errorCode: 'ENABLE_FAILED',
           error: err instanceof Error ? err.message : String(err),
         }
-      },
+      }
     )
   } catch (err: unknown) {
-
-    console.error('[SidePanelPackagePrompt] legacy enable bridge threw synchronously:', err, { recipeId })
+    console.error('[SidePanelPackagePrompt] legacy enable bridge threw synchronously:', err, {
+      recipeId,
+    })
     return {
       ok: false,
       errorCode: 'ENABLE_FAILED',
@@ -824,14 +832,14 @@ export async function enableLegacyRecipeAndReload(
   const timedOut = Symbol('timeout')
   const outcome = await Promise.race([
     bridgeCall,
-    new Promise<typeof timedOut>(resolve => {
+    new Promise<typeof timedOut>((resolve) => {
       setTimeout(() => resolve(timedOut), ENABLE_TIMEOUT_MS)
     }),
   ])
   if (outcome === timedOut) {
     // The bridge call is still running: forward its real outcome to the
     // modal when it lands.
-    void bridgeCall.then(result => onSettledLate?.(result))
+    void bridgeCall.then((result) => onSettledLate?.(result))
     return { ok: false, errorCode: 'TIMEOUT' }
   }
   return outcome

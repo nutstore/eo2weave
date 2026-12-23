@@ -23,8 +23,8 @@ const DEFAULT_TIMEOUT = 30000
  *  Value: pip package name to install
  */
 const MICROPIP_WHITELIST = {
-  openpyxl: 'openpyxl',       // Excel (.xlsx) read/write
-  docx: 'python-docx',        // Word (.docx) read/write
+  openpyxl: 'openpyxl', // Excel (.xlsx) read/write
+  docx: 'python-docx', // Word (.docx) read/write
 }
 
 //=============================================================================
@@ -151,7 +151,10 @@ async function initPyodide() {
     // basePath can be supplied explicitly instead of relying on Vite globals.
     const baseUrl = self.location.pathname.startsWith('/') ? '/' : ''
     const normalizedBaseUrl = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`
-    const localIndexURL = new URL(`assets/pyodide/`, self.location.origin + normalizedBaseUrl).toString()
+    const localIndexURL = new URL(
+      `assets/pyodide/`,
+      self.location.origin + normalizedBaseUrl
+    ).toString()
     console.log('[Pyodide Worker] Initializing with local indexURL:', localIndexURL)
     const instance = await loadPyodide({ indexURL: localIndexURL })
 
@@ -159,12 +162,12 @@ async function initPyodide() {
     instance.setStdout({
       batched: (text) => {
         stdoutBuffer.push(text)
-      }
+      },
     })
     instance.setStderr({
       batched: (text) => {
         stderrBuffer.push(text)
-      }
+      },
     })
 
     return instance
@@ -392,9 +395,10 @@ async function ensureAssetsMounted(dirHandle) {
     }
 
     // Check if the same handle is already mounted
-    const sameHandle = mountedAssetsDirHandle && mountedAssetsDirHandle.isSameEntry
-      ? await mountedAssetsDirHandle.isSameEntry(dirHandle)
-      : false
+    const sameHandle =
+      mountedAssetsDirHandle && mountedAssetsDirHandle.isSameEntry
+        ? await mountedAssetsDirHandle.isSameEntry(dirHandle)
+        : false
 
     if (nativefsAssets && sameHandle) {
       try {
@@ -435,7 +439,9 @@ async function ensureAssetsMounted(dirHandle) {
         }
         nativefsAssets = await pyodide.mountNativeFS('/mnt_assets', dirHandle)
         mountedAssetsDirHandle = dirHandle
-        console.log(`[Pyodide Worker] Assets directory "${dirHandle.name}" mounted at /mnt_assets (retry)`)
+        console.log(
+          `[Pyodide Worker] Assets directory "${dirHandle.name}" mounted at /mnt_assets (retry)`
+        )
       } else {
         console.error('[Pyodide Worker] /mnt_assets mount failed:', mountMsg)
         throw mountError
@@ -455,9 +461,10 @@ async function ensureSkillsMounted(dirHandle) {
       throw new Error('Pyodide not initialized. Call initPyodide() first.')
     }
 
-    const sameHandle = mountedSkillsDirHandle && mountedSkillsDirHandle.isSameEntry
-      ? await mountedSkillsDirHandle.isSameEntry(dirHandle)
-      : false
+    const sameHandle =
+      mountedSkillsDirHandle && mountedSkillsDirHandle.isSameEntry
+        ? await mountedSkillsDirHandle.isSameEntry(dirHandle)
+        : false
 
     if (nativefsSkills && sameHandle) {
       try {
@@ -496,7 +503,9 @@ async function ensureSkillsMounted(dirHandle) {
         }
         nativefsSkills = await pyodide.mountNativeFS('/mnt_skills', dirHandle)
         mountedSkillsDirHandle = dirHandle
-        console.log(`[Pyodide Worker] Skills directory "${dirHandle.name}" mounted at /mnt_skills (retry)`)
+        console.log(
+          `[Pyodide Worker] Skills directory "${dirHandle.name}" mounted at /mnt_skills (retry)`
+        )
       } else {
         console.error('[Pyodide Worker] /mnt_skills mount failed:', mountMsg)
         throw mountError
@@ -541,9 +550,10 @@ async function ensureMounted(dirHandle) {
     }
 
     // Check if the same directory handle is already mounted
-    const sameHandle = mountedDirHandle && mountedDirHandle.isSameEntry
-      ? await mountedDirHandle.isSameEntry(dirHandle)
-      : false
+    const sameHandle =
+      mountedDirHandle && mountedDirHandle.isSameEntry
+        ? await mountedDirHandle.isSameEntry(dirHandle)
+        : false
 
     // If already mounted with the same handle, just sync from OPFS to refresh cache
     if (nativefs && sameHandle) {
@@ -555,7 +565,10 @@ async function ensureMounted(dirHandle) {
       } catch (syncErr) {
         // syncfs failed — OPFS mount state is likely corrupted.
         // Fall through to full remount to recover.
-        console.warn('[Pyodide Worker] syncfs refresh failed, forcing full remount:', syncErr instanceof Error ? syncErr.message : String(syncErr))
+        console.warn(
+          '[Pyodide Worker] syncfs refresh failed, forcing full remount:',
+          syncErr instanceof Error ? syncErr.message : String(syncErr)
+        )
       }
     }
 
@@ -566,7 +579,9 @@ async function ensureMounted(dirHandle) {
     if (!nativefs && !sameHandle && mountedDirHandle) {
       // nativefs is null but mountedDirHandle is set — previous mount was lost
       // (e.g. OPFS DOMException corrupted the worker state). Force cleanup.
-      console.warn('[Pyodide Worker] Mount state lost (nativefs=null but handle set), forcing remount')
+      console.warn(
+        '[Pyodide Worker] Mount state lost (nativefs=null but handle set), forcing remount'
+      )
       mountedDirHandle = null
     }
 
@@ -731,7 +746,9 @@ async function handleMessage(/** @type {any} */ data) {
       await unmountDir()
       await runExclusiveFSOperation(() => unmountAndRemoveMntAssetsRaw())
       await runExclusiveFSOperation(() => unmountAndRemoveMntSkillsRaw())
-      console.log('[Pyodide Worker] Filesystem unmounted and /mnt, /mnt_assets, /mnt_skills removed')
+      console.log(
+        '[Pyodide Worker] Filesystem unmounted and /mnt, /mnt_assets, /mnt_skills removed'
+      )
       sendResponse(id, true, { success: true })
     } catch (error) {
       sendError(id, error instanceof Error ? error.message : String(error))
@@ -740,7 +757,14 @@ async function handleMessage(/** @type {any} */ data) {
   }
 
   // Handle 'execute' type - run Python code
-  const { code, timeout = DEFAULT_TIMEOUT, mountDir, assetsDir, syncFs = true, runtimeSecrets } = data
+  const {
+    code,
+    timeout = DEFAULT_TIMEOUT,
+    mountDir,
+    assetsDir,
+    syncFs = true,
+    runtimeSecrets,
+  } = data
 
   const startTime = performance.now()
   /** @type {number | undefined} */
@@ -819,7 +843,10 @@ async function handleMessage(/** @type {any} */ data) {
     // Step 3: Execute user code
     const executePromise = pyodide.runPythonAsync(code)
     const timeoutPromise = new Promise((_, reject) => {
-      timeoutId = setTimeout(() => reject(new Error(`Execution timeout after ${timeout}ms`)), timeout)
+      timeoutId = setTimeout(
+        () => reject(new Error(`Execution timeout after ${timeout}ms`)),
+        timeout
+      )
     })
     const result = await Promise.race([executePromise, timeoutPromise])
 
@@ -858,7 +885,6 @@ async function handleMessage(/** @type {any} */ data) {
   } catch (error) {
     const executionTime = performance.now() - startTime
     const errorMessage = error instanceof Error ? error.message : String(error)
-
 
     // Capture output before clearing (for error context)
     const output = captureOutput()

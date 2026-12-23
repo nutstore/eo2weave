@@ -148,7 +148,12 @@ const ERROR_PATTERNS: ErrorPattern[] = [
     retryStrategy: RetryStrategy.BACKOFF,
   },
   {
-    patterns: [/no files parameter/i, /files parameter provided/i, /file.*not found/i, /no such file/i],
+    patterns: [
+      /no files parameter/i,
+      /files parameter provided/i,
+      /file.*not found/i,
+      /no such file/i,
+    ],
     category: ErrorCategory.FORMAT,
     userMessage:
       'When working with files in Python, first locate the file, then read it from your code using the resolved path.',

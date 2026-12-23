@@ -42,7 +42,8 @@ vi.mock('../vfs-resolver', () => ({
         ...target,
         backend: {
           label: 'workspace',
-          writeFile: async (path: string, content: string) => writeFileMock(path, content, null, undefined, 'project-1'),
+          writeFile: async (path: string, content: string) =>
+            writeFileMock(path, content, null, undefined, 'project-1'),
         },
       }
     }
@@ -51,13 +52,15 @@ vi.mock('../vfs-resolver', () => ({
         ...target,
         backend: {
           label: 'agent',
-          exists: async (path: string) => Boolean(await target.agentManager.readPath(target.agentId, path)),
+          exists: async (path: string) =>
+            Boolean(await target.agentManager.readPath(target.agentId, path)),
           writeFile: async (path: string, content: string | ArrayBuffer | Blob) => {
-            const text = typeof content === 'string'
-              ? content
-              : content instanceof Blob
-                ? await content.text()
-                : new TextDecoder().decode(content)
+            const text =
+              typeof content === 'string'
+                ? content
+                : content instanceof Blob
+                  ? await content.text()
+                  : new TextDecoder().decode(content)
             return target.agentManager.writePath(target.agentId, path, text)
           },
         },

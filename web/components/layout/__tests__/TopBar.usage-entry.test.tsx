@@ -31,11 +31,17 @@ vi.mock('@/lib/fx-rate', () => ({
   useUsdToCnyRate: vi.fn(() => 7.2),
 }))
 vi.mock('@/components/settings/SettingsDialog', () => ({ SettingsDialog: () => null }))
-vi.mock('../ProjectSwitcher', () => ({ ProjectSwitcher: () => <div data-testid="project-switcher" /> }))
-vi.mock('../FolderSelector', () => ({ FolderSelector: () => <div data-testid="folder-selector" /> }))
+vi.mock('../ProjectSwitcher', () => ({
+  ProjectSwitcher: () => <div data-testid="project-switcher" />,
+}))
+vi.mock('../FolderSelector', () => ({
+  FolderSelector: () => <div data-testid="folder-selector" />,
+}))
 vi.mock('@/components/chats/ChatActions', () => ({ ChatActions: () => <div /> }))
 vi.mock('@/agent/workspace-assistant-context', () => ({ isSidePanelMode: () => true }))
-vi.mock('@/store/flow.store', () => ({ useFlowStore: (selector: (s: unknown) => unknown) => selector({ panelOpen: false }) }))
+vi.mock('@/store/flow.store', () => ({
+  useFlowStore: (selector: (s: unknown) => unknown) => selector({ panelOpen: false }),
+}))
 vi.mock('@/store/conversation.store', () => {
   const state = { activeConversationId: 'conv-1', conversations: [] }
   const hook = (selector: (s: typeof state) => unknown) => selector(state)
@@ -60,7 +66,7 @@ import { TopBar } from '../TopBar'
 
 function renderTopBar(isMobile: boolean) {
   return render(
-    <TopBar isMobile={isMobile} activeProjectName="Project" activeConversationName="Conversation" />,
+    <TopBar isMobile={isMobile} activeProjectName="Project" activeConversationName="Conversation" />
   )
 }
 
@@ -113,7 +119,7 @@ describe('TopBar conversation-usage entry', () => {
         onNewConversation={() => {}}
         activeProjectName="Project"
         activeConversationName="Conversation"
-      />,
+      />
     )
     expect(usageEntry(narrow.container)).toBeTruthy()
 
@@ -123,7 +129,7 @@ describe('TopBar conversation-usage entry', () => {
         onNewConversation={() => {}}
         activeProjectName="Project"
         activeConversationName="Conversation"
-      />,
+      />
     )
     expect(usageEntry(wide.container)).toBeNull()
   })
@@ -156,22 +162,28 @@ describe('TopBar conversation-usage entry', () => {
     // portal indirection.
     const { TopBar: TopBarWithStub } = await import('../TopBar')
     const view = render(
-      <TopBarWithStub isMobile activeProjectName="Project" activeConversationName="Conversation" />,
+      <TopBarWithStub isMobile activeProjectName="Project" activeConversationName="Conversation" />
     )
     fireEvent.click(usageEntry(view.container)!)
-    expect(view.container.querySelector('[data-testid="usage-dialog"]')?.getAttribute('data-open')).toBe('true')
+    expect(
+      view.container.querySelector('[data-testid="usage-dialog"]')?.getAttribute('data-open')
+    ).toBe('true')
     expect(mockDialogCaptured.current?.open).toBe(true)
 
     act(() => {
-      (useConversationStore as unknown as { getState: () => { activeConversationId: string } }).getState().activeConversationId = 'conv-2'
+      ;(
+        useConversationStore as unknown as { getState: () => { activeConversationId: string } }
+      ).getState().activeConversationId = 'conv-2'
     })
     // The mock store has no pub/sub, so push the new id through a re-render
     // (the real store would do this itself on setActiveConversation).
     view.rerender(
-      <TopBarWithStub isMobile activeProjectName="Project" activeConversationName="Conversation" />,
+      <TopBarWithStub isMobile activeProjectName="Project" activeConversationName="Conversation" />
     )
     // Same render pass that sees the new conversation id → already closed.
-    expect(view.container.querySelector('[data-testid="usage-dialog"]')?.getAttribute('data-open')).toBe('false')
+    expect(
+      view.container.querySelector('[data-testid="usage-dialog"]')?.getAttribute('data-open')
+    ).toBe('false')
     expect(mockDialogCaptured.current?.open).toBe(false)
   })
 })

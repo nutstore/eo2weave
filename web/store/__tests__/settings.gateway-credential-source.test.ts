@@ -34,7 +34,7 @@ async function setup(status: CredentialStatus) {
       displayName: 'Nutstore AI',
       models: [{ id: 'gw-model', name: 'gw-model', capabilities: ['code'] }],
       catalogStatus: 'ready',
-    },
+    }
   )
   const { useSettingsStore } = await import('@/store/settings.store')
   useSettingsStore.setState({
@@ -125,5 +125,4 @@ describe('gateway availability source (#277)', () => {
     expect(store.getState().hasApiKeyLoaded).toBe(true)
     expect(store.getState().hasApiKey).toBe(false)
   })
-
 })

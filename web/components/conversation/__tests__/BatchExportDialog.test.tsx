@@ -219,7 +219,7 @@ describe('BatchExportDialog', () => {
       () =>
         new Promise((resolve) => {
           resolveSecond = resolve
-        }),
+        })
     )
     const user = userEvent.setup()
     render(<BatchExportDialog open onOpenChange={() => {}} />)
@@ -276,7 +276,9 @@ describe('BatchExportDialog', () => {
     await waitFor(() => {
       expect(listConversationsMock).toHaveBeenCalled()
     })
-    expect(await screen.findByText('No conversations match the current filters.')).toBeInTheDocument()
+    expect(
+      await screen.findByText('No conversations match the current filters.')
+    ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Clear filters' })).toBeInTheDocument()
   })
 })

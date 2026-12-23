@@ -8,7 +8,11 @@ vi.mock('../llm/provider-factory', () => ({
   createLLMProvider: createLLMProviderMock,
 }))
 
-import { generateFollowUp, cleanSuggestionLine, FOLLOW_UP_SUGGESTION_COUNT } from '../follow-up-generator'
+import {
+  generateFollowUp,
+  cleanSuggestionLine,
+  FOLLOW_UP_SUGGESTION_COUNT,
+} from '../follow-up-generator'
 
 const baseConfig = {
   apiKey: 'test-key',
@@ -27,10 +31,10 @@ describe('follow-up-generator', () => {
     chatMock.mockResolvedValue({
       choices: [{ message: { content: '继续写下一章\n解释一下这段代码\n换个更简单的说法' } }],
     })
-    const suggestions = await generateFollowUp([
-      createUserMessage('Explain storage'),
-      createAssistantMessage('Use SQLite'),
-    ], baseConfig)
+    const suggestions = await generateFollowUp(
+      [createUserMessage('Explain storage'), createAssistantMessage('Use SQLite')],
+      baseConfig
+    )
     expect(suggestions).toEqual(['继续写下一章', '解释一下这段代码', '换个更简单的说法'])
     // Same model the conversation ran on — no flash table
     expect(createLLMProviderMock).toHaveBeenCalledWith(
@@ -44,10 +48,10 @@ describe('follow-up-generator', () => {
     chatMock.mockResolvedValue({
       choices: [{ message: { content: 'A\nA\nB\nC\nD' } }],
     })
-    const suggestions = await generateFollowUp([
-      createUserMessage('hi'),
-      createAssistantMessage('hello'),
-    ], baseConfig)
+    const suggestions = await generateFollowUp(
+      [createUserMessage('hi'), createAssistantMessage('hello')],
+      baseConfig
+    )
     expect(suggestions).toEqual(['A', 'B', 'C'])
     expect(suggestions.length).toBeLessThanOrEqual(FOLLOW_UP_SUGGESTION_COUNT)
   })
@@ -70,17 +74,19 @@ describe('follow-up-generator', () => {
     // Per-line cleaning cannot remove a multiline block: each lone line
     // survives the unclosed-tail strip and reasoning leaked in as chips.
     chatMock.mockResolvedValue({
-      choices: [{
-        message: {
-          content:
-            '<think>\nLet me analyze the question.\nThe user asked about storage.\n</think>\n继续写下一章\n换个说法',
+      choices: [
+        {
+          message: {
+            content:
+              '<think>\nLet me analyze the question.\nThe user asked about storage.\n</think>\n继续写下一章\n换个说法',
+          },
         },
-      }],
+      ],
     })
-    const suggestions = await generateFollowUp([
-      createUserMessage('hi'),
-      createAssistantMessage('hello'),
-    ], baseConfig)
+    const suggestions = await generateFollowUp(
+      [createUserMessage('hi'), createAssistantMessage('hello')],
+      baseConfig
+    )
     expect(suggestions).toEqual(['继续写下一章', '换个说法'])
     expect(suggestions.join('|')).not.toContain('Let me analyze')
     expect(suggestions.join('|')).not.toContain('storage')
@@ -88,16 +94,19 @@ describe('follow-up-generator', () => {
 
   it('drops a multiline <thinking> block before splitting (regression, PR #416)', async () => {
     chatMock.mockResolvedValue({
-      choices: [{
-        message: {
-          content: '<thinking>\n多行推理第一行\n多行推理第二行\n</thinking>\n第一个建议\n第二个建议',
+      choices: [
+        {
+          message: {
+            content:
+              '<thinking>\n多行推理第一行\n多行推理第二行\n</thinking>\n第一个建议\n第二个建议',
+          },
         },
-      }],
+      ],
     })
-    const suggestions = await generateFollowUp([
-      createUserMessage('hi'),
-      createAssistantMessage('hello'),
-    ], baseConfig)
+    const suggestions = await generateFollowUp(
+      [createUserMessage('hi'), createAssistantMessage('hello')],
+      baseConfig
+    )
     expect(suggestions).toEqual(['第一个建议', '第二个建议'])
     expect(suggestions.join('|')).not.toContain('多行推理')
   })
@@ -106,16 +115,25 @@ describe('follow-up-generator', () => {
     chatMock.mockResolvedValue({ choices: [{ message: { content: '继续' } }] })
     const question = { ...createUserMessage('Explain storage'), id: 'z-question' }
     const answer = { ...createAssistantMessage('Use SQLite'), id: 'a-answer' }
-    const suggestions = await generateFollowUp([
-      question,
-      { ...createUserMessage('private runtime state'), kind: 'context_update' },
-      { ...createUserMessage('internal task'), delegationNote: { fromAgentId: 'a', task: 'task' } },
-      { ...createUserMessage('image payload'), readImageHandoff: { path: '/x.png', mimeType: 'image/png', ocrStatus: 'done' } },
-      answer,
-      { ...createAssistantMessage('private changes'), kind: 'run_changes' },
-      { ...createUserMessage('private memory'), kind: 'context_summary' },
-      { ...createUserMessage('private final state'), kind: 'context_update' },
-    ], baseConfig)
+    const suggestions = await generateFollowUp(
+      [
+        question,
+        { ...createUserMessage('private runtime state'), kind: 'context_update' },
+        {
+          ...createUserMessage('internal task'),
+          delegationNote: { fromAgentId: 'a', task: 'task' },
+        },
+        {
+          ...createUserMessage('image payload'),
+          readImageHandoff: { path: '/x.png', mimeType: 'image/png', ocrStatus: 'done' },
+        },
+        answer,
+        { ...createAssistantMessage('private changes'), kind: 'run_changes' },
+        { ...createUserMessage('private memory'), kind: 'context_summary' },
+        { ...createUserMessage('private final state'), kind: 'context_update' },
+      ],
+      baseConfig
+    )
     expect(suggestions).toEqual(['继续'])
     const request = chatMock.mock.calls[0][0]
     expect(request.messages.slice(0, 2)).toEqual([
@@ -128,18 +146,22 @@ describe('follow-up-generator', () => {
   })
 
   it('does not invent user intent from synthetic input alone', async () => {
-    expect(await generateFollowUp([
-      { ...createUserMessage('state'), kind: 'context_update' },
-      createAssistantMessage('answer'),
-    ], baseConfig)).toEqual([])
+    expect(
+      await generateFollowUp(
+        [
+          { ...createUserMessage('state'), kind: 'context_update' },
+          createAssistantMessage('answer'),
+        ],
+        baseConfig
+      )
+    ).toEqual([])
     expect(createLLMProviderMock).not.toHaveBeenCalled()
   })
 
   it('returns [] when the provider call fails (decorative, never throws)', async () => {
     chatMock.mockRejectedValue(new Error('boom'))
-    expect(await generateFollowUp([
-      createUserMessage('hi'),
-      createAssistantMessage('hello'),
-    ], baseConfig)).toEqual([])
+    expect(
+      await generateFollowUp([createUserMessage('hi'), createAssistantMessage('hello')], baseConfig)
+    ).toEqual([])
   })
 })

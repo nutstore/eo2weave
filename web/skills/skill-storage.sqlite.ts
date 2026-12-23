@@ -5,7 +5,6 @@
 import type { StoredSkill, Skill, SkillMetadata, SkillResource } from './skill-types'
 import { getSkillRepository } from '@/sqlite'
 
-
 const DEV = process.env.NODE_ENV !== 'production'
 
 let initPromise: Promise<void> | null = null
@@ -98,7 +97,6 @@ export async function getEnabledSkills(): Promise<StoredSkill[]> {
   const skills = await repo.findEnabled()
   return skills.filter((skill) => skill.source !== 'project')
 }
-
 
 //=============================================================================
 // Resource Methods (for on-demand loading)
@@ -202,9 +200,9 @@ export async function purgeProjectSkillsFromStorage(): Promise<number> {
 
   if (legacyProjectSkills.length > 0) {
     if (DEV) {
-    console.log(
-      `[SkillStorage] Purged ${legacyProjectSkills.length} legacy project skill(s) from SQLite`
-    )
+      console.log(
+        `[SkillStorage] Purged ${legacyProjectSkills.length} legacy project skill(s) from SQLite`
+      )
     }
   }
 

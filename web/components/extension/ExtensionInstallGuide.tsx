@@ -124,14 +124,14 @@ function MethodCard({
               </span>
             )}
             {badge && (
-              <span className="rounded bg-tertiary px-1.5 py-0.5 text-[10px] text-tertiary">
+              <span className="bg-tertiary text-tertiary rounded px-1.5 py-0.5 text-[10px]">
                 {badge}
               </span>
             )}
           </span>
-          <span className="mt-0.5 block text-xs leading-relaxed text-tertiary">{desc}</span>
+          <span className="text-tertiary mt-0.5 block text-xs leading-relaxed">{desc}</span>
         </span>
-        <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-tertiary transition-transform group-hover:translate-x-0.5" />
+        <ChevronRight className="text-tertiary mt-1 h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5" />
       </div>
     </button>
   )
@@ -153,9 +153,7 @@ function StepIntro({ onPick }: { onPick: (m: GuideMethod) => void }) {
       </div>
 
       <div className="text-center">
-        <h3 className="text-lg font-semibold text-secondary">
-          {t('extension.guideSubtitle')}
-        </h3>
+        <h3 className="text-lg font-semibold text-secondary">{t('extension.guideSubtitle')}</h3>
       </div>
 
       <div className="space-y-2">
@@ -172,11 +170,15 @@ function StepIntro({ onPick }: { onPick: (m: GuideMethod) => void }) {
 
       {/* Choose your install method */}
       <div className="space-y-2">
-        <p className="text-xs font-medium text-tertiary">{t('extension.methodChoose')}</p>
+        <p className="text-tertiary text-xs font-medium">{t('extension.methodChoose')}</p>
         <MethodCard
           icon={<Store className="h-4 w-4" />}
-          title={isEdgeBrowser() ? t('extension.methodEdgeStoreTitle') : t('extension.methodStoreTitle')}
-          desc={isEdgeBrowser() ? t('extension.methodEdgeStoreDesc') : t('extension.methodStoreDesc')}
+          title={
+            isEdgeBrowser() ? t('extension.methodEdgeStoreTitle') : t('extension.methodStoreTitle')
+          }
+          desc={
+            isEdgeBrowser() ? t('extension.methodEdgeStoreDesc') : t('extension.methodStoreDesc')
+          }
           badge={t('extension.methodStoreBadge')}
           recommended
           onClick={() => onPick('store')}
@@ -190,12 +192,12 @@ function StepIntro({ onPick }: { onPick: (m: GuideMethod) => void }) {
         />
       </div>
 
-      <div className="space-y-1.5 rounded-xl border border-border bg-tertiary px-4 py-3">
-        <div className="flex items-center gap-2 text-xs text-tertiary">
-          <Clock className="h-3.5 w-3.5 text-tertiary" /> {t('extension.estimatedTime')}
+      <div className="bg-tertiary space-y-1.5 rounded-xl border border-border px-4 py-3">
+        <div className="text-tertiary flex items-center gap-2 text-xs">
+          <Clock className="text-tertiary h-3.5 w-3.5" /> {t('extension.estimatedTime')}
         </div>
-        <div className="flex items-center gap-2 text-xs text-tertiary">
-          <ClipboardList className="h-3.5 w-3.5 text-tertiary" /> {t('extension.prerequisite')}
+        <div className="text-tertiary flex items-center gap-2 text-xs">
+          <ClipboardList className="text-tertiary h-3.5 w-3.5" /> {t('extension.prerequisite')}
         </div>
       </div>
     </div>
@@ -218,9 +220,7 @@ function StepStoreOpen() {
         </div>
       </div>
 
-      <p className="text-center text-sm text-secondary">
-        {t('extension.storeOpenDesc')}
-      </p>
+      <p className="text-center text-sm text-secondary">{t('extension.storeOpenDesc')}</p>
 
       <a
         href={getPreferredStoreUrl()}
@@ -232,11 +232,9 @@ function StepStoreOpen() {
         {isEdgeBrowser() ? t('extension.edgeStoreOpenButton') : t('extension.storeOpenButton')}
       </a>
 
-      <p className="text-center text-xs text-tertiary">
-        {getPreferredStoreUrl()}
-      </p>
+      <p className="text-tertiary text-center text-xs">{getPreferredStoreUrl()}</p>
 
-      <div className="flex items-start gap-2 rounded-xl border border-border bg-tertiary px-3 py-2.5">
+      <div className="bg-tertiary flex items-start gap-2 rounded-xl border border-border px-3 py-2.5">
         <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary-600 dark:text-primary-400" />
         <p className="text-xs text-secondary">
           {isEdgeBrowser() ? t('extension.edgeStoreOpenHint') : t('extension.storeOpenHint')}
@@ -277,11 +275,15 @@ function StepStoreInstall() {
             A
           </span>
           <span className="text-sm font-medium text-secondary">
-            {isEdgeBrowser() ? t('extension.edgeStoreInstallStepA') : t('extension.storeInstallStepA')}
+            {isEdgeBrowser()
+              ? t('extension.edgeStoreInstallStepA')
+              : t('extension.storeInstallStepA')}
           </span>
         </div>
-        <div className="ml-7 text-xs text-tertiary">
-          {isEdgeBrowser() ? t('extension.edgeStoreInstallStepADesc') : t('extension.storeInstallStepADesc')}
+        <div className="text-tertiary ml-7 text-xs">
+          {isEdgeBrowser()
+            ? t('extension.edgeStoreInstallStepADesc')
+            : t('extension.storeInstallStepADesc')}
         </div>
       </div>
 
@@ -292,19 +294,21 @@ function StepStoreInstall() {
             B
           </span>
           <span className="text-sm font-medium text-secondary">
-            {isEdgeBrowser() ? t('extension.edgeStoreInstallStepB') : t('extension.storeInstallStepB')}
+            {isEdgeBrowser()
+              ? t('extension.edgeStoreInstallStepB')
+              : t('extension.storeInstallStepB')}
           </span>
         </div>
-        <div className="ml-7 text-xs text-tertiary">
-          {isEdgeBrowser() ? t('extension.edgeStoreInstallStepBDesc') : t('extension.storeInstallStepBDesc')}
+        <div className="text-tertiary ml-7 text-xs">
+          {isEdgeBrowser()
+            ? t('extension.edgeStoreInstallStepBDesc')
+            : t('extension.storeInstallStepBDesc')}
         </div>
       </div>
 
       <div className="flex items-start gap-2 rounded-xl border border-success/20 bg-success-bg px-3 py-2.5">
         <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-success" />
-        <p className="text-xs text-success">
-          {t('extension.storeInstallHint')}
-        </p>
+        <p className="text-xs text-success">{t('extension.storeInstallHint')}</p>
       </div>
     </div>
   )
@@ -351,11 +355,9 @@ function StepDownload() {
         {downloading ? '...' : t('extension.downloadButton')}
       </button>
 
-      <div className="flex items-start gap-2 rounded-xl border border-border bg-tertiary px-3 py-2.5">
+      <div className="bg-tertiary flex items-start gap-2 rounded-xl border border-border px-3 py-2.5">
         <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary-600 dark:text-primary-400" />
-        <p className="text-xs text-secondary">
-          {t('extension.downloadHint')}
-        </p>
+        <p className="text-xs text-secondary">{t('extension.downloadHint')}</p>
       </div>
     </div>
   )
@@ -388,7 +390,7 @@ function StepExtract() {
             key={inst.label}
             className="flex items-start gap-3 rounded-xl border border-border bg-card px-4 py-3"
           >
-            <span className="shrink-0 rounded-md bg-tertiary px-2 py-0.5 text-xs font-medium text-secondary">
+            <span className="bg-tertiary shrink-0 rounded-md px-2 py-0.5 text-xs font-medium text-secondary">
               {inst.label}
             </span>
             <span className="text-sm text-secondary">{inst.text}</span>
@@ -396,12 +398,10 @@ function StepExtract() {
         ))}
       </div>
 
-      <div className="rounded-xl border border-border bg-tertiary p-3">
-        <div className="flex items-center gap-2 text-xs text-tertiary">
-          <Folder className="h-3.5 w-3.5 text-tertiary" />
-          <code className="font-mono">
-            chrome-extension.zip → chrome-extension/
-          </code>
+      <div className="bg-tertiary rounded-xl border border-border p-3">
+        <div className="text-tertiary flex items-center gap-2 text-xs">
+          <Folder className="text-tertiary h-3.5 w-3.5" />
+          <code className="font-mono">chrome-extension.zip → chrome-extension/</code>
         </div>
       </div>
     </div>
@@ -451,19 +451,17 @@ function StepInstall() {
           <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary-100 text-xs font-bold text-primary-700 dark:bg-primary-100/30 dark:text-primary-300">
             A
           </span>
-          <span className="text-sm font-medium text-secondary">
-            {t('extension.installStepA')}
-          </span>
+          <span className="text-sm font-medium text-secondary">{t('extension.installStepA')}</span>
         </div>
         <div className="ml-7 space-y-1">
           <div className="flex items-center gap-2">
-            <code className="rounded bg-tertiary px-1.5 py-0.5 text-xs text-secondary">
+            <code className="bg-tertiary rounded px-1.5 py-0.5 text-xs text-secondary">
               chrome://extensions
             </code>
             <CopyButton text="chrome://extensions" />
           </div>
           <div className="flex items-center gap-2">
-            <code className="rounded bg-tertiary px-1.5 py-0.5 text-xs text-secondary">
+            <code className="bg-tertiary rounded px-1.5 py-0.5 text-xs text-secondary">
               edge://extensions
             </code>
             <CopyButton text="edge://extensions" />
@@ -477,13 +475,11 @@ function StepInstall() {
           <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary-100 text-xs font-bold text-primary-700 dark:bg-primary-100/30 dark:text-primary-300">
             B
           </span>
-          <span className="text-sm font-medium text-secondary">
-            {t('extension.installStepB')}
-          </span>
+          <span className="text-sm font-medium text-secondary">{t('extension.installStepB')}</span>
         </div>
         <div className="ml-7">
           <div className="flex items-center gap-2">
-            <span className="text-xs text-tertiary">OFF</span>
+            <span className="text-tertiary text-xs">OFF</span>
             <div className="h-5 w-9 rounded-full bg-border-strong" />
             <span className="text-xs font-medium text-primary-600 dark:text-primary-400">ON</span>
           </div>
@@ -496,20 +492,14 @@ function StepInstall() {
           <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary-100 text-xs font-bold text-primary-700 dark:bg-primary-100/30 dark:text-primary-300">
             C
           </span>
-          <span className="text-sm font-medium text-secondary">
-            {t('extension.installStepC')}
-          </span>
+          <span className="text-sm font-medium text-secondary">{t('extension.installStepC')}</span>
         </div>
-        <div className="ml-7 text-xs text-tertiary">
-          {t('extension.installStepCSelect')}
-        </div>
+        <div className="text-tertiary ml-7 text-xs">{t('extension.installStepCSelect')}</div>
       </div>
 
       <div className="flex items-start gap-2 rounded-xl border border-success/20 bg-success-bg px-3 py-2.5">
         <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-success" />
-        <p className="text-xs text-success">
-          {t('extension.installSuccessHint')}
-        </p>
+        <p className="text-xs text-success">{t('extension.installSuccessHint')}</p>
       </div>
     </div>
   )
@@ -531,12 +521,8 @@ function StepRefresh({ onRefresh }: { onRefresh: () => void }) {
       </div>
 
       <div className="text-center">
-        <h3 className="text-lg font-semibold text-secondary">
-          {t('extension.refreshTitle')}
-        </h3>
-        <p className="mt-2 text-sm text-tertiary">
-          {t('extension.refreshDescription')}
-        </p>
+        <h3 className="text-lg font-semibold text-secondary">{t('extension.refreshTitle')}</h3>
+        <p className="text-tertiary mt-2 text-sm">{t('extension.refreshDescription')}</p>
       </div>
 
       <button
@@ -548,11 +534,9 @@ function StepRefresh({ onRefresh }: { onRefresh: () => void }) {
         {t('extension.refreshButton')}
       </button>
 
-      <div className="flex items-start gap-2 rounded-xl border border-border bg-tertiary px-3 py-2.5">
+      <div className="bg-tertiary flex items-start gap-2 rounded-xl border border-border px-3 py-2.5">
         <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary-600 dark:text-primary-400" />
-        <p className="text-xs text-secondary">
-          {t('extension.refreshHint')}
-        </p>
+        <p className="text-xs text-secondary">{t('extension.refreshHint')}</p>
       </div>
     </div>
   )
@@ -613,11 +597,9 @@ function MobileInstallNotice({ open, onOpenChange }: ExtensionInstallGuideProps)
             </button>
           </BrandDialogClose>
         </BrandDialogHeader>
-        <div className="flex items-start gap-3 rounded-xl border border-border bg-tertiary px-4 py-3">
-          <Smartphone className="mt-0.5 h-4 w-4 shrink-0 text-tertiary" />
-          <p className="text-sm leading-relaxed text-secondary">
-            {t('extension.mobileNotice')}
-          </p>
+        <div className="bg-tertiary flex items-start gap-3 rounded-xl border border-border px-4 py-3">
+          <Smartphone className="text-tertiary mt-0.5 h-4 w-4 shrink-0" />
+          <p className="text-sm leading-relaxed text-secondary">{t('extension.mobileNotice')}</p>
         </div>
       </BrandDialogContent>
     </BrandDialog>
@@ -756,7 +738,7 @@ export function ExtensionInstallGuide({ open, onOpenChange }: ExtensionInstallGu
           <button
             type="button"
             onClick={step > 1 ? () => goToStep(step - 1) : handleClose}
-            className="flex items-center gap-1 rounded-md px-3 py-1.5 text-sm text-tertiary transition-colors hover:bg-hover hover:text-secondary"
+            className="text-tertiary hover:bg-hover flex items-center gap-1 rounded-md px-3 py-1.5 text-sm transition-colors hover:text-secondary"
           >
             <ChevronLeft className="h-4 w-4" />
             {step > 1 ? t('extension.prevStep') : t('extension.skip')}

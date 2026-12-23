@@ -151,9 +151,9 @@ describe('per-directory serializer reentrancy (#185 review round N)', () => {
       Promise.race([
         write,
         new Promise((_, reject) =>
-          setTimeout(() => reject(new Error('TIMEOUT: the write deadlocked')), 2000),
+          setTimeout(() => reject(new Error('TIMEOUT: the write deadlocked')), 2000)
         ),
-      ]),
+      ])
     ).resolves.toBe('done')
 
     const dir = dirOf(userRoot, '.skills/user/demo', false)

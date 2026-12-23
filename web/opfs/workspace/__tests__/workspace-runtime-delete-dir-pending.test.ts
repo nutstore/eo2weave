@@ -35,9 +35,9 @@ describe('WorkspaceRuntime deleteDirPending', () => {
     await runtime.deleteDirPending('rootName/web/src')
 
     // fsMtime=0 -> the sync conflict check is skipped by construction; the path is left as-is (normalizeWorkspacePath)
-    expect(runtime.pendingManager.markForDeletion).toHaveBeenCalledWith(
-      'rootName/web/src', 0, { deleteMode: 'tree' }
-    )
+    expect(runtime.pendingManager.markForDeletion).toHaveBeenCalledWith('rootName/web/src', 0, {
+      deleteMode: 'tree',
+    })
     expect(runtime.saveMetadata).toHaveBeenCalled()
   })
 
@@ -101,7 +101,11 @@ describe('WorkspaceRuntime deleteDirPending', () => {
     await runtime.deleteDirPending('rootName/node_modules')
 
     expect(runtime.deleteIgnoredPathImmediately).toHaveBeenCalledWith(
-      'rootName/node_modules', 'node_modules', null, true, 'root-1'
+      'rootName/node_modules',
+      'node_modules',
+      null,
+      true,
+      'root-1'
     )
     expect(runtime.pendingManager.markForDeletion).not.toHaveBeenCalled()
   })
@@ -123,7 +127,10 @@ describe('WorkspaceRuntime deleteDirPending', () => {
     runtime.pendingManager = {
       markForDeletion: vi.fn(async () => {}),
       pendingChanges: new Map([
-        ['rootName/web/src', { id: 'p1', path: 'rootName/web/src', type: 'create', fsMtime: 0, timestamp: 1 }],
+        [
+          'rootName/web/src',
+          { id: 'p1', path: 'rootName/web/src', type: 'create', fsMtime: 0, timestamp: 1 },
+        ],
       ]),
       removePendingPath: vi.fn(),
       discardPendingPath,
@@ -133,8 +140,8 @@ describe('WorkspaceRuntime deleteDirPending', () => {
     // The create->delete cancellation inside markForDeletion lives in the real manager,
     // so here we only verify the runtime side does not crash outside that mock
     await runtime.deleteDirPending('rootName/web/src')
-    expect(runtime.pendingManager.markForDeletion).toHaveBeenCalledWith(
-      'rootName/web/src', 0, { deleteMode: 'tree' }
-    )
+    expect(runtime.pendingManager.markForDeletion).toHaveBeenCalledWith('rootName/web/src', 0, {
+      deleteMode: 'tree',
+    })
   })
 })

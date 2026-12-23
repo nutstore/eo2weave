@@ -85,7 +85,7 @@ describe('first-run thinking default (#88)', () => {
         thinkingLevel: 'medium',
         enableSchedules: false, // legacy field the v3 migrate strips
       },
-      2,
+      2
     )
     const { useSettingsStore } = await importStore()
 
@@ -109,7 +109,10 @@ describe('first-run thinking default (#88)', () => {
 
     const raw = localStorage.getItem(STORAGE_KEY)
     expect(raw).not.toBeNull()
-    const parsed = JSON.parse(raw as string) as { state: PersistedShape & { __settingsWriteRevision?: number }; version: number }
+    const parsed = JSON.parse(raw as string) as {
+      state: PersistedShape & { __settingsWriteRevision?: number }
+      version: number
+    }
     expect(parsed.version).toBe(7)
     expect(parsed.state.enableThinking).toBe(false)
     expect(parsed.state.thinkingLevel).toBe('medium')

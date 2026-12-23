@@ -62,12 +62,17 @@ export function selectMentionAgents(
  */
 async function capturePageContextBestEffort(
   reason: string
-): Promise<Awaited<ReturnType<(typeof import('@/agent/workspace-assistant-context'))['capturePageContext']>> | null> {
+): Promise<Awaited<
+  ReturnType<(typeof import('@/agent/workspace-assistant-context'))['capturePageContext']>
+> | null> {
   try {
     const { capturePageContext } = await import('@/agent/workspace-assistant-context')
     return await capturePageContext()
   } catch (err) {
-    console.warn(`[useConversationLogic] page-context capture failed on ${reason}; keeping the stored snapshot:`, err)
+    console.warn(
+      `[useConversationLogic] page-context capture failed on ${reason}; keeping the stored snapshot:`,
+      err
+    )
     return null
   }
 }
@@ -127,24 +132,27 @@ export function useConversationLogic() {
   const setProjectActiveAgent = useAgentsStore((s) => s.setActiveAgent)
   const createAgent = useAgentsStore((s) => s.createAgent)
   const deleteAgent = useAgentsStore((s) => s.deleteAgent)
-  const mentionAgents = useAgentsStore(
-    useShallow((s) => selectMentionAgents(s, activeProjectId))
-  )
+  const mentionAgents = useAgentsStore(useShallow((s) => selectMentionAgents(s, activeProjectId)))
 
   // ── Active conversation — only select NON-streaming data ──
   // Streaming data is subscribed inside ConversationMessages directly.
   const active = useActiveConversation()
   const convId = active.convId
-  const conversationAgentId = useWorkspacePreferencesStore((s) => convId ? s.agentIdByWorkspace?.[convId] : undefined)
+  const conversationAgentId = useWorkspacePreferencesStore((s) =>
+    convId ? s.agentIdByWorkspace?.[convId] : undefined
+  )
   const activeAgentId = conversationAgentId || projectActiveAgentId
-  const setActiveAgent = useCallback(async (id: string) => {
-    const projectId = useAgentsStore.getState().loadedProjectId
-    await setProjectActiveAgent(id)
-    const state = useAgentsStore.getState()
-    if (convId && state.loadedProjectId === projectId && state.activeAgentId === id) {
-      useWorkspacePreferencesStore.getState().setWorkspaceAgentId(convId, id)
-    }
-  }, [convId, setProjectActiveAgent])
+  const setActiveAgent = useCallback(
+    async (id: string) => {
+      const projectId = useAgentsStore.getState().loadedProjectId
+      await setProjectActiveAgent(id)
+      const state = useAgentsStore.getState()
+      if (convId && state.loadedProjectId === projectId && state.activeAgentId === id) {
+        useWorkspacePreferencesStore.getState().setWorkspaceAgentId(convId, id)
+      }
+    },
+    [convId, setProjectActiveAgent]
+  )
   const activeMessages = active.messages
   const status = active.status
   // NOTE: active.draftAssistant and active.streamingState are intentionally
@@ -263,10 +271,13 @@ export function useConversationLogic() {
     // Values are read via refs to avoid stale closures without re-triggering.
   }, [convId])
 
-  useEffect(() => () => {
-    const store = useAssetStore.getState?.()
-    if (store?.activeConversationId === convId) store.switchConversation?.(null)
-  }, [convId])
+  useEffect(
+    () => () => {
+      const store = useAssetStore.getState?.()
+      if (store?.activeConversationId === convId) store.switchConversation?.(null)
+    },
+    [convId]
+  )
 
   // Stable callback to clear draft after the editor has consumed it
   const onDraftRestored = useCallback(() => {
@@ -289,17 +300,20 @@ export function useConversationLogic() {
    * their text wins and the rejected text is dropped (it also stays available
    * via ↑ input history).
    */
-  const restoreDraftIntoInput = useCallback((convId: string | null, text: string, mentionedAgentIds: string[]) => {
-    // Only touch the live input when the user is still on the target
-    // conversation (convId may be null for a not-yet-created conversation —
-    // restoring the live input is still correct in that case).
-    if (convIdRef.current !== convId) return
-    if (!text.trim()) return
-    setInput(text)
-    setMentionedAgentIds(mentionedAgentIds)
-    draftConvIdRef.current = convId
-    setDraftTextToRestore(text)
-  }, [setInput, setMentionedAgentIds])
+  const restoreDraftIntoInput = useCallback(
+    (convId: string | null, text: string, mentionedAgentIds: string[]) => {
+      // Only touch the live input when the user is still on the target
+      // conversation (convId may be null for a not-yet-created conversation —
+      // restoring the live input is still correct in that case).
+      if (convIdRef.current !== convId) return
+      if (!text.trim()) return
+      setInput(text)
+      setMentionedAgentIds(mentionedAgentIds)
+      draftConvIdRef.current = convId
+      setDraftTextToRestore(text)
+    },
+    [setInput, setMentionedAgentIds]
+  )
 
   // ── Initialize agents for mentions ──
   // (logic moved to useProjectAgentsInit so WelcomeScreen can share the
@@ -507,7 +521,13 @@ export function useConversationLogic() {
       const missingCredential = gatewayStatus
         ? gatewayStatus === 'missing' || gatewayStatus === 'expired'
         : !hasKey && !isCredentialPending(pType)
-      if (providerUnregistered || missingCredential || modelCredentialStatus === 'expired' || !pType || !mName) {
+      if (
+        providerUnregistered ||
+        missingCredential ||
+        modelCredentialStatus === 'expired' ||
+        !pType ||
+        !mName
+      ) {
         toast.error(
           providerUnregistered || gatewayStatus === 'missing'
             ? t('conversation.toast.providerReauthRequired')
@@ -515,7 +535,7 @@ export function useConversationLogic() {
               ? t('conversation.toast.gatewayReauthRequired')
               : !pType || !mName
                 ? t('conversation.toast.noModel')
-                : t('conversation.toast.noApiKey'),
+                : t('conversation.toast.noApiKey')
         )
         options?.onInputRejected?.(text)
         return
@@ -525,8 +545,7 @@ export function useConversationLogic() {
       // Files added later belong to the next message. Internal resume sends
       // (#307) opt out: the composer's staged files stay staged.
       const pendingSnapshot =
-        options?.consumePendingAssets === false ||
-        (options?.assets && options.assets.length > 0)
+        options?.consumePendingAssets === false || (options?.assets && options.assets.length > 0)
           ? []
           : [...useAssetStore.getState().pendingAssets]
       // Move only this send's snapshot out of the composer synchronously.
@@ -536,10 +555,19 @@ export function useConversationLogic() {
       const restoreSentAssets = () => {
         if (!pendingSnapshot.length) return
         const conversationState = useConversationStore.getState()
-        if (targetConvId && !conversationState.conversations.some((conversation) => conversation.id === targetConvId)) return
+        if (
+          targetConvId &&
+          !conversationState.conversations.some((conversation) => conversation.id === targetConvId)
+        )
+          return
         const assets = useAssetStore.getState()
-        const scopeMatches = conversationState.activeConversationId === targetConvId && assets.activeConversationId === targetConvId
-        assets.restoreAssets(pendingSnapshot, scopeMatches ? undefined : targetConvId ?? undefined)
+        const scopeMatches =
+          conversationState.activeConversationId === targetConvId &&
+          assets.activeConversationId === targetConvId
+        assets.restoreAssets(
+          pendingSnapshot,
+          scopeMatches ? undefined : (targetConvId ?? undefined)
+        )
       }
       const rejectSend = () => {
         options?.onInputRejected?.(text)
@@ -551,10 +579,7 @@ export function useConversationLogic() {
       if (!targetConvId) {
         // Attachment-only first message: fall back to a filename-based title
         const titleSource =
-          text.trim() ||
-          options?.assets?.[0]?.name ||
-          pendingSnapshot[0]?.name ||
-          ''
+          text.trim() || options?.assets?.[0]?.name || pendingSnapshot[0]?.name || ''
         const conv = createNew(titleSource.slice(0, 30))
         targetConvId = conv.id
         setActive(targetConvId)
@@ -585,7 +610,10 @@ export function useConversationLogic() {
           // the actual captured state at the next model request boundary.
           pageContext = await capturePageContext()
         } catch (err) {
-          console.warn('[useConversationLogic] page-context capture failed; sending without it:', err)
+          console.warn(
+            '[useConversationLogic] page-context capture failed; sending without it:',
+            err
+          )
         }
       }
 
@@ -607,7 +635,8 @@ export function useConversationLogic() {
             }
 
             assets = await writePendingAssetsToOPFS(
-              pendingSnapshot.map((a) => ({ name: a.name, file: a.file })), targetConvId,
+              pendingSnapshot.map((a) => ({ name: a.name, file: a.file })),
+              targetConvId
             )
             wrotePendingAssets = true
             // Lazy OCR: only run OCR for non-vision models.
@@ -642,14 +671,16 @@ export function useConversationLogic() {
             }
             // Detached image records no longer receive background store updates.
             // Resolve missing image payloads before the message is committed.
-            await Promise.all(pendingSnapshot.map(async (asset) => {
-              // SVG payloads crash the request at the provider (vision APIs
-              // reject image/svg+xml data URIs) — leave the asset as a
-              // workspace file the agent can read via read instead.
-              if (hasVision && isVisionImageMime(asset.mimeType) && !asset.ocrBase64) {
-                asset.ocrBase64 = await fileToBase64(asset.file)
-              }
-            }))
+            await Promise.all(
+              pendingSnapshot.map(async (asset) => {
+                // SVG payloads crash the request at the provider (vision APIs
+                // reject image/svg+xml data URIs) — leave the asset as a
+                // workspace file the agent can read via read instead.
+                if (hasVision && isVisionImageMime(asset.mimeType) && !asset.ocrBase64) {
+                  asset.ocrBase64 = await fileToBase64(asset.file)
+                }
+              })
+            )
             assets = assets.map((assetMeta, idx) => {
               const pending = pendingSnapshot[idx]
               if (!pending) return assetMeta
@@ -994,7 +1025,8 @@ export function useConversationLogic() {
     mentionAgents,
     // Conversation state (NO streaming data — that's subscribed in ConversationMessages)
     convId,
-    activeMessages, sendScrollRequest,
+    activeMessages,
+    sendScrollRequest,
     conversationError,
     dismissedError,
     activeContextWindowUsage,

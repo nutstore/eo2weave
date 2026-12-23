@@ -3,14 +3,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const secretStore = vi.hoisted(() => ({
   deleteSecret: vi.fn(async () => undefined),
-  getAllSecretEntries: vi.fn(async () => [{ name: 'ASSEMBLYAI_API_KEY', scope: 'project' as const }]),
+  getAllSecretEntries: vi.fn(async () => [
+    { name: 'ASSEMBLYAI_API_KEY', scope: 'project' as const },
+  ]),
   getGlobalSecretNames: vi.fn(async () => [] as string[]),
   getAllSecretNames: vi.fn(async () => ['ASSEMBLYAI_API_KEY']),
   loadSecret: vi.fn(async () => 'secret-value'),
   saveSecret: vi.fn(async () => undefined),
 }))
 const translate = vi.hoisted(
-  () => (key: string, values?: Record<string, string>) => values?.name ? `${key}:${values.name}` : key
+  () => (key: string, values?: Record<string, string>) =>
+    values?.name ? `${key}:${values.name}` : key
 )
 const projectStore = vi.hoisted(() => ({
   activeProjectId: 'project-alpha',
@@ -19,7 +22,9 @@ const projectStore = vi.hoisted(() => ({
 
 vi.mock('@/security/secret-store', () => secretStore)
 vi.mock('@/i18n', () => ({ useT: () => translate }))
-vi.mock('@/store/project.store', () => ({ useProjectStore: (selector: (state: typeof projectStore) => unknown) => selector(projectStore) }))
+vi.mock('@/store/project.store', () => ({
+  useProjectStore: (selector: (state: typeof projectStore) => unknown) => selector(projectStore),
+}))
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }))
 
 import { SecretManager } from '../SecretManager'

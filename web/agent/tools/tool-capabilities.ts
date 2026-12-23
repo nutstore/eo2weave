@@ -134,7 +134,9 @@ export function parseCapabilityClasses(raw: unknown): ToolCapabilityClass[] | un
   const classes: ToolCapabilityClass[] = []
   for (const value of raw) {
     if (typeof value !== 'string' || !ALL_TOOL_CLASSES.includes(value as ToolCapabilityClass)) {
-      throw new Error(`Unknown tool capability class "${String(value)}". Allowed: ${ALL_TOOL_CLASSES.join(', ')}`)
+      throw new Error(
+        `Unknown tool capability class "${String(value)}". Allowed: ${ALL_TOOL_CLASSES.join(', ')}`
+      )
     }
     if (!classes.includes(value as ToolCapabilityClass)) classes.push(value as ToolCapabilityClass)
   }
@@ -144,17 +146,17 @@ export function parseCapabilityClasses(raw: unknown): ToolCapabilityClass[] | un
 /** Intersection of two optional class sets; `undefined` means "no restriction". */
 export function intersectCapabilityClasses(
   a: readonly ToolCapabilityClass[] | undefined,
-  b: readonly ToolCapabilityClass[] | undefined,
+  b: readonly ToolCapabilityClass[] | undefined
 ): ToolCapabilityClass[] | undefined {
   if (!a) return b ? [...b] : undefined
   if (!b) return [...a]
-  const result = a.filter(className => b.includes(className))
+  const result = a.filter((className) => b.includes(className))
   return result
 }
 
 export function isToolAllowedByClasses(
   toolName: string,
-  classes: readonly ToolCapabilityClass[] | undefined,
+  classes: readonly ToolCapabilityClass[] | undefined
 ): boolean {
   if (!classes) return true
   return classes.includes(capabilityClassOf(toolName))

@@ -11,5 +11,10 @@ const ProjectHomeView = dynamic(() => import('@/components/project/ProjectHomeVi
 })
 
 export default function ProjectsPage() {
-  return <><WorkspaceEntry /><ProjectHomeView /></>
+  return (
+    <>
+      <WorkspaceEntry />
+      <ProjectHomeView />
+    </>
+  )
 }

@@ -16,7 +16,13 @@
  */
 
 import { useMemo } from 'react'
-import { BrandSlider, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@creatorweave/ui'
+import {
+  BrandSlider,
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@creatorweave/ui'
 import { useT } from '@/i18n'
 import { cn, formatTokensCompact } from '@/lib/utils'
 import {
@@ -109,7 +115,7 @@ export function ContextBudgetSlider({
                     onClick={() => onRatioChange(CONTEXT_BUDGET_TIERS[stop])}
                     className={cn(
                       'absolute top-1/2 h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full',
-                      stop === index ? 'pointer-events-none' : 'pointer-events-auto',
+                      stop === index ? 'pointer-events-none' : 'pointer-events-auto'
                     )}
                     style={{
                       left: `calc(${THUMB_INSET}px + (100% - ${THUMB_INSET * 2}px) * ${
@@ -120,10 +126,10 @@ export function ContextBudgetSlider({
                     <span
                       aria-hidden="true"
                       className={cn(
-                        'absolute top-1/2 left-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full',
+                        'absolute left-1/2 top-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full',
                         stop === index
                           ? 'bg-transparent'
-                          : 'bg-neutral-400/80 dark:bg-neutral-500/80',
+                          : 'bg-neutral-400/80 dark:bg-neutral-500/80'
                       )}
                     />
                   </button>

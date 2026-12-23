@@ -124,7 +124,9 @@ describe('SQLiteDatabaseManager init failure gates (PR #133 Sourcery)', () => {
           } as MessageEvent)
         })
       }
-      terminate() { terminated++ }
+      terminate() {
+        terminated++
+      }
     }
     globals.Worker = RecoveringWorker as any
 
@@ -149,16 +151,21 @@ describe('SQLiteDatabaseManager init failure gates (PR #133 Sourcery)', () => {
     let closeRequested = false
     let releaseClose!: () => void
     let respondInit!: () => void
-    const closeGate = new Promise<void>((resolve) => { releaseClose = resolve })
+    const closeGate = new Promise<void>((resolve) => {
+      releaseClose = resolve
+    })
     class HealthyWorker {
       onmessage: ((event: MessageEvent) => void) | null = null
       onerror: ((event: ErrorEvent) => void) | null = null
-      constructor() { constructed++ }
+      constructor() {
+        constructed++
+      }
       postMessage(request: { type: string; id: string }) {
         if (request.type === 'init') {
-          respondInit = () => this.onmessage?.({
-            data: { type: 'init', id: request.id, success: true, mode: 'opfs' },
-          } as MessageEvent)
+          respondInit = () =>
+            this.onmessage?.({
+              data: { type: 'init', id: request.id, success: true, mode: 'opfs' },
+            } as MessageEvent)
           return
         }
         queueMicrotask(() => {
@@ -175,7 +182,10 @@ describe('SQLiteDatabaseManager init failure gates (PR #133 Sourcery)', () => {
     vi.spyOn(db as any, 'acquireInitLock').mockResolvedValue(() => {})
     ;(db as any).workerClient = {
       initialize: () => Promise.reject(new Error('init failed')),
-      close: () => { closeRequested = true; return closeGate },
+      close: () => {
+        closeRequested = true
+        return closeGate
+      },
       dispose: () => {},
     }
     const old = db.initialize()

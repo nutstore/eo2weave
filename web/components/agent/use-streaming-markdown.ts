@@ -35,10 +35,10 @@ export interface UseStreamingMarkdownResult {
  */
 export function useStreamingMarkdown(
   content: string,
-  streaming: boolean,
+  streaming: boolean
 ): UseStreamingMarkdownResult {
   const [state, setState] = useState<StreamingMarkdownState>(() =>
-    createInitialStreamingMarkdownState(),
+    createInitialStreamingMarkdownState()
   )
 
   // ── Feed content changes into the reducer ──
@@ -47,7 +47,7 @@ export function useStreamingMarkdown(
       // Commit the final content when the stream ends (or on mount if never
       // streaming — e.g. a persisted step rendered for the first time).
       setState((prev) =>
-        streamingMarkdownReducer(prev, { type: 'finish', content, now: Date.now() }),
+        streamingMarkdownReducer(prev, { type: 'finish', content, now: Date.now() })
       )
       return
     }
@@ -78,6 +78,6 @@ export function useStreamingMarkdown(
       renderMarkdown: state.mode === 'markdown',
       content: state.mode === 'markdown' ? state.snapshot : state.latest,
     }),
-    [state.mode, state.snapshot, state.latest],
+    [state.mode, state.snapshot, state.latest]
   )
 }

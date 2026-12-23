@@ -29,7 +29,16 @@
 
 import { credentialRegistry } from '@/agent/providers/credential-state'
 import { useState, useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
-import { Sparkles, KeyRound, ChevronRight, Shield, Loader2, ArrowRight, CircleHelp, Puzzle } from 'lucide-react'
+import {
+  Sparkles,
+  KeyRound,
+  ChevronRight,
+  Shield,
+  Loader2,
+  ArrowRight,
+  CircleHelp,
+  Puzzle,
+} from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { useSettingsStore } from '@/store/settings.store'
@@ -39,10 +48,20 @@ import { useProjectStore } from '@/store/project.store'
 import { useInputDraftStore } from '@/store/input-draft.store'
 import { useT } from '@/i18n'
 import { BrandName } from '@/components/BrandName'
-import { isPotentiallyDynamicProviderType, getProviderConfig, subscribeToProviderRegistry, getProviderRegistryVersion } from '@/agent/providers/types'
+import {
+  isPotentiallyDynamicProviderType,
+  getProviderConfig,
+  subscribeToProviderRegistry,
+  getProviderRegistryVersion,
+} from '@/agent/providers/types'
 import { useI18nStore } from '@/i18n/store'
 import { docsPath } from '@/lib/route-paths'
-import { AgentRichInput, type AgentRichInputHandle, type AgentRichInputValue, type AgentInfo } from './agent/AgentRichInput'
+import {
+  AgentRichInput,
+  type AgentRichInputHandle,
+  type AgentRichInputValue,
+  type AgentInfo,
+} from './agent/AgentRichInput'
 import { ModelThinkingControls } from './agent/ModelThinkingControls'
 import { ActiveTabIndicator } from './agent/ActiveTabIndicator'
 import { ComposerContextBar } from './agent/ComposerContextBar'
@@ -89,17 +108,16 @@ function providerStep(readiness: ProviderReadiness): OnboardingStep {
   return 'ready'
 }
 
-function getInitialStep(
-  readiness: ProviderReadiness,
-  hasCreatedProject: boolean
-): OnboardingStep {
-  const welcomeSeen = typeof window !== 'undefined'
-    && localStorage.getItem('creatorweave:onboarding:welcome-seen') === 'true'
+function getInitialStep(readiness: ProviderReadiness, hasCreatedProject: boolean): OnboardingStep {
+  const welcomeSeen =
+    typeof window !== 'undefined' &&
+    localStorage.getItem('creatorweave:onboarding:welcome-seen') === 'true'
   // "Skip for now" on the AI-setup card persists too — otherwise a refresh
   // recomputes the provider gate and nags the skipped user all over again.
   // The flag is cleared once onboarding completes (readiness turns ready).
-  const aiSetupSkipped = typeof window !== 'undefined'
-    && localStorage.getItem('creatorweave:onboarding:ai-setup-skipped') === 'true'
+  const aiSetupSkipped =
+    typeof window !== 'undefined' &&
+    localStorage.getItem('creatorweave:onboarding:ai-setup-skipped') === 'true'
 
   if (!hasCreatedProject && !welcomeSeen) return 'welcome'
   const provider = providerStep(readiness)
@@ -205,7 +223,11 @@ function GatewayLoginHero({
   )
 }
 
-export function WelcomeScreen({ onStartConversation, onOpenSettings, onNewConversation }: WelcomeScreenProps) {
+export function WelcomeScreen({
+  onStartConversation,
+  onOpenSettings,
+  onNewConversation,
+}: WelcomeScreenProps) {
   const [inputValue, setInputValue] = useState('')
   // Reactive count so the send button enables as soon as a file is staged
   const pendingAssetCount = useAssetStore((s) => s.pendingAssets.length)
@@ -253,13 +275,16 @@ export function WelcomeScreen({ onStartConversation, onOpenSettings, onNewConver
   // dead code and pre-hydration drafts landed under '' where nothing could
   // ever migrate them.
   const draftKey = projectId || 'welcome'
-  const saveDraft = useCallback((text: string) => {
-    useInputDraftStore.getState().saveDraft(draftKey, {
-      text,
-      mentionedAgentIds: [],
-      selectedFiles: [],
-    })
-  }, [draftKey])
+  const saveDraft = useCallback(
+    (text: string) => {
+      useInputDraftStore.getState().saveDraft(draftKey, {
+        text,
+        mentionedAgentIds: [],
+        selectedFiles: [],
+      })
+    },
+    [draftKey]
+  )
 
   // (The mount-folder card's native-host local-connection button went away
   // with the step in #82 — the topbar FolderSelector owns that entry now.)
@@ -270,15 +295,15 @@ export function WelcomeScreen({ onStartConversation, onOpenSettings, onNewConver
   // auto-advances the flow. Hidden on mobile (extensions can't install) and
   // once the extension is already installed.
   const extensionStatus = useExtensionStore((s) => s.status)
-  const showExtensionCard = !ENABLE_LLM_GATEWAY
-    && extensionStatus === 'not_installed'
-    && !isMobileDeviceForExtension()
+  const showExtensionCard =
+    !ENABLE_LLM_GATEWAY && extensionStatus === 'not_installed' && !isMobileDeviceForExtension()
   const gatewayAvailable = isLLMGatewayConfigured()
   const supportsVision = supportsImageInput(modelName, providerType || undefined)
   const canCaptureScreenshot = supportsVision && isPageActionAvailable()
 
-  const hasCreatedProject = typeof window !== 'undefined'
-    && localStorage.getItem('creatorweave:auto-default-project-created') === '1'
+  const hasCreatedProject =
+    typeof window !== 'undefined' &&
+    localStorage.getItem('creatorweave:auto-default-project-created') === '1'
 
   // ── Toolbar state (pre-conversation configuration) ──
   // The thinking toggle + level come from the settings store (declared above,
@@ -349,9 +374,12 @@ export function WelcomeScreen({ onStartConversation, onOpenSettings, onNewConver
 
   const credentialKey = providerType
   const credentialKind = useSyncExternalStore(
-    useCallback((listener) => credentialRegistry.subscribe(credentialKey, listener), [credentialKey]),
+    useCallback(
+      (listener) => credentialRegistry.subscribe(credentialKey, listener),
+      [credentialKey]
+    ),
     useCallback(() => credentialRegistry.getState(credentialKey).kind, [credentialKey]),
-    () => 'unknown' as const,
+    () => 'unknown' as const
   )
 
   const readiness: ProviderReadiness = {
@@ -359,8 +387,11 @@ export function WelcomeScreen({ onStartConversation, onOpenSettings, onNewConver
     hasUsableModel,
     // A registered gateway with an unresolved session can retry at dispatch;
     // it must not be presented as an unconfigured API key.
-    credentialUncertain: credentialKind === 'temporary' || (providerType === 'llm-gateway' &&
-      modelCredentialStatus === 'unknown' && !!getProviderConfig(providerType)),
+    credentialUncertain:
+      credentialKind === 'temporary' ||
+      (providerType === 'llm-gateway' &&
+        modelCredentialStatus === 'unknown' &&
+        !!getProviderConfig(providerType)),
   }
 
   const [step, setStep] = useState<OnboardingStep>(() =>
@@ -369,8 +400,11 @@ export function WelcomeScreen({ onStartConversation, onOpenSettings, onNewConver
   // Same pattern for the AI-setup card's "Skip for now": without the mirror,
   // the auto-advance effect below would yank the user from wherever they went
   // straight back to the api-key/select-model card within this session.
-  const [aiSetupSkipped, setAiSetupSkipped] = useState(() => typeof window !== 'undefined'
-    && localStorage.getItem('creatorweave:onboarding:ai-setup-skipped') === 'true')
+  const [aiSetupSkipped, setAiSetupSkipped] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      localStorage.getItem('creatorweave:onboarding:ai-setup-skipped') === 'true'
+  )
 
   useEffect(() => {
     void checkHasApiKey().catch((err) => {
@@ -378,7 +412,12 @@ export function WelcomeScreen({ onStartConversation, onOpenSettings, onNewConver
     })
   }, [checkHasApiKey])
 
-  const { authState, isRunning: isGatewayLoginRunning, login: gatewayLogin, reset: resetGatewayLogin } = useGatewayLogin()
+  const {
+    authState,
+    isRunning: isGatewayLoginRunning,
+    login: gatewayLogin,
+    reset: resetGatewayLogin,
+  } = useGatewayLogin()
 
   // "未登录状态下访问【对话页面】": the `api-key` step IS that gate — it lists
   // the two ways to connect an AI (Nutstore AI login / own provider). Reported
@@ -414,7 +453,14 @@ export function WelcomeScreen({ onStartConversation, onOpenSettings, onNewConver
       if (provider !== 'ready' && !aiSetupSkipped) return provider
       return 'ready'
     })
-  }, [readiness.hasApiKey, readiness.hasUsableModel, readiness.credentialUncertain, hasApiKeyLoaded, aiSetupSkipped, modelCredentialStatus])
+  }, [
+    readiness.hasApiKey,
+    readiness.hasUsableModel,
+    readiness.credentialUncertain,
+    hasApiKeyLoaded,
+    aiSetupSkipped,
+    modelCredentialStatus,
+  ])
 
   // Onboarding completed (key + default model configured): the AI-setup skip
   // has served its purpose. Clear it so a LATER deliberate unconfigure (user
@@ -479,7 +525,16 @@ export function WelcomeScreen({ onStartConversation, onOpenSettings, onNewConver
     // Sent — the draft is consumed. Clear it so it won't be re-injected
     // if the input remounts later in this session.
     useInputDraftStore.getState().clearDraft(draftKey)
-  }, [inputValue, pendingAssetCount, onStartConversation, draftKey, step, t, onOpenSettings, selectedProviderUnregistered])
+  }, [
+    inputValue,
+    pendingAssetCount,
+    onStartConversation,
+    draftKey,
+    step,
+    t,
+    onOpenSettings,
+    selectedProviderUnregistered,
+  ])
 
   // Summarize the page the side panel is following. Same contract as
   // ConversationView: send a prompt rather than prefilling, and let the agent
@@ -493,7 +548,7 @@ export function WelcomeScreen({ onStartConversation, onOpenSettings, onNewConver
       }
       onStartConversation(buildSummarizePagePrompt(page))
     },
-    [onStartConversation, step, t, onOpenSettings],
+    [onStartConversation, step, t, onOpenSettings]
   )
 
   // 豆瓣 starter question. Same contract as handleSummarizePage: send, do not
@@ -507,7 +562,7 @@ export function WelcomeScreen({ onStartConversation, onOpenSettings, onNewConver
       }
       onStartConversation(question)
     },
-    [onStartConversation, step, t, onOpenSettings],
+    [onStartConversation, step, t, onOpenSettings]
   )
 
   // Pull the persisted draft into the editor on remount. initialText is
@@ -547,7 +602,7 @@ export function WelcomeScreen({ onStartConversation, onOpenSettings, onNewConver
       // itself, so clearing the input also clears the persisted draft.
       saveDraft(text)
     },
-    [saveDraft],
+    [saveDraft]
   )
 
   const handleCaptureScreenshot = useCallback(async () => {
@@ -573,7 +628,7 @@ export function WelcomeScreen({ onStartConversation, onOpenSettings, onNewConver
 
   const handleSearchFiles = useCallback(
     async (_query: string): Promise<FileMentionItem[]> => [],
-    [],
+    []
   )
 
   // Block rendering any step until BOTH the API-key check AND folder-roots
@@ -598,18 +653,12 @@ export function WelcomeScreen({ onStartConversation, onOpenSettings, onNewConver
     >
       <div
         className={
-          isGatewayLoginStep
-            ? 'flex min-h-0 w-full max-w-2xl flex-1 flex-col'
-            : 'w-full max-w-2xl'
+          isGatewayLoginStep ? 'flex min-h-0 w-full max-w-2xl flex-1 flex-col' : 'w-full max-w-2xl'
         }
       >
         {!isGatewayLoginStep && (
           <div className="mb-6 text-center">
-            <img
-              src="/favicon.svg"
-              alt=""
-              className="mb-4 inline-block h-12 w-12"
-            />
+            <img src="/favicon.svg" alt="" className="mb-4 inline-block h-12 w-12" />
             <p className="text-base text-foreground">{t('welcome.greeting')}</p>
           </div>
         )}
@@ -908,7 +957,10 @@ export function WelcomeScreen({ onStartConversation, onOpenSettings, onNewConver
                   // no selectable model (no key, or no provider/model chosen)
                   // also disables sending. The expired-credential case keeps
                   // the input editable; the send path shows the re-auth toast.
-                  isSendDisabled: (!inputValue.trim() && pendingAssetCount === 0) || !hasSelectableModel || doubanGated,
+                  isSendDisabled:
+                    (!inputValue.trim() && pendingAssetCount === 0) ||
+                    !hasSelectableModel ||
+                    doubanGated,
                   onSend: handleSubmit,
                   onCancel: () => {},
                   sendTitle: t('welcome.send'),
@@ -916,7 +968,7 @@ export function WelcomeScreen({ onStartConversation, onOpenSettings, onNewConver
                 }}
                 initialText={draftToRestore ?? undefined}
                 onDraftRestored={restoreDraft}
-                beforeSendAccessory={(
+                beforeSendAccessory={
                   <ModelThinkingControls
                     enableThinking={enableThinking}
                     thinkingLevel={thinkingLevel}
@@ -924,11 +976,11 @@ export function WelcomeScreen({ onStartConversation, onOpenSettings, onNewConver
                     setThinkingLevel={setThinkingLevel}
                     showVisionBadge
                   />
-                )}
+                }
                 onCapturePage={
                   canCaptureScreenshot ? () => void handleCaptureScreenshot() : undefined
                 }
-                toolbarPills={(
+                toolbarPills={
                   <>
                     {/* Authorized folders sit left of the agent pill. */}
                     <FolderSelector />
@@ -944,7 +996,7 @@ export function WelcomeScreen({ onStartConversation, onOpenSettings, onNewConver
                       onDiskWritePolicyChange={setDiskWritePolicy}
                     />
                   </>
-                )}
+                }
               />
             </div>
           </>
@@ -957,15 +1009,10 @@ export function WelcomeScreen({ onStartConversation, onOpenSettings, onNewConver
             onCancel={() => setScreenshotDataUrl(null)}
           />
         )}
-
       </div>
 
       {/* Device Code Flow Dialog */}
-      <DeviceCodeFlowDialog
-        open={!!authState}
-        authState={authState}
-        onClose={resetGatewayLogin}
-      />
+      <DeviceCodeFlowDialog open={!!authState} authState={authState} onClose={resetGatewayLogin} />
     </main>
   )
 }

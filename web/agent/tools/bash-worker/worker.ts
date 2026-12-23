@@ -50,7 +50,10 @@ type JustBashModule = {
   Bash: BashConstructor
   decodeBytesToUtf8: (input: unknown) => string
   unsafeBytesFromLatin1: (input: string) => unknown
-  stdoutKind?: (result: { stdoutKind?: 'text' | 'bytes'; stdoutEncoding?: 'binary' }) => 'text' | 'bytes'
+  stdoutKind?: (result: {
+    stdoutKind?: 'text' | 'bytes'
+    stdoutEncoding?: 'binary'
+  }) => 'text' | 'bytes'
 }
 
 let BashClass: BashConstructor | null = null
@@ -71,7 +74,7 @@ async function loadBash(): Promise<void> {
     // Direct static import — worker.plugins includes nodeZlibShimPlugin() which
     // intercepts just-bash's `node:zlib` imports and polyfills them with pako,
     // so rollup can safely analyze just-bash's dependency graph.
-    const mod = await import('just-bash') as JustBashModule
+    const mod = (await import('just-bash')) as JustBashModule
     BashClass = mod.Bash
     decodeBytesToUtf8Helper = mod.decodeBytesToUtf8
     unsafeBytesFromLatin1Helper = mod.unsafeBytesFromLatin1
@@ -166,20 +169,23 @@ async function handleExec(req: WorkerExecRequest): Promise<void> {
     rootNames,
     true, // hasAssets — main thread RPC handler decides availability
     true, // hasAgent
-    { readOnly, restrictAgentCoreFiles },
+    { readOnly, restrictAgentCoreFiles }
   )
 
   const defaultCwd = rootNames.length > 0 ? `/workspace/${rootNames[0]}` : '/workspace'
 
   const customCommands = new Map<string, ReturnType<typeof createProxyCommand>>()
-  for (const name of req.readOnly ? [] : req.externalCommands ?? []) {
-    customCommands.set(name, createProxyCommand(name, (name, input) => {
-      const rpcId = ++rpcCounter
-      return new Promise(resolve => {
-        pendingCommandRpc.set(rpcId, resolve)
-        postToMain({ type: 'command', requestId, rpcId, name, input })
+  for (const name of req.readOnly ? [] : (req.externalCommands ?? [])) {
+    customCommands.set(
+      name,
+      createProxyCommand(name, (name, input) => {
+        const rpcId = ++rpcCounter
+        return new Promise((resolve) => {
+          pendingCommandRpc.set(rpcId, resolve)
+          postToMain({ type: 'command', requestId, rpcId, name, input })
+        })
       })
-    }))
+    )
   }
 
   const bash: BashInstance = new BashClass({
@@ -211,11 +217,7 @@ async function handleExec(req: WorkerExecRequest): Promise<void> {
     let stderr = result.stderr || ''
     let truncated = false
 
-    if (
-      outputKind === 'bytes' &&
-      decodeBytesToUtf8Helper &&
-      unsafeBytesFromLatin1Helper
-    ) {
+    if (outputKind === 'bytes' && decodeBytesToUtf8Helper && unsafeBytesFromLatin1Helper) {
       try {
         stdout = decodeBytesToUtf8Helper(unsafeBytesFromLatin1Helper(stdout))
       } catch {
@@ -247,8 +249,7 @@ async function handleExec(req: WorkerExecRequest): Promise<void> {
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err)
     const permissionDenied =
-      message.startsWith('EACCES: delegated subagent') ||
-      message.startsWith('PERMISSION_DENIED')
+      message.startsWith('EACCES: delegated subagent') || message.startsWith('PERMISSION_DENIED')
     const response: WorkerExecResponse = {
       type: 'exec-result',
       requestId,
@@ -280,7 +281,7 @@ function postExecError(requestId: number, error: string): void {
 
 /** Type-safe postMessage helper. */
 function postToMain(msg: FromWorkerMessage): void {
-  (self as DedicatedWorkerGlobalScope).postMessage(msg)
+  ;(self as DedicatedWorkerGlobalScope).postMessage(msg)
 }
 
 // Signal readiness

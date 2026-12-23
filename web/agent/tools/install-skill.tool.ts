@@ -51,7 +51,8 @@ export const installSkillDefinition: ToolDefinition = {
       properties: {
         dirName: {
           type: 'string',
-          description: 'The skill dirName from search_skills results (e.g. "cw-weread", "cw-code-review-expert").',
+          description:
+            'The skill dirName from search_skills results (e.g. "cw-weread", "cw-code-review-expert").',
         },
       },
       required: ['dirName'],
@@ -65,7 +66,7 @@ export const installSkillDefinition: ToolDefinition = {
 
 export async function installSkillExecutor(
   args: Record<string, unknown>,
-  context?: Pick<ToolContext, 'askUserQuestion' | 'abortSignal' | 'currentToolCallId'>,
+  context?: Pick<ToolContext, 'askUserQuestion' | 'abortSignal' | 'currentToolCallId'>
 ): Promise<string> {
   const dirName = typeof args.dirName === 'string' ? args.dirName : ''
 
@@ -73,7 +74,7 @@ export async function installSkillExecutor(
     return toolErrorJson(
       'install_skill',
       'missing_param',
-      'dirName is required. Use the dirName from search_skills results.',
+      'dirName is required. Use the dirName from search_skills results.'
     )
   }
 
@@ -101,7 +102,7 @@ export async function installSkillExecutor(
       return toolErrorJson(
         'install_skill',
         'not_found',
-        `Skill "${dirName}" not found in the Skill Store. Use search_skills to find available skills.`,
+        `Skill "${dirName}" not found in the Skill Store. Use search_skills to find available skills.`
       )
     }
 
@@ -120,7 +121,7 @@ export async function installSkillExecutor(
         return toolErrorJson(
           'install_skill',
           'update_consent_required',
-          `"${entry.name}" is already installed at an older version (v${entry.version} would overwrite it). Updating an installed skill requires explicit user confirmation, but no user-interaction channel is available in this context. Ask the main agent to have the user confirm, or skip the update.`,
+          `"${entry.name}" is already installed at an older version (v${entry.version} would overwrite it). Updating an installed skill requires explicit user confirmation, but no user-interaction channel is available in this context. Ask the main agent to have the user confirm, or skip the update.`
         )
       }
       const answer = await context.askUserQuestion({
@@ -169,7 +170,7 @@ export async function installSkillExecutor(
             const list = candidates
               .map(
                 (candidate) =>
-                  `- ${plainSkillLabel(candidate.dirName)}: installed v${candidate.installedVersion}, store v${candidate.storeVersion}`,
+                  `- ${plainSkillLabel(candidate.dirName)}: installed v${candidate.installedVersion}, store v${candidate.storeVersion}`
               )
               .join('\n')
             const answer = await askUserQuestion({
@@ -194,9 +195,7 @@ export async function installSkillExecutor(
 
     // Structured bundle-update outcome the model can present (#183), plus a
     // sentence naming what was kept so no summary claims a full update.
-    const bundleFields = result.bundleUpdates
-      ? { bundleUpdates: result.bundleUpdates }
-      : {}
+    const bundleFields = result.bundleUpdates ? { bundleUpdates: result.bundleUpdates } : {}
     const skippedBundleMembers = result.bundleUpdates?.skipped ?? []
     const skippedNote =
       skippedBundleMembers.length > 0
@@ -283,7 +282,7 @@ export async function installSkillExecutor(
     return toolErrorJson(
       'install_skill',
       'install_failed',
-      err instanceof Error ? err.message : 'Failed to install skill',
+      err instanceof Error ? err.message : 'Failed to install skill'
     )
   }
 }

@@ -38,7 +38,12 @@ describe('think tags', () => {
   })
 
   it('keeps explicit reasoning and strips think tags from content', () => {
-    const message = createAssistantMessage('Visible<think>Inline</think>', undefined, undefined, 'Explicit')
+    const message = createAssistantMessage(
+      'Visible<think>Inline</think>',
+      undefined,
+      undefined,
+      'Explicit'
+    )
     expect(message.content).toBe('Visible')
     expect(message.reasoning).toBe('Explicit')
   })

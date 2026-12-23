@@ -87,10 +87,13 @@ export interface DiskExecutor {
    * Returns null when the user cancels (no error thrown).
    * Mirrors folder-access.store.pickDirectory / addRoot.
    */
-  authorizeRoot(projectId: string, opts?: {
-    displayName?: string
-    readOnly?: boolean
-  }): Promise<DiskRoot | null>
+  authorizeRoot(
+    projectId: string,
+    opts?: {
+      displayName?: string
+      readOnly?: boolean
+    }
+  ): Promise<DiskRoot | null>
 
   /**
    * Revoke authorization for a disk root.

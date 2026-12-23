@@ -18,7 +18,8 @@ vi.mock('@/store/opfs.store', () => ({
 }))
 
 vi.mock('@/store/workspace.store', () => ({
-  useWorkspaceStore: (selector: (state: typeof mockWorkspaceState) => unknown) => selector(mockWorkspaceState),
+  useWorkspaceStore: (selector: (state: typeof mockWorkspaceState) => unknown) =>
+    selector(mockWorkspaceState),
 }))
 
 describe('FileTreePanel', () => {
@@ -67,7 +68,9 @@ describe('FileTreePanel', () => {
   it('shows the no-directory hint when no directory, pending, or cached files exist', async () => {
     render(<FileTreePanel directoryHandle={null} onFileSelect={vi.fn()} />)
 
-    expect(await screen.findByText(/You can continue without selecting a local directory/)).toBeInTheDocument()
+    expect(
+      await screen.findByText(/You can continue without selecting a local directory/)
+    ).toBeInTheDocument()
   })
 
   it('loads the tree when activeWorkspaceId is null but stale cached paths remain', async () => {
@@ -87,10 +90,20 @@ describe('FileTreePanel', () => {
       if (path === '') {
         return [
           { name: 'src', kind: 'directory' as const },
-          { name: 'README.md', kind: 'file' as const, stat: { size: 12, mtime: 1, contentType: 'text' as const, isFile: true } },
+          {
+            name: 'README.md',
+            kind: 'file' as const,
+            stat: { size: 12, mtime: 1, contentType: 'text' as const, isFile: true },
+          },
         ]
       }
-      return [{ name: 'main.ts', kind: 'file' as const, stat: { size: 8, mtime: 1, contentType: 'text' as const, isFile: true } }]
+      return [
+        {
+          name: 'main.ts',
+          kind: 'file' as const,
+          stat: { size: 8, mtime: 1, contentType: 'text' as const, isFile: true },
+        },
+      ]
     })
 
     render(

@@ -21,8 +21,20 @@ export interface ImageGenConfig {
 
 export function hasCodexImageBridge(): boolean {
   if (typeof window === 'undefined') return false
-  const bridge = (window as unknown as { __agentWeb?: { ready?: boolean; codexImageGenerationEnabled?: boolean; codexGenerateImage?: unknown } }).__agentWeb
-  return !!bridge?.ready && bridge.codexImageGenerationEnabled === true && typeof bridge.codexGenerateImage === 'function'
+  const bridge = (
+    window as unknown as {
+      __agentWeb?: {
+        ready?: boolean
+        codexImageGenerationEnabled?: boolean
+        codexGenerateImage?: unknown
+      }
+    }
+  ).__agentWeb
+  return (
+    !!bridge?.ready &&
+    bridge.codexImageGenerationEnabled === true &&
+    typeof bridge.codexGenerateImage === 'function'
+  )
 }
 
 /**
@@ -45,16 +57,18 @@ export async function generateImage(
   const resolvedModel = getImageModel(provider as any, modelShortId as any)
 
   // Fallback: construct a minimal model if not in the registry
-  const model = resolvedModel ?? {
-    id: modelShortId,
-    name: config.modelId,
-    api: 'openrouter-images',
-    provider,
-    baseUrl: config.baseUrl,
-    input: ['text', 'image'],
-    output: ['image', 'text'],
-    cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-  } as any
+  const model =
+    resolvedModel ??
+    ({
+      id: modelShortId,
+      name: config.modelId,
+      api: 'openrouter-images',
+      provider,
+      baseUrl: config.baseUrl,
+      input: ['text', 'image'],
+      output: ['image', 'text'],
+      cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+    } as any)
 
   // Use onPayload to inject image_config.aspect_ratio into the request body.
   // OpenRouter supports this parameter to control the output image dimensions.
@@ -83,29 +97,62 @@ export async function generateImage(
   )
 }
 
-async function generateCodexImage(prompt: string, aspectRatio?: string, signal?: AbortSignal): Promise<AssistantImages> {
+async function generateCodexImage(
+  prompt: string,
+  aspectRatio?: string,
+  signal?: AbortSignal
+): Promise<AssistantImages> {
   const result: AssistantImages = {
-    api: 'codex-images', provider: 'codex-oauth', model: CODEX_IMAGE_MODEL_ID,
-    output: [], stopReason: 'stop', timestamp: Date.now(),
+    api: 'codex-images',
+    provider: 'codex-oauth',
+    model: CODEX_IMAGE_MODEL_ID,
+    output: [],
+    stopReason: 'stop',
+    timestamp: Date.now(),
   }
   try {
-    const bridge = (window as unknown as { __agentWeb?: {
-      ready?: boolean
-      codexGenerateImage?: (body: Record<string, unknown>, signal?: AbortSignal) => Promise<{
-        ok: boolean; status?: number; text?: string; message?: string; error?: string
-      }>
-    } }).__agentWeb
-    if (!bridge?.ready || !bridge.codexGenerateImage) throw new Error('Image generation is unavailable for this provider.')
+    const bridge = (
+      window as unknown as {
+        __agentWeb?: {
+          ready?: boolean
+          codexGenerateImage?: (
+            body: Record<string, unknown>,
+            signal?: AbortSignal
+          ) => Promise<{
+            ok: boolean
+            status?: number
+            text?: string
+            message?: string
+            error?: string
+          }>
+        }
+      }
+    ).__agentWeb
+    if (!bridge?.ready || !bridge.codexGenerateImage)
+      throw new Error('Image generation is unavailable for this provider.')
     if (signal?.aborted) throw signal.reason ?? new DOMException('Aborted', 'AbortError')
-    const response = await bridge.codexGenerateImage({
-      prompt: aspectRatio ? `${prompt}\n\nAspect ratio: ${aspectRatio}.` : prompt,
-      model: CODEX_IMAGE_MODEL_ID, background: 'auto', quality: 'auto', size: 'auto',
-    }, signal)
+    const response = await bridge.codexGenerateImage(
+      {
+        prompt: aspectRatio ? `${prompt}\n\nAspect ratio: ${aspectRatio}.` : prompt,
+        model: CODEX_IMAGE_MODEL_ID,
+        background: 'auto',
+        quality: 'auto',
+        size: 'auto',
+      },
+      signal
+    )
     if (signal?.aborted) throw signal.reason ?? new DOMException('Aborted', 'AbortError')
-    if (!response.ok) throw new Error(response.text || response.message || response.error || `Codex image request failed (${response.status ?? 'unknown'}).`)
+    if (!response.ok)
+      throw new Error(
+        response.text ||
+          response.message ||
+          response.error ||
+          `Codex image request failed (${response.status ?? 'unknown'}).`
+      )
     const payload = JSON.parse(response.text || '{}') as { data?: Array<{ b64_json?: string }> }
     for (const image of payload.data ?? []) {
-      if (image.b64_json) result.output.push({ type: 'image', data: image.b64_json, mimeType: 'image/png' })
+      if (image.b64_json)
+        result.output.push({ type: 'image', data: image.b64_json, mimeType: 'image/png' })
     }
     if (!result.output.length) throw new Error('Codex image response contained no image data.')
   } catch (error) {

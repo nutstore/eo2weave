@@ -23,7 +23,11 @@
 import { createPortal } from 'react-dom'
 import { useState, useRef, useEffect, useLayoutEffect } from 'react'
 import { usePageActionSessionStore } from '@/store/page-action-session.store'
-import { useYoloModeStore, syncLegacyPageActionYolo, YOLO_WELCOME_SENTINEL } from '@/store/yolo-mode.store'
+import {
+  useYoloModeStore,
+  syncLegacyPageActionYolo,
+  YOLO_WELCOME_SENTINEL,
+} from '@/store/yolo-mode.store'
 import { useConversationStoreSQLite } from '@/store/conversation.store.sqlite'
 import { Icon, type IconName } from '@/components/icons/hgi'
 import { useT } from '@/i18n'
@@ -71,13 +75,29 @@ function modeIconName(mode: VisibleMode): IconName {
 }
 
 const ChevronIcon = ({ className }: { className?: string }) => (
-  <svg className={className} viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+  <svg
+    className={className}
+    viewBox="0 0 12 12"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.5"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
     <path d="M3 5l3 3 3-3" />
   </svg>
 )
 
 const CheckIcon = ({ className }: { className?: string }) => (
-  <svg className={className} viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+  <svg
+    className={className}
+    viewBox="0 0 12 12"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.5"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
     <path d="M2.5 6.5l2.5 2.5 4.5-5" />
   </svg>
 )
@@ -101,13 +121,14 @@ function ModeOption({
       onClick={onSelect}
       className="flex w-full items-start gap-2.5 px-3 py-2 text-left text-neutral-700 transition-colors hover:bg-neutral-50 dark:text-neutral-200 dark:hover:bg-neutral-800"
     >
-      <span className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${modeDotClass(visibleMode)}`} aria-hidden="true" />
+      <span
+        className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${modeDotClass(visibleMode)}`}
+        aria-hidden="true"
+      />
 
       {/* Label + description */}
       <div className="min-w-0 flex-1">
-        <div className="text-xs font-medium">
-          {label}
-        </div>
+        <div className="text-xs font-medium">{label}</div>
         <div className="mt-0.5 text-[11px] leading-tight text-neutral-500 dark:text-neutral-400">
           {description}
         </div>
@@ -169,7 +190,7 @@ export function AgentModeSelect({
     ? Boolean(yoloByConversation[activeConvId])
     : Boolean(yoloByConversation[YOLO_WELCOME_SENTINEL]) || pageActionYolo
   const visibleMode: VisibleMode =
-    mode === 'plan' ? 'plan' : (showYolo && conversationYoloOn) ? 'yolo' : 'act'
+    mode === 'plan' ? 'plan' : showYolo && conversationYoloOn ? 'yolo' : 'act'
 
   // Close on outside click, including the menu rendered through a portal.
   useEffect(() => {
@@ -199,7 +220,7 @@ export function AgentModeSelect({
       const margin = 8
       const left = Math.min(
         Math.max(margin, triggerRect.left),
-        Math.max(margin, window.innerWidth - menuRect.width - margin),
+        Math.max(margin, window.innerWidth - menuRect.width - margin)
       )
       const aboveTop = triggerRect.top - menuRect.height - 8
       const top = aboveTop >= margin ? aboveTop : triggerRect.bottom + 8
@@ -270,46 +291,55 @@ export function AgentModeSelect({
         <span className="hidden sm:inline">{visibleLabel}</span>
 
         {/* Chevron (dropdown indicator) */}
-        <ChevronIcon className={`hidden h-3 w-3 shrink-0 opacity-50 transition-transform sm:block ${open ? 'rotate-180' : ''}`} />
+        <ChevronIcon
+          className={`hidden h-3 w-3 shrink-0 opacity-50 transition-transform sm:block ${open ? 'rotate-180' : ''}`}
+        />
       </button>
 
       {/* Dropdown */}
-      {open && !disabled && typeof document !== 'undefined' && createPortal(
-        <div
-          ref={menuRef}
-          className="fixed z-50 w-72 max-w-[calc(100vw-1rem)] overflow-hidden rounded-lg border border-neutral-200/80 bg-white shadow-lg dark:border-neutral-700/80 dark:bg-neutral-900"
-          style={menuPosition ? { top: menuPosition.top, left: menuPosition.left } : { visibility: 'hidden', top: 0, left: 0 }}
-        >
-          <ModeOption
-            visibleMode="plan"
-            label={t('agent.mode.plan')}
-            description={t('agent.mode.planShort')}
-            isSelected={visibleMode === 'plan'}
-            onSelect={() => handleSelect('plan')}
-          />
-          <div className="border-t border-neutral-100 dark:border-neutral-800" />
-          <ModeOption
-            visibleMode="act"
-            label={t('agent.mode.act')}
-            description={t('agent.mode.actShort')}
-            isSelected={visibleMode === 'act'}
-            onSelect={() => handleSelect('act')}
-          />
-          <div className="border-t border-neutral-100 dark:border-neutral-800" />
-          {showYolo && (
-            <>
-              <ModeOption
-                visibleMode="yolo"
-                label={t('agent.mode.yolo')}
-                description={t('agent.mode.yoloShort')}
-                isSelected={visibleMode === 'yolo'}
-                onSelect={() => handleSelect('yolo')}
-              />
-            </>
-          )}
-        </div>,
-        document.body,
-      )}
+      {open &&
+        !disabled &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            ref={menuRef}
+            className="fixed z-50 w-72 max-w-[calc(100vw-1rem)] overflow-hidden rounded-lg border border-neutral-200/80 bg-white shadow-lg dark:border-neutral-700/80 dark:bg-neutral-900"
+            style={
+              menuPosition
+                ? { top: menuPosition.top, left: menuPosition.left }
+                : { visibility: 'hidden', top: 0, left: 0 }
+            }
+          >
+            <ModeOption
+              visibleMode="plan"
+              label={t('agent.mode.plan')}
+              description={t('agent.mode.planShort')}
+              isSelected={visibleMode === 'plan'}
+              onSelect={() => handleSelect('plan')}
+            />
+            <div className="border-t border-neutral-100 dark:border-neutral-800" />
+            <ModeOption
+              visibleMode="act"
+              label={t('agent.mode.act')}
+              description={t('agent.mode.actShort')}
+              isSelected={visibleMode === 'act'}
+              onSelect={() => handleSelect('act')}
+            />
+            <div className="border-t border-neutral-100 dark:border-neutral-800" />
+            {showYolo && (
+              <>
+                <ModeOption
+                  visibleMode="yolo"
+                  label={t('agent.mode.yolo')}
+                  description={t('agent.mode.yoloShort')}
+                  isSelected={visibleMode === 'yolo'}
+                  onSelect={() => handleSelect('yolo')}
+                />
+              </>
+            )}
+          </div>,
+          document.body
+        )}
     </div>
   )
 }

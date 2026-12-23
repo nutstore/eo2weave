@@ -72,7 +72,7 @@ export const DEFAULT_PINNED_MODELS: Partial<Record<string, readonly string[]>> =
  */
 export function getDefaultPinnedModels(
   providerType: string,
-  availableIds?: readonly string[],
+  availableIds?: readonly string[]
 ): string[] {
   const defaults = DEFAULT_PINNED_MODELS[providerType]
   if (!defaults || defaults.length === 0) return []
@@ -88,7 +88,7 @@ export function getDefaultPinnedModels(
     // would wrongly match unrelated families like `seed-2.0-code-pro`.
     const suffix = id.length + 9 // '-' + 8 digits
     const variant = availableIds.find(
-      (a) => a.length === suffix && a.startsWith(`${id}-`) && /^\d{8}$/.test(a.slice(id.length + 1)),
+      (a) => a.length === suffix && a.startsWith(`${id}-`) && /^\d{8}$/.test(a.slice(id.length + 1))
     )
     if (variant) result.push(variant)
   }

@@ -21,10 +21,12 @@ interface EditEntry {
 function parseEditEntries(args: Record<string, unknown>): EditEntry[] {
   // Legacy format: top-level old_text / new_text
   if (typeof args.old_text === 'string' || typeof args.new_text === 'string') {
-    return [{
-      oldText: typeof args.old_text === 'string' ? args.old_text : '',
-      newText: typeof args.new_text === 'string' ? args.new_text : '',
-    }]
+    return [
+      {
+        oldText: typeof args.old_text === 'string' ? args.old_text : '',
+        newText: typeof args.new_text === 'string' ? args.new_text : '',
+      },
+    ]
   }
 
   // Current format: edits array
@@ -57,8 +59,8 @@ registerRenderer({
     let addCount = 0
     for (const entry of entries) {
       const diff = computeDiff(entry.oldText, entry.newText)
-      delCount += diff.filter(d => d.type === 'del').length
-      addCount += diff.filter(d => d.type === 'add').length
+      delCount += diff.filter((d) => d.type === 'del').length
+      addCount += diff.filter((d) => d.type === 'add').length
     }
     const hasChanges = delCount > 0 || addCount > 0
 
@@ -66,19 +68,29 @@ registerRenderer({
       <>
         <code className="font-medium text-neutral-700 dark:text-foreground">edit</code>
         {path && (
-          <span className="truncate text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">{shortPath(path)}</span>
+          <span className="truncate text-neutral-400 text-neutral-500 dark:text-neutral-500">
+            {shortPath(path)}
+          </span>
         )}
         {ctx.isStreaming && hasChanges && (
-          <span className="ml-auto flex items-center gap-1 shrink-0">
-            {delCount > 0 && <span className="text-xs text-red-400 dark:text-red-500">-{delCount}</span>}
-            {addCount > 0 && <span className="text-xs text-green-500 dark:text-green-400">+{addCount}</span>}
+          <span className="ml-auto flex shrink-0 items-center gap-1">
+            {delCount > 0 && (
+              <span className="text-xs text-red-400 dark:text-red-500">-{delCount}</span>
+            )}
+            {addCount > 0 && (
+              <span className="text-xs text-green-500 dark:text-green-400">+{addCount}</span>
+            )}
             <span className="text-xs text-neutral-400">…</span>
           </span>
         )}
         {!ctx.isStreaming && !ctx.isExecuting && (
-          <span className="ml-auto flex items-center gap-1 shrink-0">
-            {delCount > 0 && <span className="text-xs text-red-400 dark:text-red-500">-{delCount}</span>}
-            {addCount > 0 && <span className="text-xs text-green-500 dark:text-green-400">+{addCount}</span>}
+          <span className="ml-auto flex shrink-0 items-center gap-1">
+            {delCount > 0 && (
+              <span className="text-xs text-red-400 dark:text-red-500">-{delCount}</span>
+            )}
+            {addCount > 0 && (
+              <span className="text-xs text-green-500 dark:text-green-400">+{addCount}</span>
+            )}
             {!hasChanges && <span className="text-xs text-neutral-400">no change</span>}
           </span>
         )}
@@ -111,11 +123,13 @@ registerRenderer({
         {skippedEdits.map((f) => (
           <div
             key={f.editIndex}
-            className="flex items-start gap-1.5 rounded-md bg-amber-50 dark:bg-amber-900/20 border border-amber-100 dark:border-amber-900/30 px-2 py-1"
+            className="flex items-start gap-1.5 rounded-md border border-amber-100 bg-amber-50 px-2 py-1 dark:border-amber-900/30 dark:bg-amber-900/20"
           >
-            <CircleAlert className="h-3 w-3 shrink-0 mt-0.5 text-amber-500" />
+            <CircleAlert className="mt-0.5 h-3 w-3 shrink-0 text-amber-500" />
             <div className="min-w-0 text-[11px] leading-4 text-amber-600 dark:text-amber-400/90">
-              <span className="font-medium">{t('toolCallDisplay.editSkippedLabel', { index: f.editIndex + 1 })}</span>
+              <span className="font-medium">
+                {t('toolCallDisplay.editSkippedLabel', { index: f.editIndex + 1 })}
+              </span>
               <span className="text-amber-500/80 dark:text-amber-400/70"> — {f.reason}</span>
             </div>
           </div>
@@ -131,7 +145,7 @@ registerRenderer({
         return <div className="px-3 py-2 text-xs text-neutral-400">No content</div>
       }
       return (
-        <div className="px-3 py-2 space-y-2">
+        <div className="space-y-2 px-3 py-2">
           {path && <PathHeader path={path} replaceAll={replaceAll} />}
           {skippedBanner}
           <DiffBlock diff={computeDiff(entry.oldText, entry.newText)} />
@@ -144,24 +158,24 @@ registerRenderer({
     }
 
     // For multiple edits, render each as a separate diff block with a header
-    const allNewText = entries.map(e => e.newText).join('\n')
+    const allNewText = entries.map((e) => e.newText).join('\n')
     return (
-      <div className="px-3 py-2 space-y-2">
+      <div className="space-y-2 px-3 py-2">
         {path && <PathHeader path={path} replaceAll={replaceAll} />}
         {skippedBanner}
         {entries.map((entry, i) => {
           const diff = computeDiff(entry.oldText, entry.newText)
-          const hasChanges = diff.some(d => d.type === 'add' || d.type === 'del')
+          const hasChanges = diff.some((d) => d.type === 'add' || d.type === 'del')
           const isSkipped = skippedIndexes.has(i)
           return (
             <div key={i} className={isSkipped ? 'opacity-60' : undefined}>
               {entries.length > 1 && (
-                <div className="flex items-center gap-2 mb-1">
-                  <span className="text-[10px] font-medium text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500 bg-neutral-100 dark:bg-neutral-800 px-1.5 py-0.5 rounded">
+                <div className="mb-1 flex items-center gap-2">
+                  <span className="rounded bg-neutral-100 px-1.5 py-0.5 text-[10px] font-medium text-neutral-400 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-500">
                     Edit {i + 1} of {entries.length}
                   </span>
                   {isSkipped && (
-                    <span className="flex items-center gap-0.5 text-[10px] font-medium text-amber-600 dark:text-amber-400/90 bg-amber-50 dark:bg-amber-900/20 border border-amber-100 dark:border-amber-900/30 px-1.5 py-0.5 rounded">
+                    <span className="flex items-center gap-0.5 rounded border border-amber-100 bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-600 dark:border-amber-900/30 dark:bg-amber-900/20 dark:text-amber-400/90">
                       <CircleAlert className="h-3 w-3 shrink-0 text-amber-500" />
                       {t('toolCallDisplay.editSkippedBadge')}
                     </span>
@@ -171,14 +185,14 @@ registerRenderer({
                   )}
                   {!isSkipped && hasChanges && (
                     <span className="flex items-center gap-1">
-                      {diff.filter(d => d.type === 'del').length > 0 && (
+                      {diff.filter((d) => d.type === 'del').length > 0 && (
                         <span className="text-[10px] text-red-400 dark:text-red-500">
-                          -{diff.filter(d => d.type === 'del').length}
+                          -{diff.filter((d) => d.type === 'del').length}
                         </span>
                       )}
-                      {diff.filter(d => d.type === 'add').length > 0 && (
+                      {diff.filter((d) => d.type === 'add').length > 0 && (
                         <span className="text-[10px] text-green-500 dark:text-green-400">
-                          +{diff.filter(d => d.type === 'add').length}
+                          +{diff.filter((d) => d.type === 'add').length}
                         </span>
                       )}
                     </span>
@@ -208,26 +222,30 @@ interface EditErrorInfo {
 }
 
 /** Parse failedEdits from the success payload — entries skipped during partial apply */
-function parseFailedEdits(ctx: ToolRenderCtx): Array<{ editIndex: number; code: string; reason: string }> {
+function parseFailedEdits(
+  ctx: ToolRenderCtx
+): Array<{ editIndex: number; code: string; reason: string }> {
   const data = ctx.result?.data
   if (!data || typeof data !== 'object') return []
   const failed = (data as Record<string, unknown>).failedEdits
   if (!Array.isArray(failed)) return []
   return failed.filter(
     (f): f is { editIndex: number; code: string; reason: string } =>
-      f !== null && typeof f === 'object' && typeof (f as Record<string, unknown>).editIndex === 'number'
+      f !== null &&
+      typeof f === 'object' &&
+      typeof (f as Record<string, unknown>).editIndex === 'number'
   )
 }
 
 function parseEditError(ctx: ToolRenderCtx): EditErrorInfo {
   const message = extractError(ctx)
   const rawCode = ctx.result?.error
-  const code = rawCode && typeof rawCode === 'object'
-    ? (rawCode as Record<string, unknown>).code
-    : undefined
+  const code =
+    rawCode && typeof rawCode === 'object' ? (rawCode as Record<string, unknown>).code : undefined
 
   // Match failure errors identify the offending entry as edits[i]
-  const isMatchError = code === 'old_text_not_found' || code === 'ambiguous_match' || code === 'overlapping_edits'
+  const isMatchError =
+    code === 'old_text_not_found' || code === 'ambiguous_match' || code === 'overlapping_edits'
   if (isMatchError && typeof message === 'string') {
     const m = message.match(/edits\[(\d+)\]/)
     if (m) return { message, editIndex: Number(m[1]) }
@@ -243,9 +261,10 @@ function ErrorDetail({ ctx }: { ctx: ToolRenderCtx }) {
   const othersFailed = err.editIndex === null || !failedEntry
 
   const codeRaw = ctx.result?.error
-  const code = codeRaw && typeof codeRaw === 'object'
-    ? String((codeRaw as Record<string, unknown>).code ?? '')
-    : ''
+  const code =
+    codeRaw && typeof codeRaw === 'object'
+      ? String((codeRaw as Record<string, unknown>).code ?? '')
+      : ''
   const labelByCode: Record<string, string> = {
     old_text_not_found: '未找到匹配文本',
     ambiguous_match: '匹配到多处，无法确定替换位置',
@@ -256,12 +275,14 @@ function ErrorDetail({ ctx }: { ctx: ToolRenderCtx }) {
   const title = labelByCode[code] ?? '编辑失败'
 
   return (
-    <div className="px-3 py-2 space-y-2">
-      <div className="flex items-start gap-2 rounded-md bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-900/30 p-2">
-        <CircleAlert className="h-3.5 w-3.5 shrink-0 mt-0.5 text-red-500" />
+    <div className="space-y-2 px-3 py-2">
+      <div className="flex items-start gap-2 rounded-md border border-red-100 bg-red-50 p-2 dark:border-red-900/30 dark:bg-red-900/20">
+        <CircleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-500" />
         <div className="min-w-0 space-y-1">
           <div className="text-xs font-medium text-red-600 dark:text-red-400">{title}</div>
-          <div className="text-[11px] leading-4 text-red-500/80 dark:text-red-400/70 break-words whitespace-pre-wrap">{err.message}</div>
+          <div className="whitespace-pre-wrap break-words text-[11px] leading-4 text-red-500/80 dark:text-red-400/70">
+            {err.message}
+          </div>
         </div>
       </div>
 
@@ -282,11 +303,11 @@ function UnmatchedBlock({ text, variant }: { text: string; variant: string }) {
   if (!text) return null
   const lines = text.split('\n')
   return (
-    <div className="rounded-md bg-white dark:bg-neutral-900 border border-red-200 dark:border-red-900/40 overflow-hidden">
-      <div className="p-2 text-xs leading-5 font-mono">
+    <div className="overflow-hidden rounded-md border border-red-200 bg-white dark:border-red-900/40 dark:bg-neutral-900">
+      <div className="p-2 font-mono text-xs leading-5">
         {lines.map((line, i) => (
-          <div key={i} className="bg-red-50 dark:bg-red-900/10 text-red-700 dark:text-red-400">
-            <span className="select-none mr-1 opacity-60">
+          <div key={i} className="bg-red-50 text-red-700 dark:bg-red-900/10 dark:text-red-400">
+            <span className="mr-1 select-none opacity-60">
               {variant === 'ambiguous_match' ? '~' : '-'}
             </span>
             <span className="whitespace-pre-wrap break-all">{line || '\u00A0'}</span>
@@ -299,9 +320,13 @@ function UnmatchedBlock({ text, variant }: { text: string; variant: string }) {
 
 function PathHeader({ path, replaceAll }: { path: string; replaceAll: boolean }) {
   return (
-    <div className="flex items-center gap-2 text-xs text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">
+    <div className="flex items-center gap-2 text-xs text-neutral-400 text-neutral-500 dark:text-neutral-500">
       <span className="font-mono">{path}</span>
-      {replaceAll && <span className="text-[10px] bg-neutral-100 dark:bg-neutral-800 px-1.5 py-0.5 rounded">replace all</span>}
+      {replaceAll && (
+        <span className="rounded bg-neutral-100 px-1.5 py-0.5 text-[10px] dark:bg-neutral-800">
+          replace all
+        </span>
+      )}
     </div>
   )
 }
@@ -309,15 +334,22 @@ function PathHeader({ path, replaceAll }: { path: string; replaceAll: boolean })
 function DiffBlock({ diff }: { diff: DiffLine[] }) {
   if (diff.length === 0) return null
   return (
-    <div className="rounded-md bg-white dark:bg-neutral-900 border border-neutral-100 dark:border-neutral-800 overflow-hidden">
-      <div className="p-2 text-xs leading-5 font-mono">
+    <div className="overflow-hidden rounded-md border border-neutral-100 bg-white dark:border-neutral-800 dark:bg-neutral-900">
+      <div className="p-2 font-mono text-xs leading-5">
         {diff.map((d, i) => (
-          <div key={i} className={
-            d.type === 'add' ? 'bg-green-50 dark:bg-green-900/10 text-green-700 dark:text-green-400' :
-            d.type === 'del' ? 'bg-red-50 dark:bg-red-900/10 text-red-700 dark:text-red-400' :
-            'text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500'
-          }>
-            <span className="select-none mr-1">{d.type === 'add' ? '+' : d.type === 'del' ? '-' : ' '}</span>
+          <div
+            key={i}
+            className={
+              d.type === 'add'
+                ? 'bg-green-50 text-green-700 dark:bg-green-900/10 dark:text-green-400'
+                : d.type === 'del'
+                  ? 'bg-red-50 text-red-700 dark:bg-red-900/10 dark:text-red-400'
+                  : 'text-neutral-400 text-neutral-500 dark:text-neutral-500'
+            }
+          >
+            <span className="mr-1 select-none">
+              {d.type === 'add' ? '+' : d.type === 'del' ? '-' : ' '}
+            </span>
             <span className="whitespace-pre-wrap break-all">{d.text || '\u00A0'}</span>
           </div>
         ))}
@@ -328,8 +360,8 @@ function DiffBlock({ diff }: { diff: DiffLine[] }) {
 
 function StreamingIndicator() {
   return (
-    <div className="border-t border-neutral-100 dark:border-neutral-800 px-2 py-1.5 flex items-center gap-1.5">
-      <span className="inline-block h-2 w-0.5 bg-blue-500 animate-pulse" />
+    <div className="flex items-center gap-1.5 border-t border-neutral-100 px-2 py-1.5 dark:border-neutral-800">
+      <span className="inline-block h-2 w-0.5 animate-pulse bg-blue-500" />
       <span className="text-[11px] text-neutral-400">编辑中…</span>
     </div>
   )
@@ -351,15 +383,19 @@ function computeDiff(oldText: string, newText: string): DiffLine[] {
 
   // Find common prefix length
   let prefixEnd = 0
-  while (prefixEnd < oldLines.length && prefixEnd < newLines.length && oldLines[prefixEnd] === newLines[prefixEnd]) {
+  while (
+    prefixEnd < oldLines.length &&
+    prefixEnd < newLines.length &&
+    oldLines[prefixEnd] === newLines[prefixEnd]
+  ) {
     prefixEnd++
   }
 
   // Find common suffix length (don't overlap with prefix)
   let suffixLen = 0
   while (
-    suffixLen < (oldLines.length - prefixEnd) &&
-    suffixLen < (newLines.length - prefixEnd) &&
+    suffixLen < oldLines.length - prefixEnd &&
+    suffixLen < newLines.length - prefixEnd &&
     oldLines[oldLines.length - 1 - suffixLen] === newLines[newLines.length - 1 - suffixLen]
   ) {
     suffixLen++
@@ -395,7 +431,11 @@ function computeDiff(oldText: string, newText: string): DiffLine[] {
 function extractError(ctx: ToolRenderCtx): string {
   const raw = ctx.result?.error
   // V2 envelope: error is { code, message, retryable }
-  if (raw && typeof raw === 'object' && typeof (raw as Record<string, unknown>).message === 'string') {
+  if (
+    raw &&
+    typeof raw === 'object' &&
+    typeof (raw as Record<string, unknown>).message === 'string'
+  ) {
     return (raw as Record<string, unknown>).message as string
   }
   // Legacy: error is a plain string

@@ -1,6 +1,11 @@
 import type { AgentMessage as PiAgentMessage } from '@earendil-works/pi-agent-core'
 import type { Api, Message as PiMessage, Model } from '@earendil-works/pi-ai'
-import { createAssistantMessage, createToolMessage, type Message, type ToolCall } from '../message-types'
+import {
+  createAssistantMessage,
+  createToolMessage,
+  type Message,
+  type ToolCall,
+} from '../message-types'
 import type { DeferredContext } from '../deferred-context'
 import { createUsageSnapshot } from '../usage-cost'
 import { renderPageContextBlock } from '../workspace-assistant-context'
@@ -49,7 +54,8 @@ function mapInternalToPiMessage(
 ): PiMessage[] {
   if (
     msg.kind === 'run_changes' ||
-    (msg.role === 'assistant' && (msg.kind === 'empty' || msg.kind === 'error' || msg.kind === 'aborted'))
+    (msg.role === 'assistant' &&
+      (msg.kind === 'empty' || msg.kind === 'error' || msg.kind === 'aborted'))
   ) {
     // UI-only cards and incomplete assistant turns do not belong in model history.
     return []
@@ -78,11 +84,13 @@ function mapInternalToPiMessage(
     // pi-ai's UserMessage accepts the multimodal array via `content` directly
     // (no separate contentParts field), so we hand the array through as-is.
     if (msg.contentParts && msg.contentParts.length > 0) {
-      return [{
-        role: 'user',
-        content: msg.contentParts,
-        timestamp: msg.timestamp || Date.now(),
-      }]
+      return [
+        {
+          role: 'user',
+          content: msg.contentParts,
+          timestamp: msg.timestamp || Date.now(),
+        },
+      ]
     }
 
     // Inject asset metadata into user message so the LLM knows about uploaded files
@@ -130,12 +138,12 @@ function mapInternalToPiMessage(
     // isVisionImageMime keeps SVG out of the wire format: vision APIs reject
     // image/svg+xml data URIs and the whole request fails. SVG assets remain
     // readable as text via the read tool.
-    const imageAssets = msg.assets?.filter((a) => a.ocrBase64 && isVisionImageMime(a.mimeType)) || []
+    const imageAssets =
+      msg.assets?.filter((a) => a.ocrBase64 && isVisionImageMime(a.mimeType)) || []
     if (imageAssets.length > 0 && model.input.includes('image')) {
       // Vision API mode: send as multimodal content (text + images)
       const contentParts: Array<
-        | { type: 'text'; text: string }
-        | { type: 'image'; data: string; mimeType: string }
+        { type: 'text'; text: string } | { type: 'image'; data: string; mimeType: string }
       > = []
 
       // Add text content first
@@ -248,9 +256,10 @@ function mapInternalToPiMessage(
         role: 'toolResult',
         toolCallId: msg.toolCallId || '',
         toolName: msg.name || 'tool',
-        content: msg.contentParts && msg.contentParts.length > 0
-          ? msg.contentParts
-          : [{ type: 'text', text: msg.content || '' }],
+        content:
+          msg.contentParts && msg.contentParts.length > 0
+            ? msg.contentParts
+            : [{ type: 'text', text: msg.content || '' }],
         isError: msg.content?.startsWith('Error:') ?? false,
         timestamp: msg.timestamp || Date.now(),
       },
@@ -264,17 +273,34 @@ function mapInternalToPiMessage(
 const internalMessages = new WeakMap<object, Message>()
 
 /** Materialize the same text and media as normal requests, retaining canonical source metadata. */
-export function materializeProviderHistory(messages: Message[], model: Model<Api>, prefix: string): Message[] {
-  return normalizeProviderHistory(messages).flatMap(source => mapInternalToPiMessage(source, model, prefix).map(mapped => {
-    const contentParts = Array.isArray(mapped.content)
-      ? mapped.content.filter((part): part is NonNullable<Message['contentParts']>[number] => part.type === 'text' || part.type === 'image')
-      : undefined
-    return {
-      ...source,
-      content: typeof mapped.content === 'string' ? mapped.content : contentParts?.filter(part => part.type === 'text').map(part => part.text).join('') ?? null,
-      contentParts: contentParts?.some(part => part.type === 'image') ? contentParts : undefined,
-    }
-  }))
+export function materializeProviderHistory(
+  messages: Message[],
+  model: Model<Api>,
+  prefix: string
+): Message[] {
+  return normalizeProviderHistory(messages).flatMap((source) =>
+    mapInternalToPiMessage(source, model, prefix).map((mapped) => {
+      const contentParts = Array.isArray(mapped.content)
+        ? mapped.content.filter(
+            (part): part is NonNullable<Message['contentParts']>[number] =>
+              part.type === 'text' || part.type === 'image'
+          )
+        : undefined
+      return {
+        ...source,
+        content:
+          typeof mapped.content === 'string'
+            ? mapped.content
+            : (contentParts
+                ?.filter((part) => part.type === 'text')
+                .map((part) => part.text)
+                .join('') ?? null),
+        contentParts: contentParts?.some((part) => part.type === 'image')
+          ? contentParts
+          : undefined,
+      }
+    })
+  )
 }
 
 /**
@@ -317,9 +343,13 @@ function normalizeProviderHistory(messages: Message[]): Message[] {
   return ensureToolCallResults(toProviderHistory(messages))
 }
 
-export function internalToPiMessages(messages: Message[], model: Model<Api>, prefix: string): PiMessage[] {
+export function internalToPiMessages(
+  messages: Message[],
+  model: Model<Api>,
+  prefix: string
+): PiMessage[] {
   const visible = projectCompressionHistory(messages)
-  return normalizeProviderHistory(visible).flatMap(message => {
+  return normalizeProviderHistory(visible).flatMap((message) => {
     const mapped = mapInternalToPiMessage(message, model, prefix)
     for (const item of mapped) {
       internalMessages.set(item, message)
@@ -345,12 +375,20 @@ function mapPiToInternalMessage(message: PiAgentMessage): Message | null {
     const isMultimodal = Array.isArray(rawContent)
     const textContent = isMultimodal
       ? extractTextContent(rawContent)
-      : (typeof rawContent === 'string' ? rawContent : null)
+      : typeof rawContent === 'string'
+        ? rawContent
+        : null
     return {
       id: `${now}-${Math.random().toString(36).slice(2, 9)}`,
       role: 'user',
       content: textContent,
-      ...(isMultimodal ? { contentParts: rawContent as Array<{ type: 'text'; text: string } | { type: 'image'; data: string; mimeType: string }> } : {}),
+      ...(isMultimodal
+        ? {
+            contentParts: rawContent as Array<
+              { type: 'text'; text: string } | { type: 'image'; data: string; mimeType: string }
+            >,
+          }
+        : {}),
       timestamp: message.timestamp || now,
     }
   }
@@ -380,8 +418,14 @@ function mapPiToInternalMessage(message: PiAgentMessage): Message | null {
       .join('')
     const toolCalls: ToolCall[] = message.content
       .filter(
-        (item): item is { type: 'toolCall'; id: string; name: string; arguments: Record<string, unknown> } =>
-          item.type === 'toolCall'
+        (
+          item
+        ): item is {
+          type: 'toolCall'
+          id: string
+          name: string
+          arguments: Record<string, unknown>
+        } => item.type === 'toolCall'
       )
       .map((item) => ({
         id: item.id,
@@ -398,9 +442,7 @@ function mapPiToInternalMessage(message: PiAgentMessage): Message | null {
     // so the UI falls back to the last valid usage from a previous message.
     const rawUsage = message.usage
     const hasRealUsage =
-      (rawUsage?.input || 0) > 0 ||
-      (rawUsage?.output || 0) > 0 ||
-      (rawUsage?.totalTokens || 0) > 0
+      (rawUsage?.input || 0) > 0 || (rawUsage?.output || 0) > 0 || (rawUsage?.totalTokens || 0) > 0
 
     const assistant = createAssistantMessage(
       text || null,
@@ -414,7 +456,7 @@ function mapPiToInternalMessage(message: PiAgentMessage): Message | null {
               cacheReadTokens: rawUsage!.cacheRead || 0,
             },
             message.provider,
-            message.model,
+            message.model
           )
         : undefined,
       reasoning || null
@@ -424,9 +466,16 @@ function mapPiToInternalMessage(message: PiAgentMessage): Message | null {
     if (imageBlocks.length > 0) {
       // GeneratedImage shape — the same inline representation the /image
       // command uses, rendered by AssistantTurnBubble/MessageBubble.
-      assistant.images = imageBlocks.map((block) => ({ data: block.data, mimeType: block.mimeType }))
+      assistant.images = imageBlocks.map((block) => ({
+        data: block.data,
+        mimeType: block.mimeType,
+      }))
     }
-    if (message.stopReason === 'error' && typeof message.errorMessage === 'string' && message.errorMessage.trim()) {
+    if (
+      message.stopReason === 'error' &&
+      typeof message.errorMessage === 'string' &&
+      message.errorMessage.trim()
+    ) {
       assistant.errorMessage = message.errorMessage
     }
     if (message.stopReason === 'error' || message.stopReason === 'aborted') {
@@ -445,7 +494,7 @@ function mapPiToInternalMessage(message: PiAgentMessage): Message | null {
     const imageParts = Array.isArray(message.content)
       ? message.content.filter(
           (part): part is { type: 'image'; data: string; mimeType: string } =>
-            !!part && typeof part === 'object' && (part as { type?: unknown }).type === 'image',
+            !!part && typeof part === 'object' && (part as { type?: unknown }).type === 'image'
         )
       : []
     const tool = createToolMessage({
@@ -458,7 +507,9 @@ function mapPiToInternalMessage(message: PiAgentMessage): Message | null {
           }
         : {}),
     })
-    const details = message.details as { displayContent?: string; deferred?: DeferredContext[] } | undefined
+    const details = message.details as
+      | { displayContent?: string; deferred?: DeferredContext[] }
+      | undefined
     tool.displayContent = details?.displayContent
     tool.deferredContext = details?.deferred
     tool.timestamp = message.timestamp || tool.timestamp || now

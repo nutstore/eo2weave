@@ -119,11 +119,12 @@ class FolderAccessRepository {
           const legacyRecords = getAll.result
 
           if (legacyRecords && legacyRecords.length > 0) {
-            if (DEV) console.log(
-              '[FolderAccessRepository] Migrating',
-              legacyRecords.length,
-              'records from legacy DB'
-            )
+            if (DEV)
+              console.log(
+                '[FolderAccessRepository] Migrating',
+                legacyRecords.length,
+                'records from legacy DB'
+              )
 
             // Write to the new database
             for (const record of legacyRecords) {
@@ -195,12 +196,13 @@ class FolderAccessRepository {
 
       const request = store.put(persistedRecord)
       request.onsuccess = () => {
-        if (DEV) console.log(
-          '[FolderAccessRepo] Saved record for project:',
-          record.projectId,
-          'root:',
-          record.rootName
-        )
+        if (DEV)
+          console.log(
+            '[FolderAccessRepo] Saved record for project:',
+            record.projectId,
+            'root:',
+            record.rootName
+          )
         resolve()
       }
       request.onerror = () => {
@@ -261,10 +263,16 @@ class FolderAccessRepository {
           const results = getAll.result as any[]
           const toDelete = results.filter((r) => r.projectId === projectId)
           let deleted = 0
-          if (toDelete.length === 0) { resolve(); return }
+          if (toDelete.length === 0) {
+            resolve()
+            return
+          }
           for (const record of toDelete) {
             const del = store.delete(record._compoundKey)
-            del.onsuccess = () => { deleted++; if (deleted === toDelete.length) resolve() }
+            del.onsuccess = () => {
+              deleted++
+              if (deleted === toDelete.length) resolve()
+            }
             del.onerror = () => reject(del.error)
           }
         }
@@ -365,7 +373,10 @@ class FolderAccessRepository {
    * prevents simultaneous pick tabs from overwriting each other's handles.
    * A null project is adopted into the active project on the root route.
    */
-  async saveParkedHandle(handle: FileSystemDirectoryHandle, projectId: string | null): Promise<string> {
+  async saveParkedHandle(
+    handle: FileSystemDirectoryHandle,
+    projectId: string | null
+  ): Promise<string> {
     const db = await this.ensureDB()
     const pickId = crypto.randomUUID()
     const parkedKey = `__folder-pick:pending:${pickId}`
@@ -395,7 +406,11 @@ class FolderAccessRepository {
    * Take (load + delete) the parked handle written by the folder-pick tab.
    * Returns null when nothing is parked.
    */
-  async takeParkedHandle(pickId: string, projectId: string | null, name: string): Promise<FileSystemDirectoryHandle | null> {
+  async takeParkedHandle(
+    pickId: string,
+    projectId: string | null,
+    name: string
+  ): Promise<FileSystemDirectoryHandle | null> {
     const db = await this.ensureDB()
     const parkedKey = `__folder-pick:pending:${pickId}`
 
@@ -406,7 +421,12 @@ class FolderAccessRepository {
       const getRequest = store.get(parkedKey)
       getRequest.onsuccess = () => {
         const raw = getRequest.result as any
-        if (raw?.pickedProjectId !== projectId || raw?.rootName !== name || raw?.persistedHandle?.name !== name) return
+        if (
+          raw?.pickedProjectId !== projectId ||
+          raw?.rootName !== name ||
+          raw?.persistedHandle?.name !== name
+        )
+          return
         handle = raw.persistedHandle
         store.delete(parkedKey)
       }

@@ -33,7 +33,7 @@ export class ToolTimeoutError extends Error {
 export function withToolTimeout<T>(
   promise: Promise<T>,
   timeoutMs: number,
-  toolName: string,
+  toolName: string
 ): Promise<T> {
   let timer: ReturnType<typeof setTimeout>
   const timeoutPromise = new Promise<never>((_, reject) => {

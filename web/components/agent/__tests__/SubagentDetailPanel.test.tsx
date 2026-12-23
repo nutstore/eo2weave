@@ -11,13 +11,25 @@ vi.mock('@/sqlite', () => ({
 }))
 
 vi.mock('@/store/conversation-runtime.store', () => ({
-  useConversationRuntimeStore: (selector: (state: { subagentDrafts: Map<string, unknown> }) => unknown) =>
-    selector({ subagentDrafts: new Map() }),
+  useConversationRuntimeStore: (
+    selector: (state: { subagentDrafts: Map<string, unknown> }) => unknown
+  ) => selector({ subagentDrafts: new Map() }),
 }))
 
 vi.mock('../ToolCallDisplay', () => ({
-  ToolCallDisplay: ({ toolCall, result, conversationId }: { toolCall: { function: { name: string; arguments: string } }; result?: string; conversationId?: string }) =>
-    <div data-testid="tool-call">{toolCall.function.name}:{toolCall.function.arguments}:{result}:{conversationId}</div>,
+  ToolCallDisplay: ({
+    toolCall,
+    result,
+    conversationId,
+  }: {
+    toolCall: { function: { name: string; arguments: string } }
+    result?: string
+    conversationId?: string
+  }) => (
+    <div data-testid="tool-call">
+      {toolCall.function.name}:{toolCall.function.arguments}:{result}:{conversationId}
+    </div>
+  ),
 }))
 
 vi.mock('../ReasoningSection', () => ({
@@ -32,24 +44,82 @@ describe('SubagentDetailPanel', () => {
   it('stops rendering a transcript nested past the depth limit', () => {
     // Deep nesting re-reads every ancestor's transcript, so the panel refuses
     // instead of expanding forever.
-    const task = { agentId: 'deep', conversationId: 'original', description: 'Deep', role: 'explorer' as const, status: 'completed' as const, createdAt: 1, updatedAt: 1, lastActivity: 1, isAsync: true, messages: [{ id: 'deep-1', role: 'assistant' as const, content: 'too deep to show', timestamp: 1 }] }
+    const task = {
+      agentId: 'deep',
+      conversationId: 'original',
+      description: 'Deep',
+      role: 'explorer' as const,
+      status: 'completed' as const,
+      createdAt: 1,
+      updatedAt: 1,
+      lastActivity: 1,
+      isAsync: true,
+      messages: [
+        { id: 'deep-1', role: 'assistant' as const, content: 'too deep to show', timestamp: 1 },
+      ],
+    }
     useSubagentTaskStore.getState().publish(task)
-    render(<SubagentDetailPanel agentId="deep" conversationId="original" depth={MAX_SUBAGENT_DEPTH + 1} />)
+    render(
+      <SubagentDetailPanel
+        agentId="deep"
+        conversationId="original"
+        depth={MAX_SUBAGENT_DEPTH + 1}
+      />
+    )
     expect(screen.queryByText('too deep to show')).toBeNull()
   })
 
   it('still renders a transcript at the depth limit', () => {
-    const task = { agentId: 'at-limit', conversationId: 'original', description: 'Limit', role: 'explorer' as const, status: 'completed' as const, createdAt: 1, updatedAt: 1, lastActivity: 1, isAsync: true, messages: [{ id: 'limit-1', role: 'assistant' as const, content: 'still visible', timestamp: 1 }] }
+    const task = {
+      agentId: 'at-limit',
+      conversationId: 'original',
+      description: 'Limit',
+      role: 'explorer' as const,
+      status: 'completed' as const,
+      createdAt: 1,
+      updatedAt: 1,
+      lastActivity: 1,
+      isAsync: true,
+      messages: [
+        { id: 'limit-1', role: 'assistant' as const, content: 'still visible', timestamp: 1 },
+      ],
+    }
     useSubagentTaskStore.getState().publish(task)
-    render(<SubagentDetailPanel agentId="at-limit" conversationId="original" depth={MAX_SUBAGENT_DEPTH} />)
+    render(
+      <SubagentDetailPanel
+        agentId="at-limit"
+        conversationId="original"
+        depth={MAX_SUBAGENT_DEPTH}
+      />
+    )
     expect(screen.getByText('still visible')).toBeInTheDocument()
   })
   it('keeps receiving execution traces after the parent draft is cleared', async () => {
-    const task = { agentId: 'live-child', conversationId: 'original', description: 'Inspect', role: 'explorer' as const, status: 'running' as const, createdAt: 1, updatedAt: 1, lastActivity: 1, isAsync: true, messages: [{ id: 'live', role: 'assistant' as const, content: 'Reading files', timestamp: 1 }] }
+    const task = {
+      agentId: 'live-child',
+      conversationId: 'original',
+      description: 'Inspect',
+      role: 'explorer' as const,
+      status: 'running' as const,
+      createdAt: 1,
+      updatedAt: 1,
+      lastActivity: 1,
+      isAsync: true,
+      messages: [
+        { id: 'live', role: 'assistant' as const, content: 'Reading files', timestamp: 1 },
+      ],
+    }
     useSubagentTaskStore.getState().publish(task)
     render(<SubagentDetailPanel agentId="live-child" conversationId="original" />)
     expect(await screen.findByText('Reading files')).toBeInTheDocument()
-    act(() => useSubagentTaskStore.getState().publish({ ...task, messages: [{ ...task.messages[0], content: 'Finished reading files' }] }))
+    act(() =>
+      useSubagentTaskStore
+        .getState()
+        .publish({
+          ...task,
+          messages: [{ ...task.messages[0], content: 'Finished reading files' }],
+        })
+    )
     expect(screen.getByText('Finished reading files')).toBeInTheDocument()
   })
 
@@ -91,7 +161,9 @@ describe('SubagentDetailPanel', () => {
     })
     findByAgentId.mockResolvedValueOnce({
       agentId: 'hydrated-child',
-      messages: [{ id: 'm1', role: 'assistant', content: '从 SQLite 取回的历史回答', timestamp: 1 }],
+      messages: [
+        { id: 'm1', role: 'assistant', content: '从 SQLite 取回的历史回答', timestamp: 1 },
+      ],
     })
 
     render(<SubagentDetailPanel agentId="hydrated-child" conversationId="conversation-1" />)
@@ -101,13 +173,36 @@ describe('SubagentDetailPanel', () => {
   })
 
   it('restores the actual tool name, arguments, error result, and original conversation', async () => {
-    findByAgentId.mockResolvedValueOnce({ agentId: 'saved-tool-child', messages: [
-      { id: 'assistant', role: 'assistant', content: '', timestamp: 1, toolCalls: [{ id: 'read-call', type: 'function', function: { name: 'read', arguments: '{"path":"notes.md"}' } }] },
-      { id: 'result', role: 'tool', toolCallId: 'read-call', content: '{"error":"Permission denied"}', timestamp: 2 },
-    ] })
+    findByAgentId.mockResolvedValueOnce({
+      agentId: 'saved-tool-child',
+      messages: [
+        {
+          id: 'assistant',
+          role: 'assistant',
+          content: '',
+          timestamp: 1,
+          toolCalls: [
+            {
+              id: 'read-call',
+              type: 'function',
+              function: { name: 'read', arguments: '{"path":"notes.md"}' },
+            },
+          ],
+        },
+        {
+          id: 'result',
+          role: 'tool',
+          toolCallId: 'read-call',
+          content: '{"error":"Permission denied"}',
+          timestamp: 2,
+        },
+      ],
+    })
     render(<SubagentDetailPanel agentId="saved-tool-child" conversationId="original" />)
     const tool = await screen.findByTestId('tool-call')
-    expect(tool).toHaveTextContent('read:{"path":"notes.md"}:{"error":"Permission denied"}:original')
+    expect(tool).toHaveTextContent(
+      'read:{"path":"notes.md"}:{"error":"Permission denied"}:original'
+    )
   })
 
   it('passes a persisted reasoning duration to the reasoning section', async () => {

@@ -19,13 +19,22 @@ import { getToolRegistry } from '@/agent/tool-registry'
 import { loadSchedule, saveSchedule, showScheduleNotification } from '@/services/schedule-storage'
 import { scheduleText } from '@/services/schedule-i18n'
 import { hasComputableOccurrence, isValidCron } from '@/utils/cron-utils'
-import { writeRunLog, truncateForLog, type ToolCallEntry, type LLMCallEntry } from '@/services/schedule-run-logger'
+import {
+  writeRunLog,
+  truncateForLog,
+  type ToolCallEntry,
+  type LLMCallEntry,
+} from '@/services/schedule-run-logger'
 import type { ToolContext } from '@/agent/tools/tool-types'
 import type { PiAIProvider } from '@/agent/llm/pi-ai-provider'
 import { useSettingsStore } from '@/store/settings.store'
 import { resolveIterationLimit } from '@/agent/loop/iteration-limit'
 import { useFolderAccessStore } from '@/store/folder-access.store'
-import { LLM_PROVIDER_CONFIGS, isCustomProviderType, type LLMProviderType } from '@/agent/providers/types'
+import {
+  LLM_PROVIDER_CONFIGS,
+  isCustomProviderType,
+  type LLMProviderType,
+} from '@/agent/providers/types'
 import { describeCredentialFailure } from '@/agent/providers/credential-failure'
 import { formatDuration } from '@/lib/utils'
 
@@ -43,7 +52,10 @@ const SCHEDULE_SYSTEM_PROMPT = `你是定时任务，每次按以下 prompt 执�
  * Run a single scheduled task.
  * Called by schedule-heartbeat (60s tick) or manually via triggerSchedule().
  */
-export async function runSchedule(scheduleId: string, options?: { force?: boolean }): Promise<void> {
+export async function runSchedule(
+  scheduleId: string,
+  options?: { force?: boolean }
+): Promise<void> {
   const schedule = await loadSchedule(scheduleId)
   if (!schedule) {
     console.error(`[ScheduleRunner] Schedule ${scheduleId} not found`)
@@ -66,7 +78,7 @@ export async function runSchedule(scheduleId: string, options?: { force?: boolea
   if (!options?.force && schedule.error?.startsWith('MISSED_RUNS')) {
     console.info(
       `[ScheduleRunner] Schedule ${scheduleId} has a MISSED_RUNS marker — ` +
-      `deferring to the user (Run Now), skipping`
+        `deferring to the user (Run Now), skipping`
     )
     return
   }
@@ -79,7 +91,11 @@ export async function runSchedule(scheduleId: string, options?: { force?: boolea
   // gated the same way: a stale alarm must not dispatch an un-runnable
   // schedule. Valid-but-far-away recurrences (next occurrence beyond the
   // search horizon) stay enabled — see hasComputableOccurrence.
-  if (!options?.force && (!isValidCron(schedule.schedule.expression) || !hasComputableOccurrence(schedule.schedule.expression))) {
+  if (
+    !options?.force &&
+    (!isValidCron(schedule.schedule.expression) ||
+      !hasComputableOccurrence(schedule.schedule.expression))
+  ) {
     // Only notify when this run is the operation that FIRST stamps the
     // marker: reconciliation may have already marked the schedule (and sent
     // the pause notice) between our snapshot load and this write. Notifying
@@ -87,7 +103,7 @@ export async function runSchedule(scheduleId: string, options?: { force?: boolea
     const firstMark = schedule.error !== 'INVALID_CRON'
     console.warn(
       `[ScheduleRunner] Schedule "${schedule.name}" (${scheduleId}) has an invalid cron ` +
-      `expression "${schedule.schedule.expression}" — marking INVALID_CRON and skipping`
+        `expression "${schedule.schedule.expression}" — marking INVALID_CRON and skipping`
     )
     await saveSchedule({
       ...schedule,
@@ -97,7 +113,9 @@ export async function runSchedule(scheduleId: string, options?: { force?: boolea
     })
     if (firstMark && schedule.notification?.onFailure) {
       await showScheduleNotification(
-        scheduleText('schedule.notice.disabledTitle', `⏸️ 定时任务已停用：${schedule.name}`, { name: schedule.name }),
+        scheduleText('schedule.notice.disabledTitle', `⏸️ 定时任务已停用：${schedule.name}`, {
+          name: schedule.name,
+        }),
         scheduleText(
           'schedule.notice.invalidCronFixBody',
           `Cron 表达式 "${schedule.schedule.expression}" 不再有效，请编辑该任务后重新运行。`,
@@ -119,12 +137,13 @@ export async function runSchedule(scheduleId: string, options?: { force?: boolea
   // here would execute on the dead target and re-enable the orphan.
   {
     try {
-      const { getConversationRepository } = await import('@/sqlite/repositories/conversation.repository')
+      const { getConversationRepository } =
+        await import('@/sqlite/repositories/conversation.repository')
       const conv = await getConversationRepository().findById(schedule.workspaceId)
       if (!conv) {
         console.warn(
           `[ScheduleRunner] Bound conversation ${schedule.workspaceId} no longer exists — ` +
-          `disabling schedule "${schedule.name}" (${scheduleId})`
+            `disabling schedule "${schedule.name}" (${scheduleId})`
         )
         // Keep a previously recorded CONV_DELETED stamp; notify only when
         // this run is the first to mark it (duplicate-notice guard).
@@ -137,7 +156,9 @@ export async function runSchedule(scheduleId: string, options?: { force?: boolea
         })
         if (firstMark && schedule.notification?.onFailure) {
           await showScheduleNotification(
-            scheduleText('schedule.notice.disabledTitle', `⏸️ 定时任务已停用：${schedule.name}`, { name: schedule.name }),
+            scheduleText('schedule.notice.disabledTitle', `⏸️ 定时任务已停用：${schedule.name}`, {
+              name: schedule.name,
+            }),
             scheduleText('schedule.notice.convDeletedBody', '绑定的对话已被删除')
           )
         }
@@ -207,9 +228,7 @@ export async function runSchedule(scheduleId: string, options?: { force?: boolea
     })
 
     // ── Step 2: Run the agent loop ─────────────────────────────────────
-    const initialMessages: Message[] = [
-      createUserMessage(schedule.prompt),
-    ]
+    const initialMessages: Message[] = [createUserMessage(schedule.prompt)]
     finalMessages = await agentLoop.run(initialMessages)
 
     // Record LLM call
@@ -218,12 +237,11 @@ export async function runSchedule(scheduleId: string, options?: { force?: boolea
       duration: Date.now() - startedAt,
       response: truncateForLog(
         finalMessages
-          .filter(m => m.role === 'assistant')
-          .map(m => typeof m.content === 'string' ? m.content : '')
+          .filter((m) => m.role === 'assistant')
+          .map((m) => (typeof m.content === 'string' ? m.content : ''))
           .join('\n\n')
       ),
     })
-
   } catch (err) {
     runError = err instanceof Error ? err.message : String(err)
     console.error(`[ScheduleRunner] Run failed for ${scheduleId}:`, err)
@@ -251,7 +269,15 @@ export async function runSchedule(scheduleId: string, options?: { force?: boolea
 
   // ── Step 4: Append summary message to conversation ───────────────────
   try {
-    await appendConversationSummary(schedule, status, startedAt, endedAt, logPath, runError, finalMessages)
+    await appendConversationSummary(
+      schedule,
+      status,
+      startedAt,
+      endedAt,
+      logPath,
+      runError,
+      finalMessages
+    )
   } catch (err) {
     console.error(`[ScheduleRunner] Failed to append conversation message:`, err)
   }
@@ -267,9 +293,11 @@ export async function runSchedule(scheduleId: string, options?: { force?: boolea
     // reach here via force (the gates above stop scheduled dispatches), and
     // clearing a marker would re-arm a schedule that has no computable run
     // (or bless a missed window the user never approved).
-    error: runError ?? (schedule.error === 'INVALID_CRON' || schedule.error?.startsWith('MISSED_RUNS')
-      ? schedule.error
-      : null),
+    error:
+      runError ??
+      (schedule.error === 'INVALID_CRON' || schedule.error?.startsWith('MISSED_RUNS')
+        ? schedule.error
+        : null),
     // Preserve the loaded enabled state: scheduled dispatch only reaches here
     // for enabled schedules, and a forced Run Now on a paused schedule must
     // not silently re-activate its recurring runs.
@@ -282,10 +310,7 @@ export async function runSchedule(scheduleId: string, options?: { force?: boolea
   // ── Step 6: Send desktop notification ────────────────────────────
   if (updatedSchedule.notification) {
     if (runError && updatedSchedule.notification.onFailure) {
-      await showScheduleNotification(
-        `❌ 定时任务失败：${schedule.name}`,
-        `错误：${runError}`
-      )
+      await showScheduleNotification(`❌ 定时任务失败：${schedule.name}`, `错误：${runError}`)
     } else if (!runError && updatedSchedule.notification.onSuccess) {
       await showScheduleNotification(
         `✅ 定时任务完成：${schedule.name}`,
@@ -301,7 +326,9 @@ export async function runSchedule(scheduleId: string, options?: { force?: boolea
 // Runtime dependencies
 // ---------------------------------------------------------------------------
 
-async function buildRuntimeDeps(schedule: NonNullable<Awaited<ReturnType<typeof loadSchedule>>>): Promise<{
+async function buildRuntimeDeps(
+  schedule: NonNullable<Awaited<ReturnType<typeof loadSchedule>>>
+): Promise<{
   provider: PiAIProvider
   contextManager: ContextManager
   toolContext: ToolContext
@@ -325,7 +352,11 @@ async function buildRuntimeDeps(schedule: NonNullable<Awaited<ReturnType<typeof 
     : {
         apiKeyProviderKey: providerType,
         baseUrl: LLM_PROVIDER_CONFIGS[providerType]?.baseURL ?? effectiveConfig.baseUrl,
-        modelName: schedule.llm?.model || effectiveConfig.modelName || LLM_PROVIDER_CONFIGS[providerType]?.modelName || '',
+        modelName:
+          schedule.llm?.model ||
+          effectiveConfig.modelName ||
+          LLM_PROVIDER_CONFIGS[providerType]?.modelName ||
+          '',
       }
 
   if (!providerConfig.modelName) {
@@ -338,10 +369,9 @@ async function buildRuntimeDeps(schedule: NonNullable<Awaited<ReturnType<typeof 
   // shared session, so resolve it authoritatively (refresh included) instead of
   // reading a copy that may be stale or absent.
   const { resolveDispatchApiKey } = await import('@/agent/providers/gateway-dispatch-key')
-  const credential = await resolveDispatchApiKey(
-    providerConfig.apiKeyProviderKey,
-    () => getApiKeyRepository().load(providerConfig.apiKeyProviderKey),
-  ).catch(() => ({ ok: false, kind: 'temporary' } as const))
+  const credential = await resolveDispatchApiKey(providerConfig.apiKeyProviderKey, () =>
+    getApiKeyRepository().load(providerConfig.apiKeyProviderKey)
+  ).catch(() => ({ ok: false, kind: 'temporary' }) as const)
   if (!credential.ok) {
     const failure = describeCredentialFailure(credential, providerConfig.apiKeyProviderKey)
     throw new Error(`LLM_NOT_AVAILABLE: [${failure.code}] ${failure.message}`)
@@ -350,7 +380,8 @@ async function buildRuntimeDeps(schedule: NonNullable<Awaited<ReturnType<typeof 
 
   // Determine apiMode for custom providers
   const apiMode = isCustomProviderType(providerType)
-    ? settingsState.customProviders.find(p => p.id === providerType)?.apiMode || 'chat-completions'
+    ? settingsState.customProviders.find((p) => p.id === providerType)?.apiMode ||
+      'chat-completions'
     : undefined
 
   const provider = createLLMProvider({
@@ -430,7 +461,7 @@ async function appendConversationSummary(
   endedAt: number,
   logPath: string | undefined,
   error: string | undefined,
-  messages: Message[],
+  messages: Message[]
 ): Promise<void> {
   const durationMs = endedAt - startedAt
   const durationStr = formatDuration(durationMs)
@@ -440,11 +471,12 @@ async function appendConversationSummary(
   const statusText = status === 'SUCCESS' ? '完成' : '失败'
 
   // Extract final assistant message if any
-  const finalContent = messages
-    .filter(m => m.role === 'assistant' && typeof m.content === 'string')
-    .map(m => m.content as string)
-    .pop()
-    ?.slice(0, 300) ?? ''
+  const finalContent =
+    messages
+      .filter((m) => m.role === 'assistant' && typeof m.content === 'string')
+      .map((m) => m.content as string)
+      .pop()
+      ?.slice(0, 300) ?? ''
 
   // Build the summary content
   const lines: string[] = [
@@ -488,7 +520,8 @@ async function appendConversationSummary(
       // Conversation not in store (different project / not yet loaded).
       // Insert directly into DB; it will appear when user opens the conversation.
       const { getMessageRepository } = await import('@/sqlite/repositories/message.repository')
-      const { getConversationRepository } = await import('@/sqlite/repositories/conversation.repository')
+      const { getConversationRepository } =
+        await import('@/sqlite/repositories/conversation.repository')
       const messageRepo = await getMessageRepository()
       const convRepo = await getConversationRepository()
       const existingMessages = await messageRepo.findByConversation(schedule.workspaceId)

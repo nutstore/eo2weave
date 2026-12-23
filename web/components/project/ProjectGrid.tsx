@@ -127,11 +127,10 @@ export function ProjectGrid({
 
   const getProjectActivityAt = useCallback(
     (project: Project): number => {
-      const workspaceActivityAt =
-        projectStats[project.id]?.lastWorkspaceAccessAt ?? 0
+      const workspaceActivityAt = projectStats[project.id]?.lastWorkspaceAccessAt ?? 0
       return Math.max(project.updatedAt, workspaceActivityAt)
     },
-    [projectStats],
+    [projectStats]
   )
 
   const visibleProjects = useMemo(() => {
@@ -220,9 +219,7 @@ export function ProjectGrid({
       {visibleProjects.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border py-12 text-center">
           <p className="text-sm text-muted-foreground">
-            {search
-              ? t('projectHome.empty.noResults')
-              : t('projectHome.empty.noProjects')}
+            {search ? t('projectHome.empty.noResults') : t('projectHome.empty.noProjects')}
           </p>
         </div>
       ) : (

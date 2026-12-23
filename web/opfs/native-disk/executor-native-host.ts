@@ -83,7 +83,9 @@ export class NativeHostExecutor implements DiskExecutor {
       this.bridge = getBridge()
     }
     if (!this.bridge) {
-      throw new Error('[NativeHostExecutor] Extension bridge not available (window.__agentWeb.nativeHostCall missing)')
+      throw new Error(
+        '[NativeHostExecutor] Extension bridge not available (window.__agentWeb.nativeHostCall missing)'
+      )
     }
     const response = await this.bridge.nativeHostCall({ action, ...params })
     if (!response) {
@@ -179,7 +181,10 @@ export class NativeHostExecutor implements DiskExecutor {
 
     if (size <= INLINE_THRESHOLD) {
       // Small file: single read_file
-      const readResp = await this.call('read_file', { scope_id: rootId, relative_path: relativePath })
+      const readResp = await this.call('read_file', {
+        scope_id: rootId,
+        relative_path: relativePath,
+      })
       if (!readResp.ok) throw new Error(`read_file failed: ${readResp.error}`)
 
       const decoded = decodeBase64(readResp.content as string)
@@ -230,16 +235,13 @@ export class NativeHostExecutor implements DiskExecutor {
     return contentType === 'text' ? new TextDecoder().decode(merged) : merged.buffer
   }
 
-  async write(
-    rootId: string,
-    relativePath: string,
-    content: DiskWriteContent
-  ): Promise<DiskStat> {
+  async write(rootId: string, relativePath: string, content: DiskWriteContent): Promise<DiskStat> {
     // Convert content to raw bytes for size check
     const encoder = new TextEncoder()
-    const rawData: ArrayBuffer = typeof content === 'string'
-      ? encoder.encode(content).buffer.slice(0) as ArrayBuffer
-      : content
+    const rawData: ArrayBuffer =
+      typeof content === 'string'
+        ? (encoder.encode(content).buffer.slice(0) as ArrayBuffer)
+        : content
 
     if (rawData.byteLength <= INLINE_THRESHOLD) {
       // Small file: single write_file
@@ -369,18 +371,20 @@ export class NativeHostExecutor implements DiskExecutor {
     const resp = await this.call('list_dir', { scope_id: rootId, relative_path: relativePath })
     if (!resp.ok) throw new Error(`list_dir failed: ${resp.error}`)
 
-    const entries: Array<{ name: string; kind: string; size?: number; mtime?: number }> = resp.entries || []
+    const entries: Array<{ name: string; kind: string; size?: number; mtime?: number }> =
+      resp.entries || []
     return entries.map((e) => ({
       name: e.name,
       kind: e.kind as 'file' | 'directory',
-      stat: e.kind === 'file'
-        ? {
-            mtime: e.mtime ?? 0,
-            size: e.size ?? 0,
-            contentType: this.guessContentType(e.name),
-            isFile: true,
-          }
-        : undefined,
+      stat:
+        e.kind === 'file'
+          ? {
+              mtime: e.mtime ?? 0,
+              size: e.size ?? 0,
+              contentType: this.guessContentType(e.name),
+              isFile: true,
+            }
+          : undefined,
     }))
   }
 

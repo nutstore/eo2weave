@@ -87,7 +87,7 @@ export function ProjectCard({
         aria-label={t('projectHome.project.openProject', { name: project.name })}
       />
 
-      <div className="relative z-10 flex items-start justify-between gap-2 pointer-events-none">
+      <div className="pointer-events-none relative z-10 flex items-start justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <span className="inline-grid h-7 w-7 shrink-0 place-items-center rounded-md bg-muted text-muted-foreground">
             <FolderOpen className="h-4 w-4" />
@@ -154,7 +154,7 @@ export function ProjectCard({
         </DropdownMenu>
       </div>
 
-      <div className="relative z-10 mt-auto flex items-center gap-3 text-xs text-muted-foreground pointer-events-none">
+      <div className="pointer-events-none relative z-10 mt-auto flex items-center gap-3 text-xs text-muted-foreground">
         <span className="inline-flex items-center gap-1">
           <Clock className="h-3 w-3" />
           {relativeTime}

@@ -30,29 +30,44 @@ export const TOOL_MODE_CLASSIFICATION: Map<string, ToolModeMetadata> = new Map([
   // ============================================================================
   // READ-ONLY TOOLS (Available in Plan mode)
   // ============================================================================
-  ['run_code', { name: 'run_code', category: 'read', planModeDescription: 'Compose allowed tools; each nested call checks Plan-mode policy.' }],
+  [
+    'run_code',
+    {
+      name: 'run_code',
+      category: 'read',
+      planModeDescription: 'Compose allowed tools; each nested call checks Plan-mode policy.',
+    },
+  ],
   ['read', { name: 'read', category: 'read' }],
   ['search', { name: 'search', category: 'read' }],
   ['ls', { name: 'ls', category: 'read' }],
-  ['run_python', {
-    name: 'run_python',
-    category: 'read',
-    planModeDescription: 'Execute Python code in sandbox (in Plan mode, write outputs only to /mnt_assets/ — never to workspace files under /mnt/)'
-  }],
-  ['bash', {
-    name: 'bash',
-    category: 'read',
-    planModeDescription: 'Execute read-only bash commands in sandbox (grep, cat, ls, etc. — writes blocked)'
-  }],
+  [
+    'run_python',
+    {
+      name: 'run_python',
+      category: 'read',
+      planModeDescription:
+        'Execute Python code in sandbox (in Plan mode, write outputs only to /mnt_assets/ — never to workspace files under /mnt/)',
+    },
+  ],
+  [
+    'bash',
+    {
+      name: 'bash',
+      category: 'read',
+      planModeDescription:
+        'Execute read-only bash commands in sandbox (grep, cat, ls, etc. — writes blocked)',
+    },
+  ],
   ['ocr', { name: 'ocr', category: 'read' }],
   ['read_image', { name: 'read_image', category: 'read' }],
-  
+
   // Snapshot read tools (OPFS change review — NOT real git)
   ['snapshot_status', { name: 'snapshot_status', category: 'read' }],
   ['snapshot_diff', { name: 'snapshot_diff', category: 'read' }],
   ['snapshot_log', { name: 'snapshot_log', category: 'read' }],
   ['snapshot_show', { name: 'snapshot_show', category: 'read' }],
-  
+
   // Skill tools (read-only)
   ['read_skill', { name: 'read_skill', category: 'read' }],
   ['read_skill_resource', { name: 'read_skill_resource', category: 'read' }],
@@ -66,11 +81,15 @@ export const TOOL_MODE_CLASSIFICATION: Map<string, ToolModeMetadata> = new Map([
   // exactly the mode it exists for. Authorization is enforced in the executor
   // (policy-engine level 'prompt', every call) and delegated subagents are
   // refused there.
-  ['switch_agent_mode', {
-    name: 'switch_agent_mode',
-    category: 'read',
-    planModeDescription: 'Switch this conversation to Act mode (asks the user first — it widens the safety boundary)',
-  }],
+  [
+    'switch_agent_mode',
+    {
+      name: 'switch_agent_mode',
+      category: 'read',
+      planModeDescription:
+        'Switch this conversation to Act mode (asks the user first — it widens the safety boundary)',
+    },
+  ],
   // Subagent orchestration tools (read-only orchestration surface)
   ['read_conversation_history', { name: 'read_conversation_history', category: 'read' }],
   ['search_conversations', { name: 'search_conversations', category: 'read' }],
@@ -80,16 +99,24 @@ export const TOOL_MODE_CLASSIFICATION: Map<string, ToolModeMetadata> = new Map([
   // pages). It stays visible in plan mode so the agent can still probe
   // external info, but every invocation requires per-call user approval
   // (policy-engine authorize; plan mode never offers session memory).
-  ['call_tool', {
-    name: 'call_tool',
-    category: 'external',
-    planModeDescription: 'Execute external MCP/WebMCP tools (each call requires explicit user approval, even in plan mode)'
-  }],
-  ['mcp_tasks', {
-    name: 'mcp_tasks',
-    category: 'external',
-    planModeDescription: 'Inspect existing MCP tasks and retrieve results; cancel and resume require authorization.'
-  }],
+  [
+    'call_tool',
+    {
+      name: 'call_tool',
+      category: 'external',
+      planModeDescription:
+        'Execute external MCP/WebMCP tools (each call requires explicit user approval, even in plan mode)',
+    },
+  ],
+  [
+    'mcp_tasks',
+    {
+      name: 'mcp_tasks',
+      category: 'external',
+      planModeDescription:
+        'Inspect existing MCP tasks and retrieve results; cancel and resume require authorization.',
+    },
+  ],
   // Web bridge tools (read-only — fetch external info, requires Browser Extension)
   ['web_search', { name: 'web_search', category: 'read' }],
   ['web_fetch', { name: 'web_fetch', category: 'read' }],
@@ -106,14 +133,14 @@ export const TOOL_MODE_CLASSIFICATION: Map<string, ToolModeMetadata> = new Map([
   ['get_subagent_status', { name: 'get_subagent_status', category: 'read' }],
   ['get_subagent_trace', { name: 'get_subagent_trace', category: 'read' }],
   ['list_subagents', { name: 'list_subagents', category: 'read' }],
-  
+
   // ============================================================================
   // WRITE TOOLS (Only available in Act mode)
   // ============================================================================
   ['write', { name: 'write', category: 'write' }],
   ['edit', { name: 'edit', category: 'write' }],
   ['delete', { name: 'delete', category: 'write' }],
-  
+
   // Snapshot write tools (OPFS undo/restore — NOT real git)
   ['snapshot_restore', { name: 'snapshot_restore', category: 'write' }],
 
@@ -130,11 +157,15 @@ export const TOOL_MODE_CLASSIFICATION: Map<string, ToolModeMetadata> = new Map([
   // switch. Classified 'read' following the same precedent as run_python/bash
   // (sandboxed side effects) and generate_image (OPFS-scoped writes);
   // planModeDescription documents the limited write scope for UI/prompt use.
-  ['sync-to-opfs', {
-    name: 'sync-to-opfs',
-    category: 'read',
-    planModeDescription: 'Copy files from disk into the OPFS cache (writes limited to OPFS files/ — never overwrites existing OPFS files, never touches the real disk)',
-  }],
+  [
+    'sync-to-opfs',
+    {
+      name: 'sync-to-opfs',
+      category: 'read',
+      planModeDescription:
+        'Copy files from disk into the OPFS cache (writes limited to OPFS files/ — never overwrites existing OPFS files, never touches the real disk)',
+    },
+  ],
 
   // Image generation — EXEMPT from the Plan-mode write gate (decided
   // 2026-09-10, image-generation PRD R2.3): the tool only writes generated
@@ -142,11 +173,15 @@ export const TOOL_MODE_CLASSIFICATION: Map<string, ToolModeMetadata> = new Map([
   // mode can generate images directly. Classified 'read' following the same
   // precedent as run_python/bash (sandboxed side effects, safe in plan mode);
   // planModeDescription documents the limited write scope for UI/prompt use.
-  ['generate_image', {
-    name: 'generate_image',
-    category: 'read',
-    planModeDescription: 'Generate images into the assets directory (writes limited to OPFS assets — no workspace file modifications)',
-  }],
+  [
+    'generate_image',
+    {
+      name: 'generate_image',
+      category: 'read',
+      planModeDescription:
+        'Generate images into the assets directory (writes limited to OPFS assets — no workspace file modifications)',
+    },
+  ],
 
   // Page action write tools (mutate upstream page — requires Browser Extension + side panel)
   ['page_click', { name: 'page_click', category: 'write' }],
@@ -243,10 +278,7 @@ export const HOST_CAPABLE_TOOLS: ReadonlySet<string> = new Set([
  * dev-mode inclusion of `db_query` changes nothing: "dev only" gates WHO may
  * register it, not WHAT data it can reach.
  */
-export const PROJECT_BOUND_TOOLS: ReadonlySet<string> = new Set([
-  'delegate_to',
-  'db_query',
-])
+export const PROJECT_BOUND_TOOLS: ReadonlySet<string> = new Set(['delegate_to', 'db_query'])
 
 /**
  * Check if a tool should be excluded in direct mode (folder-less conversation).

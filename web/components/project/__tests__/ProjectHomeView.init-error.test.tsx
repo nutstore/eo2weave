@@ -18,17 +18,13 @@ vi.mock('sonner', () => ({
 // The retry test drives the REAL initialize() action, so the store's
 // infrastructure deps need stubs: the project repository (SQLite) and the
 // Web Locks helper used by the auto-create path.
-const {
-  findAllProjectsMock,
-  findProjectStatsMock,
-  createProjectMock,
-  navigatorLocksRequestMock,
-} = vi.hoisted(() => ({
-  findAllProjectsMock: vi.fn(),
-  findProjectStatsMock: vi.fn(),
-  createProjectMock: vi.fn(),
-  navigatorLocksRequestMock: vi.fn(),
-}))
+const { findAllProjectsMock, findProjectStatsMock, createProjectMock, navigatorLocksRequestMock } =
+  vi.hoisted(() => ({
+    findAllProjectsMock: vi.fn(),
+    findProjectStatsMock: vi.fn(),
+    createProjectMock: vi.fn(),
+    navigatorLocksRequestMock: vi.fn(),
+  }))
 
 vi.mock('@/sqlite/repositories/project.repository', () => ({
   DEFAULT_PROJECT_ID: 'default-project',
@@ -49,7 +45,12 @@ vi.mock('@/components/activity/ActivityHeatmap', () => ({
 }))
 
 vi.mock('@/store/theme.store', () => ({
-  useTheme: () => ({ mode: 'light', setTheme: vi.fn(), accentColor: 'teal', setAccentColor: vi.fn() }),
+  useTheme: () => ({
+    mode: 'light',
+    setTheme: vi.fn(),
+    accentColor: 'teal',
+    setAccentColor: vi.fn(),
+  }),
   ACCENT_COLORS: {},
 }))
 
@@ -247,14 +248,10 @@ describe('ProjectHomeView — SQLite init failure surfacing (issue #131)', () =>
     // of that real transition, not because a mock was cleared.
     resolveFindAll([])
     findProjectStatsMock.mockResolvedValue([])
-    await waitFor(() =>
-      expect(screen.queryByRole('alert')).toBeNull()
-    )
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
     expect(useProjectStore.getState().initializingRetry).toBe(false)
     expect(useProjectStore.getState().initError).toBe(null)
-    await waitFor(() =>
-      expect(screen.queryByRole('button', { name: 'Retrying...' })).toBeNull()
-    )
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Retrying...' })).toBeNull())
   })
 
   it('re-runs initialize() when the Retry button is clicked', async () => {

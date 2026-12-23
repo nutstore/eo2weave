@@ -52,10 +52,7 @@ export function __clearMemoryCacheForTests(providerType: string): void {
   }
 }
 
-function getCacheKey(
-  providerType: LLMProviderType,
-  providerKey?: string
-): string {
+function getCacheKey(providerType: LLMProviderType, providerKey?: string): string {
   return providerKey ? `${providerType}:${providerKey}` : providerType
 }
 
@@ -338,7 +335,8 @@ export function mergeModelLists(
       const existingIdx = result.findIndex((m) => m.id === dm.id)
       if (existingIdx >= 0) {
         const registered = result[existingIdx]
-        result[existingIdx] = dm.contextWindow != null ? dm : { ...dm, contextWindow: registered.contextWindow }
+        result[existingIdx] =
+          dm.contextWindow != null ? dm : { ...dm, contextWindow: registered.contextWindow }
       } else if (!seen.has(dm.id)) {
         seen.add(dm.id)
         result.push(dm)
@@ -464,7 +462,8 @@ export function getModelContextWindow(
   const lowerModelId = modelId.toLowerCase()
 
   const cached = merged.find((m) => m.id.toLowerCase() === lowerModelId)
-  if (cached && cached.contextWindow != null && cached.contextWindow > 0) return cached.contextWindow
+  if (cached && cached.contextWindow != null && cached.contextWindow > 0)
+    return cached.contextWindow
 
   // 2. Static registry — the provider's OWN declared models take priority
   //    over third-party public data. Covers PROVIDER_META and dynamically
@@ -476,9 +475,7 @@ export function getModelContextWindow(
   //    For built-in providers whose static entries omit contextWindow
   //    (e.g. OpenAI's gpt-4o), this step yields undefined → falls through.
   const staticModels = getModelsForProvider(providerType)
-  const fromStatic = staticModels.find(
-    (m) => m.id.toLowerCase() === lowerModelId
-  )?.contextWindow
+  const fromStatic = staticModels.find((m) => m.id.toLowerCase() === lowerModelId)?.contextWindow
   if (fromStatic !== undefined && fromStatic > 0) return fromStatic
 
   // 3. OpenRouter public model data — universal fallback for models whose

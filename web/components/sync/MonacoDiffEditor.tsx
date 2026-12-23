@@ -231,12 +231,12 @@ export default function MonacoDiffEditor({
             targetEditor: monaco.editor.ICodeEditor,
             side: 'original' | 'modified'
           ): monaco.IDisposable => {
-            const dragSelectionRef = side === 'original' ? originalDragSelectionRef : modifiedDragSelectionRef
-            const isGutterTarget = (targetType: monaco.editor.MouseTargetType): boolean => (
+            const dragSelectionRef =
+              side === 'original' ? originalDragSelectionRef : modifiedDragSelectionRef
+            const isGutterTarget = (targetType: monaco.editor.MouseTargetType): boolean =>
               targetType === monacoNs.editor.MouseTargetType.GUTTER_GLYPH_MARGIN ||
               targetType === monacoNs.editor.MouseTargetType.GUTTER_LINE_NUMBERS ||
               targetType === monacoNs.editor.MouseTargetType.GUTTER_LINE_DECORATIONS
-            )
 
             const mouseDownDisposable = targetEditor.onMouseDown((event) => {
               const targetType = event.target.type

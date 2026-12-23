@@ -43,7 +43,7 @@ export interface ActiveConversationSlice {
 
 function deriveUsageFromLatestAssistantMessage(
   messages: Message[],
-  baseUsage: ContextWindowUsage | null,
+  baseUsage: ContextWindowUsage | null
 ): ContextWindowUsage | null {
   const latestAssistantWithUsage = [...messages]
     .reverse()
@@ -87,7 +87,7 @@ export function useActiveConversation(): ActiveConversationSlice {
         messages: conv.messages || EMPTY_MESSAGES,
         lastContextWindowUsage: conv.lastContextWindowUsage || null,
       }
-    }),
+    })
   )
 
   // Low-frequency runtime data from runtime store.
@@ -104,14 +104,14 @@ export function useActiveConversation(): ActiveConversationSlice {
         dismissedError: rt.dismissedError,
         contextWindowUsage: rt.contextWindowUsage,
       }
-    }),
+    })
   )
 
   if (!convSlice) return NULL_SLICE
   const rt = rtSlice
   const assistantUsage = deriveUsageFromLatestAssistantMessage(
     convSlice.messages,
-    convSlice.lastContextWindowUsage || rt?.contextWindowUsage || null,
+    convSlice.lastContextWindowUsage || rt?.contextWindowUsage || null
   )
 
   return {

@@ -6,11 +6,24 @@ import type {
   LLMProvider,
   TokenUsage,
 } from './llm-provider'
-import { complete, stream, type Api, type Context, type Message, type Model, type Tool } from '@earendil-works/pi-ai'
+import {
+  complete,
+  stream,
+  type Api,
+  type Context,
+  type Message,
+  type Model,
+  type Tool,
+} from '@earendil-works/pi-ai'
 import { estimateMessagesTokens } from './token-counter'
 import type { LLMProviderType } from '@/agent/providers/types'
 import { resolvePiAIModel } from './pi-ai-model-resolver'
-import { CW_OPENAI_FETCH_API, detectThinkingFormat, ensurePiAICustomProvidersRegistered, stripDeveloperRoleForDynamicProviders } from './pi-ai-custom-openai-fetch'
+import {
+  CW_OPENAI_FETCH_API,
+  detectThinkingFormat,
+  ensurePiAICustomProvidersRegistered,
+  stripDeveloperRoleForDynamicProviders,
+} from './pi-ai-custom-openai-fetch'
 import { extractTextContent } from '../loop/message-mappers'
 import { installLlmBridgeFetch } from './llm-fetch'
 import { createProviderSessionId, opencodeGoSessionHeaders } from './opencode-go-session'
@@ -54,9 +67,15 @@ export class PiAIProvider implements LLMProvider {
     return this.apiKey
   }
 
-  async chat(request: ChatCompletionRequest, signal?: AbortSignal): Promise<ChatCompletionResponse> {
+  async chat(
+    request: ChatCompletionRequest,
+    signal?: AbortSignal
+  ): Promise<ChatCompletionResponse> {
     const context = this.toPiAIContext(request)
-    const sessionHeaders = opencodeGoSessionHeaders(this.model.provider, request.sessionId || this.sessionId)
+    const sessionHeaders = opencodeGoSessionHeaders(
+      this.model.provider,
+      request.sessionId || this.sessionId
+    )
     const message = await complete(this.model, context, {
       apiKey: this.apiKey,
       temperature: request.temperature,
@@ -67,7 +86,10 @@ export class PiAIProvider implements LLMProvider {
       onPayload: (payload: unknown) => {
         const p = payload as Record<string, unknown>
         // The custom fetch and Responses adapters do not project toolChoice themselves.
-        if (request.toolChoice && (this.model.api === CW_OPENAI_FETCH_API || this.model.api === 'openai-responses')) {
+        if (
+          request.toolChoice &&
+          (this.model.api === CW_OPENAI_FETCH_API || this.model.api === 'openai-responses')
+        ) {
           p.tool_choice = request.toolChoice
         }
         // openai-responses API: 'instructions' is required
@@ -98,7 +120,9 @@ export class PiAIProvider implements LLMProvider {
 
     const content = this.textFromContent(message.content)
     const toolCalls = message.content
-      .filter((item): item is Extract<typeof item, { type: 'toolCall' }> => item.type === 'toolCall')
+      .filter(
+        (item): item is Extract<typeof item, { type: 'toolCall' }> => item.type === 'toolCall'
+      )
       .map((call) => ({
         id: call.id,
         type: 'function' as const,
@@ -152,7 +176,9 @@ export class PiAIProvider implements LLMProvider {
       }
 
       if (msg.role === 'user') {
-        const content = Array.isArray(msg.content) ? msg.content : extractTextContent(msg.content) || ''
+        const content = Array.isArray(msg.content)
+          ? msg.content
+          : extractTextContent(msg.content) || ''
         messages.push({
           role: 'user',
           content,
@@ -217,19 +243,17 @@ export class PiAIProvider implements LLMProvider {
         const contentParts = rawContent
           ? rawContent.filter(
               (part): part is { type: 'image'; data: string; mimeType: string } =>
-                part.type === 'image',
+                part.type === 'image'
             )
           : undefined
         messages.push({
           role: 'toolResult',
           toolCallId: msg.tool_call_id || '',
           toolName: msg.name || 'tool',
-          content: contentParts && contentParts.length > 0
-            ? [
-                ...contentParts,
-                ...(text ? [{ type: 'text' as const, text }] : []),
-              ]
-            : [{ type: 'text', text }],
+          content:
+            contentParts && contentParts.length > 0
+              ? [...contentParts, ...(text ? [{ type: 'text' as const, text }] : [])]
+              : [{ type: 'text', text }],
           isError: text.startsWith('Error:'),
           timestamp: Date.now(),
         })
@@ -256,7 +280,10 @@ export class PiAIProvider implements LLMProvider {
     const context = this.toPiAIContext(request)
     const streamId = this.createId()
     const seenToolDelta = new Set<number>()
-    const sessionHeaders = opencodeGoSessionHeaders(this.model.provider, request.sessionId || this.sessionId)
+    const sessionHeaders = opencodeGoSessionHeaders(
+      this.model.provider,
+      request.sessionId || this.sessionId
+    )
 
     const streamOptions: Record<string, unknown> = {
       apiKey: this.apiKey,
@@ -419,11 +446,7 @@ export class PiAIProvider implements LLMProvider {
     }
   }
 
-  private mapUsage(usage: {
-    input: number
-    output: number
-    totalTokens: number
-  }): TokenUsage {
+  private mapUsage(usage: { input: number; output: number; totalTokens: number }): TokenUsage {
     return {
       prompt_tokens: usage.input,
       completion_tokens: usage.output,
@@ -438,7 +461,9 @@ export class PiAIProvider implements LLMProvider {
   }
 
   private textFromContent(
-    content: Array<{ type: 'text'; text: string } | { type: 'thinking'; thinking: string } | unknown>
+    content: Array<
+      { type: 'text'; text: string } | { type: 'thinking'; thinking: string } | unknown
+    >
   ): string {
     const parts: string[] = []
     for (const item of content) {

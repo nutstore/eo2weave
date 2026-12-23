@@ -158,10 +158,7 @@ function ZoomableSvg({ svg }: { svg: string }) {
   // measured yet on first render.
   const initialScale = (() => {
     if (intrinsicWidth <= 0) return 1
-    const availWidth =
-      containerSize.w > 0
-        ? containerSize.w
-        : window.innerWidth * 0.9 * 0.9 // nested 90% (Lightbox ⊃ wrapper)
+    const availWidth = containerSize.w > 0 ? containerSize.w : window.innerWidth * 0.9 * 0.9 // nested 90% (Lightbox ⊃ wrapper)
     if (availWidth <= 0) return 1
     return availWidth / intrinsicWidth
   })()
@@ -343,8 +340,7 @@ const MermaidDiagramImpl = memo(function MermaidDiagramImpl({
           startOnLoad: false,
           theme: isDark ? 'dark' : 'default',
           securityLevel: 'strict',
-          fontFamily:
-            'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+          fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
           // Do NOT render mermaid's built-in "Syntax error in text"
           // error diagram. When parsing fails, mermaid would otherwise
           // resolve successfully with that error SVG; this flag makes it
@@ -464,12 +460,16 @@ const MermaidDiagramImpl = memo(function MermaidDiagramImpl({
               {copied ? (
                 <>
                   <Check className="h-3 w-3 text-green-500" />
-                  <span className="text-green-600 dark:text-green-400">{t('agent.mermaid.copied')}</span>
+                  <span className="text-green-600 dark:text-green-400">
+                    {t('agent.mermaid.copied')}
+                  </span>
                 </>
               ) : (
                 <>
                   <Copy className="h-3 w-3 text-neutral-500 dark:text-neutral-400" />
-                  <span className="text-neutral-500 dark:text-neutral-400">{t('agent.mermaid.copy')}</span>
+                  <span className="text-neutral-500 dark:text-neutral-400">
+                    {t('agent.mermaid.copy')}
+                  </span>
                 </>
               )}
             </button>

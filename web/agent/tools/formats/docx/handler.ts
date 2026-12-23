@@ -18,16 +18,31 @@ const FULL_TEXT_THRESHOLD = 10000
 // ── Helpers ───────────────────────────────────────────────────────────────
 
 /** Extract all text content from a docx XML element, recursively */
-function extractTextFromXml(doc: Document, nsResolver: (prefix: string | null) => string | null): string {
+function extractTextFromXml(
+  doc: Document,
+  nsResolver: (prefix: string | null) => string | null
+): string {
   const paragraphs: string[] = []
-  const pNodes = doc.evaluate('//w:p', doc, nsResolver, XPathResult.ORDERED_NODE_SNAPSHOT_TYPE, null)
+  const pNodes = doc.evaluate(
+    '//w:p',
+    doc,
+    nsResolver,
+    XPathResult.ORDERED_NODE_SNAPSHOT_TYPE,
+    null
+  )
 
   for (let i = 0; i < pNodes.snapshotLength; i++) {
     const pNode = pNodes.snapshotItem(i)
     if (!pNode) continue
 
     const runs: string[] = []
-    const rNodes = doc.evaluate('.//w:r/w:t', pNode, nsResolver, XPathResult.ORDERED_NODE_SNAPSHOT_TYPE, null)
+    const rNodes = doc.evaluate(
+      './/w:r/w:t',
+      pNode,
+      nsResolver,
+      XPathResult.ORDERED_NODE_SNAPSHOT_TYPE,
+      null
+    )
     for (let j = 0; j < rNodes.snapshotLength; j++) {
       const tNode = rNodes.snapshotItem(j)
       if (tNode?.textContent) runs.push(tNode.textContent)
@@ -47,9 +62,9 @@ export const docxHandler: FormatHandler = {
   label: 'Word Document',
   binaryMode: true,
   formatHint:
-    'This is a Word (.docx) document. read() returns basic text extraction. '
-    + 'For small documents (≤10K chars), full content is shown. '
-    + 'For larger documents, the first 10K chars are shown with a summary.',
+    'This is a Word (.docx) document. read() returns basic text extraction. ' +
+    'For small documents (≤10K chars), full content is shown. ' +
+    'For larger documents, the first 10K chars are shown with a summary.',
 
   async read(data: ArrayBuffer | Uint8Array, path: string): Promise<FormatReadResult> {
     const input = data instanceof ArrayBuffer ? new Uint8Array(data) : data
@@ -88,8 +103,8 @@ export const docxHandler: FormatHandler = {
     // Namespace resolver for Word ML
     const nsResolver = (prefix: string | null): string | null => {
       const ns: Record<string, string> = {
-        'w': 'http://schemas.openxmlformats.org/wordprocessingml/2006/main',
-        'r': 'http://schemas.openxmlformats.org/officeDocument/2006/relationships',
+        w: 'http://schemas.openxmlformats.org/wordprocessingml/2006/main',
+        r: 'http://schemas.openxmlformats.org/officeDocument/2006/relationships',
       }
       return prefix ? (ns[prefix] ?? null) : null
     }
@@ -111,13 +126,7 @@ export const docxHandler: FormatHandler = {
     if (totalChars <= FULL_TEXT_THRESHOLD) {
       // Small document: full content
       return {
-        content: [
-          ...header,
-          '',
-          '--- Full Content ---',
-          '',
-          text,
-        ].join('\n'),
+        content: [...header, '', '--- Full Content ---', '', text].join('\n'),
         kind: 'docx',
         metadata: { totalParagraphs, totalChars },
       }
@@ -127,16 +136,15 @@ export const docxHandler: FormatHandler = {
     const truncated = text.slice(0, FULL_TEXT_THRESHOLD)
     // Find last newline within threshold to avoid cutting mid-paragraph
     const lastNewline = truncated.lastIndexOf('\n')
-    const previewText = lastNewline > FULL_TEXT_THRESHOLD * 0.8
-      ? text.slice(0, lastNewline)
-      : truncated
+    const previewText =
+      lastNewline > FULL_TEXT_THRESHOLD * 0.8 ? text.slice(0, lastNewline) : truncated
     const remainingChars = totalChars - previewText.length
 
     return {
       content: [
         ...header,
         '',
-        `--- First ${(previewText.length).toLocaleString()} of ${totalChars.toLocaleString()} characters ---`,
+        `--- First ${previewText.length.toLocaleString()} of ${totalChars.toLocaleString()} characters ---`,
         '',
         previewText,
         '',

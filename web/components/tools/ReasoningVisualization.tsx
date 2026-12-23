@@ -235,7 +235,7 @@ export function ReasoningVisualization({
           </>
         ) : (
           <>
-            <Loader2 className="h-4 w-4 animate-spin text-tertiary dark:text-muted" />
+            <Loader2 className="text-tertiary h-4 w-4 animate-spin dark:text-muted" />
             <span className="text-secondary dark:text-muted">Processing...</span>
           </>
         )}
@@ -298,7 +298,7 @@ export function ReasoningVisualization({
               className={`rounded-lg border ${
                 step.status === 'in_progress'
                   ? 'border-primary-100 bg-primary-50'
-                  : 'border border-border dark:border-border bg-white dark:border-border dark:bg-card'
+                  : 'border border-border bg-white dark:border-border dark:bg-card'
               } transition-colors`}
             >
               <button
@@ -327,21 +327,25 @@ export function ReasoningVisualization({
                 <div className="min-w-0 flex-1">
                   <p
                     className={`text-sm font-medium ${
-                      step.status === 'in_progress' ? 'text-primary-700 dark:text-primary-700' : 'text-secondary dark:text-foreground'
+                      step.status === 'in_progress'
+                        ? 'text-primary-700 dark:text-primary-700'
+                        : 'text-secondary dark:text-foreground'
                     }`}
                   >
                     {step.title}
                   </p>
                   {step.description && isExpanded && (
-                    <p className="mt-1 text-xs text-secondary dark:text-muted">{step.description}</p>
+                    <p className="mt-1 text-xs text-secondary dark:text-muted">
+                      {step.description}
+                    </p>
                   )}
                 </div>
                 {step.details && (
                   <div className="flex-shrink-0">
                     {isExpanded ? (
-                      <ChevronDown className="h-4 w-4 text-tertiary dark:text-muted" />
+                      <ChevronDown className="text-tertiary h-4 w-4 dark:text-muted" />
                     ) : (
-                      <ChevronRight className="h-4 w-4 text-tertiary dark:text-muted" />
+                      <ChevronRight className="text-tertiary h-4 w-4 dark:text-muted" />
                     )}
                   </div>
                 )}
@@ -349,8 +353,10 @@ export function ReasoningVisualization({
 
               {/* Expanded details */}
               {isExpanded && step.details && (
-                <div className="border-t border border-border dark:border-border px-3 pb-3 pt-2 dark:border-border">
-                  <p className="whitespace-pre-wrap text-xs text-secondary dark:text-muted">{step.details}</p>
+                <div className="border border-t border-border px-3 pb-3 pt-2 dark:border-border">
+                  <p className="whitespace-pre-wrap text-xs text-secondary dark:text-muted">
+                    {step.details}
+                  </p>
                 </div>
               )}
             </div>
@@ -368,39 +374,43 @@ export function ReasoningVisualization({
           return (
             <div
               key={toolCallStep.id}
-              className="border-primary-100 rounded-lg border bg-primary-50 p-3 dark:border-primary-100/40 dark:bg-primary-50/20"
+              className="rounded-lg border border-primary-100 bg-primary-50 p-3 dark:border-primary-100/40 dark:bg-primary-50/20"
             >
-            <div className="flex items-start gap-3">
-              <div className="rounded-full bg-primary-100 p-1 dark:bg-primary-100/30">
-                {(() => {
-                  const Icon = getToolIcon(tool.name)
-                  return <Icon className="h-3.5 w-3.5 animate-pulse text-primary-600" />
-                })()}
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-primary-700 text-sm font-medium dark:text-primary-700">{toolCallStep.title}</p>
-                <p className="mt-1 text-xs text-primary-700 dark:text-primary-700">{toolCallStep.description}</p>
+              <div className="flex items-start gap-3">
+                <div className="rounded-full bg-primary-100 p-1 dark:bg-primary-100/30">
+                  {(() => {
+                    const Icon = getToolIcon(tool.name)
+                    return <Icon className="h-3.5 w-3.5 animate-pulse text-primary-600" />
+                  })()}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium text-primary-700 dark:text-primary-700">
+                    {toolCallStep.title}
+                  </p>
+                  <p className="mt-1 text-xs text-primary-700 dark:text-primary-700">
+                    {toolCallStep.description}
+                  </p>
 
-                {/* Tool args preview */}
-                {argsText && (
-                  <div className="mt-2 rounded bg-white/50 p-2 dark:bg-card/60">
-                    <p className="font-mono text-xs text-primary-800 dark:text-primary-700">
-                      {argsText}
-                    </p>
-                  </div>
-                )}
+                  {/* Tool args preview */}
+                  {argsText && (
+                    <div className="mt-2 rounded bg-white/50 p-2 dark:bg-card/60">
+                      <p className="font-mono text-xs text-primary-800 dark:text-primary-700">
+                        {argsText}
+                      </p>
+                    </div>
+                  )}
+                </div>
+                <Loader2 className="h-4 w-4 animate-spin text-primary-600" />
               </div>
-              <Loader2 className="h-4 w-4 animate-spin text-primary-600" />
             </div>
-          </div>
           )
         })}
 
         {/* Empty state */}
         {steps.length === 0 && toolCallSteps.length === 0 && status !== 'complete' && (
           <div className="py-8 text-center">
-            <Brain className="mx-auto mb-2 h-8 w-8 text-tertiary dark:text-muted" />
-            <p className="text-sm text-tertiary dark:text-muted">
+            <Brain className="text-tertiary mx-auto mb-2 h-8 w-8 dark:text-muted" />
+            <p className="text-tertiary text-sm dark:text-muted">
               {status === 'thinking' || status === 'reasoning'
                 ? 'AI is thinking...'
                 : 'Processing your request...'}
@@ -428,7 +438,7 @@ export function InlineReasoning({ reasoning, isStreaming }: InlineReasoningProps
 
   return (
     <details
-      className={`group my-2 rounded-lg border ${isStreaming ? 'border-primary-100 bg-primary-50 dark:border-primary-100/40 dark:bg-primary-50/20' : 'border border-border dark:border-border bg-muted dark:bg-muted dark:border-border dark:bg-card'}`}
+      className={`group my-2 rounded-lg border ${isStreaming ? 'border-primary-100 bg-primary-50 dark:border-primary-100/40 dark:bg-primary-50/20' : 'border border-border bg-muted dark:border-border dark:bg-card dark:bg-muted'}`}
       open={isExpanded}
       onToggle={(e) => setIsExpanded(e.currentTarget.open)}
     >
@@ -436,14 +446,20 @@ export function InlineReasoning({ reasoning, isStreaming }: InlineReasoningProps
         <Brain
           className={`h-4 w-4 ${isStreaming ? 'animate-pulse text-primary-600' : 'text-tertiary dark:text-muted'}`}
         />
-        <span className={isStreaming ? 'text-primary-700 font-medium dark:text-primary-700' : 'text-secondary dark:text-muted'}>
+        <span
+          className={
+            isStreaming
+              ? 'font-medium text-primary-700 dark:text-primary-700'
+              : 'text-secondary dark:text-muted'
+          }
+        >
           {isStreaming ? 'Thinking...' : 'Thought Process'}
         </span>
         <ChevronRight
-          className={`ml-auto h-4 w-4 text-tertiary dark:text-muted transition-transform group-open:rotate-90`}
+          className={`text-tertiary ml-auto h-4 w-4 transition-transform group-open:rotate-90 dark:text-muted`}
         />
       </summary>
-      <div className="border-t border border-border dark:border-border px-3 py-2 dark:border-border">
+      <div className="border border-t border-border px-3 py-2 dark:border-border">
         <p className="whitespace-pre-wrap text-sm text-secondary dark:text-muted">{reasoning}</p>
       </div>
     </details>
@@ -483,7 +499,9 @@ export function ProgressBar({
           style={{ width: `${progress * 100}%` }}
         />
       </div>
-      {message && <span className="whitespace-nowrap text-xs text-secondary dark:text-muted">{message}</span>}
+      {message && (
+        <span className="whitespace-nowrap text-xs text-secondary dark:text-muted">{message}</span>
+      )}
     </div>
   )
 }

@@ -55,7 +55,15 @@ const RootFileTreePanel = memo(function RootFileTreePanel({
   rootsLength: number
   onFileSelect: (fullPath: string, handle: FileSystemFileHandle | null) => void
   onInspect?: ((fullPath: string, handle: FileSystemFileHandle | null) => void) | undefined
-  onFileDelete?: (rootName: string, path: string, node: { kind: 'file' | 'directory'; handle: FileSystemFileHandle | FileSystemDirectoryHandle | null }, pos: { x: number; y: number }) => void
+  onFileDelete?: (
+    rootName: string,
+    path: string,
+    node: {
+      kind: 'file' | 'directory'
+      handle: FileSystemFileHandle | FileSystemDirectoryHandle | null
+    },
+    pos: { x: number; y: number }
+  ) => void
   onRevealComplete?: (() => void) | undefined
   collapsed: boolean
   onToggleCollapse: (rootName: string) => void
@@ -97,7 +105,14 @@ const RootFileTreePanel = memo(function RootFileTreePanel({
   )
 
   const handleDelete = useCallback(
-    (path: string, node: { kind: 'file' | 'directory'; handle: FileSystemFileHandle | FileSystemDirectoryHandle | null }, pos: { x: number; y: number }) => {
+    (
+      path: string,
+      node: {
+        kind: 'file' | 'directory'
+        handle: FileSystemFileHandle | FileSystemDirectoryHandle | null
+      },
+      pos: { x: number; y: number }
+    ) => {
       // Pass '__opfs__' sentinel for virtual root so the delete handler knows
       // not to prepend rootName to the path.
       onFileDelete?.(root.id === '__opfs__' ? '__opfs__' : root.name, path, node, pos)
@@ -116,11 +131,12 @@ const RootFileTreePanel = memo(function RootFileTreePanel({
     return null
   }, [revealTargetPath, selectedFilePath, root.name, root.id, rootsLength])
 
-  const rootSelectedPath = root.id === '__opfs__'
-    ? selectedFilePath ?? null
-    : selectedFilePath?.startsWith(`${root.name}/`)
-      ? selectedFilePath.slice(root.name.length + 1)
-      : null
+  const rootSelectedPath =
+    root.id === '__opfs__'
+      ? (selectedFilePath ?? null)
+      : selectedFilePath?.startsWith(`${root.name}/`)
+        ? selectedFilePath.slice(root.name.length + 1)
+        : null
 
   // Auto-expand when there's a revealTarget for this root
   const shouldReveal = rootRevealTarget !== null
@@ -135,7 +151,7 @@ const RootFileTreePanel = memo(function RootFileTreePanel({
           row needs a hover background spanning its full width, and padding on
           the same element would inset that background instead. */}
       <div className="px-2 pt-1.5">
-        <div className="flex w-full items-center gap-1.5 rounded-md text-xs font-semibold text-secondary transition-colors hover:bg-hover">
+        <div className="hover:bg-hover flex w-full items-center gap-1.5 rounded-md text-xs font-semibold text-secondary transition-colors">
           {/* The toggle button owns the whole row — name AND branch badge — so
               a click anywhere on the row expands/collapses the root. The badge
               used to sit outside the button and swallowed most of the row's
@@ -164,7 +180,7 @@ const RootFileTreePanel = memo(function RootFileTreePanel({
                 (browser FS Access or Native Host). OPFS entries sit at the
                 same level without a badge, so this is what tells them apart. */}
             <span
-              className="shrink-0 rounded border border-subtle px-1 text-[10px] font-normal leading-4 text-tertiary"
+              className="border-subtle text-tertiary shrink-0 rounded border px-1 text-[10px] font-normal leading-4"
               title={t('fileTree.localRoot')}
             >
               {t('fileTree.localRoot')}
@@ -173,11 +189,14 @@ const RootFileTreePanel = memo(function RootFileTreePanel({
                 branch badge keeps its natural size because this row is the only
                 place the branch is shown, so cutting it off loses information
                 the name can recover from the tooltip. */}
-            <GitBranchBadge info={gitBranch} className="min-w-0 shrink-0 justify-end overflow-hidden" />
+            <GitBranchBadge
+              info={gitBranch}
+              className="min-w-0 shrink-0 justify-end overflow-hidden"
+            />
           </button>
           <button
             type="button"
-            className="mr-1.5 shrink-0 rounded p-1 text-tertiary transition-colors hover:bg-border hover:text-secondary"
+            className="text-tertiary mr-1.5 shrink-0 rounded p-1 transition-colors hover:bg-border hover:text-secondary"
             title={t('common.refresh')}
             aria-label={t('common.refresh')}
             onClick={() => {
@@ -239,11 +258,26 @@ const OpfsFileTree = memo(function OpfsFileTree({
   excludeTopLevelNames?: string[]
   onFileSelect: (fullPath: string, handle: FileSystemFileHandle | null) => void
   onInspect?: ((fullPath: string, handle: FileSystemFileHandle | null) => void) | undefined
-  onFileDelete?: (rootName: string, path: string, node: { kind: 'file' | 'directory'; handle: FileSystemFileHandle | FileSystemDirectoryHandle | null }, pos: { x: number; y: number }) => void
+  onFileDelete?: (
+    rootName: string,
+    path: string,
+    node: {
+      kind: 'file' | 'directory'
+      handle: FileSystemFileHandle | FileSystemDirectoryHandle | null
+    },
+    pos: { x: number; y: number }
+  ) => void
   onRevealComplete?: (() => void) | undefined
 }) {
   const handleDelete = useCallback(
-    (path: string, node: { kind: 'file' | 'directory'; handle: FileSystemFileHandle | FileSystemDirectoryHandle | null }, pos: { x: number; y: number }) => {
+    (
+      path: string,
+      node: {
+        kind: 'file' | 'directory'
+        handle: FileSystemFileHandle | FileSystemDirectoryHandle | null
+      },
+      pos: { x: number; y: number }
+    ) => {
       // '__opfs__' sentinel: the delete handler must not prepend a root name.
       onFileDelete?.('__opfs__', path, node, pos)
     },
@@ -267,7 +301,7 @@ const OpfsFileTree = memo(function OpfsFileTree({
       selectedPath={selectedFilePath ?? null}
       onInspect={onInspect}
       onDelete={handleDelete}
-      revealTarget={rootsLength === 0 ? revealTargetPath ?? null : null}
+      revealTarget={rootsLength === 0 ? (revealTargetPath ?? null) : null}
       onRevealComplete={onRevealComplete}
       showHeader={false}
     />
@@ -300,7 +334,15 @@ export const ResourceTabPanel = memo(function ResourceTabPanel({
   rootsLength: number
   onFileSelect: (fullPath: string, handle: FileSystemFileHandle | null) => void
   onInspect?: ((fullPath: string, handle: FileSystemFileHandle | null) => void) | undefined
-  onFileDelete?: (rootName: string, path: string, node: { kind: 'file' | 'directory'; handle: FileSystemFileHandle | FileSystemDirectoryHandle | null }, pos: { x: number; y: number }) => void
+  onFileDelete?: (
+    rootName: string,
+    path: string,
+    node: {
+      kind: 'file' | 'directory'
+      handle: FileSystemFileHandle | FileSystemDirectoryHandle | null
+    },
+    pos: { x: number; y: number }
+  ) => void
   onRevealComplete?: (() => void) | undefined
   activeProjectId: string | null
   t: (key: string, params?: Record<string, string | number>) => string
@@ -346,29 +388,32 @@ export const ResourceTabPanel = memo(function ResourceTabPanel({
   const addRoot = useFolderAccessStore((s) => s.addRoot)
   const addNativeHostRoot = useFolderAccessStore((s) => s.addNativeHostRoot)
   const [isAddingFolder, setIsAddingFolder] = useState(false)
-  const handleChooseLocalFolder = useCallback(async (route: 'browser' | 'native-host') => {
-    if (!canAddFolder || isAddingFolder) return
-    setIsAddingFolder(true)
-    try {
-      if (route === 'native-host') {
-        await addNativeHostRoot()
-        return
+  const handleChooseLocalFolder = useCallback(
+    async (route: 'browser' | 'native-host') => {
+      if (!canAddFolder || isAddingFolder) return
+      setIsAddingFolder(true)
+      try {
+        if (route === 'native-host') {
+          await addNativeHostRoot()
+          return
+        }
+        if (isSidePanel) {
+          const url = new URL(window.location.href)
+          url.hash = ''
+          url.search = activeProjectId ? `?projectId=${encodeURIComponent(activeProjectId)}` : ''
+          url.pathname = '/folder-pick'
+          window.open(url.toString(), '_blank', 'noopener')
+          return
+        }
+        await addRoot()
+      } catch (error) {
+        console.error('[Sidebar] Failed to open folder:', error)
+      } finally {
+        setIsAddingFolder(false)
       }
-      if (isSidePanel) {
-        const url = new URL(window.location.href)
-        url.hash = ''
-        url.search = activeProjectId ? `?projectId=${encodeURIComponent(activeProjectId)}` : ''
-        url.pathname = '/folder-pick'
-        window.open(url.toString(), '_blank', 'noopener')
-        return
-      }
-      await addRoot()
-    } catch (error) {
-      console.error('[Sidebar] Failed to open folder:', error)
-    } finally {
-      setIsAddingFolder(false)
-    }
-  }, [addNativeHostRoot, addRoot, activeProjectId, canAddFolder, isAddingFolder, isSidePanel])
+    },
+    [addNativeHostRoot, addRoot, activeProjectId, canAddFolder, isAddingFolder, isSidePanel]
+  )
 
   const handleToggleCollapse = useCallback((rootName: string) => {
     setCollapsedRoots((prev) => {
@@ -383,9 +428,7 @@ export const ResourceTabPanel = memo(function ResourceTabPanel({
   }, [])
 
   return (
-    <div
-      className="border-subtle flex h-full flex-col overflow-hidden border-t dark:bg-card"
-    >
+    <div className="border-subtle flex h-full flex-col overflow-hidden border-t dark:bg-card">
       {/* Tab buttons — pill row, no divider under it: the design separates the
           two panels, not the tab bar from its content. */}
       <div className="mb-0.5 flex shrink-0 items-center gap-1 px-1.5 pt-1">
@@ -429,14 +472,17 @@ export const ResourceTabPanel = memo(function ResourceTabPanel({
       </div>
 
       {/* Tab content */}
-      <div className="border-subtle flex-1 overflow-hidden border-t bg-white dark:border-border dark:bg-card" data-tour="file-tree">
-        {resourceTab === 'files' && (
-          mountedRoots.length === 0 && opfsDisplayableCount === 0 ? (
+      <div
+        className="border-subtle flex-1 overflow-hidden border-t bg-white dark:border-border dark:bg-card"
+        data-tour="file-tree"
+      >
+        {resourceTab === 'files' &&
+          (mountedRoots.length === 0 && opfsDisplayableCount === 0 ? (
             <div className="flex h-full flex-col justify-center px-4 py-5">
               <div className="w-full max-w-sm">
                 {/* text-balance: keeps the two bullets from leaving an orphan
                     character on the last line of a narrow sidebar. */}
-                <h3 className="mb-2.5 w-full text-center text-[13px] font-semibold leading-5 text-balance text-secondary">
+                <h3 className="mb-2.5 w-full text-balance text-center text-[13px] font-semibold leading-5 text-secondary">
                   {t('sidebar.localFilesEmpty.title')}
                 </h3>
                 <ul className="w-full list-disc pl-[18px] text-[13px] leading-[1.65] text-muted-foreground">
@@ -459,9 +505,11 @@ export const ResourceTabPanel = memo(function ResourceTabPanel({
                             disabled={isAddingFolder}
                             aria-haspopup="menu"
                           >
-                            {isAddingFolder
-                              ? <Icon name="loading" className="h-4 w-4 animate-spin" />
-                              : <Icon name="folderOpen" className="h-4 w-4" />}
+                            {isAddingFolder ? (
+                              <Icon name="loading" className="h-4 w-4 animate-spin" />
+                            ) : (
+                              <Icon name="folderOpen" className="h-4 w-4" />
+                            )}
                             {t('projectRoots.chooseLocalFolder')}
                             <Icon name="chevronDown" className="h-3.5 w-3.5 opacity-60" />
                           </BrandButton>
@@ -475,11 +523,15 @@ export const ResourceTabPanel = memo(function ResourceTabPanel({
                           collisionPadding={8}
                           className="min-w-[200px]"
                         >
-                          <DropdownMenuItem onSelect={() => void handleChooseLocalFolder('browser')}>
+                          <DropdownMenuItem
+                            onSelect={() => void handleChooseLocalFolder('browser')}
+                          >
                             <Icon name="folderOpen" className="h-4 w-4" />
                             <span>{t('projectRoots.openLocalFolder')}</span>
                           </DropdownMenuItem>
-                          <DropdownMenuItem onSelect={() => void handleChooseLocalFolder('native-host')}>
+                          <DropdownMenuItem
+                            onSelect={() => void handleChooseLocalFolder('native-host')}
+                          >
                             <Icon name="folderOpen" className="h-4 w-4" />
                             <span>{t('projectRoots.openViaNativeHost')}</span>
                           </DropdownMenuItem>
@@ -489,12 +541,18 @@ export const ResourceTabPanel = memo(function ResourceTabPanel({
                       <BrandButton
                         variant="outline"
                         className="h-9 gap-2 px-4 text-sm"
-                        onClick={() => void handleChooseLocalFolder(nativeHostAvailable ? 'native-host' : 'browser')}
+                        onClick={() =>
+                          void handleChooseLocalFolder(
+                            nativeHostAvailable ? 'native-host' : 'browser'
+                          )
+                        }
                         disabled={isAddingFolder}
                       >
-                        {isAddingFolder
-                          ? <Icon name="loading" className="h-4 w-4 animate-spin" />
-                          : <Icon name="folderOpen" className="h-4 w-4" />}
+                        {isAddingFolder ? (
+                          <Icon name="loading" className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <Icon name="folderOpen" className="h-4 w-4" />
+                        )}
                         {t('projectRoots.chooseLocalFolder')}
                       </BrandButton>
                     )}
@@ -536,8 +594,7 @@ export const ResourceTabPanel = memo(function ResourceTabPanel({
                 />
               )}
             </div>
-          )
-        )}
+          ))}
 
         {/* Plugins tab content hidden for now */}
         {/* resourceTab === 'plugins' && (

@@ -464,8 +464,10 @@ class SQLiteWorkerClient {
       })
       began = true
       const tx: SQLiteTransaction = {
-        queryAll: <U = unknown>(sql: string, params: unknown[] = []) => this.sendQueryAll<U>(sql, params),
-        queryFirst: <U = unknown>(sql: string, params: unknown[] = []) => this.sendQueryFirst<U>(sql, params),
+        queryAll: <U = unknown>(sql: string, params: unknown[] = []) =>
+          this.sendQueryAll<U>(sql, params),
+        queryFirst: <U = unknown>(sql: string, params: unknown[] = []) =>
+          this.sendQueryFirst<U>(sql, params),
         execute: (sql: string, params: unknown[] = []) => this.sendExecute(sql, params),
       }
       const result = await callback(tx)
@@ -663,7 +665,8 @@ class SQLiteDatabaseManager {
     if (
       this.initializationStartedAt === null ||
       Date.now() - this.initializationStartedAt < minElapsedMs
-    ) return
+    )
+      return
     this.initializationGeneration++
     this.workerClient?.dispose(new Error('SQLite initialization superseded'))
     this.workerClient = null
@@ -1102,9 +1105,7 @@ export async function exportSQLiteDB(): Promise<{ blob: Blob; filename: string }
   const stem = SQLITE_DB_FILENAME.replace(/\.sqlite$/, '')
   const filename = `${stem}_${ts}.sqlite`
 
-  console.log(
-    `[SQLite] Exported database: ${file.size} bytes → ${filename}`
-  )
+  console.log(`[SQLite] Exported database: ${file.size} bytes → ${filename}`)
 
   // file is already a Blob, just return it
   return { blob: file, filename }

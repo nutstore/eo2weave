@@ -137,7 +137,9 @@ function copyTableRows(sourceDb: any, targetDb: any, tableName: string): number 
   const placeholders = columns.map((_, index) => `?${index + 1}`).join(', ')
 
   const selectStmt = sourceDb.prepare(`SELECT ${columnList} FROM ${quotedTable}`)
-  const insertStmt = targetDb.prepare(`INSERT INTO ${quotedTable} (${columnList}) VALUES (${placeholders})`)
+  const insertStmt = targetDb.prepare(
+    `INSERT INTO ${quotedTable} (${columnList}) VALUES (${placeholders})`
+  )
 
   let copied = 0
   try {
@@ -208,7 +210,9 @@ async function migrateMessagesFromJsonBlob(dbHandle: any): Promise<void> {
     }
     legacyColumnStmt.finalize()
     if (!hasLegacyColumn) {
-      console.log('[SQLite Worker] Message migration skipped: conversations.messages_json does not exist')
+      console.log(
+        '[SQLite Worker] Message migration skipped: conversations.messages_json does not exist'
+      )
       return
     }
 
@@ -281,7 +285,16 @@ async function migrateMessagesFromJsonBlob(dbHandle: any): Promise<void> {
           dbHandle.exec({
             sql: `INSERT OR IGNORE INTO messages (id, conversation_id, role, content_json, meta_json, timestamp, seq, created_at)
                   VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-            bind: [msg.id, row.id, msg.role, contentJson, metaJson, msg.timestamp, i, msg.timestamp || Date.now()],
+            bind: [
+              msg.id,
+              row.id,
+              msg.role,
+              contentJson,
+              metaJson,
+              msg.timestamp,
+              i,
+              msg.timestamp || Date.now(),
+            ],
           })
         }
         const afterStmt = dbHandle.prepare(
@@ -302,7 +315,11 @@ async function migrateMessagesFromJsonBlob(dbHandle: any): Promise<void> {
           totalConversations++
         }
       } catch (error) {
-        try { dbHandle.exec('ROLLBACK') } catch { /* ignore */ }
+        try {
+          dbHandle.exec('ROLLBACK')
+        } catch {
+          /* ignore */
+        }
         console.error(`[SQLite Worker] Message migration failed for conversation ${row.id}:`, error)
         // Continue with other conversations instead of failing completely
       }
@@ -447,7 +464,16 @@ async function backfillLegacyMessagesFromSahpoolIfNeeded(currentDb: any): Promis
           currentDb.exec({
             sql: `INSERT OR IGNORE INTO messages (id, conversation_id, role, content_json, meta_json, timestamp, seq, created_at)
                   VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-            bind: [msg.id, row.id, msg.role, contentJson, metaJson, msg.timestamp, i, msg.timestamp || Date.now()],
+            bind: [
+              msg.id,
+              row.id,
+              msg.role,
+              contentJson,
+              metaJson,
+              msg.timestamp,
+              i,
+              msg.timestamp || Date.now(),
+            ],
           })
         }
 
@@ -466,7 +492,11 @@ async function backfillLegacyMessagesFromSahpoolIfNeeded(currentDb: any): Promis
         currentDb.exec('COMMIT')
         backfilledConversations++
       } catch {
-        try { currentDb.exec('ROLLBACK') } catch { /* ignore */ }
+        try {
+          currentDb.exec('ROLLBACK')
+        } catch {
+          /* ignore */
+        }
       }
     }
 
@@ -786,10 +816,7 @@ async function handleRecover() {
   // Step 2: Try regular OPFS reconnection when SAH pool is disabled/unavailable.
   if (sqlite3?.oo1?.OpfsDb) {
     try {
-      db = await openOpfsDbWithRetry(
-        () => new sqlite3.oo1.OpfsDb(DB_NAME),
-        recoverId
-      )
+      db = await openOpfsDbWithRetry(() => new sqlite3.oo1.OpfsDb(DB_NAME), recoverId)
       dbMode = 'opfs'
       db.exec({ sql: 'SELECT 1', returnValue: 'resultRows' })
 
@@ -802,7 +829,8 @@ async function handleRecover() {
       console.log(`[SQLite Worker] ${recoverId}: Recovery SUCCESS via regular OPFS`)
       return
     } catch (reconnectError) {
-      const errorMsg = reconnectError instanceof Error ? reconnectError.message : String(reconnectError)
+      const errorMsg =
+        reconnectError instanceof Error ? reconnectError.message : String(reconnectError)
       console.error(`[SQLite Worker] ${recoverId}: Regular OPFS reconnection FAILED:`, errorMsg)
       throw new Error(
         'DATABASE_INACCESSIBLE: Please refresh the page to restore database access. ' +
@@ -929,20 +957,14 @@ async function handleInit(reportProgress = false, _id: string = 'init') {
         error
       )
       // Fallback to regular opfs VFS
-      db = await openOpfsDbWithRetry(
-        () => new sqlite3!.oo1.OpfsDb(DB_NAME),
-        initId
-      )
+      db = await openOpfsDbWithRetry(() => new sqlite3!.oo1.OpfsDb(DB_NAME), initId)
       dbMode = 'opfs'
       poolUtil = null
     }
   } else if (sqlite3 && 'opfs' in sqlite3 && sqlite3.opfs) {
     // opfs-sahpool not available, use regular opfs VFS
     console.log(`[SQLite Worker] ${initId}: Using regular OPFS VFS`)
-    db = await openOpfsDbWithRetry(
-      () => new sqlite3.oo1.OpfsDb(DB_NAME),
-      initId
-    )
+    db = await openOpfsDbWithRetry(() => new sqlite3.oo1.OpfsDb(DB_NAME), initId)
     dbMode = 'opfs'
   } else {
     // OPFS completely unavailable - this MUST NOT fallback to memory mode
@@ -976,9 +998,7 @@ async function handleInit(reportProgress = false, _id: string = 'init') {
     }
 
     const errorMsg =
-      cause +
-      'Please refresh the page or switch to a supported browser. ' +
-      `[${diagnostics}]`
+      cause + 'Please refresh the page or switch to a supported browser. ' + `[${diagnostics}]`
     console.error('[SQLite Worker] OPFS unavailable: ' + diagnostics)
     throw new Error('OPFS_NOT_AVAILABLE: ' + errorMsg)
   }

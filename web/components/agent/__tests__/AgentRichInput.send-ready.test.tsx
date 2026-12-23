@@ -17,8 +17,7 @@ vi.mock('@/i18n', () => ({
 }))
 
 vi.mock('@/i18n/store', () => ({
-  useI18nStore: (selector: (state: { locale: string }) => unknown) =>
-    selector({ locale: 'en-US' }),
+  useI18nStore: (selector: (state: { locale: string }) => unknown) => selector({ locale: 'en-US' }),
 }))
 
 vi.mock('@creatorweave/ui', () => ({
@@ -48,7 +47,7 @@ function renderComposer(isSendDisabled: boolean) {
         sendTitle: 'conversation.buttons.send',
         cancelTitle: 'conversation.buttons.stop',
       }}
-    />,
+    />
   )
 }
 

@@ -110,7 +110,7 @@ export class CredentialRegistry {
      * How long a restartable attempt may stay in flight before replacement.
      * A non-restartable attempt remains single-flight until it settles.
      */
-    private readonly abandonAfterMs: number = 10_000,
+    private readonly abandonAfterMs: number = 10_000
   ) {}
 
   /**
@@ -180,7 +180,7 @@ export class CredentialRegistry {
   registerResolver(
     providerKey: string,
     resolver: CredentialResolver,
-    options: CredentialResolverOptions = {},
+    options: CredentialResolverOptions = {}
   ): () => void {
     const registration = { resolver, restartable: options.restartable === true }
     this.resolvers.set(providerKey, registration)
@@ -214,7 +214,10 @@ export class CredentialRegistry {
    * - A caller timeout does not cancel the attempt. Only explicitly restartable
    *   attempts may be abandoned; old verdicts cannot overwrite newer commits.
    */
-  async resolve(providerKey: string, options: { refresh?: boolean } = {}): Promise<CredentialState> {
+  async resolve(
+    providerKey: string,
+    options: { refresh?: boolean } = {}
+  ): Promise<CredentialState> {
     // One deadline for the WHOLE call: waiting for a plain attempt and then
     // running a refreshing one must not add up to twice the contract (#286
     // review).
@@ -224,7 +227,7 @@ export class CredentialRegistry {
   private async resolveWithin(
     providerKey: string,
     refresh: boolean,
-    deadline: number,
+    deadline: number
   ): Promise<CredentialState> {
     const running = this.takeInflight(providerKey)
 
@@ -255,7 +258,7 @@ export class CredentialRegistry {
       // Register the attempt before invoking user code: a synchronous throw can
       // notify a subscriber that immediately calls resolve() again.
       promise: Promise.resolve().then(() =>
-        this.runResolver(providerKey, registration.resolver, refresh, version, controller.signal),
+        this.runResolver(providerKey, registration.resolver, refresh, version, controller.signal)
       ),
     }
     this.inflight.set(providerKey, attempt)
@@ -280,7 +283,11 @@ export class CredentialRegistry {
     const attempt = this.inflight.get(providerKey)
     if (!attempt) return undefined
     const superseded = this.versionOf(providerKey) !== attempt.version
-    if (!attempt.restartable || (!superseded && Date.now() - attempt.startedAt < this.abandonAfterMs)) return attempt
+    if (
+      !attempt.restartable ||
+      (!superseded && Date.now() - attempt.startedAt < this.abandonAfterMs)
+    )
+      return attempt
     this.inflight.delete(providerKey)
     // The abandoned attempt is VOID: bump the version so its late verdict can
     // never beat the attempt that replaces it, and abort so a resolver that
@@ -295,7 +302,7 @@ export class CredentialRegistry {
     resolver: CredentialResolver,
     refresh: boolean,
     version: number,
-    signal: AbortSignal,
+    signal: AbortSignal
   ): Promise<CredentialState> {
     let verdict: CredentialVerdict
     try {
@@ -318,7 +325,7 @@ export class CredentialRegistry {
   private async wait(
     providerKey: string,
     attempt: InflightAttempt,
-    deadlineAt: number,
+    deadlineAt: number
   ): Promise<{ state: CredentialState; timedOut: boolean }> {
     const remaining = Math.max(0, deadlineAt - Date.now())
     let timer: ReturnType<typeof setTimeout> | undefined

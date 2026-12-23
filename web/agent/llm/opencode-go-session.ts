@@ -20,7 +20,7 @@ export const OPENCODE_GO_PROVIDER = 'opencode-go'
 export function opencodeGoSessionHeaders(
   provider: string | undefined,
   sessionId: string | undefined,
-  existing?: Record<string, string>,
+  existing?: Record<string, string>
 ): Record<string, string> | undefined {
   if (provider !== OPENCODE_GO_PROVIDER || !sessionId) return undefined
   return { ...(existing ?? {}), 'x-opencode-session': sessionId }

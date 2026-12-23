@@ -20,14 +20,10 @@ export const ExtensionErrorCard = memo(function ExtensionErrorCard({
     <div className="my-2 overflow-hidden rounded-xl border border-danger/20 bg-danger-bg">
       <div className="flex items-center gap-2 border-b border-danger/20 px-4 py-2.5">
         <Globe className="h-4 w-4 text-danger" />
-        <span className="text-sm font-medium text-danger">
-          {t('extension.errorCardTitle')}
-        </span>
+        <span className="text-sm font-medium text-danger">{t('extension.errorCardTitle')}</span>
       </div>
       <div className="px-4 py-3">
-        <p className="text-sm text-danger">
-          {t('extension.errorCardDescription')}
-        </p>
+        <p className="text-sm text-danger">{t('extension.errorCardDescription')}</p>
         <ul className="mt-2.5 space-y-1.5">
           <li className="flex items-center gap-2 text-sm text-danger">
             <Search className="h-3.5 w-3.5 shrink-0" />
@@ -50,9 +46,7 @@ export const ExtensionErrorCard = memo(function ExtensionErrorCard({
           >
             {t('extension.errorCardAction')} →
           </button>
-          <span className="text-xs text-danger">
-            {t('extension.errorCardDismiss')}
-          </span>
+          <span className="text-xs text-danger">{t('extension.errorCardDismiss')}</span>
         </div>
       </div>
     </div>

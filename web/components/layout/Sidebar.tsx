@@ -14,7 +14,15 @@
  * File preview is handled by WorkspaceLayout (push-squeeze panel in main area).
  */
 
-import { useState, useCallback, useRef, useEffect, useMemo, memo, useSyncExternalStore } from 'react'
+import {
+  useState,
+  useCallback,
+  useRef,
+  useEffect,
+  useMemo,
+  memo,
+  useSyncExternalStore,
+} from 'react'
 import { useReducedMotion } from 'framer-motion'
 import { useShallow } from 'zustand/react/shallow'
 import { useRouter } from 'next/navigation'
@@ -29,7 +37,10 @@ import {
 import { useConversationStore } from '@/store/conversation.store'
 import { useScheduleStore } from '@/store/schedule.store'
 import { useConversationRuntimeStore } from '@/store/conversation-runtime.store'
-import { getPendingConversationIds, subscribePendingQuestions } from '@/store/pending-question.store'
+import {
+  getPendingConversationIds,
+  subscribePendingQuestions,
+} from '@/store/pending-question.store'
 import { useConversationContextStore } from '@/store/conversation-context.store'
 import { useWorkspaceStore } from '@/store/workspace.store'
 import { useProjectStore } from '@/store/project.store'
@@ -95,9 +106,7 @@ export const Sidebar = memo(function Sidebar({
   // cause unnecessary re-renders of the entire Sidebar (including buttons).
   // useShallow ensures stable references when the extracted values haven't changed.
   const conversationListItems = useConversationStore(
-    useShallow((s) =>
-      s.conversations.map((c) => ({ id: c.id, title: c.title, kind: c.kind }))
-    )
+    useShallow((s) => s.conversations.map((c) => ({ id: c.id, title: c.title, kind: c.kind })))
   )
 
   // Subscribe to runtime store for running status — this ensures Sidebar
@@ -124,7 +133,7 @@ export const Sidebar = memo(function Sidebar({
   const waitingSet = useSyncExternalStore(
     subscribePendingQuestions,
     getPendingConversationIds,
-    getPendingConversationIds,
+    getPendingConversationIds
   )
 
   // Multi-root: get all roots from folder-access store
@@ -166,9 +175,12 @@ export const Sidebar = memo(function Sidebar({
   // the /chats space and are rejected by that route sync, so they never
   // appear here regardless of which workspace hosts them.
   const scopedConversations = useMemo(
-    () => conversationListItems.filter(
-      (conv) => conv.kind !== 'direct' && (scopedWorkspaceIdSet.has(conv.id) || conv.id === activeWorkspaceId)
-    ),
+    () =>
+      conversationListItems.filter(
+        (conv) =>
+          conv.kind !== 'direct' &&
+          (scopedWorkspaceIdSet.has(conv.id) || conv.id === activeWorkspaceId)
+      ),
     [conversationListItems, scopedWorkspaceIdSet, activeWorkspaceId]
   )
   const pendingCountByConversationId = useMemo(() => {
@@ -202,33 +214,31 @@ export const Sidebar = memo(function Sidebar({
   // Pin state from workspace store
   const pinnedIds = useWorkspaceStore((state) => state.pinnedWorkspaceIds)
 
-  const displayedConversations = useMemo(
-    () => {
-      const filtered = scopedConversations.filter((conv) => {
-        const status = workspaceStatusMap.get(conv.id) || 'active'
-        return workspaceTab === 'active' ? status !== 'archived' : status === 'archived'
-      })
-      // Sort: pinned items in pin order, unpinned by lastAccessedAt desc.
-      // Pinned order is positional (from pinnedIds), so a lastAccessedAt
-      // touch during refresh cannot reorder pinned items.
-      const pinnedOrder = new Map<string, number>()
-      pinnedIds.forEach((id, index) => pinnedOrder.set(id, index))
-      const pinnedSet = new Set(pinnedIds)
-      return [...filtered].sort((a, b) => {
-        const aPinned = pinnedSet.has(a.id)
-        const bPinned = pinnedSet.has(b.id)
-        if (aPinned && bPinned) {
-          return (pinnedOrder.get(a.id) ?? 0) - (pinnedOrder.get(b.id) ?? 0)
-        }
-        if (aPinned) return -1
-        if (bPinned) return 1
-        return (lastAccessedAtMap.get(b.id) ?? 0) - (lastAccessedAtMap.get(a.id) ?? 0)
-      })
-    },
-    [scopedConversations, workspaceTab, workspaceStatusMap, pinnedIds, lastAccessedAtMap]
-  )
+  const displayedConversations = useMemo(() => {
+    const filtered = scopedConversations.filter((conv) => {
+      const status = workspaceStatusMap.get(conv.id) || 'active'
+      return workspaceTab === 'active' ? status !== 'archived' : status === 'archived'
+    })
+    // Sort: pinned items in pin order, unpinned by lastAccessedAt desc.
+    // Pinned order is positional (from pinnedIds), so a lastAccessedAt
+    // touch during refresh cannot reorder pinned items.
+    const pinnedOrder = new Map<string, number>()
+    pinnedIds.forEach((id, index) => pinnedOrder.set(id, index))
+    const pinnedSet = new Set(pinnedIds)
+    return [...filtered].sort((a, b) => {
+      const aPinned = pinnedSet.has(a.id)
+      const bPinned = pinnedSet.has(b.id)
+      if (aPinned && bPinned) {
+        return (pinnedOrder.get(a.id) ?? 0) - (pinnedOrder.get(b.id) ?? 0)
+      }
+      if (aPinned) return -1
+      if (bPinned) return 1
+      return (lastAccessedAtMap.get(b.id) ?? 0) - (lastAccessedAtMap.get(a.id) ?? 0)
+    })
+  }, [scopedConversations, workspaceTab, workspaceStatusMap, pinnedIds, lastAccessedAtMap])
   const archivedCount = useMemo(
-    () => scopedConversations.filter((conv) => workspaceStatusMap.get(conv.id) === 'archived').length,
+    () =>
+      scopedConversations.filter((conv) => workspaceStatusMap.get(conv.id) === 'archived').length,
     [scopedConversations, workspaceStatusMap]
   )
   const activeCount = useMemo(
@@ -238,7 +248,10 @@ export const Sidebar = memo(function Sidebar({
 
   // Schedule badges: subscribe to workspaceScheduleCount map (only re-renders when counts change)
   const workspaceScheduleCount = useScheduleStore((s) => s.workspaceScheduleCount)
-  const scopedConversationIds = useMemo(() => scopedConversations.map((conv) => conv.id), [scopedConversations])
+  const scopedConversationIds = useMemo(
+    () => scopedConversations.map((conv) => conv.id),
+    [scopedConversations]
+  )
   const conversationRatio = panelSizes.conversationRatio
 
   const closeMobileSidebar = useCallback(() => {
@@ -413,10 +426,13 @@ export const Sidebar = memo(function Sidebar({
     setCollapsed(storePanelState.sidebarCollapsed)
   }, [storePanelState.sidebarCollapsed])
 
-  const handleSetCollapsed = useCallback((value: boolean) => {
-    setCollapsed(value)
-    setSidebarCollapsed(value)
-  }, [setSidebarCollapsed])
+  const handleSetCollapsed = useCallback(
+    (value: boolean) => {
+      setCollapsed(value)
+      setSidebarCollapsed(value)
+    },
+    [setSidebarCollapsed]
+  )
 
   // The collapsed panel keeps its content mounted (so the fade has something to
   // fade) — make that hidden subtree non-interactive for keyboard/AT users.
@@ -440,7 +456,7 @@ export const Sidebar = memo(function Sidebar({
           isMobile
             ? undefined
             : {
-                width: collapsed ? 0 : (panelSizes.sidebarWidth || 280),
+                width: collapsed ? 0 : panelSizes.sidebarWidth || 280,
                 opacity: collapsed ? 0 : 1,
               }
         }
@@ -455,7 +471,7 @@ export const Sidebar = memo(function Sidebar({
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                className="inline-flex h-7 items-center gap-1 rounded-md px-1.5 text-sm font-semibold text-secondary outline-none transition-colors hover:bg-hover data-[state=open]:bg-hover focus-visible:ring-2 focus-visible:ring-primary-500"
+                className="hover:bg-hover data-[state=open]:bg-hover inline-flex h-7 items-center gap-1 rounded-md px-1.5 text-sm font-semibold text-secondary outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary-500"
                 aria-label={`${t('sidebar.workspace')} (${workspaceTab === 'active' ? activeCount : archivedCount})`}
               >
                 <span>
@@ -463,7 +479,7 @@ export const Sidebar = memo(function Sidebar({
                     count: workspaceTab === 'active' ? activeCount : archivedCount,
                   })}
                 </span>
-                <Icon name="chevronDown" className="h-3.5 w-3.5 text-tertiary" />
+                <Icon name="chevronDown" className="text-tertiary h-3.5 w-3.5" />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-44 rounded-xl p-2">
@@ -472,14 +488,14 @@ export const Sidebar = memo(function Sidebar({
                 className={workspaceTab === 'active' ? 'bg-muted font-medium text-secondary' : ''}
               >
                 {t('sidebar.activeTab')}
-                <span className="ml-auto text-tertiary">{activeCount}</span>
+                <span className="text-tertiary ml-auto">{activeCount}</span>
               </DropdownMenuItem>
               <DropdownMenuItem
                 onSelect={() => setWorkspaceTab('archived')}
                 className={workspaceTab === 'archived' ? 'bg-muted font-medium text-secondary' : ''}
               >
                 {t('sidebar.archivedTab')}
-                <span className="ml-auto text-tertiary">{archivedCount}</span>
+                <span className="text-tertiary ml-auto">{archivedCount}</span>
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -487,7 +503,7 @@ export const Sidebar = memo(function Sidebar({
             <BrandButton
               iconButton
               variant="ghost"
-              className="h-7 w-7 text-tertiary hover:bg-hover hover:text-secondary"
+              className="text-tertiary hover:bg-hover h-7 w-7 hover:text-secondary"
               onClick={() => onOpenSearch?.()}
               title={`${t('search.title')} (Ctrl/⌘+F)`}
               aria-label={t('search.title')}
@@ -497,7 +513,7 @@ export const Sidebar = memo(function Sidebar({
             <BrandButton
               iconButton
               variant="ghost"
-              className="h-7 w-7 text-tertiary hover:bg-hover hover:text-secondary"
+              className="text-tertiary hover:bg-hover h-7 w-7 hover:text-secondary"
               onClick={() => setBatchExportOpen(true)}
               title={t('conversation.batchExport.title')}
             >
@@ -506,7 +522,7 @@ export const Sidebar = memo(function Sidebar({
             <BrandButton
               iconButton
               variant="ghost"
-              className="h-7 w-7 text-tertiary hover:bg-danger-50 hover:text-danger-600 dark:hover:bg-danger-bg/20"
+              className="text-tertiary h-7 w-7 hover:bg-danger-50 hover:text-danger-600 dark:hover:bg-danger-bg/20"
               disabled={scopedConversationIds.length === 0 || clearingConversations}
               onClick={() => setClearConversationsDialogOpen(true)}
               title={t('sidebar.clearWorkspace')}
@@ -516,7 +532,7 @@ export const Sidebar = memo(function Sidebar({
             <BrandButton
               iconButton
               variant="ghost"
-              className="h-7 w-7 text-tertiary hover:bg-hover hover:text-secondary"
+              className="text-tertiary hover:bg-hover h-7 w-7 hover:text-secondary"
               onClick={() => {
                 if (isMobile) {
                   onRequestClose?.()
@@ -537,30 +553,30 @@ export const Sidebar = memo(function Sidebar({
             className="flex min-h-0 flex-1 flex-col overflow-hidden"
             style={hideProjectResources ? undefined : { height: `${conversationRatio}%` }}
           >
-          <ConversationList
-            conversations={displayedConversations}
-            showNewWorkspace={workspaceTab === 'active'}
-            onCreateNewWorkspace={handleCreateNewWorkspace}
-            activeProjectId={activeProjectId}
-            activeWorkspaceId={activeWorkspaceId}
-            runningSet={runningSet}
-            waitingSet={waitingSet}
-            pendingCountByConversationId={pendingCountByConversationId}
-            workspaceStatusMap={workspaceStatusMap}
-            pinnedIds={pinnedIds}
-            workspaceScheduleCount={workspaceScheduleCount}
-            reduceMotion={reduceMotion}
-            actions={conversationActions}
-            isRetryingLoad={isRetryingLoad}
-            onRetryLoad={handleRetryConversationsLoad}
-            t={t}
-          />
+            <ConversationList
+              conversations={displayedConversations}
+              showNewWorkspace={workspaceTab === 'active'}
+              onCreateNewWorkspace={handleCreateNewWorkspace}
+              activeProjectId={activeProjectId}
+              activeWorkspaceId={activeWorkspaceId}
+              runningSet={runningSet}
+              waitingSet={waitingSet}
+              pendingCountByConversationId={pendingCountByConversationId}
+              workspaceStatusMap={workspaceStatusMap}
+              pinnedIds={pinnedIds}
+              workspaceScheduleCount={workspaceScheduleCount}
+              reduceMotion={reduceMotion}
+              actions={conversationActions}
+              isRetryingLoad={isRetryingLoad}
+              onRetryLoad={handleRetryConversationsLoad}
+              t={t}
+            />
           </div>
 
           {/* Vertical drag divider */}
           {!isMobile && (
             <div
-              className="group relative flex h-1.5 shrink-0 cursor-row-resize items-center justify-center transition-colors hover:bg-hover"
+              className="hover:bg-hover group relative flex h-1.5 shrink-0 cursor-row-resize items-center justify-center transition-colors"
               onMouseDown={handleVerticalDragStart}
               title={t('sidebar.dragToResizeHeight')}
             >
@@ -574,25 +590,28 @@ export const Sidebar = memo(function Sidebar({
               Direct conversations have no folder semantics: the file tree,
               pending-changes and snapshot panels are hidden entirely. */}
           {!hideProjectResources && (
-          <div className="min-h-0 overflow-hidden" style={{ height: `${100 - conversationRatio}%` }}>
-            <ResourceTabPanel
-              resourceTab={resourceTab}
-              onTabChange={setResourceTab}
-              roots={displayRoots}
-              selectedFilePath={selectedFilePath}
-              revealTargetPath={revealTargetPath}
-              // Real (mounted) roots only: the virtual OPFS root always rides
-              // along, so displayRoots.length would break the "is this the
-              // only root" reveal heuristic in ResourceTabPanel.
-              rootsLength={roots.length}
-              onFileSelect={handleFileSelect}
-              onInspect={onInspect}
-              onFileDelete={fileActions.handleFileDelete}
-              onRevealComplete={onRevealComplete}
-              activeProjectId={activeProjectId}
-              t={t}
-            />
-          </div>
+            <div
+              className="min-h-0 overflow-hidden"
+              style={{ height: `${100 - conversationRatio}%` }}
+            >
+              <ResourceTabPanel
+                resourceTab={resourceTab}
+                onTabChange={setResourceTab}
+                roots={displayRoots}
+                selectedFilePath={selectedFilePath}
+                revealTargetPath={revealTargetPath}
+                // Real (mounted) roots only: the virtual OPFS root always rides
+                // along, so displayRoots.length would break the "is this the
+                // only root" reveal heuristic in ResourceTabPanel.
+                rootsLength={roots.length}
+                onFileSelect={handleFileSelect}
+                onInspect={onInspect}
+                onFileDelete={fileActions.handleFileDelete}
+                onRevealComplete={onRevealComplete}
+                activeProjectId={activeProjectId}
+                t={t}
+              />
+            </div>
           )}
         </div>
       </div>
@@ -605,7 +624,7 @@ export const Sidebar = memo(function Sidebar({
           onClick={() => handleSetCollapsed(false)}
           title={t('sidebar.expandSidebar')}
           aria-label={t('sidebar.expandSidebar')}
-          className="absolute left-2.5 top-3 z-20 grid h-7 w-7 place-items-center rounded-[7px] border border-[#dfe6e3] bg-white text-tertiary transition-colors hover:bg-[#f1f4f2] hover:text-secondary dark:border-border dark:bg-card dark:hover:bg-muted"
+          className="text-tertiary absolute left-2.5 top-3 z-20 grid h-7 w-7 place-items-center rounded-[7px] border border-[#dfe6e3] bg-white transition-colors hover:bg-[#f1f4f2] hover:text-secondary dark:border-border dark:bg-card dark:hover:bg-muted"
         >
           <Icon name="layoutAlignLeft" className="h-4 w-4" />
         </button>
@@ -615,7 +634,10 @@ export const Sidebar = memo(function Sidebar({
         conversationActions={conversationActions}
         fileActions={fileActions}
         scopedConversationIds={scopedConversationIds}
-        confirmDeleteTitle={displayedConversations.find((c) => c.id === conversationActions.confirmDeleteId)?.title || ''}
+        confirmDeleteTitle={
+          displayedConversations.find((c) => c.id === conversationActions.confirmDeleteId)?.title ||
+          ''
+        }
         t={t}
       />
 
@@ -628,7 +650,7 @@ export const Sidebar = memo(function Sidebar({
           title={t('sidebar.dragToResizeWidth')}
         >
           {/* center dot */}
-          <div className="group-hover:bg-primary-500 h-1 w-1 rounded-full bg-neutral-300 transition-colors" />
+          <div className="h-1 w-1 rounded-full bg-neutral-300 transition-colors group-hover:bg-primary-500" />
         </div>
       )}
 
@@ -644,10 +666,7 @@ export const Sidebar = memo(function Sidebar({
       )}
 
       {/* Batch export dialog (search + export conversations) */}
-      <BatchExportDialog
-        open={batchExportOpen}
-        onOpenChange={setBatchExportOpen}
-      />
+      <BatchExportDialog open={batchExportOpen} onOpenChange={setBatchExportOpen} />
     </>
   )
 })

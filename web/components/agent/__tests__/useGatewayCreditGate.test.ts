@@ -43,8 +43,8 @@ describe('isGatedBy', () => {
         limits({
           available_credit: 0,
           monthly_claim: { claim_month: '2026-12', status: 'not_claimed', claimable_credit: 400 },
-        }),
-      ),
+        })
+      )
     ).toBe(true)
   })
 
@@ -54,8 +54,8 @@ describe('isGatedBy', () => {
         limits({
           available_credit: 400,
           monthly_claim: { claim_month: '2026-12', status: 'not_claimed', claimable_credit: 400 },
-        }),
-      ),
+        })
+      )
     ).toBe(false)
   })
 
@@ -66,8 +66,8 @@ describe('isGatedBy', () => {
         limits({
           available_credit: 0,
           monthly_claim: { claim_month: '2026-12', status: 'claimed' },
-        }),
-      ),
+        })
+      )
     ).toBe(false)
   })
 
@@ -77,8 +77,8 @@ describe('isGatedBy', () => {
         limits({
           available_credit: 0,
           monthly_claim: { claim_month: '2026-12', status: 'unknown' },
-        }),
-      ),
+        })
+      )
     ).toBe(false)
   })
 
@@ -92,8 +92,8 @@ describe('isGatedBy', () => {
         limits({
           available_credit: undefined as unknown as number,
           monthly_claim: { claim_month: '2026-12', status: 'not_claimed' },
-        }),
-      ),
+        })
+      )
     ).toBe(false)
   })
 })

@@ -22,12 +22,16 @@ function createMemoryFile() {
           if (typeof data === 'string') buffer += data
           else buffer += new TextDecoder().decode(data)
         },
-        close: async () => { content += buffer },
+        close: async () => {
+          content += buffer
+        },
         seek: async () => {},
         truncate: async () => {},
       }
     },
-    setContent: (s: string) => { content = s },
+    setContent: (s: string) => {
+      content = s
+    },
   }
 }
 
@@ -40,7 +44,9 @@ function createMockFileHandle(file: MemoryFile) {
     kind: 'file' as const,
     isSameEntry: async () => false,
     move: async () => {},
-    remove: async () => { file.setContent('') },
+    remove: async () => {
+      file.setContent('')
+    },
   }
 }
 
@@ -101,12 +107,21 @@ describe('TranscriptWriter', () => {
     const writer = new TranscriptWriter(handle as unknown as FileSystemFileHandle, 'a')
     await writer.open()
     await writer.append({
-      id: 'm1', role: 'assistant', content: null, timestamp: 1,
-      toolCalls: [{ id: 'tc1', type: 'function', function: { name: 'read_file', arguments: '{}' } }],
+      id: 'm1',
+      role: 'assistant',
+      content: null,
+      timestamp: 1,
+      toolCalls: [
+        { id: 'tc1', type: 'function', function: { name: 'read_file', arguments: '{}' } },
+      ],
     })
     await writer.append({
-      id: 'm2', role: 'tool', content: 'file contents', timestamp: 2,
-      toolCallId: 'tc1', name: 'read_file',
+      id: 'm2',
+      role: 'tool',
+      content: 'file contents',
+      timestamp: 2,
+      toolCallId: 'tc1',
+      name: 'read_file',
     })
     await writer.close()
 
@@ -139,11 +154,17 @@ describe('TranscriptReader', () => {
     })
     const entry1 = JSON.stringify({
       schema_version: TRANSCRIPT_SCHEMA_VERSION,
-      seq: 1, role: 'user', content: 'hello', timestamp: 1001,
+      seq: 1,
+      role: 'user',
+      content: 'hello',
+      timestamp: 1001,
     })
     const entry2 = JSON.stringify({
       schema_version: TRANSCRIPT_SCHEMA_VERSION,
-      seq: 2, role: 'assistant', content: 'world', timestamp: 1002,
+      seq: 2,
+      role: 'assistant',
+      content: 'world',
+      timestamp: 1002,
     })
     file.setContent(`${header}\n${entry1}\n${entry2}\n`)
 
@@ -166,7 +187,9 @@ describe('TranscriptReader', () => {
 
     const reader = new TranscriptReader(handle as unknown as FileSystemFileHandle)
     await expect(reader.read()).rejects.toThrow()
-    try { await reader.read() } catch (e) {
+    try {
+      await reader.read()
+    } catch (e) {
       expect((e as { code: string }).code).toBe(SubagentErrorCode.TRANSCRIPT_CORRUPTED)
     }
   })
@@ -177,7 +200,9 @@ describe('TranscriptReader', () => {
     const handle = createMockFileHandle(file)
 
     const reader = new TranscriptReader(handle as unknown as FileSystemFileHandle)
-    try { await reader.read() } catch (e) {
+    try {
+      await reader.read()
+    } catch (e) {
       expect((e as { code: string }).code).toBe(SubagentErrorCode.TRANSCRIPT_CORRUPTED)
     }
   })
@@ -188,7 +213,9 @@ describe('TranscriptReader', () => {
     const handle = createMockFileHandle(file)
 
     const reader = new TranscriptReader(handle as unknown as FileSystemFileHandle)
-    try { await reader.read() } catch (e) {
+    try {
+      await reader.read()
+    } catch (e) {
       expect((e as { code: string }).code).toBe(SubagentErrorCode.TRANSCRIPT_CORRUPTED)
       expect((e as Error).message).toContain('0.9')
     }
@@ -197,8 +224,18 @@ describe('TranscriptReader', () => {
   it('skips malformed lines but reports truncated', async () => {
     const file = createMemoryFile()
     const handle = createMockFileHandle(file)
-    const header = JSON.stringify({ schema_version: TRANSCRIPT_SCHEMA_VERSION, agent_id: 'a', created_at: 1 })
-    const entry1 = JSON.stringify({ schema_version: TRANSCRIPT_SCHEMA_VERSION, seq: 1, role: 'user', content: 'ok', timestamp: 1 })
+    const header = JSON.stringify({
+      schema_version: TRANSCRIPT_SCHEMA_VERSION,
+      agent_id: 'a',
+      created_at: 1,
+    })
+    const entry1 = JSON.stringify({
+      schema_version: TRANSCRIPT_SCHEMA_VERSION,
+      seq: 1,
+      role: 'user',
+      content: 'ok',
+      timestamp: 1,
+    })
     file.setContent(`${header}\n${entry1}\nBROKEN LINE\n`)
 
     const reader = new TranscriptReader(handle as unknown as FileSystemFileHandle)
@@ -210,10 +247,24 @@ describe('TranscriptReader', () => {
   it('cleans incomplete tool_use blocks (assistant with toolCalls but missing tool results)', async () => {
     const file = createMemoryFile()
     const handle = createMockFileHandle(file)
-    const header = JSON.stringify({ schema_version: TRANSCRIPT_SCHEMA_VERSION, agent_id: 'a', created_at: 1 })
-    const userMsg = JSON.stringify({ schema_version: TRANSCRIPT_SCHEMA_VERSION, seq: 1, role: 'user', content: 'do it', timestamp: 1 })
+    const header = JSON.stringify({
+      schema_version: TRANSCRIPT_SCHEMA_VERSION,
+      agent_id: 'a',
+      created_at: 1,
+    })
+    const userMsg = JSON.stringify({
+      schema_version: TRANSCRIPT_SCHEMA_VERSION,
+      seq: 1,
+      role: 'user',
+      content: 'do it',
+      timestamp: 1,
+    })
     const assistantMsg = JSON.stringify({
-      schema_version: TRANSCRIPT_SCHEMA_VERSION, seq: 2, role: 'assistant', content: null, timestamp: 2,
+      schema_version: TRANSCRIPT_SCHEMA_VERSION,
+      seq: 2,
+      role: 'assistant',
+      content: null,
+      timestamp: 2,
       tool_calls: [{ id: 'tc1', type: 'function', function: { name: 'read', arguments: '{}' } }],
     })
     // No tool result for tc1!
@@ -229,15 +280,34 @@ describe('TranscriptReader', () => {
   it('preserves complete tool_use blocks', async () => {
     const file = createMemoryFile()
     const handle = createMockFileHandle(file)
-    const header = JSON.stringify({ schema_version: TRANSCRIPT_SCHEMA_VERSION, agent_id: 'a', created_at: 1 })
-    const userMsg = JSON.stringify({ schema_version: TRANSCRIPT_SCHEMA_VERSION, seq: 1, role: 'user', content: 'do it', timestamp: 1 })
+    const header = JSON.stringify({
+      schema_version: TRANSCRIPT_SCHEMA_VERSION,
+      agent_id: 'a',
+      created_at: 1,
+    })
+    const userMsg = JSON.stringify({
+      schema_version: TRANSCRIPT_SCHEMA_VERSION,
+      seq: 1,
+      role: 'user',
+      content: 'do it',
+      timestamp: 1,
+    })
     const assistantMsg = JSON.stringify({
-      schema_version: TRANSCRIPT_SCHEMA_VERSION, seq: 2, role: 'assistant', content: null, timestamp: 2,
+      schema_version: TRANSCRIPT_SCHEMA_VERSION,
+      seq: 2,
+      role: 'assistant',
+      content: null,
+      timestamp: 2,
       tool_calls: [{ id: 'tc1', type: 'function', function: { name: 'read', arguments: '{}' } }],
     })
     const toolResult = JSON.stringify({
-      schema_version: TRANSCRIPT_SCHEMA_VERSION, seq: 3, role: 'tool', content: 'result', timestamp: 3,
-      tool_call_id: 'tc1', tool_name: 'read',
+      schema_version: TRANSCRIPT_SCHEMA_VERSION,
+      seq: 3,
+      role: 'tool',
+      content: 'result',
+      timestamp: 3,
+      tool_call_id: 'tc1',
+      tool_name: 'read',
     })
     file.setContent(`${header}\n${userMsg}\n${assistantMsg}\n${toolResult}\n`)
 

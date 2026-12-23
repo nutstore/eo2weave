@@ -22,7 +22,7 @@ function translateReadImage(key: string, params?: Record<string, string | number
 class ReadImagePreparationError extends Error {
   constructor(
     readonly code: 'image_too_large' | 'image_dimensions_too_large' | 'invalid_image',
-    message: string,
+    message: string
   ) {
     super(message)
   }
@@ -38,21 +38,43 @@ function displayPath(path: string): string {
 }
 
 function detectImageMimeType(bytes: Uint8Array): string | null {
-  if (bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return 'image/png'
-  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return 'image/jpeg'
-  if (bytes.length >= 6 && String.fromCharCode(...bytes.slice(0, 6)) === 'GIF87a') return 'image/gif'
-  if (bytes.length >= 6 && String.fromCharCode(...bytes.slice(0, 6)) === 'GIF89a') return 'image/gif'
+  if (
+    bytes.length >= 8 &&
+    bytes[0] === 0x89 &&
+    bytes[1] === 0x50 &&
+    bytes[2] === 0x4e &&
+    bytes[3] === 0x47
+  )
+    return 'image/png'
+  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff)
+    return 'image/jpeg'
+  if (bytes.length >= 6 && String.fromCharCode(...bytes.slice(0, 6)) === 'GIF87a')
+    return 'image/gif'
+  if (bytes.length >= 6 && String.fromCharCode(...bytes.slice(0, 6)) === 'GIF89a')
+    return 'image/gif'
   if (bytes.length >= 2 && bytes[0] === 0x42 && bytes[1] === 0x4d) return 'image/bmp'
-  if (bytes.length >= 12 && String.fromCharCode(...bytes.slice(0, 4)) === 'RIFF' && String.fromCharCode(...bytes.slice(8, 12)) === 'WEBP') return 'image/webp'
+  if (
+    bytes.length >= 12 &&
+    String.fromCharCode(...bytes.slice(0, 4)) === 'RIFF' &&
+    String.fromCharCode(...bytes.slice(8, 12)) === 'WEBP'
+  )
+    return 'image/webp'
   return null
 }
 
 function canvasToBlob(canvas: HTMLCanvasElement, type: string, quality: number): Promise<Blob> {
   return new Promise((resolve, reject) => {
-    canvas.toBlob((blob) => {
-      if (blob) resolve(blob)
-      else reject(new ReadImagePreparationError('invalid_image', translateReadImage('normalizeFailed')))
-    }, type, quality)
+    canvas.toBlob(
+      (blob) => {
+        if (blob) resolve(blob)
+        else
+          reject(
+            new ReadImagePreparationError('invalid_image', translateReadImage('normalizeFailed'))
+          )
+      },
+      type,
+      quality
+    )
   })
 }
 
@@ -77,14 +99,17 @@ async function normalizeImage(file: File): Promise<{ file: File; width: number; 
           width: bitmap.width,
           height: bitmap.height,
           maxPixels: MAX_IMAGE_PIXELS.toLocaleString(),
-        }),
+        })
       )
     }
 
     const scale = Math.min(1, MAX_IMAGE_EDGE / Math.max(bitmap.width, bitmap.height))
     const width = Math.max(1, Math.round(bitmap.width * scale))
     const height = Math.max(1, Math.round(bitmap.height * scale))
-    const needsReencode = scale < 1 || file.size > MAX_NORMALIZED_BYTES || !['image/png', 'image/jpeg', 'image/webp'].includes(file.type)
+    const needsReencode =
+      scale < 1 ||
+      file.size > MAX_NORMALIZED_BYTES ||
+      !['image/png', 'image/jpeg', 'image/webp'].includes(file.type)
     if (!needsReencode) return { file, width, height }
 
     const canvas = document.createElement('canvas')
@@ -99,12 +124,20 @@ async function normalizeImage(file: File): Promise<{ file: File; width: number; 
     for (const quality of [0.9, 0.75, 0.6]) {
       const blob = await canvasToBlob(canvas, 'image/webp', quality)
       if (blob.size <= MAX_NORMALIZED_BYTES) {
-        return { file: new File([blob], file.name.replace(/\.[^.]+$/, '') + '.webp', { type: 'image/webp' }), width, height }
+        return {
+          file: new File([blob], file.name.replace(/\.[^.]+$/, '') + '.webp', {
+            type: 'image/webp',
+          }),
+          width,
+          height,
+        }
       }
     }
     throw new ReadImagePreparationError(
       'image_too_large',
-      translateReadImage('normalizedTooLarge', { maxSize: Math.round(MAX_NORMALIZED_BYTES / 1024 / 1024) }),
+      translateReadImage('normalizedTooLarge', {
+        maxSize: Math.round(MAX_NORMALIZED_BYTES / 1024 / 1024),
+      })
     )
   } finally {
     bitmap.close()
@@ -136,7 +169,7 @@ export const readImageDefinition: ToolDefinition = {
 
 export const readImageExecutor: ToolExecutor = async (
   args: Record<string, unknown>,
-  context: ToolContext,
+  context: ToolContext
 ): Promise<string> => {
   const path = typeof args.path === 'string' ? args.path : undefined
   if (!path) return toolErrorJson('read_image', 'invalid_arguments', 'path is required')
@@ -148,9 +181,8 @@ export const readImageExecutor: ToolExecutor = async (
     const target = await resolveVfsTarget(path, context, 'read')
     const result = await target.backend.readFile(target.path, { encoding: 'binary' })
     const binaryContent = result.content as ArrayBuffer | Uint8Array
-    const bytes = binaryContent instanceof Uint8Array
-      ? binaryContent
-      : new Uint8Array(binaryContent)
+    const bytes =
+      binaryContent instanceof Uint8Array ? binaryContent : new Uint8Array(binaryContent)
     if (bytes.byteLength > MAX_SOURCE_BYTES) {
       return toolErrorJson(
         'read_image',
@@ -159,7 +191,7 @@ export const readImageExecutor: ToolExecutor = async (
           size: (bytes.byteLength / 1024 / 1024).toFixed(1),
           maxSize: MAX_SOURCE_BYTES / 1024 / 1024,
         }),
-        { details: { path: target.path, size: bytes.byteLength, maxSize: MAX_SOURCE_BYTES } },
+        { details: { path: target.path, size: bytes.byteLength, maxSize: MAX_SOURCE_BYTES } }
       )
     }
 
@@ -171,17 +203,24 @@ export const readImageExecutor: ToolExecutor = async (
         'read_image',
         'not_an_image',
         translateReadImage('notImage', { mimeType }),
-        { details: { path: target.path, mimeType } },
+        { details: { path: target.path, mimeType } }
       )
     }
 
-    const sourceFile = new File([bytes], target.path.split('/').pop() || 'image.png', { type: mimeType })
+    const sourceFile = new File([bytes], target.path.split('/').pop() || 'image.png', {
+      type: mimeType,
+    })
     context.abortSignal?.throwIfAborted()
     const { file, width, height } = await normalizeImage(sourceFile)
     const data = await fileToBase64(file)
     context.abortSignal?.throwIfAborted()
     return toolOkJson('read_image', {
-      type: 'image', path: displayPath(target.path), data, mimeType: file.type, width, height,
+      type: 'image',
+      path: displayPath(target.path),
+      data,
+      mimeType: file.type,
+      width,
+      height,
     })
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
@@ -194,10 +233,19 @@ export const readImageExecutor: ToolExecutor = async (
     if (error instanceof ReadImagePreparationError) {
       return toolErrorJson('read_image', error.code, error.message)
     }
-    if (message.includes('File not found') || message.includes('NotFoundError') || message.includes('not found')) {
+    if (
+      message.includes('File not found') ||
+      message.includes('NotFoundError') ||
+      message.includes('not found')
+    ) {
       return toolErrorJson('read_image', 'file_not_found', `Image file not found: ${path}`)
     }
-    return toolErrorJson('read_image', 'internal_error', translateReadImage('readFailed', { message }), { retryable: true })
+    return toolErrorJson(
+      'read_image',
+      'internal_error',
+      translateReadImage('readFailed', { message }),
+      { retryable: true }
+    )
   }
 }
 

@@ -14,11 +14,12 @@
  *     manifest.json
  */
 
-import type {
-  PlatformAdapter,
-  BuiltinSkillsManifest,
-} from '@creatorweave/skills-system'
-import { BUILTIN_SKILLS_PACKAGE, BUNDLED_SKILL_FILES, BUNDLED_SKILL_BINARY_FILES } from './builtin-packages-registry'
+import type { PlatformAdapter, BuiltinSkillsManifest } from '@creatorweave/skills-system'
+import {
+  BUILTIN_SKILLS_PACKAGE,
+  BUNDLED_SKILL_FILES,
+  BUNDLED_SKILL_BINARY_FILES,
+} from './builtin-packages-registry'
 
 const SKILLS_ROOT = '.skills'
 // Manifest path is relative to the adapter root (opfs-root/.skills/),
@@ -222,7 +223,7 @@ async function listFilesRecursive(
   for await (const [name, handle] of dir.entries()) {
     const path = prefix ? `${prefix}/${name}` : name
     if (handle.kind === 'directory') {
-      results.push(...await listFilesRecursive(handle as FileSystemDirectoryHandle, path))
+      results.push(...(await listFilesRecursive(handle as FileSystemDirectoryHandle, path)))
     } else {
       results.push(path)
     }
@@ -240,9 +241,7 @@ async function listFilesRecursive(
  * @param skillName - Builtin skill name (e.g. "cw-brainstorm")
  * @returns Raw SKILL.md text content, or null
  */
-export async function readSkillMdFromOPFS(
-  skillName: string
-): Promise<string | null> {
+export async function readSkillMdFromOPFS(skillName: string): Promise<string | null> {
   const fullPath = `builtin/${skillName}/SKILL.md`
   try {
     const { dir, fileName } = await resolveFilePath(fullPath)
@@ -261,9 +260,7 @@ export async function readSkillMdFromOPFS(
  * @param skillName - Builtin skill name (e.g. "cw-brainstorm")
  * @returns Array of resource metadata
  */
-export async function listSkillResourcesFromOPFS(
-  skillName: string
-): Promise<SkillResourceMeta[]> {
+export async function listSkillResourcesFromOPFS(skillName: string): Promise<SkillResourceMeta[]> {
   const skillDirPath = `builtin/${skillName}`
   const resources: SkillResourceMeta[] = []
 
@@ -282,7 +279,9 @@ export async function listSkillResourcesFromOPFS(
       // Get file size
       let size = 0
       try {
-        const { dir: fileDir, fileName: fileBase } = await resolveFilePath(`${skillDirPath}/${filePath}`)
+        const { dir: fileDir, fileName: fileBase } = await resolveFilePath(
+          `${skillDirPath}/${filePath}`
+        )
         const fileHandle = await fileDir.getFileHandle(fileBase)
         const file = await fileHandle.getFile()
         size = file.size
@@ -326,9 +325,35 @@ export async function readSkillResourceFromOPFS(
     // Check if binary — read as ArrayBuffer, encode to base64
     const ext = resourcePath.split('.').pop()?.toLowerCase() ?? ''
     const textExtensions = new Set([
-      'md', 'txt', 'py', 'js', 'ts', 'json', 'yaml', 'yml', 'xml', 'html',
-      'css', 'scss', 'less', 'sh', 'bash', 'sql', 'toml', 'ini', 'csv',
-      'svg', 'rst', 'tex', 'c', 'cpp', 'h', 'java', 'rb', 'go', 'rs',
+      'md',
+      'txt',
+      'py',
+      'js',
+      'ts',
+      'json',
+      'yaml',
+      'yml',
+      'xml',
+      'html',
+      'css',
+      'scss',
+      'less',
+      'sh',
+      'bash',
+      'sql',
+      'toml',
+      'ini',
+      'csv',
+      'svg',
+      'rst',
+      'tex',
+      'c',
+      'cpp',
+      'h',
+      'java',
+      'rb',
+      'go',
+      'rs',
     ])
 
     if (textExtensions.has(ext)) {

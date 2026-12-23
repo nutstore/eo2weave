@@ -46,7 +46,9 @@ describe('hideQueuedTranscriptMessages', () => {
 describe('visibleTranscriptMessages', () => {
   it('hides a queued prompt bubble for as long as the entry stays queued', () => {
     const persisted = createUserMessage('app-tool prompt')
-    const queued: QueuedMessage[] = [{ text: 'app-tool prompt', enqueuedAt: 1, persistedMessage: persisted }]
+    const queued: QueuedMessage[] = [
+      { text: 'app-tool prompt', enqueuedAt: 1, persistedMessage: persisted },
+    ]
 
     // No processing flag: the card renders whenever the queue is non-empty, so
     // the bubble must stay hidden at idle too (an idle queue would otherwise

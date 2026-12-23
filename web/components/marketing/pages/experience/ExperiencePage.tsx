@@ -14,7 +14,12 @@ export function ExperiencePage({ region }: { region: 'cn' | 'global' }) {
   const [site, setSite] = useState<ExperienceSite>(() => getExperienceSite(undefined, region))
 
   useEffect(() => {
-    setSite(getExperienceSite(new URLSearchParams(window.location.search).get('site') ?? undefined, region))
+    setSite(
+      getExperienceSite(
+        new URLSearchParams(window.location.search).get('site') ?? undefined,
+        region
+      )
+    )
   }, [region])
 
   return site === 'douban' ? <ExperienceCn /> : <ExperienceGlobal />

@@ -164,7 +164,7 @@ export function CommandPalette({ open, onOpenChange, commands }: CommandPaletteP
         <BrandDialogBody className="space-y-4 text-secondary dark:text-foreground">
           {/* Search input */}
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-tertiary dark:text-muted" />
+            <Search className="text-tertiary absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 dark:text-muted" />
             <input
               ref={inputRef}
               type="text"
@@ -172,7 +172,7 @@ export function CommandPalette({ open, onOpenChange, commands }: CommandPaletteP
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={handleKeyDown}
-              className="border-subtle w-full rounded-lg border bg-card px-4 py-2 pl-10 text-sm outline-none placeholder:text-tertiary focus:border-primary-500 dark:border-border dark:bg-muted dark:text-primary-foreground dark:placeholder:text-tertiary"
+              className="border-subtle placeholder:text-tertiary dark:placeholder:text-tertiary w-full rounded-lg border bg-card px-4 py-2 pl-10 text-sm outline-none focus:border-primary-500 dark:border-border dark:bg-muted dark:text-primary-foreground"
             />
           </div>
 
@@ -180,7 +180,7 @@ export function CommandPalette({ open, onOpenChange, commands }: CommandPaletteP
           <div className="max-h-[60vh] overflow-y-auto">
             {Array.from(groupedCommands.entries()).map(([category, cmds], groupIndex) => (
               <div key={category} className={groupIndex > 0 ? 'mt-4' : ''}>
-                <h3 className="mb-2 px-2 text-xs font-semibold uppercase tracking-wide text-tertiary dark:text-muted">
+                <h3 className="text-tertiary mb-2 px-2 text-xs font-semibold uppercase tracking-wide dark:text-muted">
                   {category}
                 </h3>
                 <div className="space-y-1">
@@ -195,7 +195,7 @@ export function CommandPalette({ open, onOpenChange, commands }: CommandPaletteP
                         disabled={command.disabled}
                         className={`flex w-full items-center gap-3 rounded-md px-2 py-2 text-left text-sm transition-colors ${
                           isSelected
-                            ? 'dark:bg-primary-100/30 dark:text-primary-700 bg-primary-50 text-primary-700'
+                            ? 'bg-primary-50 text-primary-700 dark:bg-primary-100/30 dark:text-primary-700'
                             : command.disabled
                               ? 'cursor-not-allowed opacity-50'
                               : 'text-secondary hover:bg-muted dark:text-muted dark:hover:bg-muted'
@@ -207,7 +207,7 @@ export function CommandPalette({ open, onOpenChange, commands }: CommandPaletteP
                             {command.label}
                           </div>
                           {command.description && (
-                            <div className="truncate text-xs text-tertiary dark:text-muted">
+                            <div className="text-tertiary truncate text-xs dark:text-muted">
                               {command.description}
                             </div>
                           )}
@@ -220,14 +220,14 @@ export function CommandPalette({ open, onOpenChange, commands }: CommandPaletteP
             ))}
 
             {filteredCommands.length === 0 && (
-              <div className="py-12 text-center text-sm text-tertiary dark:text-muted">
+              <div className="text-tertiary py-12 text-center text-sm dark:text-muted">
                 {tf('commandPalette.noResults', 'No commands found for "{query}"', { query })}
               </div>
             )}
           </div>
 
           {/* Footer hints */}
-          <div className="border-subtle flex items-center justify-between border-t pt-3 text-xs text-tertiary dark:border-border dark:text-muted">
+          <div className="border-subtle text-tertiary flex items-center justify-between border-t pt-3 text-xs dark:border-border dark:text-muted">
             <div className="flex gap-4">
               <span>
                 <kbd className="border-subtle rounded border bg-card px-1.5 py-0.5 dark:border-border dark:bg-muted">

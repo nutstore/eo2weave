@@ -19,8 +19,12 @@ const mocks = vi.hoisted(() => ({
   loadApiKey: vi.fn<(id: string) => Promise<string | null>>(async () => null),
   isLLMGatewayConfigured: vi.fn(() => true),
   getModelsForProvider: vi.fn<(id: string) => Array<{ id: string; name: string }>>(() => []),
-  getCachedModels: vi.fn<(type: string, key?: string) => Array<{ id: string; name: string }> | null>(() => null),
-  getProviderCatalogStatus: vi.fn<(type: string) => 'ready' | 'empty' | 'failed' | undefined>(() => undefined),
+  getCachedModels: vi.fn<
+    (type: string, key?: string) => Array<{ id: string; name: string }> | null
+  >(() => null),
+  getProviderCatalogStatus: vi.fn<(type: string) => 'ready' | 'empty' | 'failed' | undefined>(
+    () => undefined
+  ),
 }))
 
 vi.mock('@/security/api-key-store', () => ({
@@ -68,7 +72,9 @@ const GW = 'llm-gateway' as LLMProviderType
 describe('getAvailableProviders: llm-gateway branch refills pinned-seen (#146)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    mocks.loadApiKey.mockImplementation(async (id: string) => (id === '__llm_gateway_token__' ? 'gw-key' : null))
+    mocks.loadApiKey.mockImplementation(async (id: string) =>
+      id === '__llm_gateway_token__' ? 'gw-key' : null
+    )
     mocks.getModelsForProvider.mockReturnValue([
       { id: 'gw-model-a', name: 'Model A' },
       { id: 'gw-model-b', name: 'Model B' },
@@ -90,7 +96,9 @@ describe('getAvailableProviders: llm-gateway branch refills pinned-seen (#146)',
     const seen = useSettingsStore.getState().pinnedSeenByProvider[GW]
     expect(seen).toEqual(expect.arrayContaining(['gw-model-a', 'gw-model-b']))
     // ...and they are NOT reported stale against the non-empty list.
-    expect(useSettingsStore.getState().getStalePinnedModels(GW, ['gw-model-a'])).toEqual(['gw-model-b'])
+    expect(useSettingsStore.getState().getStalePinnedModels(GW, ['gw-model-a'])).toEqual([
+      'gw-model-b',
+    ])
   })
 
   it('still refills seen when the registry list is empty (pin-only state)', async () => {
@@ -125,7 +133,8 @@ describe('getAvailableProviders: llm-gateway branch refills pinned-seen (#146)',
     // (localStorage write). The gateway branch's surrounding catch must
     // not swallow it — the gateway entry must still reach `results` so
     // reconciliation sees the active provider.
-    const spy = vi.spyOn(useSettingsStore.getState(), 'markPinnedModelsSeen')
+    const spy = vi
+      .spyOn(useSettingsStore.getState(), 'markPinnedModelsSeen')
       .mockImplementation(() => {
         throw new Error('persist: localStorage write failed')
       })

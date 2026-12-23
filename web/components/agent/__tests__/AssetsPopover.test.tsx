@@ -13,13 +13,15 @@ vi.mock('@/i18n', () => ({
 vi.mock('@/store/asset-inventory.store', () => ({
   useAssetInventoryStore: (selector: (state: unknown) => unknown) =>
     selector({
-      items: [{
-        path: 'exports/report.pdf',
-        name: 'report.pdf',
-        size: 1024,
-        lastModified: Date.now(),
-        mimeType: 'application/pdf',
-      }],
+      items: [
+        {
+          path: 'exports/report.pdf',
+          name: 'report.pdf',
+          size: 1024,
+          lastModified: Date.now(),
+          mimeType: 'application/pdf',
+        },
+      ],
       loading: false,
       loadedWorkspaceId: 'conversation-1',
       refresh,

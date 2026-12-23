@@ -343,7 +343,7 @@ async function crossTabPendingOps(): Promise<number> {
 export function trackPendingKeyStoreOp(op: Promise<unknown>): string {
   const tracked = op.then(
     () => {},
-    () => {},
+    () => {}
   )
   pendingKeyStoreOps.add(tracked)
   const opId = `op-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
@@ -428,7 +428,7 @@ async function waitKeyStoreOpsQuiescent(): Promise<void> {
   const capAt = Date.now() + KEYSTORE_QUIESCENCE_CAP_MS
   const warnCapped = () => {
     console.warn(
-      '[gateway-credential-lock] key-store ops still pending after the quiescence cap — proceeding with the credential commit',
+      '[gateway-credential-lock] key-store ops still pending after the quiescence cap — proceeding with the credential commit'
     )
   }
   // Phase 1 — this tab's registry: await the real promises directly.
@@ -477,7 +477,7 @@ async function waitKeyStoreOpsQuiescent(): Promise<void> {
       return
     }
     await new Promise((resolve) =>
-      setTimeout(resolve, Math.min(CROSS_TAB_POLL_INTERVAL_MS, remaining)),
+      setTimeout(resolve, Math.min(CROSS_TAB_POLL_INTERVAL_MS, remaining))
     )
   }
 }

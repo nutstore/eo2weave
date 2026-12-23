@@ -100,7 +100,7 @@ export function useWorkspaceRouteSyncStandalone(chatId: string) {
     const runSync = async (
       target: string,
       allowRedirect: boolean,
-      retainTarget = false,
+      retainTarget = false
     ): Promise<void> => {
       const liveRef = () => (retainTarget ? destinationChatIdRef : newestChatIdRef)
       const isLive = () => liveRef().current === target
@@ -135,8 +135,8 @@ export function useWorkspaceRouteSyncStandalone(chatId: string) {
             new Promise<never>((_, reject) =>
               setTimeout(
                 () => reject(new Error(`setActiveProject timed out for ${fallback.id}`)),
-                HOST_ACTIVATION_TIMEOUT_MS,
-              ),
+                HOST_ACTIVATION_TIMEOUT_MS
+              )
             ),
           ])
         } catch (error) {
@@ -219,12 +219,18 @@ export function useWorkspaceRouteSyncStandalone(chatId: string) {
           await Promise.race([
             pendingSwitch,
             new Promise<never>((_, reject) =>
-              setTimeout(() => reject(new Error(`switchWorkspace timed out for ${target}`)), SWITCH_WAIT_TIMEOUT_MS)
+              setTimeout(
+                () => reject(new Error(`switchWorkspace timed out for ${target}`)),
+                SWITCH_WAIT_TIMEOUT_MS
+              )
             ),
           ])
         } catch (error) {
           if (allowRedirect && isLive()) {
-            console.warn('[chatsSync] switchWorkspace failed, redirecting to /chats', { target, error })
+            console.warn('[chatsSync] switchWorkspace failed, redirecting to /chats', {
+              target,
+              error,
+            })
             router.replace('/chats')
           }
           // Same late-commit class as Step 0: the abandoned switch cannot be

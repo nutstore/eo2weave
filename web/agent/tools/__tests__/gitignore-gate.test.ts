@@ -10,18 +10,28 @@ import {
 describe('gitignore-gate — assertAgentMayRead', () => {
   it('refuses a mounted-root file matched by .gitignore', async () => {
     const workspace: GitignoreGateWorkspace = {
-      resolvePath: vi.fn(async () => ({ rootId: 'project:my-root', relativePath: 'pkg/debug.log' })),
+      resolvePath: vi.fn(async () => ({
+        rootId: 'project:my-root',
+        relativePath: 'pkg/debug.log',
+      })),
       isGitIgnoredPath: vi.fn(async () => true),
     }
 
     await expect(assertAgentMayRead(workspace, 'my-root/pkg/debug.log', 'project')).rejects.toThrow(
       GitignoredPathError
     )
-    await expect(assertAgentMayRead(workspace, 'my-root/pkg/debug.log', 'project')).rejects.toMatchObject({
+    await expect(
+      assertAgentMayRead(workspace, 'my-root/pkg/debug.log', 'project')
+    ).rejects.toMatchObject({
       code: GITIGNORED_PATH_ERROR_CODE,
       path: 'my-root/pkg/debug.log',
     })
-    expect(workspace.isGitIgnoredPath).toHaveBeenCalledWith('pkg/debug.log', null, 'project:my-root', 'file')
+    expect(workspace.isGitIgnoredPath).toHaveBeenCalledWith(
+      'pkg/debug.log',
+      null,
+      'project:my-root',
+      'file'
+    )
   })
 
   it('allows a mounted-root file that is not ignored', async () => {
@@ -30,12 +40,18 @@ describe('gitignore-gate — assertAgentMayRead', () => {
       isGitIgnoredPath: vi.fn(async () => false),
     }
 
-    await expect(assertAgentMayRead(workspace, 'my-root/src/app.ts', 'project')).resolves.toBeUndefined()
+    await expect(
+      assertAgentMayRead(workspace, 'my-root/src/app.ts', 'project')
+    ).resolves.toBeUndefined()
   })
 
   it('fails open when the mounted-root table is unknown', async () => {
     const workspace: GitignoreGateWorkspace = {
-      resolvePath: vi.fn(async () => ({ rootId: null, relativePath: 'my-root/.env', rootsUnknown: true })),
+      resolvePath: vi.fn(async () => ({
+        rootId: null,
+        relativePath: 'my-root/.env',
+        rootsUnknown: true,
+      })),
       isGitIgnoredPath: vi.fn(async () => true),
       readFile: vi.fn(async () => ({ content: '*.env\n' })),
     }
@@ -53,7 +69,9 @@ describe('gitignore-gate — assertAgentMayRead', () => {
       }),
     }
 
-    await expect(assertAgentMayRead(workspace, 'my-root/pkg/a.log', 'project')).resolves.toBeUndefined()
+    await expect(
+      assertAgentMayRead(workspace, 'my-root/pkg/a.log', 'project')
+    ).resolves.toBeUndefined()
   })
 
   it('refuses a browser-only (OPFS) file matched by an ancestor .gitignore', async () => {
@@ -68,12 +86,18 @@ describe('gitignore-gate — assertAgentMayRead', () => {
       }),
     }
 
-    await expect(assertAgentMayRead(workspace, 'git-probe/pkg/debug.log', 'project')).rejects.toMatchObject({
+    await expect(
+      assertAgentMayRead(workspace, 'git-probe/pkg/debug.log', 'project')
+    ).rejects.toMatchObject({
       code: GITIGNORED_PATH_ERROR_CODE,
       path: 'git-probe/pkg/debug.log',
     })
-    expect(workspace.readFile).toHaveBeenCalledWith('git-probe/.gitignore', null, { projectId: 'project' })
-    expect(workspace.readFile).toHaveBeenCalledWith('git-probe/pkg/.gitignore', null, { projectId: 'project' })
+    expect(workspace.readFile).toHaveBeenCalledWith('git-probe/.gitignore', null, {
+      projectId: 'project',
+    })
+    expect(workspace.readFile).toHaveBeenCalledWith('git-probe/pkg/.gitignore', null, {
+      projectId: 'project',
+    })
   })
 
   it('allows a browser-only (OPFS) file that no .gitignore matches', async () => {
@@ -85,7 +109,9 @@ describe('gitignore-gate — assertAgentMayRead', () => {
       }),
     }
 
-    await expect(assertAgentMayRead(workspace, 'git-probe/pkg/app.ts', 'project')).resolves.toBeUndefined()
+    await expect(
+      assertAgentMayRead(workspace, 'git-probe/pkg/app.ts', 'project')
+    ).resolves.toBeUndefined()
   })
 
   it('allows reads when no workspace is available', async () => {

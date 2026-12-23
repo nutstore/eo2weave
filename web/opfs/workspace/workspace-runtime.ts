@@ -162,12 +162,15 @@ export class WorkspaceRuntime {
    * Key = rootName, value = persisted disk root routing metadata.
    * When null, no project_roots entries exist yet.
    */
-  _rootMap: Map<string, {
-    readOnly: boolean
-    isDefault: boolean
-    backend: 'fsaccess' | 'native-host'
-    rootId: string | null
-  }> | null = null
+  _rootMap: Map<
+    string,
+    {
+      readOnly: boolean
+      isDefault: boolean
+      backend: 'fsaccess' | 'native-host'
+      rootId: string | null
+    }
+  > | null = null
   _rootMapProjectId: string | null = null
   /** The last root-map load failed (transient — never cached). */
   _rootMapLoadFailed = false
@@ -231,9 +234,7 @@ export class WorkspaceRuntime {
     const toMetadata = (data: unknown): WorkspaceMetadataPersist => {
       const obj = typeof data === 'object' && data !== null ? (data as Record<string, unknown>) : {}
       const persistedWorkspaceId =
-        typeof obj.workspaceId === 'string'
-          ? obj.workspaceId
-          : this.workspaceId
+        typeof obj.workspaceId === 'string' ? obj.workspaceId : this.workspaceId
       const createdAt = typeof obj.createdAt === 'number' ? obj.createdAt : Date.now()
       const lastAccessedAt = typeof obj.lastAccessedAt === 'number' ? obj.lastAccessedAt : createdAt
       const rootDirectory =
@@ -315,7 +316,12 @@ export class WorkspaceRuntime {
    */
   private readFromFilesDir(
     path: string
-  ): Promise<{ content: FileContent; mtime: number; size: number; contentType: 'text' | 'binary' } | null> {
+  ): Promise<{
+    content: FileContent
+    mtime: number
+    size: number
+    contentType: 'text' | 'binary'
+  } | null> {
     return readFromFilesDirImpl(this as unknown as WorkspaceFilesDirInternals, path)
   }
 
@@ -347,7 +353,12 @@ export class WorkspaceRuntime {
    */
   private readFromBaselineDir(
     path: string
-  ): Promise<{ content: FileContent; mtime: number; size: number; contentType: 'text' | 'binary' } | null> {
+  ): Promise<{
+    content: FileContent
+    mtime: number
+    size: number
+    contentType: 'text' | 'binary'
+  } | null> {
     return readFromBaselineDirImpl(this as unknown as WorkspaceFilesDirInternals, path)
   }
 
@@ -391,7 +402,12 @@ export class WorkspaceRuntime {
    */
   // Public (was private) — bridge interface for workspace-file-ops.ts needs it.
   captureModifyBaseline(path: string, content: FileContent, forceOverwrite = false): Promise<void> {
-    return captureModifyBaselineImpl(this as unknown as WorkspaceFilesDirInternals, path, content, forceOverwrite)
+    return captureModifyBaselineImpl(
+      this as unknown as WorkspaceFilesDirInternals,
+      path,
+      content,
+      forceOverwrite
+    )
   }
 
   /**
@@ -483,9 +499,7 @@ export class WorkspaceRuntime {
    * Calculate directory statistics recursively
    */
   // Public (was private) — bridge interface for workspace-files-dir.ts needs it.
-  calculateDirStats(
-    dir: FileSystemDirectoryHandle
-  ): Promise<{ size: number; fileCount: number }> {
+  calculateDirStats(dir: FileSystemDirectoryHandle): Promise<{ size: number; fileCount: number }> {
     return calculateDirStatsImpl(this as unknown as WorkspaceFilesDirInternals, dir)
   }
 
@@ -496,7 +510,12 @@ export class WorkspaceRuntime {
     directoryHandle?: FileSystemDirectoryHandle | null,
     options: { policy?: ReadPolicy; projectId?: string | null } = {}
   ): Promise<{ content: FileContent; metadata: FileMetadata; source: 'native' | 'opfs' }> {
-    return readFileImpl(this as unknown as WorkspaceFileOpsInternals, path, directoryHandle, options)
+    return readFileImpl(
+      this as unknown as WorkspaceFileOpsInternals,
+      path,
+      directoryHandle,
+      options
+    )
   }
 
   // Public (was private) — bridge interface for workspace-file-ops.ts needs it.
@@ -536,15 +555,39 @@ export class WorkspaceRuntime {
     directoryHandle?: FileSystemDirectoryHandle | null,
     projectId?: string | null
   ): Promise<void> {
-    return writeFileImpl(this as unknown as WorkspaceFileOpsInternals, path, content, directoryHandle, projectId)
+    return writeFileImpl(
+      this as unknown as WorkspaceFileOpsInternals,
+      path,
+      content,
+      directoryHandle,
+      projectId
+    )
   }
 
-  async deleteFile(path: string, directoryHandle?: FileSystemDirectoryHandle | null, projectId?: string | null): Promise<void> {
-    return deleteFileImpl(this as unknown as WorkspaceFileOpsInternals, path, directoryHandle, projectId)
+  async deleteFile(
+    path: string,
+    directoryHandle?: FileSystemDirectoryHandle | null,
+    projectId?: string | null
+  ): Promise<void> {
+    return deleteFileImpl(
+      this as unknown as WorkspaceFileOpsInternals,
+      path,
+      directoryHandle,
+      projectId
+    )
   }
 
-  async deleteDirPending(path: string, directoryHandle?: FileSystemDirectoryHandle | null, _projectId?: string | null): Promise<void> {
-    return deleteDirPendingImpl(this as unknown as WorkspaceFileOpsInternals, path, directoryHandle, _projectId)
+  async deleteDirPending(
+    path: string,
+    directoryHandle?: FileSystemDirectoryHandle | null,
+    _projectId?: string | null
+  ): Promise<void> {
+    return deleteDirPendingImpl(
+      this as unknown as WorkspaceFileOpsInternals,
+      path,
+      directoryHandle,
+      _projectId
+    )
   }
 
   /**
@@ -723,7 +766,14 @@ export class WorkspaceRuntime {
       // Handle not in runtime map — fall back to raw handle path
     }
 
-    const result = await this.pendingManager.sync(directoryHandle, cacheInterface, onlyPaths, forceOverwrite, pathTransform, disk)
+    const result = await this.pendingManager.sync(
+      directoryHandle,
+      cacheInterface,
+      onlyPaths,
+      forceOverwrite,
+      pathTransform,
+      disk
+    )
     await this.cleanupStaleBaselines()
     this.metadata.lastAccessedAt = Date.now()
     await this.saveMetadata()
@@ -737,7 +787,7 @@ export class WorkspaceRuntime {
     rootHandles: Map<string, FileSystemDirectoryHandle>,
     onlyPaths?: string[],
     forceOverwrite?: boolean,
-    fallbackHandle: FileSystemDirectoryHandle | null = null,
+    fallbackHandle: FileSystemDirectoryHandle | null = null
   ): Promise<SyncResult> {
     const aggregated: SyncResult = {
       success: 0,
@@ -786,7 +836,12 @@ export class WorkspaceRuntime {
       }
 
       if (handle) {
-        const result = await this.syncToDiskSingleRoot(handle, rootPaths, forceOverwrite, pathTransform)
+        const result = await this.syncToDiskSingleRoot(
+          handle,
+          rootPaths,
+          forceOverwrite,
+          pathTransform
+        )
         aggregated.success += result.success
         aggregated.failed += result.failed
         aggregated.failedPaths.push(...result.failedPaths)
@@ -811,7 +866,7 @@ export class WorkspaceRuntime {
         rootPaths,
         forceOverwrite,
         pathTransform,
-        disk,
+        disk
       )
       aggregated.success += result.success
       aggregated.failed += result.failed
@@ -851,8 +906,15 @@ export class WorkspaceRuntime {
         try {
           const rootId = await this.resolveRootIdForHandle(directoryHandle)
           disk = { rootId, exec: this.diskExec }
-        } catch { /* fall back to raw handle */ }
-        const conflicts = await this.pendingManager.detectConflicts(directoryHandle, onlyPaths, undefined, disk)
+        } catch {
+          /* fall back to raw handle */
+        }
+        const conflicts = await this.pendingManager.detectConflicts(
+          directoryHandle,
+          onlyPaths,
+          undefined,
+          disk
+        )
         await this.materializeTextConflictMarkers(directoryHandle, conflicts)
         return conflicts
       }
@@ -886,13 +948,20 @@ export class WorkspaceRuntime {
         try {
           const rootId = await this.resolveRootIdForHandle(handle)
           disk = { rootId, exec: this.diskExec }
-        } catch { /* fall back to raw handle */ }
+        } catch {
+          /* fall back to raw handle */
+        }
       } else if (resolvedRoot.rootId) {
         disk = { rootId: resolvedRoot.rootId, exec: this.diskExec }
       } else {
         continue
       }
-      const conflicts = await this.pendingManager.detectConflicts(handle as FileSystemDirectoryHandle, rootPaths, pathTransform, disk)
+      const conflicts = await this.pendingManager.detectConflicts(
+        handle as FileSystemDirectoryHandle,
+        rootPaths,
+        pathTransform,
+        disk
+      )
       allConflicts.push(...conflicts)
     }
 
@@ -907,7 +976,11 @@ export class WorkspaceRuntime {
     directoryHandle: FileSystemDirectoryHandle | null,
     conflicts: SyncResult['conflicts']
   ): Promise<void> {
-    return materializeTextConflictMarkersImpl(this as unknown as WorkspaceFileOpsInternals, directoryHandle, conflicts)
+    return materializeTextConflictMarkersImpl(
+      this as unknown as WorkspaceFileOpsInternals,
+      directoryHandle,
+      conflicts
+    )
   }
 
   /**
@@ -975,7 +1048,9 @@ export class WorkspaceRuntime {
    * it only saves metadata once at the end.
    * @returns Object with success/failed counts and failed paths
    */
-  async discardPendingPaths(paths: string[]): Promise<{ successCount: number; failedCount: number; failedPaths: string[] }> {
+  async discardPendingPaths(
+    paths: string[]
+  ): Promise<{ successCount: number; failedCount: number; failedPaths: string[] }> {
     if (!this.initialized) await this.initialize()
     const pending = this.pendingManager.getAll()
     const pathSet = new Set(paths.map((p) => this.normalizeWorkspacePath(p)))
@@ -1100,11 +1175,7 @@ export class WorkspaceRuntime {
    * Clear all workspace data (files, pending)
    */
   async clear(): Promise<void> {
-    await Promise.all([
-      this.clearFilesDir(),
-      this.clearBaselineDir(),
-      this.pendingManager.clear(),
-    ])
+    await Promise.all([this.clearFilesDir(), this.clearBaselineDir(), this.pendingManager.clear()])
 
     // Clear in-memory index
     this.filesIndex.clear()
@@ -1210,17 +1281,24 @@ export class WorkspaceRuntime {
           let entry = pathsByRoot.get(resolved.rootName)
           if (!entry) {
             const stripPrefix = (resolved.rootName + '/').toLowerCase()
-            entry = { paths: [], transform: (p: string) => {
-              const lower = p.toLowerCase()
-              return lower.startsWith(stripPrefix) ? p.slice(stripPrefix.length) : p
-            }}
+            entry = {
+              paths: [],
+              transform: (p: string) => {
+                const lower = p.toLowerCase()
+                return lower.startsWith(stripPrefix) ? p.slice(stripPrefix.length) : p
+              },
+            }
             pathsByRoot.set(resolved.rootName, entry)
           }
           entry.paths.push(rawPath)
         }
         for (const [rootName, { paths: rootPaths, transform }] of pathsByRoot) {
           const handle = allHandles.get(rootName) ?? directoryHandle
-          const rootConflicts = await this.pendingManager.detectConflicts(handle, rootPaths, transform)
+          const rootConflicts = await this.pendingManager.detectConflicts(
+            handle,
+            rootPaths,
+            transform
+          )
           conflicts.push(...rootConflicts)
         }
       } else {
@@ -1229,7 +1307,12 @@ export class WorkspaceRuntime {
     }
 
     const repo = getFSOverlayRepository()
-    const snapshot = await repo.createApprovedSnapshotForPaths(this.workspaceId, paths, summary, runId)
+    const snapshot = await repo.createApprovedSnapshotForPaths(
+      this.workspaceId,
+      paths,
+      summary,
+      runId
+    )
     if (!snapshot) return null
     await repo.setCurrentSnapshotId(this.workspaceId, snapshot.snapshotId)
 
@@ -1274,10 +1357,10 @@ export class WorkspaceRuntime {
     // Notify UI (SnapshotList) that a new snapshot was created, so it can
     // auto-reload without waiting for a manual tab switch.
     try {
-        const { useWorkspaceStore } = await import('@/store/workspace.store')
-        useWorkspaceStore.getState().triggerSnapshotRefresh()
+      const { useWorkspaceStore } = await import('@/store/workspace.store')
+      useWorkspaceStore.getState().triggerSnapshotRefresh()
     } catch {
-        // Store import is best-effort; never block snapshot creation.
+      // Store import is best-effort; never block snapshot creation.
     }
 
     return { ...snapshot, conflicts }
@@ -1359,7 +1442,9 @@ export class WorkspaceRuntime {
     if (!this.initialized) await this.initialize()
     const repo = getFSOverlayRepository()
     const snapshots = await repo.listSnapshots(this.workspaceId, 200)
-    const latest = snapshots.find((item) => item.status === 'approved' || item.status === 'committed')
+    const latest = snapshots.find(
+      (item) => item.status === 'approved' || item.status === 'committed'
+    )
     if (!latest) {
       return { snapshotId: null, reverted: 0, unresolved: [] }
     }
@@ -1423,7 +1508,9 @@ export class WorkspaceRuntime {
   private async syncCurrentSnapshotPointer(): Promise<void> {
     const repo = getFSOverlayRepository()
     const snapshots = await repo.listSnapshots(this.workspaceId, 500)
-    const current = snapshots.find((item) => item.status === 'approved' || item.status === 'committed')
+    const current = snapshots.find(
+      (item) => item.status === 'approved' || item.status === 'committed'
+    )
     await repo.setCurrentSnapshotId(this.workspaceId, current?.id || null)
   }
 
@@ -1432,7 +1519,11 @@ export class WorkspaceRuntime {
     nativePath: string,
     directoryHandle: FileSystemDirectoryHandle
   ): Promise<GitIgnoreRule[]> {
-    return collectGitIgnoreRulesImpl(this as unknown as WorkspaceFileOpsInternals, nativePath, directoryHandle)
+    return collectGitIgnoreRulesImpl(
+      this as unknown as WorkspaceFileOpsInternals,
+      nativePath,
+      directoryHandle
+    )
   }
 
   // Public (was private) — bridge interface for workspace-file-ops.ts needs it.
@@ -1442,7 +1533,13 @@ export class WorkspaceRuntime {
     rootId: string | null,
     kind: 'file' | 'directory' = 'directory'
   ): Promise<boolean> {
-    return isGitIgnoredPathImpl(this as unknown as WorkspaceFileOpsInternals, nativePath, directoryHandle, rootId, kind)
+    return isGitIgnoredPathImpl(
+      this as unknown as WorkspaceFileOpsInternals,
+      nativePath,
+      directoryHandle,
+      rootId,
+      kind
+    )
   }
 
   // Public (was private) — bridge interface for workspace-file-ops.ts needs it.
@@ -1453,7 +1550,14 @@ export class WorkspaceRuntime {
     recursive: boolean,
     resolvedRootId?: string | null
   ): Promise<void> {
-    return deleteIgnoredPathImmediatelyImpl(this as unknown as WorkspaceFileOpsInternals, workspacePath, nativePath, directoryHandle, recursive, resolvedRootId)
+    return deleteIgnoredPathImmediatelyImpl(
+      this as unknown as WorkspaceFileOpsInternals,
+      workspacePath,
+      nativePath,
+      directoryHandle,
+      recursive,
+      resolvedRootId
+    )
   }
 
   private async deleteFromNativeIfExists(
@@ -1480,7 +1584,11 @@ export class WorkspaceRuntime {
     path: string,
     fallbackHandle?: FileSystemDirectoryHandle | null
   ): Promise<string | ArrayBuffer | null> {
-    return readNativeFileContentForPathImpl(this as unknown as WorkspaceRuntimeInternals, path, fallbackHandle)
+    return readNativeFileContentForPathImpl(
+      this as unknown as WorkspaceRuntimeInternals,
+      path,
+      fallbackHandle
+    )
   }
 
   // Public (called from workspace-multiroot.ts impls via the internals bridge)
@@ -1488,7 +1596,11 @@ export class WorkspaceRuntime {
     directoryHandle: FileSystemDirectoryHandle,
     path: string
   ): Promise<string | ArrayBuffer> {
-    return readNativeFileContentImpl(this as unknown as WorkspaceRuntimeInternals, directoryHandle, path)
+    return readNativeFileContentImpl(
+      this as unknown as WorkspaceRuntimeInternals,
+      directoryHandle,
+      path
+    )
   }
 
   private async writeNativeFile(
@@ -1496,7 +1608,12 @@ export class WorkspaceRuntime {
     path: string,
     content: string | ArrayBuffer
   ): Promise<void> {
-    return writeNativeFileImpl(this as unknown as WorkspaceRuntimeInternals, directoryHandle, path, content)
+    return writeNativeFileImpl(
+      this as unknown as WorkspaceRuntimeInternals,
+      directoryHandle,
+      path,
+      content
+    )
   }
 
   private async readCacheContentForPath(path: string): Promise<string | ArrayBuffer | null> {
@@ -1527,7 +1644,10 @@ export class WorkspaceRuntime {
       await this.writeFileToOPFS(
         filesDir,
         path,
-        encoded.buffer.slice(encoded.byteOffset, encoded.byteOffset + encoded.byteLength) as ArrayBuffer
+        encoded.buffer.slice(
+          encoded.byteOffset,
+          encoded.byteOffset + encoded.byteLength
+        ) as ArrayBuffer
       )
       this.filesIndex.add(path)
       return true
@@ -1635,15 +1755,24 @@ export class WorkspaceRuntime {
    * 1. If path starts with a known rootName prefix → use that root's handle
    * 2. Otherwise → use the first root's handle
    */
-  async getNativeDirectoryHandleForPath(path: string, projectId?: string | null): Promise<FileSystemDirectoryHandle | null> {
-    return getNativeDirectoryHandleForPathImpl(this as unknown as WorkspaceRuntimeInternals, path, projectId)
+  async getNativeDirectoryHandleForPath(
+    path: string,
+    projectId?: string | null
+  ): Promise<FileSystemDirectoryHandle | null> {
+    return getNativeDirectoryHandleForPathImpl(
+      this as unknown as WorkspaceRuntimeInternals,
+      path,
+      projectId
+    )
   }
 
   /**
    * Get all native directory handles for the project (multi-root).
    * Returns a Map of rootName → handle for all roots with active handles.
    */
-  async getAllNativeDirectoryHandles(projectId?: string | null): Promise<Map<string, FileSystemDirectoryHandle>> {
+  async getAllNativeDirectoryHandles(
+    projectId?: string | null
+  ): Promise<Map<string, FileSystemDirectoryHandle>> {
     return getAllNativeDirectoryHandlesImpl(this as unknown as WorkspaceRuntimeInternals, projectId)
   }
 
@@ -1667,7 +1796,12 @@ export class WorkspaceRuntime {
   async listDiskDir(
     path: string,
     projectId?: string | null
-  ): Promise<Array<{ name: string; kind: 'file' | 'directory'; size?: number; mtime?: number }> | null> {
+  ): Promise<Array<{
+    name: string
+    kind: 'file' | 'directory'
+    size?: number
+    mtime?: number
+  }> | null> {
     return listDiskDirImpl(this as unknown as WorkspaceRuntimeInternals, path, projectId)
   }
 
@@ -1679,18 +1813,42 @@ export class WorkspaceRuntime {
     path: string,
     maxDepth: number,
     projectId?: string | null,
-    options?: { includeSizes?: boolean; excludeDirs?: string[]; maxEntries?: number; deadlineMs?: number; respectGitignore?: boolean; includeIgnored?: boolean }
-  ): Promise<Array<{ path: string; type: 'file' | 'directory'; size: number; depth: number }> | null> {
-    return scanDiskTreeImpl(this as unknown as WorkspaceRuntimeInternals, path, maxDepth, projectId, options)
+    options?: {
+      includeSizes?: boolean
+      excludeDirs?: string[]
+      maxEntries?: number
+      deadlineMs?: number
+      respectGitignore?: boolean
+      includeIgnored?: boolean
+    }
+  ): Promise<Array<{
+    path: string
+    type: 'file' | 'directory'
+    size: number
+    depth: number
+  }> | null> {
+    return scanDiskTreeImpl(
+      this as unknown as WorkspaceRuntimeInternals,
+      path,
+      maxDepth,
+      projectId,
+      options
+    )
   }
 
   // Public (was private) — bridge interface for workspace-file-ops.ts needs it.
-  readFromDiskRoot(rootId: string, path: string): Promise<{ content: FileContent; metadata: FileMetadata }> {
+  readFromDiskRoot(
+    rootId: string,
+    path: string
+  ): Promise<{ content: FileContent; metadata: FileMetadata }> {
     return readFromDiskRootImpl(this as unknown as WorkspaceRuntimeInternals, rootId, path)
   }
 
   // Public (was private) — bridge interface for workspace-file-ops.ts needs it.
-  getDiskFileMetadata(rootId: string, path: string): Promise<{ mtime: number; size: number; contentType: 'text' | 'binary' }> {
+  getDiskFileMetadata(
+    rootId: string,
+    path: string
+  ): Promise<{ mtime: number; size: number; contentType: 'text' | 'binary' }> {
     return getDiskFileMetadataImpl(this as unknown as WorkspaceRuntimeInternals, rootId, path)
   }
 
@@ -1715,14 +1873,15 @@ export class WorkspaceRuntime {
    * Ensure the root map is loaded from SQLite for the given project.
    * Cached in memory; re-loaded only when projectId changes.
    */
-  private async ensureRootMap(
-    projectId: string
-  ): Promise<Map<string, {
-    readOnly: boolean
-    isDefault: boolean
-    backend: 'fsaccess' | 'native-host'
-    rootId: string | null
-  }> | null> {
+  private async ensureRootMap(projectId: string): Promise<Map<
+    string,
+    {
+      readOnly: boolean
+      isDefault: boolean
+      backend: 'fsaccess' | 'native-host'
+      rootId: string | null
+    }
+  > | null> {
     return ensureRootMapImpl(this as unknown as WorkspaceRuntimeInternals, projectId)
   }
 
@@ -1736,10 +1895,7 @@ export class WorkspaceRuntime {
    * If the first path segment matches a known root name, it's treated as a root prefix.
    * Otherwise, the path is assigned to the default root.
    */
-  async resolvePath(
-    path: string,
-    projectId?: string | null
-  ): Promise<ResolvedRoot> {
+  async resolvePath(path: string, projectId?: string | null): Promise<ResolvedRoot> {
     return resolvePathImpl(this as unknown as WorkspaceRuntimeInternals, path, projectId)
   }
 
@@ -1776,7 +1932,13 @@ export class WorkspaceRuntime {
     path: string,
     onProgress: (progress: number) => void
   ): Promise<void> {
-    return copyFileWithProgressImpl(this as unknown as WorkspaceFileOpsInternals, fileHandle, targetDir, path, onProgress)
+    return copyFileWithProgressImpl(
+      this as unknown as WorkspaceFileOpsInternals,
+      fileHandle,
+      targetDir,
+      path,
+      onProgress
+    )
   }
 
   private async writeFileToOPFS(
@@ -1784,7 +1946,12 @@ export class WorkspaceRuntime {
     path: string,
     content: ArrayBuffer
   ): Promise<void> {
-    return writeFileToOPFSImpl(this as unknown as WorkspaceFileOpsInternals, targetDir, path, content)
+    return writeFileToOPFSImpl(
+      this as unknown as WorkspaceFileOpsInternals,
+      targetDir,
+      path,
+      content
+    )
   }
 
   // ============ Dual Storage: Change Detection ============
@@ -1856,7 +2023,11 @@ export class WorkspaceRuntime {
     changes: FileChange[],
     directoryHandle?: FileSystemDirectoryHandle | null
   ): Promise<void> {
-    return registerDetectedChangesImpl(this as unknown as WorkspaceChangeDetectionInternals, changes, directoryHandle)
+    return registerDetectedChangesImpl(
+      this as unknown as WorkspaceChangeDetectionInternals,
+      changes,
+      directoryHandle
+    )
   }
 
   /**
@@ -1992,7 +2163,7 @@ export class WorkspaceRuntime {
     rootId: string,
     opfsDir: FileSystemDirectoryHandle,
     path: string,
-    diskPath = path,
+    diskPath = path
   ): Promise<void> {
     const parts = path.split('/').filter(Boolean)
     const fileName = parts[parts.length - 1]
@@ -2077,7 +2248,7 @@ export class WorkspaceRuntime {
           if (resolved.rootId) {
             const nativePath = resolved.relativePath || path
             const stat = await this.diskExec.stat(resolved.rootId, nativePath)
-            if (!stat) diffs.push(path)  // not on disk → OPFS-only
+            if (!stat) diffs.push(path) // not on disk → OPFS-only
           } else {
             diffs.push(path)
           }
@@ -2210,7 +2381,13 @@ export class WorkspaceRuntime {
   /**
    * Add system log entry
    */
-  private logError(level: SystemLog['level'], code: ErrorCode, message: string, context?: Record<string, unknown>, stack?: string): void {
+  private logError(
+    level: SystemLog['level'],
+    code: ErrorCode,
+    message: string,
+    context?: Record<string, unknown>,
+    stack?: string
+  ): void {
     const logEntry: SystemLog = {
       timestamp: Date.now(),
       level,
@@ -2232,7 +2409,7 @@ export class WorkspaceRuntime {
         `[${ErrorCode[code]}]`,
         message,
         context,
-        stack,
+        stack
       )
     }
   }
@@ -2343,7 +2520,10 @@ export class WorkspaceRuntime {
     if (lowerMessage.includes('too large') || lowerMessage.includes('太大')) {
       return ErrorCode.FILE_TOO_LARGE
     }
-    if (lowerMessage.includes('path') && (lowerMessage.includes('invalid') || lowerMessage.includes('格式'))) {
+    if (
+      lowerMessage.includes('path') &&
+      (lowerMessage.includes('invalid') || lowerMessage.includes('格式'))
+    ) {
       return ErrorCode.INVALID_PATH_FORMAT
     }
     if (lowerMessage.includes('..') || lowerMessage.includes('path traversal')) {

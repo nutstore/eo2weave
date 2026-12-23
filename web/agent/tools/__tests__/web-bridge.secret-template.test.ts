@@ -61,7 +61,7 @@ describe('collectSecretNames', () => {
   it('collects names from headers only', () => {
     const names = collectSecretNames(
       { Authorization: 'Bearer ${WEREAD_API_KEY}', 'X-Other': '${GH_TOKEN}' },
-      undefined,
+      undefined
     )
     expect(names.sort()).toEqual(['GH_TOKEN', 'WEREAD_API_KEY'])
   })
@@ -74,7 +74,7 @@ describe('collectSecretNames', () => {
   it('collects from both headers and body, deduped', () => {
     const names = collectSecretNames(
       { Authorization: '${SHARED}' },
-      '{"token":"${SHARED}","other":"${OTHER}"}',
+      '{"token":"${SHARED}","other":"${OTHER}"}'
     )
     expect(names.sort()).toEqual(['OTHER', 'SHARED'])
   })
@@ -166,7 +166,7 @@ describe('applySecrets', () => {
 describe('redactSecrets', () => {
   it('replaces a known secret value with [REDACTED]', () => {
     expect(redactSecrets('token is wrk-secret123 here', ['wrk-secret123'])).toBe(
-      'token is [REDACTED] here',
+      'token is [REDACTED] here'
     )
   })
 
@@ -199,10 +199,15 @@ describe('redactSecrets', () => {
 
 describe('redactSecretHeaders', () => {
   it('redacts resolved secret values from every response header', () => {
-    expect(redactSecretHeaders({
-      'x-debug-token': 'Bearer wrk-secret123',
-      'content-type': 'application/json',
-    }, ['wrk-secret123'])).toEqual({
+    expect(
+      redactSecretHeaders(
+        {
+          'x-debug-token': 'Bearer wrk-secret123',
+          'content-type': 'application/json',
+        },
+        ['wrk-secret123']
+      )
+    ).toEqual({
       'x-debug-token': 'Bearer [REDACTED]',
       'content-type': 'application/json',
     })

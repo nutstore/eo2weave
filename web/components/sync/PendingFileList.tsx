@@ -16,7 +16,16 @@ import { getChangeTypeInfo, formatFileSize } from '@/utils/change-helpers'
 import { FileIcon } from '@/lib/file-icons'
 import { BrandButton, BrandCheckbox } from '@creatorweave/ui'
 import { Badge } from '@/components/ui/badge'
-import { RefreshCw, Trash2, X, ChevronDown, ChevronRight, MousePointer2, Copy, ClipboardCopy } from 'lucide-react'
+import {
+  RefreshCw,
+  Trash2,
+  X,
+  ChevronDown,
+  ChevronRight,
+  MousePointer2,
+  Copy,
+  ClipboardCopy,
+} from 'lucide-react'
 import { readFileFromOPFS, getFileContentType } from '@/opfs'
 import { getActiveConversation } from '@/store/conversation-context.store'
 import { useT } from '@/i18n'
@@ -418,7 +427,7 @@ export const PendingFileList: React.FC<PendingFileListProps> = ({
           {/* Inspect Element */}
           {isHtmlFile(contextMenu.change.path) && contextMenu.change.type !== 'delete' && (
             <button
-              className="flex w-full items-center gap-2 px-3 py-1.5 text-sm text-neutral-700 hover:bg-neutral-100 text-neutral-300 text-neutral-300 dark:text-neutral-300 dark:hover:bg-neutral-700"
+              className="flex w-full items-center gap-2 px-3 py-1.5 text-sm text-neutral-300 text-neutral-700 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-700"
               onClick={() => handleInspectElement(contextMenu.change)}
             >
               <MousePointer2 className="h-4 w-4 text-emerald-500" />
@@ -427,7 +436,7 @@ export const PendingFileList: React.FC<PendingFileListProps> = ({
           )}
           {/* Copy Path */}
           <button
-            className="flex w-full items-center gap-2 px-3 py-1.5 text-sm text-neutral-700 hover:bg-neutral-100 text-neutral-300 text-neutral-300 dark:text-neutral-300 dark:hover:bg-neutral-700"
+            className="flex w-full items-center gap-2 px-3 py-1.5 text-sm text-neutral-300 text-neutral-700 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-700"
             onClick={() => {
               navigator.clipboard.writeText(contextMenu.change.path).catch(() => {})
               setContextMenu(null)
@@ -437,28 +446,32 @@ export const PendingFileList: React.FC<PendingFileListProps> = ({
             {t('settings.pendingSyncPanel.copyPath')}
           </button>
           {/* Copy File Content */}
-          {contextMenu.change.type !== 'delete' && getFileContentType(contextMenu.change.path) === 'text' && (
-            <button
-              className="flex w-full items-center gap-2 px-3 py-1.5 text-sm text-neutral-700 hover:bg-neutral-100 text-neutral-300 text-neutral-300 dark:text-neutral-300 dark:hover:bg-neutral-700"
-              onClick={async () => {
-                try {
-                  const activeConversation = await getActiveConversation()
-                  if (!activeConversation) return
-                  const { conversationId } = activeConversation
-                  const fileContent = await readFileFromOPFS(conversationId, contextMenu.change.path)
-                  if (fileContent) {
-                    await navigator.clipboard.writeText(fileContent)
+          {contextMenu.change.type !== 'delete' &&
+            getFileContentType(contextMenu.change.path) === 'text' && (
+              <button
+                className="flex w-full items-center gap-2 px-3 py-1.5 text-sm text-neutral-300 text-neutral-700 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-700"
+                onClick={async () => {
+                  try {
+                    const activeConversation = await getActiveConversation()
+                    if (!activeConversation) return
+                    const { conversationId } = activeConversation
+                    const fileContent = await readFileFromOPFS(
+                      conversationId,
+                      contextMenu.change.path
+                    )
+                    if (fileContent) {
+                      await navigator.clipboard.writeText(fileContent)
+                    }
+                  } catch {
+                    console.error('[PendingFileList] Failed to copy file content')
                   }
-                } catch {
-                  console.error('[PendingFileList] Failed to copy file content')
-                }
-                setContextMenu(null)
-              }}
-            >
-              <ClipboardCopy className="h-4 w-4 text-neutral-400" />
-              {t('settings.pendingSyncPanel.copyContent')}
-            </button>
-          )}
+                  setContextMenu(null)
+                }}
+              >
+                <ClipboardCopy className="h-4 w-4 text-neutral-400" />
+                {t('settings.pendingSyncPanel.copyContent')}
+              </button>
+            )}
           {/* Remove from list */}
           <button
             className="flex w-full items-center gap-2 px-3 py-1.5 text-sm text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20"
@@ -483,7 +496,11 @@ export const PendingFileList: React.FC<PendingFileListProps> = ({
         </div>
 
         <div className="flex items-center gap-2">
-          <BrandButton variant="outline" onClick={() => onClear?.(Array.from(selectedItems))} disabled={isSyncing || !hasSelection}>
+          <BrandButton
+            variant="outline"
+            onClick={() => onClear?.(Array.from(selectedItems))}
+            disabled={isSyncing || !hasSelection}
+          >
             <Trash2 className="h-4 w-4" />
             {t('settings.pendingSyncPanel.rejectSelectedCount', { count: selectedCount })}
           </BrandButton>

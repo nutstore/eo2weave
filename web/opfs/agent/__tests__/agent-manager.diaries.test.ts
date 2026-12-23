@@ -11,7 +11,7 @@ import { AgentManager } from '../agent-manager'
 function createDir(
   name: string,
   files: Record<string, string> = {},
-  dirs: Record<string, FileSystemDirectoryHandle> = {},
+  dirs: Record<string, FileSystemDirectoryHandle> = {}
 ): FileSystemDirectoryHandle {
   return {
     kind: 'directory',
@@ -55,9 +55,13 @@ function createDir(
 
 function createManagerWithDiaries(diaryFiles: Record<string, string>) {
   const memoryDir = createDir('memory', diaryFiles)
-  const agentsDir = createDir('agents', {}, {
-    default: createDir('default', {}, { memory: memoryDir }),
-  })
+  const agentsDir = createDir(
+    'agents',
+    {},
+    {
+      default: createDir('default', {}, { memory: memoryDir }),
+    }
+  )
   return new AgentManager(agentsDir)
 }
 
@@ -73,11 +77,7 @@ describe('AgentManager.listDiaries', () => {
       '2026-10-21.md': 'c',
     })
 
-    expect(await manager.listDiaries('default')).toEqual([
-      '2026-10-22',
-      '2026-10-21',
-      '2026-10-20',
-    ])
+    expect(await manager.listDiaries('default')).toEqual(['2026-10-22', '2026-10-21', '2026-10-20'])
   })
 
   it('ignores non-markdown files', async () => {

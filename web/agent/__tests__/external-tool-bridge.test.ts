@@ -46,7 +46,13 @@ vi.mock('../policy-engine', () => ({
   authorize: vi.fn().mockResolvedValue({ decision: 'allow', via: 'auto' }),
 }))
 
-import { callToolExecutor, collectAllExternalTools, getPageToolsExecutor, searchToolsExecutor, setSidePanelBoundTabId } from '../external-tool-bridge'
+import {
+  callToolExecutor,
+  collectAllExternalTools,
+  getPageToolsExecutor,
+  searchToolsExecutor,
+  setSidePanelBoundTabId,
+} from '../external-tool-bridge'
 import { useSettingsStore } from '@/store/settings.store'
 import { authorize } from '../policy-engine'
 
@@ -66,17 +72,32 @@ describe('external tool bridge error isolation', () => {
   })
 
   it('exposes a WebMCP tool outputSchema through search_tools and omits undeclared ones', async () => {
-    const outputSchema = { type: 'object' as const, properties: { title: { type: 'string' } }, required: ['title'] }
+    const outputSchema = {
+      type: 'object' as const,
+      properties: { title: { type: 'string' } },
+      required: ['title'],
+    }
     mocks.getWebMCPState.mockReturnValue({
       getEnabledTools: () => [
         {
-          fullName: 'search_products', name: 'search_products', hostname: 'shop.example.com', origin: 'https://shop.example.com',
-          description: 'Search shop products', inputSchema, outputSchema, annotations: { readOnlyHint: true },
+          fullName: 'search_products',
+          name: 'search_products',
+          hostname: 'shop.example.com',
+          origin: 'https://shop.example.com',
+          description: 'Search shop products',
+          inputSchema,
+          outputSchema,
+          annotations: { readOnlyHint: true },
           tabs: [{ tabId: 1 }],
         },
         {
-          fullName: 'legacy_tool', name: 'legacy_tool', hostname: 'shop.example.com', origin: 'https://shop.example.com',
-          description: 'Legacy page tool without an output contract', inputSchema, annotations: {},
+          fullName: 'legacy_tool',
+          name: 'legacy_tool',
+          hostname: 'shop.example.com',
+          origin: 'https://shop.example.com',
+          description: 'Legacy page tool without an output contract',
+          inputSchema,
+          annotations: {},
           tabs: [{ tabId: 1 }],
         },
       ],
@@ -84,12 +105,18 @@ describe('external tool bridge error isolation', () => {
     })
     useSettingsStore.setState({ enableWebMCP: true } as never)
 
-    const declared = JSON.parse(await searchToolsExecutor({ query: 'search_products' }, toolContext))
-    const hit = declared.data.results.find((row: { fullName: string }) => row.fullName === 'search_products')
+    const declared = JSON.parse(
+      await searchToolsExecutor({ query: 'search_products' }, toolContext)
+    )
+    const hit = declared.data.results.find(
+      (row: { fullName: string }) => row.fullName === 'search_products'
+    )
     expect(hit.outputSchema).toEqual(outputSchema)
 
     const undeclared = JSON.parse(await searchToolsExecutor({ query: 'legacy_tool' }, toolContext))
-    const legacyHit = undeclared.data.results.find((row: { fullName: string }) => row.fullName === 'legacy_tool')
+    const legacyHit = undeclared.data.results.find(
+      (row: { fullName: string }) => row.fullName === 'legacy_tool'
+    )
     expect(legacyHit).toBeDefined()
     expect('outputSchema' in legacyHit).toBe(false)
   })
@@ -100,8 +127,14 @@ describe('external tool bridge error isolation', () => {
     mocks.getWebMCPState.mockReturnValue({
       getEnabledTools: () => [
         {
-          fullName: 'get_app_info', name: 'get_app_info', hostname: 'app.example.com', origin: 'https://app.example.com',
-          description: 'Read app info', inputSchema, outputSchema, annotations: { readOnlyHint: true },
+          fullName: 'get_app_info',
+          name: 'get_app_info',
+          hostname: 'app.example.com',
+          origin: 'https://app.example.com',
+          description: 'Read app info',
+          inputSchema,
+          outputSchema,
+          annotations: { readOnlyHint: true },
           tabs: [{ tabId: 7 }],
         },
       ],
@@ -118,33 +151,91 @@ describe('external tool bridge error isolation', () => {
   })
 
   it('preserves mixed media, resource blocks and structuredContent for code callers', async () => {
-    const image = {type:'image',data:'iVBORw0KGgo=',mimeType:'image/png'}
-    const resource = {type:'resource_link',uri:'https://example.com/report',name:'report'}
-    const result = {content:[{type:'text',text:'caption'},image,resource],structuredContent:{count:2}}
-    mocks.getMCPManager.mockReturnValue({getAllTools:()=>new Map([['server',[{name:'picture',inputSchema}]]]),executeTool:vi.fn().mockResolvedValue(result)})
-    const response = JSON.parse(await callToolExecutor({full_tool_name:'server:picture'},toolContext))
+    const image = { type: 'image', data: 'iVBORw0KGgo=', mimeType: 'image/png' }
+    const resource = { type: 'resource_link', uri: 'https://example.com/report', name: 'report' }
+    const result = {
+      content: [{ type: 'text', text: 'caption' }, image, resource],
+      structuredContent: { count: 2 },
+    }
+    mocks.getMCPManager.mockReturnValue({
+      getAllTools: () => new Map([['server', [{ name: 'picture', inputSchema }]]]),
+      executeTool: vi.fn().mockResolvedValue(result),
+    })
+    const response = JSON.parse(
+      await callToolExecutor({ full_tool_name: 'server:picture' }, toolContext)
+    )
     expect(response.data.content).toEqual(result.content)
-    expect(response.data.structuredContent).toEqual({count:2})
-    expect(response.contentParts).toEqual([...result.content.slice(0,2), {type:'text',text:'{"count":2}'}])
+    expect(response.data.structuredContent).toEqual({ count: 2 })
+    expect(response.contentParts).toEqual([
+      ...result.content.slice(0, 2),
+      { type: 'text', text: '{"count":2}' },
+    ])
     expect(response.data.text).toBe('caption')
   })
   it('preserves pure images and wraps untrusted text without changing image bytes', async () => {
-    const image = {type:'image',data:'iVBORw0KGgo=',mimeType:'image/png'}
-    const executeTool = vi.fn().mockResolvedValueOnce({content:[image]}).mockResolvedValueOnce({content:[{type:'text',text:'external caption'},image]})
-    mocks.getMCPManager.mockReturnValue({getAllTools:()=>new Map([['server',[{name:'picture',inputSchema,annotations:{untrustedContentHint:true}}]]]),executeTool})
-    const pure = JSON.parse(await callToolExecutor({full_tool_name:'server:picture'},toolContext))
+    const image = { type: 'image', data: 'iVBORw0KGgo=', mimeType: 'image/png' }
+    const executeTool = vi
+      .fn()
+      .mockResolvedValueOnce({ content: [image] })
+      .mockResolvedValueOnce({ content: [{ type: 'text', text: 'external caption' }, image] })
+    mocks.getMCPManager.mockReturnValue({
+      getAllTools: () =>
+        new Map([
+          [
+            'server',
+            [{ name: 'picture', inputSchema, annotations: { untrustedContentHint: true } }],
+          ],
+        ]),
+      executeTool,
+    })
+    const pure = JSON.parse(
+      await callToolExecutor({ full_tool_name: 'server:picture' }, toolContext)
+    )
     expect(pure.data.content).toEqual([image])
-    const mixed = JSON.parse(await callToolExecutor({full_tool_name:'server:picture'},toolContext))
+    const mixed = JSON.parse(
+      await callToolExecutor({ full_tool_name: 'server:picture' }, toolContext)
+    )
     expect(mixed.data.content[0].text).toContain('<untrusted_external_content')
     expect(mixed.data.content[1]).toEqual(image)
   })
   it('keeps untrusted WebMCP JSON machine-readable and wraps only its Agent presentation', async () => {
-    const value = {status:'completed',result:{ok:true,value:1,output:[{type:'image',data:'iVBORw0KGgo=',mimeType:'image/png'}]}}
-    const webTool = {name:'picture',origin:'https://example.com',fullName:'picture',hostname:'example.com',description:'',inputSchema,apiMode:'documentModelContext' as const,tabs:[{tabId:1,title:'Example',url:'https://example.com',lastSeenAt:1}],annotations:{untrustedContentHint:true}}
-    mocks.getMCPManager.mockReturnValue({getAllTools:()=>new Map()})
-    mocks.getWebMCPState.mockReturnValue({getEnabledTools:()=>[webTool],getToolByCallName:(name:string)=>name==='picture'?webTool:undefined})
-    mocks.getWebMCPBridge.mockReturnValue({webMCPInvoke:vi.fn().mockResolvedValue({ok:true,origin:'https://example.com',result:value,hostname:'example.com',toolName:'picture',tabId:1})})
-    const response = JSON.parse(await callToolExecutor({full_tool_name:'picture',tab_id:1},toolContext))
+    const value = {
+      status: 'completed',
+      result: {
+        ok: true,
+        value: 1,
+        output: [{ type: 'image', data: 'iVBORw0KGgo=', mimeType: 'image/png' }],
+      },
+    }
+    const webTool = {
+      name: 'picture',
+      origin: 'https://example.com',
+      fullName: 'picture',
+      hostname: 'example.com',
+      description: '',
+      inputSchema,
+      apiMode: 'documentModelContext' as const,
+      tabs: [{ tabId: 1, title: 'Example', url: 'https://example.com', lastSeenAt: 1 }],
+      annotations: { untrustedContentHint: true },
+    }
+    mocks.getMCPManager.mockReturnValue({ getAllTools: () => new Map() })
+    mocks.getWebMCPState.mockReturnValue({
+      getEnabledTools: () => [webTool],
+      getToolByCallName: (name: string) => (name === 'picture' ? webTool : undefined),
+    })
+    mocks.getWebMCPBridge.mockReturnValue({
+      webMCPInvoke: vi.fn().mockResolvedValue({
+        ok: true,
+        origin: 'https://example.com',
+        result: value,
+        hostname: 'example.com',
+        toolName: 'picture',
+        tabId: 1,
+      }),
+    })
+    const response = JSON.parse(
+      await callToolExecutor({ full_tool_name: 'picture', tab_id: 1 }, toolContext)
+    )
     expect(response.data.result).toEqual(value)
     expect(response.contentParts).toHaveLength(1)
     expect(response.contentParts[0].type).toBe('text')
@@ -164,12 +255,17 @@ describe('external tool bridge error isolation', () => {
     mocks.getMCPManager.mockReturnValue({ getAllTools: () => new Map() })
     mocks.getWebMCPState.mockReturnValue({
       getEnabledTools: () => [webTool],
-      getToolByCallName: (name: string) => name === 'picture' ? webTool : undefined,
+      getToolByCallName: (name: string) => (name === 'picture' ? webTool : undefined),
     })
 
-    const response = JSON.parse(await callToolExecutor({
-      full_tool_name: 'picture',
-    }, toolContext))
+    const response = JSON.parse(
+      await callToolExecutor(
+        {
+          full_tool_name: 'picture',
+        },
+        toolContext
+      )
+    )
 
     expect(response.error).toMatchObject({
       code: 'TAB_TARGET_REQUIRED',
@@ -190,13 +286,18 @@ describe('external tool bridge error isolation', () => {
     mocks.getMCPManager.mockReturnValue({ getAllTools: () => new Map() })
     mocks.getWebMCPState.mockReturnValue({
       getEnabledTools: () => [webTool],
-      getToolByCallName: (name: string) => name === 'picture' ? webTool : undefined,
+      getToolByCallName: (name: string) => (name === 'picture' ? webTool : undefined),
     })
 
-    const response = JSON.parse(await callToolExecutor({
-      full_tool_name: 'picture',
-      tab_id: 2,
-    }, toolContext))
+    const response = JSON.parse(
+      await callToolExecutor(
+        {
+          full_tool_name: 'picture',
+          tab_id: 2,
+        },
+        toolContext
+      )
+    )
 
     expect(response.error).toMatchObject({
       code: 'TAB_TARGET_NOT_FOUND',
@@ -204,14 +305,18 @@ describe('external tool bridge error isolation', () => {
     })
   })
   it('wraps error text returned by an untrusted MCP tool', async () => {
-    const tools = new Map([[
-      'untrusted-server',
-      [{
-        name: 'failing_tool',
-        inputSchema,
-        annotations: { untrustedContentHint: true },
-      }],
-    ]])
+    const tools = new Map([
+      [
+        'untrusted-server',
+        [
+          {
+            name: 'failing_tool',
+            inputSchema,
+            annotations: { untrustedContentHint: true },
+          },
+        ],
+      ],
+    ])
     mocks.getMCPManager.mockReturnValue({
       getAllTools: () => tools,
       executeTool: vi.fn().mockResolvedValue({
@@ -220,9 +325,14 @@ describe('external tool bridge error isolation', () => {
       }),
     })
 
-    const response = JSON.parse(await callToolExecutor({
-      full_tool_name: 'untrusted-server:failing_tool',
-    }, toolContext))
+    const response = JSON.parse(
+      await callToolExecutor(
+        {
+          full_tool_name: 'untrusted-server:failing_tool',
+        },
+        toolContext
+      )
+    )
 
     expect(response.error.message).toContain('<untrusted_external_content')
     expect(response.error.message).toContain('Remote MCP failure')
@@ -243,7 +353,7 @@ describe('external tool bridge error isolation', () => {
     mocks.getMCPManager.mockReturnValue({ getAllTools: () => new Map() })
     mocks.getWebMCPState.mockReturnValue({
       getEnabledTools: () => [webTool],
-      getToolByCallName: (name: string) => name === 'failing_tool' ? webTool : undefined,
+      getToolByCallName: (name: string) => (name === 'failing_tool' ? webTool : undefined),
     })
     mocks.getWebMCPBridge.mockReturnValue({
       webMCPInvoke: vi.fn().mockResolvedValue({
@@ -257,10 +367,15 @@ describe('external tool bridge error isolation', () => {
       }),
     })
 
-    const response = JSON.parse(await callToolExecutor({
-      full_tool_name: 'failing_tool',
-      tab_id: 1,
-    }, toolContext))
+    const response = JSON.parse(
+      await callToolExecutor(
+        {
+          full_tool_name: 'failing_tool',
+          tab_id: 1,
+        },
+        toolContext
+      )
+    )
 
     expect(response.error.message).toContain('<untrusted_external_content')
     expect(response.error.message).toContain('Remote WebMCP failure')
@@ -283,7 +398,7 @@ describe('external tool bridge error isolation', () => {
     mocks.getMCPManager.mockReturnValue({ getAllTools: () => new Map() })
     mocks.getWebMCPState.mockReturnValue({
       getEnabledTools: () => [webTool],
-      getToolByCallName: (name: string) => name === 'failing_tool' ? webTool : undefined,
+      getToolByCallName: (name: string) => (name === 'failing_tool' ? webTool : undefined),
     })
     mocks.getWebMCPBridge.mockReturnValue({
       webMCPInvoke: vi.fn().mockResolvedValue({
@@ -297,10 +412,15 @@ describe('external tool bridge error isolation', () => {
       }),
     })
 
-    const response = JSON.parse(await callToolExecutor({
-      full_tool_name: 'failing_tool',
-      tab_id: 1,
-    }, toolContext))
+    const response = JSON.parse(
+      await callToolExecutor(
+        {
+          full_tool_name: 'failing_tool',
+          tab_id: 1,
+        },
+        toolContext
+      )
+    )
 
     expect(response.error.message).toBe('Remote WebMCP failure')
   })
@@ -321,7 +441,7 @@ describe('external tool bridge error isolation', () => {
     mocks.getMCPManager.mockReturnValue({ getAllTools: () => new Map() })
     mocks.getWebMCPState.mockReturnValue({
       getEnabledTools: () => [webTool],
-      getToolByCallName: (name: string) => name === 'failing_tool' ? webTool : undefined,
+      getToolByCallName: (name: string) => (name === 'failing_tool' ? webTool : undefined),
     })
     mocks.getWebMCPBridge.mockReturnValue({
       webMCPInvoke: vi.fn().mockResolvedValue({
@@ -334,19 +454,21 @@ describe('external tool bridge error isolation', () => {
       }),
     })
 
-    const response = JSON.parse(await callToolExecutor({
-      full_tool_name: 'failing_tool',
-      tab_id: 1,
-    }, toolContext))
+    const response = JSON.parse(
+      await callToolExecutor(
+        {
+          full_tool_name: 'failing_tool',
+          tab_id: 1,
+        },
+        toolContext
+      )
+    )
 
     expect(response.error.message).toBe('WebMCP tool invocation failed')
   })
 
   it('leaves error text returned by an unmarked MCP tool unchanged', async () => {
-    const tools = new Map([[
-      'trusted-server',
-      [{ name: 'failing_tool', inputSchema }],
-    ]])
+    const tools = new Map([['trusted-server', [{ name: 'failing_tool', inputSchema }]]])
     mocks.getMCPManager.mockReturnValue({
       getAllTools: () => tools,
       executeTool: vi.fn().mockResolvedValue({
@@ -355,22 +477,31 @@ describe('external tool bridge error isolation', () => {
       }),
     })
 
-    const response = JSON.parse(await callToolExecutor({
-      full_tool_name: 'trusted-server:failing_tool',
-    }, toolContext))
+    const response = JSON.parse(
+      await callToolExecutor(
+        {
+          full_tool_name: 'trusted-server:failing_tool',
+        },
+        toolContext
+      )
+    )
 
     expect(response.error.message).toBe('Remote MCP failure')
   })
 
   it('does not wrap an MCP error when its untrusted annotation is malformed', async () => {
-    const tools = new Map([[
-      'malformed-server',
-      [{
-        name: 'failing_tool',
-        inputSchema,
-        annotations: { untrustedContentHint: 'false' as unknown as boolean },
-      }],
-    ]])
+    const tools = new Map([
+      [
+        'malformed-server',
+        [
+          {
+            name: 'failing_tool',
+            inputSchema,
+            annotations: { untrustedContentHint: 'false' as unknown as boolean },
+          },
+        ],
+      ],
+    ])
     mocks.getMCPManager.mockReturnValue({
       getAllTools: () => tools,
       executeTool: vi.fn().mockResolvedValue({
@@ -379,30 +510,65 @@ describe('external tool bridge error isolation', () => {
       }),
     })
 
-    const response = JSON.parse(await callToolExecutor({
-      full_tool_name: 'malformed-server:failing_tool',
-    }, toolContext))
+    const response = JSON.parse(
+      await callToolExecutor(
+        {
+          full_tool_name: 'malformed-server:failing_tool',
+        },
+        toolContext
+      )
+    )
 
     expect(response.error.message).toBe('Remote MCP failure')
   })
 })
 
-
 it('refreshes navigation tools and returns the exact creator continuation without invoking again', async () => {
-  const main = { name: 'com.xiaohongshu.main.publish_content', fullName: 'main_publish',
-    origin: 'https://www.xiaohongshu.com', hostname: 'www.xiaohongshu.com', description: '', inputSchema,
-    tabs: [{ tabId: 7 }], apiMode: 'documentModelContext' }
-  const creator = { ...main, fullName: 'creator_publish', origin: 'https://creator.xiaohongshu.com', hostname: 'creator.xiaohongshu.com' }
+  const main = {
+    name: 'com.xiaohongshu.main.publish_content',
+    fullName: 'main_publish',
+    origin: 'https://www.xiaohongshu.com',
+    hostname: 'www.xiaohongshu.com',
+    description: '',
+    inputSchema,
+    tabs: [{ tabId: 7 }],
+    apiMode: 'documentModelContext',
+  }
+  const creator = {
+    ...main,
+    fullName: 'creator_publish',
+    origin: 'https://creator.xiaohongshu.com',
+    hostname: 'creator.xiaohongshu.com',
+  }
   mocks.getMCPManager.mockReturnValue({ getAllTools: () => new Map() })
-  mocks.getWebMCPState.mockReturnValue({ getEnabledTools: () => [main], getToolByCallName: () => main })
-  mocks.refreshCatalog.mockResolvedValue([creator, { ...creator, fullName: 'other_tab', tabs: [{ tabId: 8 }] }])
-  const invoke = vi.fn().mockResolvedValue({ ok: true, hostname: main.hostname, tabId: 7,
-    result: { status: 'success', result: { status: 'navigated', data: { continuation: { origin: creator.origin } } } } })
+  mocks.getWebMCPState.mockReturnValue({
+    getEnabledTools: () => [main],
+    getToolByCallName: () => main,
+  })
+  mocks.refreshCatalog.mockResolvedValue([
+    creator,
+    { ...creator, fullName: 'other_tab', tabs: [{ tabId: 8 }] },
+  ])
+  const invoke = vi.fn().mockResolvedValue({
+    ok: true,
+    hostname: main.hostname,
+    tabId: 7,
+    result: {
+      status: 'success',
+      result: { status: 'navigated', data: { continuation: { origin: creator.origin } } },
+    },
+  })
   mocks.getWebMCPBridge.mockReturnValue({ webMCPInvoke: invoke })
-  const result = JSON.parse(await callToolExecutor({ full_tool_name: main.fullName, tab_id: 7, args: {} }, toolContext))
+  const result = JSON.parse(
+    await callToolExecutor({ full_tool_name: main.fullName, tab_id: 7, args: {} }, toolContext)
+  )
   expect(result.data.continuation_tool).toBe('creator_publish')
   expect(result.data.page_tools).toHaveLength(1)
-  expect(result.data.page_tools[0]).toMatchObject({ full_tool_name: 'creator_publish', tab_id: 7, origin: creator.origin })
+  expect(result.data.page_tools[0]).toMatchObject({
+    full_tool_name: 'creator_publish',
+    tab_id: 7,
+    origin: creator.origin,
+  })
   expect(invoke).toHaveBeenCalledTimes(1)
 })
 
@@ -424,13 +590,15 @@ describe('WebMCP legacy extension compatibility', () => {
     inputSchema: legacySchema,
     apiMode: 'documentModelContext' as const,
     annotations: { readOnlyHint: true },
-    tabs: [{
-      tabId: 1,
-      title: 'Example',
-      url: 'https://example.com',
-      lastSeenAt: 1,
-      groupKey,
-    }],
+    tabs: [
+      {
+        tabId: 1,
+        title: 'Example',
+        url: 'https://example.com',
+        lastSeenAt: 1,
+        groupKey,
+      },
+    ],
   })
 
   const setLegacyState = (getTool: () => ReturnType<typeof legacyTool>) => {
@@ -458,7 +626,7 @@ describe('WebMCP legacy extension compatibility', () => {
 
     await callToolExecutor(
       { full_tool_name: tool.fullName, tab_id: 1, args: { a: 'x' } },
-      toolContext,
+      toolContext
     )
 
     expect(invoke).toHaveBeenCalledTimes(1)
@@ -483,7 +651,8 @@ describe('WebMCP legacy extension compatibility', () => {
       current = fresh
       return [fresh]
     })
-    const invoke = vi.fn()
+    const invoke = vi
+      .fn()
       .mockResolvedValueOnce({
         ok: false,
         errorCode: 'INVALID_TOOL_NAME',
@@ -499,10 +668,12 @@ describe('WebMCP legacy extension compatibility', () => {
       })
     mocks.getWebMCPBridge.mockReturnValue({ webMCPInvoke: invoke })
 
-    const result = JSON.parse(await callToolExecutor(
-      { full_tool_name: stale.fullName, tab_id: 1, args: { a: 'x' } },
-      toolContext,
-    ))
+    const result = JSON.parse(
+      await callToolExecutor(
+        { full_tool_name: stale.fullName, tab_id: 1, args: { a: 'x' } },
+        toolContext
+      )
+    )
 
     expect(invoke).toHaveBeenCalledTimes(2)
     expect(invoke.mock.calls[0][0]).toMatchObject({ groupKey: 'example_com_stale' })
@@ -520,16 +691,24 @@ describe('WebMCP legacy extension compatibility', () => {
     let finishRefresh!: () => void
     mocks.getMCPManager.mockReturnValue({ getAllTools: () => new Map() })
     setLegacyState(() => current)
-    mocks.refreshCatalog.mockImplementation(() => new Promise<void>((resolve) => {
-      finishRefresh = () => { current = fresh; resolve() }
-    }))
-    const invoke = vi.fn().mockResolvedValue({ ok: false, errorCode: 'INVALID_TOOL_NAME', error: 'route miss' })
+    mocks.refreshCatalog.mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          finishRefresh = () => {
+            current = fresh
+            resolve()
+          }
+        })
+    )
+    const invoke = vi
+      .fn()
+      .mockResolvedValue({ ok: false, errorCode: 'INVALID_TOOL_NAME', error: 'route miss' })
     mocks.getWebMCPBridge.mockReturnValue({ webMCPInvoke: invoke })
     const controller = new AbortController()
 
     const pending = callToolExecutor(
       { full_tool_name: stale.fullName, tab_id: 1, args: { a: 'x' } },
-      { ...toolContext, abortSignal: controller.signal },
+      { ...toolContext, abortSignal: controller.signal }
     )
     await vi.waitFor(() => expect(mocks.refreshCatalog).toHaveBeenCalledOnce())
     controller.abort()
@@ -545,7 +724,9 @@ describe('WebMCP legacy extension compatibility', () => {
     mocks.getMCPManager.mockReturnValue({ getAllTools: () => new Map() })
     setLegacyState(() => stale)
     mocks.refreshCatalog.mockReturnValue(new Promise(() => {}))
-    const invoke = vi.fn().mockResolvedValue({ ok: false, errorCode: 'INVALID_TOOL_NAME', error: 'route miss' })
+    const invoke = vi
+      .fn()
+      .mockResolvedValue({ ok: false, errorCode: 'INVALID_TOOL_NAME', error: 'route miss' })
     mocks.getWebMCPBridge.mockReturnValue({ webMCPInvoke: invoke })
 
     vi.useFakeTimers()
@@ -568,9 +749,15 @@ describe('WebMCP legacy extension compatibility', () => {
     const invoke = vi.fn().mockResolvedValue({ ok: true, tabId: 1, result: { created: true } })
     mocks.getWebMCPBridge.mockReturnValue({ webMCPInvoke: invoke })
 
-    const result = JSON.parse(await callToolExecutor({ full_tool_name: tool.fullName, tab_id: 1 }, toolContext))
+    const result = JSON.parse(
+      await callToolExecutor({ full_tool_name: tool.fullName, tab_id: 1 }, toolContext)
+    )
     expect(invoke).toHaveBeenCalledOnce()
-    expect(invoke.mock.calls[0][0]).toMatchObject({ targetTabId: 1, preferredTabId: 1, groupKey: 'signature' })
+    expect(invoke.mock.calls[0][0]).toMatchObject({
+      targetTabId: 1,
+      preferredTabId: 1,
+      groupKey: 'signature',
+    })
     expect(result.data.result).toEqual({ created: true })
   })
 
@@ -579,10 +766,14 @@ describe('WebMCP legacy extension compatibility', () => {
     mocks.getMCPManager.mockReturnValue({ getAllTools: () => new Map() })
     setLegacyState(() => tool)
     mocks.getWebMCPBridge.mockReturnValue({
-      webMCPInvoke: vi.fn().mockResolvedValue({ ok: true, tabId: 2, result: { value: 'other tab' } }),
+      webMCPInvoke: vi
+        .fn()
+        .mockResolvedValue({ ok: true, tabId: 2, result: { value: 'other tab' } }),
     })
 
-    const result = JSON.parse(await callToolExecutor({ full_tool_name: tool.fullName, tab_id: 1 }, toolContext))
+    const result = JSON.parse(
+      await callToolExecutor({ full_tool_name: tool.fullName, tab_id: 1 }, toolContext)
+    )
     expect(result.error.code).toBe('TAB_TARGET_MISMATCH')
   })
 
@@ -593,7 +784,9 @@ describe('WebMCP legacy extension compatibility', () => {
     const invoke = vi.fn().mockResolvedValue({ ok: true, tabId: 2, result: { created: true } })
     mocks.getWebMCPBridge.mockReturnValue({ webMCPInvoke: invoke })
 
-    const result = JSON.parse(await callToolExecutor({ full_tool_name: tool.fullName, tab_id: 1 }, toolContext))
+    const result = JSON.parse(
+      await callToolExecutor({ full_tool_name: tool.fullName, tab_id: 1 }, toolContext)
+    )
     expect(invoke).toHaveBeenCalledOnce()
     expect(result.error.code).toBe('TAB_TARGET_MISMATCH')
     expect(result.error.message).toContain('may have changed the page')
@@ -612,7 +805,9 @@ describe('WebMCP legacy extension compatibility', () => {
       webMCPInvoke: vi.fn().mockResolvedValue({ ok: false, error: 'selector not found' }),
     })
 
-    const result = JSON.parse(await callToolExecutor({ full_tool_name: tool.fullName, tab_id: 1 }, toolContext))
+    const result = JSON.parse(
+      await callToolExecutor({ full_tool_name: tool.fullName, tab_id: 1 }, toolContext)
+    )
     expect(result.error.retryable).toBe(false)
     expect(result.error.message).toContain("verify the target tab's state before retrying")
   })
@@ -660,7 +855,9 @@ describe('WebMCP legacy extension compatibility', () => {
       }),
     })
 
-    const result = JSON.parse(await callToolExecutor({ full_tool_name: tool.fullName, tab_id: 1 }, toolContext))
+    const result = JSON.parse(
+      await callToolExecutor({ full_tool_name: tool.fullName, tab_id: 1 }, toolContext)
+    )
     expect(result.error.retryable).toBe(false)
     expect(result.error.message).toContain("verify the target tab's state before retrying")
   })
@@ -675,7 +872,9 @@ describe('WebMCP legacy extension compatibility', () => {
       webMCPInvoke: vi.fn().mockRejectedValue(new Error('extension message port closed')),
     })
 
-    const result = JSON.parse(await callToolExecutor({ full_tool_name: tool.fullName, tab_id: 1 }, toolContext))
+    const result = JSON.parse(
+      await callToolExecutor({ full_tool_name: tool.fullName, tab_id: 1 }, toolContext)
+    )
     expect(result.error.code).toBe('WEBMCP_INVOKE_FAILED')
     expect(result.error.retryable).toBe(false)
     expect(result.error.message).toContain('may have already been applied')
@@ -690,7 +889,9 @@ describe('WebMCP legacy extension compatibility', () => {
       webMCPInvoke: vi.fn().mockRejectedValue(new Error('extension message port closed')),
     })
 
-    const result = JSON.parse(await callToolExecutor({ full_tool_name: readTool.fullName, tab_id: 1 }, toolContext))
+    const result = JSON.parse(
+      await callToolExecutor({ full_tool_name: readTool.fullName, tab_id: 1 }, toolContext)
+    )
     expect(result.error.retryable).toBe(true)
     expect(result.error.message).not.toContain('may have already been applied')
   })
@@ -713,12 +914,15 @@ describe('WebMCP legacy extension compatibility', () => {
     // pass by keeping the signal live until invoke is ABOUT to be called.
     let releaseAuth!: (v: { decision: 'allow'; via: 'auto' }) => void
     vi.mocked(authorize).mockImplementationOnce(
-      () => new Promise((resolve) => { releaseAuth = resolve }),
+      () =>
+        new Promise((resolve) => {
+          releaseAuth = resolve
+        })
     )
 
     const pending = callToolExecutor(
       { full_tool_name: tool.fullName, tab_id: 1, args: { a: 'x' } },
-      { ...toolContext, abortSignal: controller.signal },
+      { ...toolContext, abortSignal: controller.signal }
     )
     await vi.waitFor(() => expect(releaseAuth).toBeTypeOf('function'))
     // Let the full authorize→guard→dispatch chain settle with the signal
@@ -751,9 +955,12 @@ describe('WebMCP legacy extension compatibility', () => {
       return [fresh]
     })
     let started!: () => void
-    const startedPromise = new Promise<void>((resolve) => { started = resolve })
+    const startedPromise = new Promise<void>((resolve) => {
+      started = resolve
+    })
     let settleRetry!: () => void
-    const invoke = vi.fn()
+    const invoke = vi
+      .fn()
       .mockResolvedValueOnce({
         ok: false,
         errorCode: 'INVALID_TOOL_NAME',
@@ -761,18 +968,23 @@ describe('WebMCP legacy extension compatibility', () => {
       })
       .mockImplementationOnce(() => {
         started()
-        return new Promise((resolve) => { settleRetry = () => resolve({ ok: true, tabId: 1, result: {} }) })
+        return new Promise((resolve) => {
+          settleRetry = () => resolve({ ok: true, tabId: 1, result: {} })
+        })
       })
     mocks.getWebMCPBridge.mockReturnValue({ webMCPInvoke: invoke })
     const controller = new AbortController()
 
     const pending = callToolExecutor(
       { full_tool_name: stale.fullName, tab_id: 1, args: { a: 'x' } },
-      { ...toolContext, abortSignal: controller.signal },
+      { ...toolContext, abortSignal: controller.signal }
     )
     await startedPromise
     controller.abort() // abort while the REFRESHED-route retry is in flight
-    const raced = await Promise.race([pending, new Promise((r) => setTimeout(() => r('PENDING'), 300))])
+    const raced = await Promise.race([
+      pending,
+      new Promise((r) => setTimeout(() => r('PENDING'), 300)),
+    ])
     settleRetry() // unhook the fake invoke so nothing leaks
     expect(raced).not.toBe('PENDING')
     const result = JSON.parse(raced as string)
@@ -795,13 +1007,21 @@ describe('WebMCP legacy extension compatibility', () => {
         pluginDownloadPlan: { transferId: 't1' },
       }),
       webMCPPluginDownloadStream: vi.fn(),
-      webMCPPluginDownloadFinalize: vi.fn().mockResolvedValue({ ok: false, error: 'finalize exploded' }),
+      webMCPPluginDownloadFinalize: vi
+        .fn()
+        .mockResolvedValue({ ok: false, error: 'finalize exploded' }),
     })
     mocks.consumeAndSavePluginDownload.mockResolvedValue({
-      savedPath: 'x.bin', fileName: 'x.bin', mimeType: 'application/octet-stream', size: 1, patchedResult: {},
+      savedPath: 'x.bin',
+      fileName: 'x.bin',
+      mimeType: 'application/octet-stream',
+      size: 1,
+      patchedResult: {},
     })
 
-    const result = JSON.parse(await callToolExecutor({ full_tool_name: tool.fullName, tab_id: 1 }, toolContext))
+    const result = JSON.parse(
+      await callToolExecutor({ full_tool_name: tool.fullName, tab_id: 1 }, toolContext)
+    )
     expect(result.error.code).toBe('WEBMCP_PLUGIN_DOWNLOAD_FINALIZE_FAILED')
     expect(result.error.retryable).toBe(false)
     expect(result.error.message).toContain('already ran')
@@ -820,13 +1040,21 @@ describe('WebMCP legacy extension compatibility', () => {
         pluginDownloadPlan: { transferId: 't1' },
       }),
       webMCPPluginDownloadStream: vi.fn(),
-      webMCPPluginDownloadFinalize: vi.fn().mockResolvedValue({ ok: false, error: 'finalize exploded' }),
+      webMCPPluginDownloadFinalize: vi
+        .fn()
+        .mockResolvedValue({ ok: false, error: 'finalize exploded' }),
     })
     mocks.consumeAndSavePluginDownload.mockResolvedValue({
-      savedPath: 'x.bin', fileName: 'x.bin', mimeType: 'application/octet-stream', size: 1, patchedResult: {},
+      savedPath: 'x.bin',
+      fileName: 'x.bin',
+      mimeType: 'application/octet-stream',
+      size: 1,
+      patchedResult: {},
     })
 
-    const result = JSON.parse(await callToolExecutor({ full_tool_name: readTool.fullName, tab_id: 1 }, toolContext))
+    const result = JSON.parse(
+      await callToolExecutor({ full_tool_name: readTool.fullName, tab_id: 1 }, toolContext)
+    )
     expect(result.error.retryable).toBe(true)
     expect(result.error.message).not.toContain('already ran')
   })
@@ -840,7 +1068,9 @@ describe('WebMCP legacy extension compatibility', () => {
       webMCPInvoke: vi.fn().mockResolvedValue({ ok: false, error: 'boom' }),
     })
 
-    const result = JSON.parse(await callToolExecutor({ full_tool_name: readTool.fullName, tab_id: 1 }, toolContext))
+    const result = JSON.parse(
+      await callToolExecutor({ full_tool_name: readTool.fullName, tab_id: 1 }, toolContext)
+    )
     expect(result.error.retryable).toBe(true)
   })
 
@@ -857,20 +1087,25 @@ describe('WebMCP legacy extension compatibility', () => {
     // AFTER webMCPInvoke has actually started (explicit signal, not a
     // timing guess — #139 review flake).
     let started!: () => void
-    const startedPromise = new Promise<void>((resolve) => { started = resolve })
+    const startedPromise = new Promise<void>((resolve) => {
+      started = resolve
+    })
     let resolveInvoke!: () => void
     mocks.getWebMCPBridge.mockReturnValue({
-      webMCPInvoke: vi.fn().mockImplementation(
-        () => {
-          started()
-          return new Promise((resolve) => { resolveInvoke = () => resolve({ ok: true, tabId: 1, result: {} }) })
-        },
-      ),
+      webMCPInvoke: vi.fn().mockImplementation(() => {
+        started()
+        return new Promise((resolve) => {
+          resolveInvoke = () => resolve({ ok: true, tabId: 1, result: {} })
+        })
+      }),
     })
     const pending = callToolExecutor({ full_tool_name: tool.fullName, tab_id: 1 }, abortableContext)
     await startedPromise
     controller.abort()
-    const raced = await Promise.race([pending, new Promise((r) => setTimeout(() => r('PENDING'), 300))])
+    const raced = await Promise.race([
+      pending,
+      new Promise((r) => setTimeout(() => r('PENDING'), 300)),
+    ])
     resolveInvoke() // unhook the fake invoke so nothing leaks
     expect(raced).not.toBe('PENDING')
     const result = JSON.parse(raced as string)
@@ -889,26 +1124,38 @@ describe('WebMCP catalog lookup recovery', () => {
 
   it('refreshes once when a previously discovered tab tool is temporarily absent', async () => {
     const tool = {
-      name: 'list_conversations', origin: 'https://example.com',
-      fullName: 'https_example_com__list_conversations', hostname: 'example.com',
-      description: '', inputSchema, apiMode: 'documentModelContext' as const,
+      name: 'list_conversations',
+      origin: 'https://example.com',
+      fullName: 'https_example_com__list_conversations',
+      hostname: 'example.com',
+      description: '',
+      inputSchema,
+      apiMode: 'documentModelContext' as const,
       tabs: [{ tabId: 1, title: 'Example', url: 'https://example.com', lastSeenAt: 1 }],
     }
     let available = false
     mocks.getMCPManager.mockReturnValue({ getAllTools: () => new Map() })
     mocks.getWebMCPState.mockImplementation(() => ({
-      getEnabledTools: () => available ? [tool] : [],
-      getToolByCallName: () => available ? tool : undefined,
+      getEnabledTools: () => (available ? [tool] : []),
+      getToolByCallName: () => (available ? tool : undefined),
     }))
-    mocks.discoverCatalog.mockImplementation(async () => { available = true; return [tool] })
+    mocks.discoverCatalog.mockImplementation(async () => {
+      available = true
+      return [tool]
+    })
     const invoke = vi.fn().mockResolvedValue({ ok: true, tabId: 1, result: { count: 2 } })
     mocks.getWebMCPBridge.mockReturnValue({ webMCPInvoke: invoke })
 
-    const result = JSON.parse(await callToolExecutor({
-      full_tool_name: tool.fullName,
-      tab_id: 1,
-      args: {},
-    }, toolContext))
+    const result = JSON.parse(
+      await callToolExecutor(
+        {
+          full_tool_name: tool.fullName,
+          tab_id: 1,
+          args: {},
+        },
+        toolContext
+      )
+    )
 
     expect(mocks.discoverCatalog).toHaveBeenCalledOnce()
     expect(invoke).toHaveBeenCalledOnce()
@@ -917,22 +1164,36 @@ describe('WebMCP catalog lookup recovery', () => {
 
   it('rechecks the selected tab after a transient instance miss', async () => {
     const tool = {
-      name: 'read', origin: 'https://example.com', fullName: 'https_example_com__read',
-      hostname: 'example.com', description: '', inputSchema,
+      name: 'read',
+      origin: 'https://example.com',
+      fullName: 'https_example_com__read',
+      hostname: 'example.com',
+      description: '',
+      inputSchema,
       apiMode: 'documentModelContext' as const,
       tabs: [{ tabId: 2, title: 'Other', url: 'https://example.com', lastSeenAt: 1 }],
     }
     let restored = false
     mocks.getMCPManager.mockReturnValue({ getAllTools: () => new Map() })
     mocks.getWebMCPState.mockImplementation(() => ({
-      getEnabledTools: () => [{ ...tool, tabs: restored ? [...tool.tabs, { ...tool.tabs[0], tabId: 1 }] : tool.tabs }],
-      getToolByCallName: () => ({ ...tool, tabs: restored ? [...tool.tabs, { ...tool.tabs[0], tabId: 1 }] : tool.tabs }),
+      getEnabledTools: () => [
+        { ...tool, tabs: restored ? [...tool.tabs, { ...tool.tabs[0], tabId: 1 }] : tool.tabs },
+      ],
+      getToolByCallName: () => ({
+        ...tool,
+        tabs: restored ? [...tool.tabs, { ...tool.tabs[0], tabId: 1 }] : tool.tabs,
+      }),
     }))
-    mocks.discoverCatalog.mockImplementation(async () => { restored = true; return [] })
+    mocks.discoverCatalog.mockImplementation(async () => {
+      restored = true
+      return []
+    })
     const invoke = vi.fn().mockResolvedValue({ ok: true, tabId: 1, result: { value: 1 } })
     mocks.getWebMCPBridge.mockReturnValue({ webMCPInvoke: invoke })
 
-    const result = JSON.parse(await callToolExecutor({ full_tool_name: tool.fullName, tab_id: 1 }, toolContext))
+    const result = JSON.parse(
+      await callToolExecutor({ full_tool_name: tool.fullName, tab_id: 1 }, toolContext)
+    )
     expect(mocks.discoverCatalog).toHaveBeenCalledOnce()
     expect(invoke).toHaveBeenCalledOnce()
     expect(result.ok).toBe(true)
@@ -954,18 +1215,30 @@ describe('WebMCP catalog lookup recovery', () => {
 
   it('does not invoke a tool if WebMCP is disabled during authorization', async () => {
     const tool = {
-      name: 'read', origin: 'https://example.com', fullName: 'https_example_com__read',
-      hostname: 'example.com', description: '', inputSchema,
+      name: 'read',
+      origin: 'https://example.com',
+      fullName: 'https_example_com__read',
+      hostname: 'example.com',
+      description: '',
+      inputSchema,
       apiMode: 'documentModelContext' as const,
       tabs: [{ tabId: 1, title: 'Example', url: 'https://example.com', lastSeenAt: 1 }],
     }
     const previous = useSettingsStore.getState().enableWebMCP
     mocks.getMCPManager.mockReturnValue({ getAllTools: () => new Map() })
-    mocks.getWebMCPState.mockReturnValue({ getEnabledTools: () => [tool], getToolByCallName: () => tool })
+    mocks.getWebMCPState.mockReturnValue({
+      getEnabledTools: () => [tool],
+      getToolByCallName: () => tool,
+    })
     const invoke = vi.fn()
     mocks.getWebMCPBridge.mockReturnValue({ webMCPInvoke: invoke })
     let approve!: (value: { decision: 'allow'; via: 'auto' }) => void
-    vi.mocked(authorize).mockImplementationOnce(() => new Promise((resolve) => { approve = resolve }))
+    vi.mocked(authorize).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          approve = resolve
+        })
+    )
 
     try {
       useSettingsStore.setState({ enableWebMCP: true })

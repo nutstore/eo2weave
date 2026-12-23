@@ -361,7 +361,8 @@ export function InlineMessageEditor({
         },
         suggestion: {
           char: '@',
-          decorationClass: 'rounded bg-primary-100 text-primary-800 dark:bg-primary-100/60 dark:text-primary-700',
+          decorationClass:
+            'rounded bg-primary-100 text-primary-800 dark:bg-primary-100/60 dark:text-primary-700',
           items: ({ query }) => findAgentMentionCandidates(agentsRef.current, query),
           render: () => ({
             onStart: (props) => {

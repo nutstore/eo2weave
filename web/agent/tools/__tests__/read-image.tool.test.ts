@@ -46,11 +46,14 @@ function mockImageTarget() {
 
 describe('read_image tool', () => {
   beforeEach(() => {
-    vi.stubGlobal('createImageBitmap', vi.fn().mockResolvedValue({
-      width: 1,
-      height: 1,
-      close: vi.fn(),
-    }))
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn().mockResolvedValue({
+        width: 1,
+        height: 1,
+        close: vi.fn(),
+      })
+    )
 
     resolveVfsTargetMock.mockReset()
     fileToBase64Mock.mockReset()
@@ -76,21 +79,38 @@ describe('read_image tool', () => {
   })
 
   it('returns portable JSON without a provider or conversation callback', async () => {
-    const context = makeContext({provider: undefined})
-    const result = JSON.parse(await readImageExecutor({path:'photos/chart.png'}, context))
-    expect(result.data).toEqual({type:'image',path:'photos/chart.png',data:'iVBORw0KGgo=',mimeType:'image/png',width:1,height:1})
+    const context = makeContext({ provider: undefined })
+    const result = JSON.parse(await readImageExecutor({ path: 'photos/chart.png' }, context))
+    expect(result.data).toEqual({
+      type: 'image',
+      path: 'photos/chart.png',
+      data: 'iVBORw0KGgo=',
+      mimeType: 'image/png',
+      width: 1,
+      height: 1,
+    })
     expect(performOcrMock).not.toHaveBeenCalled()
     expect(context).not.toHaveProperty('onReadImageSuccess')
   })
   it('returns the same data for a text-only model without automatic OCR', async () => {
-    const result = JSON.parse(await readImageExecutor({path:'photos/chart.png'}, makeContext({provider:{getModel:()=>({input:['text']})} as never})))
+    const result = JSON.parse(
+      await readImageExecutor(
+        { path: 'photos/chart.png' },
+        makeContext({ provider: { getModel: () => ({ input: ['text'] }) } as never })
+      )
+    )
     expect(result.data.type).toBe('image')
     expect(performOcrMock).not.toHaveBeenCalled()
   })
   it('honors cancellation without producing output', async () => {
     const controller = new AbortController()
     controller.abort()
-    const result = JSON.parse(await readImageExecutor({path:'photos/chart.png'}, makeContext({abortSignal:controller.signal})))
+    const result = JSON.parse(
+      await readImageExecutor(
+        { path: 'photos/chart.png' },
+        makeContext({ abortSignal: controller.signal })
+      )
+    )
     expect(result.ok).toBe(false)
     expect(fileToBase64Mock).not.toHaveBeenCalled()
   })
@@ -115,11 +135,14 @@ describe('read_image tool', () => {
   })
 
   it('rejects an image whose decoded dimensions exceed the pixel limit', async () => {
-    vi.stubGlobal('createImageBitmap', vi.fn().mockResolvedValue({
-      width: 5_000,
-      height: 5_000,
-      close: vi.fn(),
-    }))
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn().mockResolvedValue({
+        width: 5_000,
+        height: 5_000,
+        close: vi.fn(),
+      })
+    )
     const raw = await readImageExecutor({ path: 'photos/chart.png' }, makeContext())
     const result = JSON.parse(raw)
 

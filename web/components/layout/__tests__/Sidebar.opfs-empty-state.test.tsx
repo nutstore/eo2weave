@@ -27,7 +27,7 @@ const opfsOnlyRoots = [{ id: '__opfs__', name: 'Drafts', handle: null }]
 function renderPanel() {
   return render(
     <ResourceTabPanel
-      resourceTab='files'
+      resourceTab="files"
       onTabChange={() => {}}
       roots={opfsOnlyRoots}
       selectedFilePath={null}
@@ -36,7 +36,7 @@ function renderPanel() {
       onFileDelete={() => {}}
       activeProjectId={null}
       t={t}
-    />,
+    />
   )
 }
 

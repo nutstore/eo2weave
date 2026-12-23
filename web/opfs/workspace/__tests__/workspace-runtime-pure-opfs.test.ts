@@ -6,7 +6,7 @@ function createPending(
   id: string,
   path: string,
   type: PendingChange['type'],
-  reviewStatus?: PendingChange['reviewStatus'],
+  reviewStatus?: PendingChange['reviewStatus']
 ): PendingChange {
   return {
     id,
@@ -29,11 +29,7 @@ describe('WorkspaceRuntime pure-OPFS mode (no native directory mounted)', () => 
    * purely on the short-circuit branch logic.
    */
   function createPureOpfsRuntime(hasNative: boolean) {
-    const runtime = new WorkspaceRuntime(
-      'w1',
-      {} as FileSystemDirectoryHandle,
-      '/tmp',
-    ) as any
+    const runtime = new WorkspaceRuntime('w1', {} as FileSystemDirectoryHandle, '/tmp') as any
     runtime.initialized = true
     runtime.hasAnyNativeDirectoryHandle = vi.fn(async () => hasNative)
     runtime.writeToFilesDir = vi.fn(async () => {})
@@ -225,7 +221,13 @@ describe('WorkspaceRuntime pure-OPFS mode (no native directory mounted)', () => 
       runtime.getNativeDirectoryHandleForPath = vi.fn(async () => null)
       runtime.resolvePath = vi.fn(async (p: string) =>
         p.startsWith('git-probe/')
-          ? { rootName: 'proj_abc', rootId: null, backend: 'fsaccess', relativePath: p, readOnly: false }
+          ? {
+              rootName: 'proj_abc',
+              rootId: null,
+              backend: 'fsaccess',
+              relativePath: p,
+              readOnly: false,
+            }
           : {
               rootName: 'my-root',
               rootId: 'root-1',
@@ -260,7 +262,13 @@ describe('WorkspaceRuntime pure-OPFS mode (no native directory mounted)', () => 
       runtime.getNativeDirectoryHandleForPath = vi.fn(async () => null)
       runtime.resolvePath = vi.fn(async (p: string) =>
         p.startsWith('git-probe/')
-          ? { rootName: 'proj_abc', rootId: null, backend: 'fsaccess', relativePath: p, readOnly: false }
+          ? {
+              rootName: 'proj_abc',
+              rootId: null,
+              backend: 'fsaccess',
+              relativePath: p,
+              readOnly: false,
+            }
           : {
               rootName: 'my-root',
               rootId: 'root-1',
@@ -362,11 +370,7 @@ describe('WorkspaceRuntime pure-OPFS mode (no native directory mounted)', () => 
 
   describe('hasAnyNativeDirectoryHandle', () => {
     it('returns true when at least one native root is mounted', async () => {
-      const runtime = new WorkspaceRuntime(
-        'w1',
-        {} as FileSystemDirectoryHandle,
-        '/tmp',
-      ) as any
+      const runtime = new WorkspaceRuntime('w1', {} as FileSystemDirectoryHandle, '/tmp') as any
       runtime.getAllNativeDirectoryHandles = vi.fn(async () => {
         const map = new Map()
         map.set('root1', {} as FileSystemDirectoryHandle)
@@ -377,11 +381,7 @@ describe('WorkspaceRuntime pure-OPFS mode (no native directory mounted)', () => 
     })
 
     it('returns false when no native root is mounted', async () => {
-      const runtime = new WorkspaceRuntime(
-        'w1',
-        {} as FileSystemDirectoryHandle,
-        '/tmp',
-      ) as any
+      const runtime = new WorkspaceRuntime('w1', {} as FileSystemDirectoryHandle, '/tmp') as any
       runtime.getAllNativeDirectoryHandles = vi.fn(async () => new Map())
 
       expect(await runtime.hasAnyNativeDirectoryHandle()).toBe(false)

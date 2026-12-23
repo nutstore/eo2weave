@@ -105,7 +105,7 @@ async function checkAiReadinessOnce(allowRecheck: boolean): Promise<AiReadinessR
     try {
       token = await withProbeTimeout(
         getValidAccessToken(getLLMGatewayBaseURL(), getLLMGatewayClientId()),
-        'checking the gateway login',
+        'checking the gateway login'
       )
     } catch (e) {
       // A stalled probe is still unknown. Check other credentials before
@@ -135,7 +135,7 @@ async function checkAiReadinessOnce(allowRecheck: boolean): Promise<AiReadinessR
       if (selectedProvider !== LLM_GATEWAY_PROVIDER_TYPE) {
         const keyed = await withProbeTimeout(
           loadApiKey(selectedProvider),
-          `reading the ${selectedProvider} key`,
+          `reading the ${selectedProvider} key`
         )
         if (!keyed) {
           const freshProvider = useSettingsStore.getState().providerType
@@ -146,9 +146,7 @@ async function checkAiReadinessOnce(allowRecheck: boolean): Promise<AiReadinessR
             if (allowRecheck) return checkAiReadinessOnce(/* allowRecheck: */ false)
             return { ready: false, creditExhausted: false }
           }
-          useSettingsStore
-            .getState()
-            .switchProviderAndModel(LLM_GATEWAY_PROVIDER_TYPE, '')
+          useSettingsStore.getState().switchProviderAndModel(LLM_GATEWAY_PROVIDER_TYPE, '')
           return { ready: true, creditExhausted }
         }
         // The selection at snapshot time has its own usable key — BUT the
@@ -167,7 +165,7 @@ async function checkAiReadinessOnce(allowRecheck: boolean): Promise<AiReadinessR
         if (freshProvider !== selectedProvider) {
           const newProviderKey = await withProbeTimeout(
             loadApiKey(freshProvider),
-            `reading the ${freshProvider} key`,
+            `reading the ${freshProvider} key`
           )
           if (newProviderKey) {
             return { ready: true, creditExhausted: false }
@@ -189,8 +187,7 @@ async function checkAiReadinessOnce(allowRecheck: boolean): Promise<AiReadinessR
   // non-gateway current provider counts as an independent credential.
   const settingsState = useSettingsStore.getState()
   const currentProviderType = settingsState.providerType
-  const currentProviderIsGateway =
-    currentProviderType === LLM_GATEWAY_PROVIDER_TYPE
+  const currentProviderIsGateway = currentProviderType === LLM_GATEWAY_PROVIDER_TYPE
   // Verify the CURRENT selection's key against the LIVE store before
   // reporting ready (round-20): `hasApiKey` is a cached snapshot that is
   // never re-derived when another tab removes the key, or when the visitor
@@ -201,7 +198,7 @@ async function checkAiReadinessOnce(allowRecheck: boolean): Promise<AiReadinessR
     try {
       const liveKey = await withProbeTimeout(
         loadApiKey(currentProviderType),
-        `reading the ${currentProviderType} key`,
+        `reading the ${currentProviderType} key`
       )
       // The lookup awaited — re-read the selection: the visitor may have
       // switched providers while it was pending, and readiness must vouch
@@ -214,7 +211,7 @@ async function checkAiReadinessOnce(allowRecheck: boolean): Promise<AiReadinessR
         // discipline of the branches above.
         const freshKey = await withProbeTimeout(
           loadApiKey(freshProvider),
-          `reading the ${freshProvider} key`,
+          `reading the ${freshProvider} key`
         )
         if (freshKey) {
           return { ready: true, creditExhausted: false }
@@ -238,18 +235,14 @@ async function checkAiReadinessOnce(allowRecheck: boolean): Promise<AiReadinessR
   }
 
   try {
-    const providers = await withProbeTimeout(
-      getAllApiKeyProviders(),
-      'reading saved API keys',
-    )
+    const providers = await withProbeTimeout(getAllApiKeyProviders(), 'reading saved API keys')
     // A stored gateway token shadow OR refresh-token backup alone does NOT
     // mean usable (the token branch above already proved the shadow invalid;
     // the refresh-token backup is internal bookkeeping, not a provider key)
     // — exclude both before declaring "another provider has a key".
     const gatewayOwnedKeys = new Set([LLM_GATEWAY_REFRESH_TOKEN_KEY_ID])
-    const { getProviderMeta, isPotentiallyDynamicProviderType } = await import(
-      '@/agent/providers/types'
-    )
+    const { getProviderMeta, isPotentiallyDynamicProviderType } =
+      await import('@/agent/providers/types')
     // Only REGISTERED MODEL providers count as usable credentials: the
     // api-key store also holds non-model secrets (e.g. Jianguoyun WebDAV
     // app passwords). Selecting one of those as the provider would start a
@@ -261,7 +254,7 @@ async function checkAiReadinessOnce(allowRecheck: boolean): Promise<AiReadinessR
       (p) =>
         !gatewayOwnedKeys.has(p) &&
         (getProviderMeta(p as Parameters<typeof getProviderMeta>[0]) !== null ||
-          isPotentiallyDynamicProviderType(p)),
+          isPotentiallyDynamicProviderType(p))
     )
     if (others.length > 0) {
       // A usable credential exists, but under a DIFFERENT provider than the
@@ -270,10 +263,7 @@ async function checkAiReadinessOnce(allowRecheck: boolean): Promise<AiReadinessR
       // the first request. Switch the selection to the provider that has a
       // saved key (first available), then report ready.
       for (const candidate of others) {
-        const key = await withProbeTimeout(
-          loadApiKey(candidate),
-          `reading the ${candidate} key`,
-        )
+        const key = await withProbeTimeout(loadApiKey(candidate), `reading the ${candidate} key`)
         if (key) {
           // Fresh getState() AND a fresh selected-provider re-check: the
           // earlier snapshot predates the probe awaits, and the visitor may
@@ -295,7 +285,7 @@ async function checkAiReadinessOnce(allowRecheck: boolean): Promise<AiReadinessR
             // provider actually holds a usable key right now.
             const newProviderKey = await withProbeTimeout(
               loadApiKey(freshProvider),
-              `reading the ${freshProvider} key`,
+              `reading the ${freshProvider} key`
             )
             if (newProviderKey) {
               return { ready: true, creditExhausted: false }
@@ -319,8 +309,7 @@ async function checkAiReadinessOnce(allowRecheck: boolean): Promise<AiReadinessR
             ReturnType<typeof useSettingsStore.getState>['switchProviderAndModel']
           >[0]
           const { getModelsForProvider } = await import('@/agent/providers/types')
-          const lastUsed =
-            useSettingsStore.getState().lastUsedModelByProvider[target] ?? ''
+          const lastUsed = useSettingsStore.getState().lastUsedModelByProvider[target] ?? ''
           const catalog = getModelsForProvider(target).map((m) => m.id)
           const { DEFAULT_PINNED_MODELS } = await import('@/agent/providers/default-models')
           const defaultPinned = (DEFAULT_PINNED_MODELS[target] ?? [])[0] ?? ''
@@ -336,7 +325,7 @@ async function checkAiReadinessOnce(allowRecheck: boolean): Promise<AiReadinessR
             // instead of trusting the cached `hasApiKey` flag.
             const newProviderKey = await withProbeTimeout(
               loadApiKey(providerBeforeSwitch),
-              `reading the ${providerBeforeSwitch} key`,
+              `reading the ${providerBeforeSwitch} key`
             )
             if (newProviderKey) {
               return { ready: true, creditExhausted: false }
@@ -347,9 +336,7 @@ async function checkAiReadinessOnce(allowRecheck: boolean): Promise<AiReadinessR
             return { ready: false, creditExhausted: false }
           }
           const resolvedModel =
-            (lastUsed && (catalog.length === 0 || catalog.includes(lastUsed))
-              ? lastUsed
-              : '') ||
+            (lastUsed && (catalog.length === 0 || catalog.includes(lastUsed)) ? lastUsed : '') ||
             (defaultPinned && (catalog.length === 0 || catalog.includes(defaultPinned))
               ? defaultPinned
               : '') ||
@@ -365,9 +352,7 @@ async function checkAiReadinessOnce(allowRecheck: boolean): Promise<AiReadinessR
           if (resolvedModel === '') {
             return { ready: false, creditExhausted: false }
           }
-          useSettingsStore
-            .getState()
-            .switchProviderAndModel(target, resolvedModel)
+          useSettingsStore.getState().switchProviderAndModel(target, resolvedModel)
           return { ready: true, creditExhausted: false }
         }
       }
@@ -403,12 +388,10 @@ export interface ConversationTarget {
  */
 export function pickConversationTarget(
   workspaces: Array<{ id: string; lastAccessedAt?: number | null }>,
-  createNew: () => { id: string },
+  createNew: () => { id: string }
 ): ConversationTarget {
   if (workspaces.length > 0) {
-    const sorted = [...workspaces].sort(
-      (a, b) => (b.lastAccessedAt ?? 0) - (a.lastAccessedAt ?? 0),
-    )
+    const sorted = [...workspaces].sort((a, b) => (b.lastAccessedAt ?? 0) - (a.lastAccessedAt ?? 0))
     return { id: sorted[0].id, created: false }
   }
   return { id: createNew().id, created: true }
@@ -425,10 +408,7 @@ export function pickConversationTarget(
  * different prompt) does NOT count as present: the requested prefill is
  * stacked on top so the visitor's link always lands intact.
  */
-export function mergePrefillText(
-  existingText: string | null | undefined,
-  prefill: string,
-): string {
+export function mergePrefillText(existingText: string | null | undefined, prefill: string): string {
   const trimmed = (existingText ?? '').trim()
   if (!trimmed) return prefill
   const command = prefill.trim().split(/\s+/)[0] ?? prefill.trim()
@@ -485,7 +465,7 @@ export function buildPrefillText(skillName: string, prompt?: string | null): str
 export async function waitForCondition(
   predicate: () => boolean,
   timeoutMs = 10_000,
-  intervalMs = 200,
+  intervalMs = 200
 ): Promise<boolean> {
   const deadline = Date.now() + timeoutMs
   while (Date.now() < deadline) {

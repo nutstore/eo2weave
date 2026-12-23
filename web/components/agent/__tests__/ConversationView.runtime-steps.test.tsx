@@ -133,12 +133,16 @@ const {
     () => conversationState
 
   const useConversationRuntimeStoreMock = ((selector: (state: typeof runtimeState) => unknown) =>
-    selector(runtimeState)) as unknown as typeof import('@/store/conversation-runtime.store').useConversationRuntimeStore
-  ;(useConversationRuntimeStoreMock as unknown as { getState: () => typeof runtimeState }).getState =
-    () => runtimeState
+    selector(
+      runtimeState
+    )) as unknown as typeof import('@/store/conversation-runtime.store').useConversationRuntimeStore
+  ;(
+    useConversationRuntimeStoreMock as unknown as { getState: () => typeof runtimeState }
+  ).getState = () => runtimeState
   // conversation.store.sqlite.ts subscribes to mount-count changes at import time
-  ;(useConversationRuntimeStoreMock as unknown as { subscribe: ReturnType<typeof vi.fn> }).subscribe =
-    vi.fn()
+  ;(
+    useConversationRuntimeStoreMock as unknown as { subscribe: ReturnType<typeof vi.fn> }
+  ).subscribe = vi.fn()
 
   const useSettingsStoreMock = (selector?: (state: unknown) => unknown) => {
     const state = {
@@ -281,9 +285,25 @@ describe('ConversationView runtime step placement', () => {
       // the earlier committed turn must NOT show the waiting indicator.
       conversationState.conversations[0].messages = [
         { id: 'msg-user-1', role: 'user', content: 'first', timestamp: 1, type: 'message' },
-        { id: 'msg-assistant-1', role: 'assistant', content: 'ok', timestamp: 2, type: 'message', toolCalls: [], usage: null },
+        {
+          id: 'msg-assistant-1',
+          role: 'assistant',
+          content: 'ok',
+          timestamp: 2,
+          type: 'message',
+          toolCalls: [],
+          usage: null,
+        },
         { id: 'msg-user-2', role: 'user', content: 'second', timestamp: 3, type: 'message' },
-        { id: 'msg-assistant-2', role: 'assistant', content: 'working', timestamp: 4, type: 'message', toolCalls: [], usage: null },
+        {
+          id: 'msg-assistant-2',
+          role: 'assistant',
+          content: 'working',
+          timestamp: 4,
+          type: 'message',
+          toolCalls: [],
+          usage: null,
+        },
       ]
 
       render(<ConversationView />)

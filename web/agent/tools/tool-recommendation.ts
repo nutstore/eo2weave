@@ -203,7 +203,8 @@ const TOOL_METADATA: Record<
     category: 'writing',
     intents: ['file-write', 'code-generation'],
     description: 'Create or update files',
-    baseExample: 'write(path="new.md", content="# Title") or write(files=[{path:"a.ts", content:"..."}])',
+    baseExample:
+      'write(path="new.md", content="# Title") or write(files=[{path:"a.ts", content:"..."}])',
   },
   edit: {
     name: 'edit',
@@ -227,7 +228,8 @@ const TOOL_METADATA: Record<
     category: 'batch',
     intents: ['batch-operations', 'debugging', 'refactoring', 'documentation'],
     description: 'Submit independent background subtasks and return accepted receipts',
-    baseExample: 'spawn_subagent(description="Audit API handlers", prompt="Find all TODOs in api/** and summarize risk by file")',
+    baseExample:
+      'spawn_subagent(description="Audit API handlers", prompt="Find all TODOs in api/** and summarize risk by file")',
   },
 }
 

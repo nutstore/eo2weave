@@ -134,53 +134,62 @@ export function useConversationActions({
   // the last-accessed timestamp (so the item sorts to the top) and closes the
   // mobile sidebar. It deliberately does NOT call onSelectWorkspace/
   // switchWorkspace — that would push a second navigation on top of the link.
-  const handleItemSelect = useCallback((id: string) => {
-    if (pendingRenameIdRef.current === id) return
-    // NOTE: clicking a conversation must NOT change its sort position.
-    // Ordering only moves to the top when the user sends a new message
-    // (a new agent loop), which bumps lastAccessedAt in the store.
-    closeMobileSidebar()
-  }, [closeMobileSidebar])
+  const handleItemSelect = useCallback(
+    (id: string) => {
+      if (pendingRenameIdRef.current === id) return
+      // NOTE: clicking a conversation must NOT change its sort position.
+      // Ordering only moves to the top when the user sends a new message
+      // (a new agent loop), which bumps lastAccessedAt in the store.
+      closeMobileSidebar()
+    },
+    [closeMobileSidebar]
+  )
 
   const handleItemDeleteClick = useCallback((id: string, x: number, y: number) => {
     setConfirmDeleteId(id)
     setConfirmDeletePos({ x, y })
   }, [])
 
-  const handleItemTogglePin = useCallback((id: string) => {
-    togglePin(id)
-  }, [togglePin])
+  const handleItemTogglePin = useCallback(
+    (id: string) => {
+      togglePin(id)
+    },
+    [togglePin]
+  )
 
-  const handleItemGenerateTitle = useCallback(async (id: string) => {
-    if (generatingTitleIds.has(id)) return
-    generatingTitleIds.add(id)
-    const toastId = toast.loading(t('sidebar.generatingTitle'))
-    try {
-      const result = await generateTitle(id, true)
-      if (result.ok) {
-        if (result.changed) {
-          toast.success(t('sidebar.titleGenerated'), { id: toastId })
+  const handleItemGenerateTitle = useCallback(
+    async (id: string) => {
+      if (generatingTitleIds.has(id)) return
+      generatingTitleIds.add(id)
+      const toastId = toast.loading(t('sidebar.generatingTitle'))
+      try {
+        const result = await generateTitle(id, true)
+        if (result.ok) {
+          if (result.changed) {
+            toast.success(t('sidebar.titleGenerated'), { id: toastId })
+          } else {
+            // Model produced a valid title but it happens to equal the current one.
+            toast.info(t('sidebar.titleUnchanged'), { id: toastId })
+          }
+        } else if (result.reason === 'credential_unavailable') {
+          toast.error(result.failure.message, { id: toastId })
         } else {
-          // Model produced a valid title but it happens to equal the current one.
-          toast.info(t('sidebar.titleUnchanged'), { id: toastId })
+          // Map every failure reason to a precise, actionable toast message.
+          const messageKey =
+            result.reason === 'no_provider' || result.reason === 'no_model'
+              ? 'sidebar.titleGenerateNoProvider'
+              : 'sidebar.titleGenerateFailed'
+          toast.error(t(messageKey), { id: toastId })
         }
-      } else if (result.reason === 'credential_unavailable') {
-        toast.error(result.failure.message, { id: toastId })
-      } else {
-        // Map every failure reason to a precise, actionable toast message.
-        const messageKey =
-          result.reason === 'no_provider' || result.reason === 'no_model'
-            ? 'sidebar.titleGenerateNoProvider'
-            : 'sidebar.titleGenerateFailed'
-        toast.error(t(messageKey), { id: toastId })
+      } catch (error) {
+        console.error('[Sidebar] Failed to generate title:', error)
+        toast.error(t('sidebar.titleGenerateFailed'), { id: toastId })
+      } finally {
+        generatingTitleIds.delete(id)
       }
-    } catch (error) {
-      console.error('[Sidebar] Failed to generate title:', error)
-      toast.error(t('sidebar.titleGenerateFailed'), { id: toastId })
-    } finally {
-      generatingTitleIds.delete(id)
-    }
-  }, [generateTitle, t])
+    },
+    [generateTitle, t]
+  )
 
   const handleItemExport = useCallback((id: string) => {
     setExportConvId(id)
@@ -189,54 +198,63 @@ export function useConversationActions({
   // Copy the raw conversation ID — the stable handle used by the WebMCP tools,
   // the web app API and exported conversation JSON, so users can paste it
   // straight into an agent prompt or a tool call.
-  const handleItemCopyId = useCallback(async (id: string) => {
-    try {
-      await navigator.clipboard.writeText(id)
-      // Echo the copied value so the user can verify they grabbed the right ID.
-      toast.success(t('sidebar.conversationIdCopied'), { description: id })
-    } catch (error) {
-      console.error('[Sidebar] Failed to copy conversation ID:', error)
-      toast.error(t('sidebar.copyConversationIdFailed'))
-    }
-  }, [t])
-
-  const handleItemArchive = useCallback(async (id: string, _isArchived: boolean) => {
-    const { archiveWorkspace, unarchiveWorkspace } = useConversationContextStore.getState()
-    try {
-      if (_isArchived) {
-        await unarchiveWorkspace(id)
-        toast.success(t('sidebar.workspaceUnarchived'))
-      } else {
-        await archiveWorkspace(id)
-        toast.success(t('sidebar.workspaceArchived'))
+  const handleItemCopyId = useCallback(
+    async (id: string) => {
+      try {
+        await navigator.clipboard.writeText(id)
+        // Echo the copied value so the user can verify they grabbed the right ID.
+        toast.success(t('sidebar.conversationIdCopied'), { description: id })
+      } catch (error) {
+        console.error('[Sidebar] Failed to copy conversation ID:', error)
+        toast.error(t('sidebar.copyConversationIdFailed'))
       }
-    } catch (error) {
-      console.error('[Sidebar] Failed to toggle archive:', error)
-      toast.error(_isArchived ? t('sidebar.unarchiveFailed') : t('sidebar.archiveFailed'))
-    }
-  }, [t])
+    },
+    [t]
+  )
 
-  const handleItemDelete = useCallback(async (id: string) => {
-    try {
-      await deleteConversation(id)
-      toast.success(t('sidebar.workspaceDeleted'))
-      // After deleting, navigate to the new active workspace (resolved by workspace store)
-      // so that syncFromRoute runs the full switchWorkspace flow (OPFS init, file tree, etc.)
-      const newActiveId = useConversationContextStore.getState().activeWorkspaceId
-      if (newActiveId && onSelectWorkspace) {
-        onSelectWorkspace(newActiveId)
-      } else if (!newActiveId) {
-        // Last conversation deleted: fall back to the bare project URL so
-        // syncFromRoute settles the WelcomeScreen (empty) state.
-        if (activeProjectId) {
-          router.push(projectWorkspacePath(activeProjectId))
+  const handleItemArchive = useCallback(
+    async (id: string, _isArchived: boolean) => {
+      const { archiveWorkspace, unarchiveWorkspace } = useConversationContextStore.getState()
+      try {
+        if (_isArchived) {
+          await unarchiveWorkspace(id)
+          toast.success(t('sidebar.workspaceUnarchived'))
+        } else {
+          await archiveWorkspace(id)
+          toast.success(t('sidebar.workspaceArchived'))
         }
+      } catch (error) {
+        console.error('[Sidebar] Failed to toggle archive:', error)
+        toast.error(_isArchived ? t('sidebar.unarchiveFailed') : t('sidebar.archiveFailed'))
       }
-    } catch (error) {
-      console.error('[Sidebar] Failed to delete conversation:', error)
-      toast.error(t('sidebar.deleteWorkspaceFailed'))
-    }
-  }, [deleteConversation, t, onSelectWorkspace, activeProjectId, router])
+    },
+    [t]
+  )
+
+  const handleItemDelete = useCallback(
+    async (id: string) => {
+      try {
+        await deleteConversation(id)
+        toast.success(t('sidebar.workspaceDeleted'))
+        // After deleting, navigate to the new active workspace (resolved by workspace store)
+        // so that syncFromRoute runs the full switchWorkspace flow (OPFS init, file tree, etc.)
+        const newActiveId = useConversationContextStore.getState().activeWorkspaceId
+        if (newActiveId && onSelectWorkspace) {
+          onSelectWorkspace(newActiveId)
+        } else if (!newActiveId) {
+          // Last conversation deleted: fall back to the bare project URL so
+          // syncFromRoute settles the WelcomeScreen (empty) state.
+          if (activeProjectId) {
+            router.push(projectWorkspacePath(activeProjectId))
+          }
+        }
+      } catch (error) {
+        console.error('[Sidebar] Failed to delete conversation:', error)
+        toast.error(t('sidebar.deleteWorkspaceFailed'))
+      }
+    },
+    [deleteConversation, t, onSelectWorkspace, activeProjectId, router]
+  )
 
   // Confirm-popover delete: the destructive action of the conversation
   // delete confirmation portal.
@@ -280,7 +298,12 @@ export function useConversationActions({
       } else if (result.successIds.length === 0) {
         toast.error(t('sidebar.clearFailed', { count: result.failed.length }))
       } else {
-        toast.error(t('sidebar.deletePartial', { success: result.successIds.length, failed: result.failed.length }))
+        toast.error(
+          t('sidebar.deletePartial', {
+            success: result.successIds.length,
+            failed: result.failed.length,
+          })
+        )
       }
     } finally {
       setClearingConversations(false)

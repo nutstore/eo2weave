@@ -12,7 +12,14 @@ import { create } from 'zustand'
 import { immer } from 'zustand/middleware/immer'
 import { getFlowTemplateRepository } from '@/sqlite/repositories/flow-template.repository'
 import { getConversationRepository } from '@/sqlite/repositories/conversation.repository'
-import type { FlowTemplate, FlowInstance, FlowNode, FlowEdge, FlowRunResult, FlowNodeRunResult } from '@/agent/flow/types'
+import type {
+  FlowTemplate,
+  FlowInstance,
+  FlowNode,
+  FlowEdge,
+  FlowRunResult,
+  FlowNodeRunResult,
+} from '@/agent/flow/types'
 import { createEmptyTemplate, generateNodeId } from '@/agent/flow/types'
 
 // ---------------------------------------------------------------------------
@@ -27,9 +34,11 @@ let activeRunAbortController: AbortController | null = null
 function persistInstance(instance: FlowInstance | null): void {
   if (!instance) return
   const snapshot = JSON.parse(JSON.stringify(instance)) as FlowInstance
-  void getConversationRepository().saveFlowInstance(snapshot.conversationId, snapshot).catch((error) => {
-    console.error('[FlowStore] Failed to persist flow instance:', error)
-  })
+  void getConversationRepository()
+    .saveFlowInstance(snapshot.conversationId, snapshot)
+    .catch((error) => {
+      console.error('[FlowStore] Failed to persist flow instance:', error)
+    })
 }
 
 // ---------------------------------------------------------------------------
@@ -55,7 +64,12 @@ interface FlowState {
 
   // ── Template actions ──
   loadTemplates: (projectId: string) => Promise<void>
-  createTemplate: (projectId: string, name?: string, nodes?: FlowNode[], edges?: FlowEdge[]) => Promise<FlowTemplate>
+  createTemplate: (
+    projectId: string,
+    name?: string,
+    nodes?: FlowNode[],
+    edges?: FlowEdge[]
+  ) => Promise<FlowTemplate>
   saveTemplate: (template: FlowTemplate) => Promise<void>
   deleteTemplate: (id: string) => Promise<void>
   renameTemplate: (id: string, name: string) => Promise<void>
@@ -75,10 +89,19 @@ interface FlowState {
   clearInstance: () => void
 
   // ── Node operations (operate on activeInstance) ──
-  addNode: (kind: FlowNode['kind'], label: string, position: { x: number; y: number }, config: FlowNode['config']) => string | null
+  addNode: (
+    kind: FlowNode['kind'],
+    label: string,
+    position: { x: number; y: number },
+    config: FlowNode['config']
+  ) => string | null
   updateNode: (nodeId: string, patch: Partial<FlowNode>) => void
   removeNode: (nodeId: string) => void
-  connectNodes: (from: string, to: string, opts?: { isLoop?: boolean; conditionLabel?: string }) => void
+  connectNodes: (
+    from: string,
+    to: string,
+    opts?: { isLoop?: boolean; conditionLabel?: string }
+  ) => void
   removeEdge: (from: string, to: string) => void
   updateNodePosition: (nodeId: string, position: { x: number; y: number }) => void
 
@@ -92,7 +115,12 @@ interface FlowState {
 
   // ── Utility ──
   clearError: () => void
-  setRunState: (state: { isRunning?: boolean; runResult?: FlowRunResult | null; nodeStatuses?: Record<string, 'pending' | 'running' | 'completed' | 'failed'>; nodeResults?: FlowNodeRunResult[] }) => void
+  setRunState: (state: {
+    isRunning?: boolean
+    runResult?: FlowRunResult | null
+    nodeStatuses?: Record<string, 'pending' | 'running' | 'completed' | 'failed'>
+    nodeResults?: FlowNodeRunResult[]
+  }) => void
   resetRun: () => void
   /** Add or replace a node result in the real-time results array. */
   upsertNodeResult: (result: FlowNodeRunResult) => void
@@ -309,11 +337,15 @@ export const useFlowStore = create<FlowStateWithImmer>()(
         const exists = inst.edges.some((e) => e.from === from && e.to === to)
         if (exists) return
         const source = inst.nodes.find((node) => node.id === from)
-        const rules = source?.kind === 'router'
-          ? (source.config as { rules?: Array<{ label: string }> }).rules ?? []
-          : []
-        const usedLabels = new Set(inst.edges.filter((edge) => edge.from === from).map((edge) => edge.conditionLabel))
-        const conditionLabel = opts?.conditionLabel ?? rules.find((rule) => !usedLabels.has(rule.label))?.label
+        const rules =
+          source?.kind === 'router'
+            ? ((source.config as { rules?: Array<{ label: string }> }).rules ?? [])
+            : []
+        const usedLabels = new Set(
+          inst.edges.filter((edge) => edge.from === from).map((edge) => edge.conditionLabel)
+        )
+        const conditionLabel =
+          opts?.conditionLabel ?? rules.find((rule) => !usedLabels.has(rule.label))?.label
         inst.edges.push({ from, to, isLoop: opts?.isLoop, conditionLabel })
       })
       persistInstance(get().activeInstance)

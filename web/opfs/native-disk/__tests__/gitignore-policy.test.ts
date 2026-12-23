@@ -25,10 +25,7 @@ describe('gitignore policy', () => {
   })
 
   it('applies nested .gitignore rules only beneath their directory', () => {
-    const rules = [
-      ...parseGitIgnore('*.log\n'),
-      ...parseGitIgnore('cache/\n', 'packages/app'),
-    ]
+    const rules = [...parseGitIgnore('*.log\n'), ...parseGitIgnore('cache/\n', 'packages/app')]
 
     expect(isGitIgnored('server.log', rules)).toBe(true)
     expect(isGitIgnored('packages/app/cache/index.json', rules)).toBe(true)

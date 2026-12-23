@@ -24,14 +24,16 @@ export const mdHandler: FormatHandler = {
   label: 'Markdown Document',
   binaryMode: false,
   formatHint:
-    'This is a Markdown file. read() returns the raw markdown source. '
-    + 'Write/edit is supported — provide valid markdown content.',
+    'This is a Markdown file. read() returns the raw markdown source. ' +
+    'Write/edit is supported — provide valid markdown content.',
 
   // IMPORTANT: read() output must be byte-for-byte identical to the original
   // file content so that the read → edit → write round-trip is lossless.
   // Do NOT prepend a header or post-process the text — return it raw.
   async read(data: ArrayBuffer | Uint8Array): Promise<FormatReadResult> {
-    const text = new TextDecoder('utf-8').decode(data instanceof ArrayBuffer ? new Uint8Array(data) : data)
+    const text = new TextDecoder('utf-8').decode(
+      data instanceof ArrayBuffer ? new Uint8Array(data) : data
+    )
 
     if (text.length > MAX_READ_LENGTH) {
       // Truncation breaks write symmetry, so only metadata is annotated;

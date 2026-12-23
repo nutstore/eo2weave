@@ -60,8 +60,9 @@ describe('analyticsConnectionName', () => {
     dynamicProviders.add('codex-oauth')
     dynamicProviders.add('custom-abc123')
 
-    expect(analyticsConnectionName('codex-oauth'))
-      .not.toBe(analyticsConnectionName('custom-abc123'))
+    expect(analyticsConnectionName('codex-oauth')).not.toBe(
+      analyticsConnectionName('custom-abc123')
+    )
   })
 
   it('reports catalogue providers by their own id', () => {

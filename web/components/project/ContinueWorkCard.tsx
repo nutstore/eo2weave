@@ -76,10 +76,7 @@ export function ContinueWorkCard({
       onKeyDown={handleRowKeyDown}
       className="group flex min-h-[44px] cursor-pointer items-center gap-[9px] rounded-lg px-2 py-1 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
     >
-      <span
-        aria-hidden
-        className="grid h-5 w-5 shrink-0 place-items-center text-muted-foreground"
-      >
+      <span aria-hidden className="grid h-5 w-5 shrink-0 place-items-center text-muted-foreground">
         <FolderOpen className="h-4 w-4" />
       </span>
 
@@ -91,7 +88,9 @@ export function ContinueWorkCard({
         >
           {project.name}
         </button>
-        <span aria-hidden className="mx-1.5 text-muted-foreground/60">·</span>
+        <span aria-hidden className="mx-1.5 text-muted-foreground/60">
+          ·
+        </span>
         <span className="text-[13px] text-muted-foreground">{relativeTime}</span>
       </div>
 

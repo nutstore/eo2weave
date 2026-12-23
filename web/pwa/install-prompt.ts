@@ -87,7 +87,11 @@ export function createInstallPromptController(win: Window): InstallPromptControl
       installed,
       dismissed,
     }
-    if (next.available !== state.available || next.installed !== state.installed || next.dismissed !== state.dismissed) {
+    if (
+      next.available !== state.available ||
+      next.installed !== state.installed ||
+      next.dismissed !== state.dismissed
+    ) {
       state = next
       listeners.forEach((listener) => listener())
     }
@@ -105,7 +109,10 @@ export function createInstallPromptController(win: Window): InstallPromptControl
     // Desktop Chrome/Edge: display-mode media query. iOS Safari: the
     // non-standard navigator.standalone flag.
     try {
-      if (typeof win.matchMedia === 'function' && win.matchMedia('(display-mode: standalone)').matches) {
+      if (
+        typeof win.matchMedia === 'function' &&
+        win.matchMedia('(display-mode: standalone)').matches
+      ) {
         return true
       }
     } catch {
@@ -211,7 +218,7 @@ export function getInstallPromptController(win?: Window): InstallPromptControlle
     // console is the single source of truth (the raw buffer global is
     // consumed on adoption, so it cannot be used as a probe).
     if (process.env.NODE_ENV === 'development') {
-      (target as unknown as Record<string, unknown>).__cwInstallPrompt = defaultController
+      ;(target as unknown as Record<string, unknown>).__cwInstallPrompt = defaultController
     }
   }
   return defaultController

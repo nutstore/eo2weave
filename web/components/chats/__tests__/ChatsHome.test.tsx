@@ -35,7 +35,9 @@ vi.mock('@/components/chats/ChatActions', () => ({ ChatActions: () => null }))
 // BrandButton comes from the ui package — render children plainly.
 vi.mock('@creatorweave/ui', () => ({
   BrandButton: ({ children, onClick }: { children: React.ReactNode; onClick?: () => void }) => (
-    <button type="button" onClick={onClick}>{children}</button>
+    <button type="button" onClick={onClick}>
+      {children}
+    </button>
   ),
 }))
 
@@ -65,7 +67,7 @@ describe('ChatsHome — standalone chats home', () => {
         onRetry={onRetry}
         onCreateChat={onCreate}
         onOpenChat={vi.fn()}
-      />,
+      />
     )
 
     // role=alert surfaces the failure instead of a silent spinner...
@@ -87,16 +89,14 @@ describe('ChatsHome — standalone chats home', () => {
         onRetry={vi.fn()}
         onCreateChat={vi.fn()}
         onOpenChat={vi.fn()}
-      />,
+      />
     )
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     expect(screen.getByRole('status')).toBeInTheDocument()
   })
 
   it('renders title, subtitle and the big create button', () => {
-    render(
-      <ChatsHome chats={[]} onCreateChat={vi.fn()} onOpenChat={vi.fn()} />,
-    )
+    render(<ChatsHome chats={[]} onCreateChat={vi.fn()} onOpenChat={vi.fn()} />)
 
     expect(screen.getByRole('heading', { name: '独立对话' })).toBeInTheDocument()
     expect(screen.getByText('与项目无关的对话——无文件访问，随时开聊')).toBeInTheDocument()
@@ -106,9 +106,7 @@ describe('ChatsHome — standalone chats home', () => {
   it('creates a new chat from the dashed button', async () => {
     const user = userEvent.setup()
     const onCreateChat = vi.fn()
-    render(
-      <ChatsHome chats={[]} onCreateChat={onCreateChat} onOpenChat={vi.fn()} />,
-    )
+    render(<ChatsHome chats={[]} onCreateChat={onCreateChat} onOpenChat={vi.fn()} />)
 
     await user.click(screen.getByTestId('create-standalone-chat'))
     expect(onCreateChat).toHaveBeenCalledTimes(1)
@@ -122,7 +120,7 @@ describe('ChatsHome — standalone chats home', () => {
         chats={[chat({ id: 'chat-9', title: 'Recent ideas' })]}
         onCreateChat={vi.fn()}
         onOpenChat={onOpenChat}
-      />,
+      />
     )
 
     await user.click(screen.getByTestId('standalone-chat-row'))
@@ -130,9 +128,7 @@ describe('ChatsHome — standalone chats home', () => {
   })
 
   it('shows the welcome empty state when no chats exist', () => {
-    render(
-      <ChatsHome chats={[]} onCreateChat={vi.fn()} onOpenChat={vi.fn()} />,
-    )
+    render(<ChatsHome chats={[]} onCreateChat={vi.fn()} onOpenChat={vi.fn()} />)
 
     expect(screen.getByText('随便聊聊，或问我任何问题…')).toBeInTheDocument()
   })
@@ -146,7 +142,7 @@ describe('ChatsHome — standalone chats home', () => {
         ]}
         onCreateChat={vi.fn()}
         onOpenChat={vi.fn()}
-      />,
+      />
     )
 
     const rows = screen.getAllByTestId('standalone-chat-row')
@@ -154,7 +150,9 @@ describe('ChatsHome — standalone chats home', () => {
     expect(within(rows[0]).getByText('First')).toBeInTheDocument()
     // Relative time + count render inside one <span> as separate text nodes —
     // match on textContent; getAllByText because outer spans also contain it.
-    const countMatches = within(rows[0]).getAllByText((_, el) => (el?.textContent ?? '').includes('2 条消息'))
+    const countMatches = within(rows[0]).getAllByText((_, el) =>
+      (el?.textContent ?? '').includes('2 条消息')
+    )
     expect(countMatches.length).toBeGreaterThan(0)
     // messageCount null → count omitted, not "0"
     expect(within(rows[1]).getByText('Second')).toBeInTheDocument()

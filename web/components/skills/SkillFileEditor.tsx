@@ -8,8 +8,19 @@
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import {
-  X, File as FileIcon, Folder, FolderOpen, ChevronRight, ChevronDown,
-  FilePlus, FolderPlus, Trash2, Save, Pencil, RefreshCw, Circle,
+  X,
+  File as FileIcon,
+  Folder,
+  FolderOpen,
+  ChevronRight,
+  ChevronDown,
+  FilePlus,
+  FolderPlus,
+  Trash2,
+  Save,
+  Pencil,
+  RefreshCw,
+  Circle,
 } from 'lucide-react'
 import { Editor, loader } from '@monaco-editor/react'
 import * as monaco from 'monaco-editor'
@@ -73,17 +84,40 @@ export function SkillFileEditor({ skill, open, onClose }: SkillFileEditorProps) 
   }, [skill.id])
 
   const isReadOnly = skill.source !== 'user'
-  const { tree, loading, toggleDirectory, readFile, writeFile, createFile, deleteFile, deleteDir, rename, reload } = useSkillsFiles(skillDir)
+  const {
+    tree,
+    loading,
+    toggleDirectory,
+    readFile,
+    writeFile,
+    createFile,
+    deleteFile,
+    deleteDir,
+    rename,
+    reload,
+  } = useSkillsFiles(skillDir)
 
   const [activeFile, setActiveFile] = useState<string | null>(null)
   const [fileContent, setFileContent] = useState('')
   const [originalContent, setOriginalContent] = useState('')
   const [saving, setSaving] = useState(false)
-  const [showNewFileInput, setShowNewFileInput] = useState<null | { type: 'file' | 'folder'; parentDir: string }>(null)
+  const [showNewFileInput, setShowNewFileInput] = useState<null | {
+    type: 'file' | 'folder'
+    parentDir: string
+  }>(null)
   const [newItemName, setNewItemName] = useState('')
-  const [contextMenu, setContextMenu] = useState<null | { x: number; y: number; node: SkillFileNode; anchor: HTMLElement }>(null)
+  const [contextMenu, setContextMenu] = useState<null | {
+    x: number
+    y: number
+    node: SkillFileNode
+    anchor: HTMLElement
+  }>(null)
   // Pending confirmation (unsaved switch / delete) shown in an anchored bubble
-  const [pendingConfirm, setPendingConfirm] = useState<null | { kind: 'switch' | 'delete'; node: SkillFileNode; anchor: HTMLElement }>(null)
+  const [pendingConfirm, setPendingConfirm] = useState<null | {
+    kind: 'switch' | 'delete'
+    node: SkillFileNode
+    anchor: HTMLElement
+  }>(null)
   const [renamingNode, setRenamingNode] = useState<SkillFileNode | null>(null)
   const [renameValue, setRenameValue] = useState('')
 
@@ -108,27 +142,33 @@ export function SkillFileEditor({ skill, open, onClose }: SkillFileEditorProps) 
     return () => window.removeEventListener('click', handler)
   }, [contextMenu])
 
-  const openFile = useCallback(async (node: SkillFileNode) => {
-    try {
-      const content = await readFile(node.path)
-      setActiveFile(node.path)
-      setFileContent(content)
-      setOriginalContent(content)
-    } catch (e) {
-      console.error('[SkillFileEditor] Failed to read file:', e)
-      setFileContent('')
-      setOriginalContent('')
-    }
-  }, [readFile])
+  const openFile = useCallback(
+    async (node: SkillFileNode) => {
+      try {
+        const content = await readFile(node.path)
+        setActiveFile(node.path)
+        setFileContent(content)
+        setOriginalContent(content)
+      } catch (e) {
+        console.error('[SkillFileEditor] Failed to read file:', e)
+        setFileContent('')
+        setOriginalContent('')
+      }
+    },
+    [readFile]
+  )
 
-  const handleFileSelect = useCallback(async (node: SkillFileNode, anchor: HTMLElement) => {
-    if (node.kind !== 'file') return
-    if (activeFile && fileContent !== originalContent) {
-      setPendingConfirm({ kind: 'switch', node, anchor })
-      return
-    }
-    await openFile(node)
-  }, [activeFile, fileContent, originalContent, openFile])
+  const handleFileSelect = useCallback(
+    async (node: SkillFileNode, anchor: HTMLElement) => {
+      if (node.kind !== 'file') return
+      if (activeFile && fileContent !== originalContent) {
+        setPendingConfirm({ kind: 'switch', node, anchor })
+        return
+      }
+      await openFile(node)
+    },
+    [activeFile, fileContent, originalContent, openFile]
+  )
 
   const doSave = useCallback(async () => {
     if (!activeFile) return
@@ -185,20 +225,26 @@ export function SkillFileEditor({ skill, open, onClose }: SkillFileEditorProps) 
     }
   }, [showNewFileInput, newItemName, skillDir, createFile, t])
 
-  const deleteNode = useCallback(async (node: SkillFileNode) => {
-    try {
-      if (node.kind === 'file') await deleteFile(node.path)
-      else await deleteDir(node.path)
-      if (activeFile === node.path || (node.kind === 'directory' && activeFile?.startsWith(node.path + '/'))) {
-        setActiveFile(null)
-        setFileContent('')
-        setOriginalContent('')
+  const deleteNode = useCallback(
+    async (node: SkillFileNode) => {
+      try {
+        if (node.kind === 'file') await deleteFile(node.path)
+        else await deleteDir(node.path)
+        if (
+          activeFile === node.path ||
+          (node.kind === 'directory' && activeFile?.startsWith(node.path + '/'))
+        ) {
+          setActiveFile(null)
+          setFileContent('')
+          setOriginalContent('')
+        }
+      } catch (e) {
+        console.error('[SkillFileEditor] Delete failed:', e)
+        alert(t('skillFileEditor.deleteFailed'))
       }
-    } catch (e) {
-      console.error('[SkillFileEditor] Delete failed:', e)
-      alert(t('skillFileEditor.deleteFailed'))
-    }
-  }, [deleteFile, deleteDir, activeFile, t])
+    },
+    [deleteFile, deleteDir, activeFile, t]
+  )
 
   const handleDelete = useCallback((node: SkillFileNode, anchor: HTMLElement) => {
     setPendingConfirm({ kind: 'delete', node, anchor })
@@ -224,7 +270,10 @@ export function SkillFileEditor({ skill, open, onClose }: SkillFileEditorProps) 
   const handleConfirmRename = useCallback(async () => {
     if (!renamingNode) return
     const newName = renameValue.trim()
-    if (!newName || newName === renamingNode.name) { setRenamingNode(null); return }
+    if (!newName || newName === renamingNode.name) {
+      setRenamingNode(null)
+      return
+    }
     try {
       const oldPath = renamingNode.path
       await rename(oldPath, newName)
@@ -251,21 +300,26 @@ export function SkillFileEditor({ skill, open, onClose }: SkillFileEditorProps) 
   const hasUnsavedChanges = activeFile !== null && fileContent !== originalContent
 
   return (
-    <BrandDialog open={open} onOpenChange={(isOpen) => { if (!isOpen) onClose() }}>
+    <BrandDialog
+      open={open}
+      onOpenChange={(isOpen) => {
+        if (!isOpen) onClose()
+      }}
+    >
       <BrandDialogContent className="flex h-[90vh] max-w-5xl flex-col overflow-hidden p-0">
         {/* Header — standard app style */}
         <BrandDialogHeader>
           <BrandDialogTitle className="flex items-center gap-2 text-base font-semibold text-foreground">
             <FileIcon className="h-4.5 w-4.5 text-blue-500" />
             {skill.name}
-            <span className="text-xs font-normal text-neutral-500 text-neutral-500 dark:text-neutral-500">
+            <span className="text-xs font-normal text-neutral-500 dark:text-neutral-500">
               {isReadOnly ? t('skillFileEditor.readonly') : t('skillFileEditor.fileEditor')}
             </span>
             {hasUnsavedChanges && (
               <Circle className="ml-0.5 h-2 w-2 fill-amber-500 text-amber-500" />
             )}
           </BrandDialogTitle>
-          <BrandDialogClose className="text-neutral-400 hover:text-neutral-600 text-neutral-500 text-neutral-500 dark:text-neutral-500 dark:hover:text-neutral-300">
+          <BrandDialogClose className="text-neutral-400 text-neutral-500 hover:text-neutral-600 dark:text-neutral-500 dark:hover:text-neutral-300">
             <X className="h-5 w-5" />
           </BrandDialogClose>
         </BrandDialogHeader>
@@ -276,7 +330,7 @@ export function SkillFileEditor({ skill, open, onClose }: SkillFileEditorProps) 
           <div className="flex w-60 shrink-0 flex-col border-r border-neutral-200 dark:border-neutral-700">
             {/* Sidebar header */}
             <div className="flex h-9 shrink-0 items-center border-b border-neutral-200 px-3 dark:border-neutral-700">
-              <span className="text-xs font-medium text-neutral-400 text-neutral-400 dark:text-neutral-400">
+              <span className="text-xs font-medium text-neutral-400 dark:text-neutral-400">
                 {t('skillFileEditor.files')}
               </span>
               {!isReadOnly && (
@@ -309,10 +363,14 @@ export function SkillFileEditor({ skill, open, onClose }: SkillFileEditorProps) 
             {/* Tree */}
             <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto py-1 text-[13px] leading-relaxed">
               {loading && (
-                <div className="px-3 py-2 text-xs text-neutral-500 text-neutral-500 dark:text-neutral-500">{t('common.loading')}</div>
+                <div className="px-3 py-2 text-xs text-neutral-500 dark:text-neutral-500">
+                  {t('common.loading')}
+                </div>
               )}
               {!loading && tree.length === 0 && (
-                <div className="px-3 py-2 text-xs text-neutral-500 text-neutral-500 dark:text-neutral-500">{t('skillFileEditor.empty')}</div>
+                <div className="px-3 py-2 text-xs text-neutral-500 dark:text-neutral-500">
+                  {t('skillFileEditor.empty')}
+                </div>
               )}
               {tree.map((node) => (
                 <FileTreeNode
@@ -330,12 +388,23 @@ export function SkillFileEditor({ skill, open, onClose }: SkillFileEditorProps) 
                   onSelect={handleFileSelect}
                   onDelete={handleDelete}
                   onRename={handleStartRename}
-                  onContextMenu={(e, n) => { e.preventDefault(); setContextMenu({ x: e.clientX, y: e.clientY, node: n, anchor: e.currentTarget as HTMLElement }) }}
+                  onContextMenu={(e, n) => {
+                    e.preventDefault()
+                    setContextMenu({
+                      x: e.clientX,
+                      y: e.clientY,
+                      node: n,
+                      anchor: e.currentTarget as HTMLElement,
+                    })
+                  }}
                   t={t}
                 />
               ))}
               {showNewFileInput && (
-                <div className="flex items-center gap-1.5 py-0.5" style={{ paddingLeft: '0.75rem' }}>
+                <div
+                  className="flex items-center gap-1.5 py-0.5"
+                  style={{ paddingLeft: '0.75rem' }}
+                >
                   <span className="w-3.5 shrink-0" />
                   {showNewFileInput.type === 'file' ? (
                     <FileIcon className="h-3.5 w-3.5 shrink-0" />
@@ -351,7 +420,11 @@ export function SkillFileEditor({ skill, open, onClose }: SkillFileEditorProps) 
                       if (e.key === 'Escape') setShowNewFileInput(null)
                     }}
                     onBlur={() => setShowNewFileInput(null)}
-                    placeholder={showNewFileInput.type === 'file' ? t('skillFileEditor.fileNamePlaceholder') : t('skillFileEditor.folderNamePlaceholder')}
+                    placeholder={
+                      showNewFileInput.type === 'file'
+                        ? t('skillFileEditor.fileNamePlaceholder')
+                        : t('skillFileEditor.folderNamePlaceholder')
+                    }
                     className="flex-1 rounded border border-blue-300 bg-white px-1.5 py-0.5 text-xs outline-none dark:border-blue-600 dark:bg-neutral-800"
                   />
                 </div>
@@ -366,7 +439,7 @@ export function SkillFileEditor({ skill, open, onClose }: SkillFileEditorProps) 
               {activeFile ? (
                 <>
                   <FileIcon className="h-3.5 w-3.5 shrink-0" />
-                  <span className="truncate text-xs text-neutral-300 text-neutral-300 dark:text-neutral-300">
+                  <span className="truncate text-xs text-neutral-300 dark:text-neutral-300">
                     {activeFile.split('/').slice(1).join('/') || activeFile}
                   </span>
                   {hasUnsavedChanges && (
@@ -374,7 +447,9 @@ export function SkillFileEditor({ skill, open, onClose }: SkillFileEditorProps) 
                   )}
                 </>
               ) : (
-                <span className="text-xs text-neutral-500 text-neutral-500 dark:text-neutral-500">{t('skillFileEditor.selectFile')}</span>
+                <span className="text-xs text-neutral-500 dark:text-neutral-500">
+                  {t('skillFileEditor.selectFile')}
+                </span>
               )}
               {!isReadOnly && activeFile && (
                 <div className="ml-auto">
@@ -384,7 +459,9 @@ export function SkillFileEditor({ skill, open, onClose }: SkillFileEditorProps) 
                     disabled={saving || !hasUnsavedChanges}
                   >
                     <Save className="mr-1 h-3.5 w-3.5" />
-                    <span className="text-xs">{saving ? t('common.saving') : t('common.save')}</span>
+                    <span className="text-xs">
+                      {saving ? t('common.saving') : t('common.save')}
+                    </span>
                   </BrandButton>
                 </div>
               )}
@@ -415,8 +492,10 @@ export function SkillFileEditor({ skill, open, onClose }: SkillFileEditorProps) 
               ) : (
                 <div className="flex h-full items-center justify-center bg-neutral-50 dark:bg-neutral-800/50">
                   <div className="text-center">
-                    <FileIcon className="mx-auto mb-2 h-10 w-10 text-neutral-600 text-neutral-600 dark:text-neutral-600" />
-                    <p className="text-sm text-neutral-500 text-neutral-500 dark:text-neutral-500">{t('skillFileEditor.selectFilePrompt')}</p>
+                    <FileIcon className="mx-auto mb-2 h-10 w-10 text-neutral-600 dark:text-neutral-600" />
+                    <p className="text-sm text-neutral-500 dark:text-neutral-500">
+                      {t('skillFileEditor.selectFilePrompt')}
+                    </p>
                   </div>
                 </div>
               )}
@@ -455,7 +534,9 @@ export function SkillFileEditor({ skill, open, onClose }: SkillFileEditorProps) 
               : t('skillFileEditor.unsavedChanges')
           }
           confirmLabel={
-            pendingConfirm?.kind === 'delete' ? t('skillFileEditor.confirmDelete') : t('common.save')
+            pendingConfirm?.kind === 'delete'
+              ? t('skillFileEditor.confirmDelete')
+              : t('common.save')
           }
           tone={pendingConfirm?.kind === 'delete' ? 'danger' : 'primary'}
           onOpenChange={(open) => {
@@ -491,19 +572,34 @@ interface FileTreeNodeProps {
 }
 
 function FileTreeNode({
-  node, depth, activeFile, isReadOnly,
-  renamingNode, renameValue, onRenameValueChange, onConfirmRename, onCancelRename,
-  onToggle, onSelect, onDelete, onRename, onContextMenu, t,
+  node,
+  depth,
+  activeFile,
+  isReadOnly,
+  renamingNode,
+  renameValue,
+  onRenameValueChange,
+  onConfirmRename,
+  onCancelRename,
+  onToggle,
+  onSelect,
+  onDelete,
+  onRename,
+  onContextMenu,
+  t,
 }: FileTreeNodeProps) {
   const isActive = node.kind === 'file' && node.path === activeFile
   const isRenaming = renamingNode?.path === node.path
   const [hovered, setHovered] = useState(false)
   const rowRef = useRef<HTMLDivElement>(null)
 
-  const handleClick = useCallback((anchor: HTMLElement) => {
-    if (node.kind === 'directory') void onToggle(node)
-    else void onSelect(node, anchor)
-  }, [node, onToggle, onSelect])
+  const handleClick = useCallback(
+    (anchor: HTMLElement) => {
+      if (node.kind === 'directory') void onToggle(node)
+      else void onSelect(node, anchor)
+    },
+    [node, onToggle, onSelect]
+  )
 
   return (
     <>
@@ -513,7 +609,7 @@ function FileTreeNode({
           'group relative flex cursor-pointer items-center py-[3px] pr-2 transition-colors',
           isActive
             ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/30 dark:text-blue-300'
-            : 'hover:bg-neutral-100 text-neutral-300 text-neutral-300 dark:text-neutral-300 dark:hover:bg-neutral-800'
+            : 'text-neutral-300 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800'
         )}
         style={{ paddingLeft: `${depth * 12 + 8}px` }}
         onClick={(e) => handleClick(e.currentTarget)}
@@ -537,7 +633,12 @@ function FileTreeNode({
         ) : (
           <>
             <span className="w-3.5 shrink-0" />
-            <FileIcon className={cn('h-3.5 w-3.5 shrink-0', isActive ? 'text-blue-500' : 'text-neutral-400')} />
+            <FileIcon
+              className={cn(
+                'h-3.5 w-3.5 shrink-0',
+                isActive ? 'text-blue-500' : 'text-neutral-400'
+              )}
+            />
           </>
         )}
         {isRenaming ? (
@@ -560,14 +661,20 @@ function FileTreeNode({
           <div className="absolute right-1 flex items-center gap-0.5">
             <button
               className="flex h-5 w-5 items-center justify-center rounded hover:bg-blue-100 hover:text-blue-600 dark:hover:bg-blue-950/40 dark:hover:text-blue-400"
-              onClick={(e) => { e.stopPropagation(); onRename(node) }}
+              onClick={(e) => {
+                e.stopPropagation()
+                onRename(node)
+              }}
               title={t('skillFileEditor.rename')}
             >
               <Pencil className="h-3 w-3" />
             </button>
             <button
               className="flex h-5 w-5 items-center justify-center rounded hover:bg-red-100 hover:text-red-600 dark:hover:bg-red-950/40 dark:hover:text-red-400"
-              onClick={(e) => { e.stopPropagation(); void onDelete(node, rowRef.current ?? e.currentTarget) }}
+              onClick={(e) => {
+                e.stopPropagation()
+                void onDelete(node, rowRef.current ?? e.currentTarget)
+              }}
               title={t('skillFileEditor.confirmDelete')}
             >
               <Trash2 className="h-3 w-3" />
@@ -576,7 +683,9 @@ function FileTreeNode({
         )}
       </div>
 
-      {node.kind === 'directory' && node.expanded && node.children &&
+      {node.kind === 'directory' &&
+        node.expanded &&
+        node.children &&
         node.children.map((child) => (
           <FileTreeNode
             key={child.path}
@@ -596,8 +705,7 @@ function FileTreeNode({
             onContextMenu={onContextMenu}
             t={t}
           />
-        ))
-      }
+        ))}
     </>
   )
 }
@@ -621,10 +729,20 @@ interface ContextMenuProps {
 }
 
 function ContextMenu({
-  x, y, isReadOnly, node, skillDir, t,
-  onClose, onDelete, onRename, onNewFile, onNewFolder,
+  x,
+  y,
+  isReadOnly,
+  node,
+  skillDir,
+  t,
+  onClose,
+  onDelete,
+  onRename,
+  onNewFile,
+  onNewFolder,
 }: ContextMenuProps) {
-  const parentForNew = node.kind === 'directory' ? node.path : (node.path.split('/').slice(0, -1).join('/') || skillDir)
+  const parentForNew =
+    node.kind === 'directory' ? node.path : node.path.split('/').slice(0, -1).join('/') || skillDir
 
   const style: React.CSSProperties = {
     position: 'fixed',
@@ -633,7 +751,8 @@ function ContextMenu({
     zIndex: 9999,
   }
 
-  const itemClass = 'flex w-full items-center gap-2.5 px-3 py-1.5 text-xs transition-colors hover:bg-neutral-100 text-neutral-300 text-neutral-300 dark:text-neutral-300 dark:hover:bg-neutral-700'
+  const itemClass =
+    'flex w-full items-center gap-2.5 px-3 py-1.5 text-xs transition-colors hover:bg-neutral-100 text-neutral-300 text-neutral-300 dark:text-neutral-300 dark:hover:bg-neutral-700'
 
   return (
     <div
@@ -643,10 +762,22 @@ function ContextMenu({
     >
       {!isReadOnly && node.kind === 'directory' && (
         <>
-          <button className={itemClass} onClick={() => { onNewFile(node.path); onClose() }}>
+          <button
+            className={itemClass}
+            onClick={() => {
+              onNewFile(node.path)
+              onClose()
+            }}
+          >
             <FilePlus className="h-3.5 w-3.5" /> {t('skillFileEditor.newFile')}
           </button>
-          <button className={itemClass} onClick={() => { onNewFolder(node.path); onClose() }}>
+          <button
+            className={itemClass}
+            onClick={() => {
+              onNewFolder(node.path)
+              onClose()
+            }}
+          >
             <FolderPlus className="h-3.5 w-3.5" /> {t('skillFileEditor.newFolder')}
           </button>
           <div className="my-1 border-t border-neutral-200 dark:border-neutral-600" />
@@ -656,16 +787,37 @@ function ContextMenu({
         <>
           {node.kind === 'file' && (
             <>
-              <button className={itemClass} onClick={() => { onNewFile(parentForNew); onClose() }}>
+              <button
+                className={itemClass}
+                onClick={() => {
+                  onNewFile(parentForNew)
+                  onClose()
+                }}
+              >
                 <FilePlus className="h-3.5 w-3.5" /> {t('skillFileEditor.newFileSibling')}
               </button>
               <div className="my-1 border-t border-neutral-200 dark:border-neutral-600" />
             </>
           )}
-          <button className={itemClass} onClick={() => { onRename(); onClose() }}>
+          <button
+            className={itemClass}
+            onClick={() => {
+              onRename()
+              onClose()
+            }}
+          >
             <Pencil className="h-3.5 w-3.5" /> {t('skillFileEditor.rename')}
           </button>
-          <button className={cn(itemClass, 'hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30 dark:hover:text-red-400')} onClick={() => { onDelete(); onClose() }}>
+          <button
+            className={cn(
+              itemClass,
+              'hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30 dark:hover:text-red-400'
+            )}
+            onClick={() => {
+              onDelete()
+              onClose()
+            }}
+          >
             <Trash2 className="h-3.5 w-3.5" /> {t('skillFileEditor.confirmDelete')}
           </button>
         </>

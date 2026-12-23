@@ -51,7 +51,10 @@ export function isValidTeamActorId(actorId: string): boolean {
  * the prompt ended up promising `by/anonymous/` while the ACL granted
  * `by/default/`).
  */
-export function teamMemberSlot(input: { actorId?: string | null; taskId?: string | null }): string | null {
+export function teamMemberSlot(input: {
+  actorId?: string | null
+  taskId?: string | null
+}): string | null {
   const actorId = input.actorId?.trim()
   if (actorId && isValidTeamActorId(actorId)) return `${TEAM_MEMBERS_DIR}/${actorId}`
   const taskId = input.taskId?.trim()
@@ -84,7 +87,8 @@ export interface TeamAccessContext {
 export function authorizeTeamAccess(context: TeamAccessContext): TeamAccess {
   const { op, runKey, relativePath, actorId, currentRunKey, isLead } = context
 
-  if (!isValidTeamRunKey(runKey)) return { allowed: false, reason: `invalid team run key "${runKey}"` }
+  if (!isValidTeamRunKey(runKey))
+    return { allowed: false, reason: `invalid team run key "${runKey}"` }
   if (!isValidTeamRunKey(currentRunKey)) {
     return { allowed: false, reason: 'no active team run for this execution' }
   }
@@ -110,7 +114,10 @@ export function authorizeTeamAccess(context: TeamAccessContext): TeamAccess {
 
   const slot = teamMemberSlot({ actorId, taskId: context.taskId })
   if (!slot) {
-    return { allowed: false, reason: 'this execution has no write area on the team board (no actor and no task id)' }
+    return {
+      allowed: false,
+      reason: 'this execution has no write area on the team board (no actor and no task id)',
+    }
   }
   if (relativePath === slot || !relativePath.startsWith(`${slot}/`)) {
     return {

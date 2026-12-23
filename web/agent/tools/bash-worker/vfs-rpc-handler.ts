@@ -14,20 +14,11 @@
  */
 
 import type { VfsRpcRequest, VfsRpcResponse } from './protocol'
-import type {
-  VfsBackend,
-  VfsReadResult,
-} from '../vfs-backend'
+import type { VfsBackend, VfsReadResult } from '../vfs-backend'
 import { resolveVfsTarget, type ResolvedVfsTarget } from '../vfs-resolver'
 import type { ToolContext } from '../tool-types'
-import {
-  SUBAGENT_PERMISSION_DENIED,
-} from '../agent-file-protection'
-import {
-  latin1StringToBytes,
-  bytesToLatin1String,
-  utf8Decode,
-} from './bridge-shared'
+import { SUBAGENT_PERMISSION_DENIED } from '../agent-file-protection'
+import { latin1StringToBytes, bytesToLatin1String, utf8Decode } from './bridge-shared'
 
 // ---------------------------------------------------------------------------
 // Handler config (bound at worker spawn time)
@@ -59,16 +50,20 @@ export interface VfsRpcHandlerConfig {
  */
 export async function handleVfsRpc(
   req: VfsRpcRequest,
-  config: VfsRpcHandlerConfig,
+  config: VfsRpcHandlerConfig
 ): Promise<VfsRpcResponse> {
   const { rpcId } = req
 
   try {
-    if ((req.method === 'cp' || req.method === 'mv') && typeof req.dest !== 'string') throw new Error('EINVAL: missing destination')
+    if ((req.method === 'cp' || req.method === 'mv') && typeof req.dest !== 'string')
+      throw new Error('EINVAL: missing destination')
     const context: ToolContext = {
-      workspaceId: config.workspaceId, projectId: config.projectId,
-      currentAgentId: config.currentAgentId, directoryHandle: config.directoryHandle ?? null,
-      isSubagent: config.restrictAgentCoreFiles, onWorkspacePathsChanged: config.onWorkspacePathsChanged,
+      workspaceId: config.workspaceId,
+      projectId: config.projectId,
+      currentAgentId: config.currentAgentId,
+      directoryHandle: config.directoryHandle ?? null,
+      isSubagent: config.restrictAgentCoreFiles,
+      onWorkspacePathsChanged: config.onWorkspacePathsChanged,
     }
     const canonical = (path: string) => {
       // /agents in bash denotes the acting agent, preserving the existing shell view.
@@ -82,26 +77,51 @@ export async function handleVfsRpc(
     if (config.readOnly && isWriteMethod(req.method) && !sourcePath.startsWith('vfs://agents/')) {
       throw new Error(`bash: ${req.path}: ${req.method} blocked (read-only mode)`)
     }
-    const action = req.method === 'cp' ? 'read' :
-      req.method === 'rm' || req.method === 'mv' ? 'delete' : isWriteMethod(req.method) ? 'write' :
-      (req.method.startsWith('readdir') ? 'list' : 'read')
+    const action =
+      req.method === 'cp'
+        ? 'read'
+        : req.method === 'rm' || req.method === 'mv'
+          ? 'delete'
+          : isWriteMethod(req.method)
+            ? 'write'
+            : req.method.startsWith('readdir')
+              ? 'list'
+              : 'read'
     const source = await resolveVfsTarget(sourcePath, context, action, { allowEmptyPath: true })
-    const destination = req.dest === undefined ? undefined : await resolveVfsTarget(canonical(req.dest), context, 'write', { allowEmptyPath: true })
-    if (config.readOnly && destination && destination.kind !== 'agent') throw new Error('Destination is read-only')
-    if (req.method === 'cp' && req.recursive && destination && sameFilesystem(source, destination) &&
-      (!source.path || destination.path === source.path || destination.path.startsWith(`${source.path}/`))) {
+    const destination =
+      req.dest === undefined
+        ? undefined
+        : await resolveVfsTarget(canonical(req.dest), context, 'write', { allowEmptyPath: true })
+    if (config.readOnly && destination && destination.kind !== 'agent')
+      throw new Error('Destination is read-only')
+    if (
+      req.method === 'cp' &&
+      req.recursive &&
+      destination &&
+      sameFilesystem(source, destination) &&
+      (!source.path ||
+        destination.path === source.path ||
+        destination.path.startsWith(`${source.path}/`))
+    ) {
       throw new Error('EINVAL: cannot recursively copy a path into itself')
     }
-    const result = await dispatch({ ...req, path: source.path, dest: destination?.path }, source.backend, destination?.backend)
+    const result = await dispatch(
+      { ...req, path: source.path, dest: destination?.path },
+      source.backend,
+      destination?.backend
+    )
 
     return { type: 'vfs-result', rpcId, ok: true, result }
   } catch (err) {
     const rawMessage = err instanceof Error ? err.message : String(err)
     const code = (err as { code?: unknown } | null)?.code
-    const message = typeof code === 'string' && !rawMessage.startsWith(`${code}:`) ? `${code}: ${rawMessage}` : rawMessage
+    const message =
+      typeof code === 'string' && !rawMessage.startsWith(`${code}:`)
+        ? `${code}: ${rawMessage}`
+        : rawMessage
     const permissionDenied =
-      (message.startsWith(`${SUBAGENT_PERMISSION_DENIED}:`) ||
-        message.startsWith('EACCES: delegated subagent'))
+      message.startsWith(`${SUBAGENT_PERMISSION_DENIED}:`) ||
+      message.startsWith('EACCES: delegated subagent')
     return {
       type: 'vfs-result',
       rpcId,
@@ -113,7 +133,8 @@ export async function handleVfsRpc(
 
 function sameFilesystem(source: ResolvedVfsTarget, destination: ResolvedVfsTarget): boolean {
   if (source.kind !== destination.kind) return false
-  if (source.kind === 'external' && destination.kind === 'external') return source.mountName === destination.mountName
+  if (source.kind === 'external' && destination.kind === 'external')
+    return source.mountName === destination.mountName
   if (source.kind === 'agent' && destination.kind === 'agent') {
     return source.projectId === destination.projectId && source.agentId === destination.agentId
   }
@@ -138,7 +159,7 @@ function isWriteMethod(method: VfsRpcRequest['method']): boolean {
 async function dispatch(
   req: VfsRpcRequest,
   backend: VfsBackend,
-  destination: VfsBackend = backend,
+  destination: VfsBackend = backend
 ): Promise<VfsRpcResponse['result']> {
   switch (req.method) {
     case 'readFile': {
@@ -166,10 +187,16 @@ async function dispatch(
       let existing: string
       try {
         const result = await backend.readFile(req.path, { encoding })
-        existing = encoding === 'binary' ? await decodeToLatin1(result) : await decodeToString(result)
+        existing =
+          encoding === 'binary' ? await decodeToLatin1(result) : await decodeToString(result)
       } catch (error) {
         const e = error as { code?: string; name?: string; message?: string }
-        if (e.code !== 'ENOENT' && e.name !== 'NotFoundError' && !/ENOENT|not found|no such file/i.test(e.message ?? '')) throw error
+        if (
+          e.code !== 'ENOENT' &&
+          e.name !== 'NotFoundError' &&
+          !/ENOENT|not found|no such file/i.test(e.message ?? '')
+        )
+          throw error
         existing = ''
       }
       const toAppend = req.content ?? ''
@@ -196,7 +223,7 @@ async function dispatch(
     case 'readdir':
     case 'readdirWithFileTypes': {
       const entries = await backend.listDir(req.path)
-      return entries.map(e => ({
+      return entries.map((e) => ({
         name: e.name,
         isFile: e.kind === 'file',
         isDirectory: e.kind === 'directory',
@@ -278,7 +305,10 @@ const STAT_DIR_MODE = 0o755
  * 3. Cross-check parent directory for empty-dir vs non-existent ambiguity
  * 4. Throw ENOENT if nothing found
  */
-async function statPath(backend: VfsBackend, path: string): Promise<{
+async function statPath(
+  backend: VfsBackend,
+  path: string
+): Promise<{
   isFile: boolean
   isDirectory: boolean
   isSymbolicLink: boolean
@@ -288,13 +318,25 @@ async function statPath(backend: VfsBackend, path: string): Promise<{
 }> {
   if (backend.stat) {
     const stat = await backend.stat(path)
-    return { isFile: stat.kind === 'file', isDirectory: stat.kind === 'directory',
-      isSymbolicLink: false, mode: stat.kind === 'file' ? STAT_FILE_MODE : STAT_DIR_MODE,
-      size: stat.size ?? 0, mtime: stat.mtime ?? 0 }
+    return {
+      isFile: stat.kind === 'file',
+      isDirectory: stat.kind === 'directory',
+      isSymbolicLink: false,
+      mode: stat.kind === 'file' ? STAT_FILE_MODE : STAT_DIR_MODE,
+      size: stat.size ?? 0,
+      mtime: stat.mtime ?? 0,
+    }
   }
   // Empty path = workspace root = directory
   if (!path) {
-    return { isFile: false, isDirectory: true, isSymbolicLink: false, mode: STAT_DIR_MODE, size: 0, mtime: Date.now() }
+    return {
+      isFile: false,
+      isDirectory: true,
+      isSymbolicLink: false,
+      mode: STAT_DIR_MODE,
+      size: 0,
+      mtime: Date.now(),
+    }
   }
 
   // Try as file first
@@ -316,7 +358,14 @@ async function statPath(backend: VfsBackend, path: string): Promise<{
   try {
     const entries = await backend.listDir(path)
     if (entries.length > 0) {
-      return { isFile: false, isDirectory: true, isSymbolicLink: false, mode: STAT_DIR_MODE, size: 0, mtime: Date.now() }
+      return {
+        isFile: false,
+        isDirectory: true,
+        isSymbolicLink: false,
+        mode: STAT_DIR_MODE,
+        size: 0,
+        mtime: Date.now(),
+      }
     }
     // Empty listing — verify the path actually exists as a directory by
     // checking its parent contains this name as a directory entry.
@@ -326,9 +375,16 @@ async function statPath(backend: VfsBackend, path: string): Promise<{
     const parentPath = parts.join('/')
     try {
       const parentEntries = await backend.listDir(parentPath)
-      const found = parentEntries.some(e => e.name === name && e.kind === 'directory')
+      const found = parentEntries.some((e) => e.name === name && e.kind === 'directory')
       if (found) {
-        return { isFile: false, isDirectory: true, isSymbolicLink: false, mode: STAT_DIR_MODE, size: 0, mtime: Date.now() }
+        return {
+          isFile: false,
+          isDirectory: true,
+          isSymbolicLink: false,
+          mode: STAT_DIR_MODE,
+          size: 0,
+          mtime: Date.now(),
+        }
       }
     } catch {
       // Parent check failed
@@ -348,7 +404,12 @@ async function statPath(backend: VfsBackend, path: string): Promise<{
  * Recursively copy a directory's contents from src to dest.
  * Mirrors VfsBridgeFs.cpVfsDir: list entries, copy files recursively.
  */
-async function copyDirRecursive(backend: VfsBackend, srcPath: string, destPath: string, destination: VfsBackend = backend): Promise<void> {
+async function copyDirRecursive(
+  backend: VfsBackend,
+  srcPath: string,
+  destPath: string,
+  destination: VfsBackend = backend
+): Promise<void> {
   await destination.mkdir?.(destPath, { recursive: true })
   const entries = await backend.listDir(srcPath)
   for (const entry of entries) {

@@ -10,14 +10,7 @@
 
 import { useState, useEffect, useCallback, useRef, memo } from 'react'
 import { formatClockFromSeconds } from '@/lib/utils'
-import {
-  ServerCog,
-  X,
-  ScrollText,
-  Square,
-  Loader2,
-  RefreshCw,
-} from 'lucide-react'
+import { ServerCog, X, ScrollText, Square, Loader2, RefreshCw } from 'lucide-react'
 import { useT } from '@/i18n'
 import { useNativeHostPing } from '@/hooks/useNativeHostPing'
 import { decodeBase64ToString } from '@/utils/base64'
@@ -68,7 +61,7 @@ function ProcessRow({
 }) {
   const t = useT()
   return (
-    <div className="px-2.5 py-1.5 hover:bg-neutral-50 dark:hover:bg-neutral-700/50 rounded-md">
+    <div className="rounded-md px-2.5 py-1.5 hover:bg-neutral-50 dark:hover:bg-neutral-700/50">
       <div className="flex items-center gap-2">
         <span
           className={`shrink-0 text-[10px] font-semibold uppercase ${STATE_STYLES[proc.state]}`}
@@ -77,9 +70,7 @@ function ProcessRow({
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline gap-1.5">
-            <span className="truncate text-xs font-medium">
-              {proc.name ?? proc.process_id}
-            </span>
+            <span className="truncate text-xs font-medium">{proc.name ?? proc.process_id}</span>
             <code className="truncate text-[10px] text-neutral-400" title={proc.command.join(' ')}>
               {proc.command.join(' ')}
             </code>
@@ -103,7 +94,7 @@ function ProcessRow({
               type="button"
               onClick={onStop}
               disabled={busy}
-              className="rounded p-1 text-neutral-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/30 dark:hover:text-red-400 disabled:opacity-50"
+              className="rounded p-1 text-neutral-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-50 dark:hover:bg-red-900/30 dark:hover:text-red-400"
               title={t('processes.stop', { defaultValue: 'Stop process' })}
             >
               {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Square className="h-3 w-3" />}
@@ -215,45 +206,51 @@ export const ProcessesPopover = memo(function ProcessesPopover({
     return () => document.removeEventListener('keydown', handleKey)
   }, [open])
 
-  const handleToggleLog = useCallback(async (proc: ProcessRecord) => {
-    if (openLogId === proc.process_id) {
-      setOpenLogId(null)
-      return
-    }
-    setBusyId(proc.process_id)
-    try {
-      const resp = await nativeHostCall({
-        action: 'exec_logs',
-        process_id: proc.process_id,
-        tail: 16_000,
-      })
-      if (resp?.ok) {
-        const text = decodeBase64ToString(String(resp.data ?? ''))
-        setLogs((prev) => ({ ...prev, [proc.process_id]: text || '(no output)' }))
-        setOpenLogId(proc.process_id)
+  const handleToggleLog = useCallback(
+    async (proc: ProcessRecord) => {
+      if (openLogId === proc.process_id) {
+        setOpenLogId(null)
+        return
       }
-    } finally {
-      setBusyId(null)
-    }
-  }, [openLogId])
-
-  const handleStop = useCallback(async (proc: ProcessRecord) => {
-    setBusyId(proc.process_id)
-    try {
-      let resp = await nativeHostCall({ action: 'exec_stop', process_id: proc.process_id })
-      if (resp?.ok && resp.state === 'running') {
-        // SIGTERM grace elapsed — escalate to force.
-        resp = await nativeHostCall({
-          action: 'exec_stop',
+      setBusyId(proc.process_id)
+      try {
+        const resp = await nativeHostCall({
+          action: 'exec_logs',
           process_id: proc.process_id,
-          force: true,
+          tail: 16_000,
         })
+        if (resp?.ok) {
+          const text = decodeBase64ToString(String(resp.data ?? ''))
+          setLogs((prev) => ({ ...prev, [proc.process_id]: text || '(no output)' }))
+          setOpenLogId(proc.process_id)
+        }
+      } finally {
+        setBusyId(null)
       }
-      await refresh()
-    } finally {
-      setBusyId(null)
-    }
-  }, [refresh])
+    },
+    [openLogId]
+  )
+
+  const handleStop = useCallback(
+    async (proc: ProcessRecord) => {
+      setBusyId(proc.process_id)
+      try {
+        let resp = await nativeHostCall({ action: 'exec_stop', process_id: proc.process_id })
+        if (resp?.ok && resp.state === 'running') {
+          // SIGTERM grace elapsed — escalate to force.
+          resp = await nativeHostCall({
+            action: 'exec_stop',
+            process_id: proc.process_id,
+            force: true,
+          })
+        }
+        await refresh()
+      } finally {
+        setBusyId(null)
+      }
+    },
+    [refresh]
+  )
 
   if (!bridgeAvailable || !hostReady) return null
 
@@ -286,7 +283,7 @@ export const ProcessesPopover = memo(function ProcessesPopover({
             className={
               inline
                 ? 'absolute -right-0.5 -top-0.5 min-w-[14px] rounded-full bg-emerald-500 px-1 text-center text-[10px] leading-[14px] text-white'
-                : 'absolute -top-1 -right-1 flex h-3.5 min-w-[14px] items-center justify-center rounded-full bg-emerald-500 px-0.5 text-[8px] font-bold leading-none text-white'
+                : 'absolute -right-1 -top-1 flex h-3.5 min-w-[14px] items-center justify-center rounded-full bg-emerald-500 px-0.5 text-[8px] font-bold leading-none text-white'
             }
           >
             {running.length > 9 ? '9+' : running.length}
@@ -301,11 +298,11 @@ export const ProcessesPopover = memo(function ProcessesPopover({
           className={
             inline
               ? 'absolute bottom-full right-0 z-30 mb-1 flex max-h-[min(20rem,60vh)] w-96 flex-col rounded-xl border border-neutral-200 bg-white shadow-2xl dark:border-neutral-700 dark:bg-neutral-800'
-              : 'absolute bottom-20 left-4 z-30 w-96 max-h-80 flex flex-col rounded-xl border border-neutral-200 bg-white shadow-2xl dark:border-neutral-700 dark:bg-neutral-800'
+              : 'absolute bottom-20 left-4 z-30 flex max-h-80 w-96 flex-col rounded-xl border border-neutral-200 bg-white shadow-2xl dark:border-neutral-700 dark:bg-neutral-800'
           }
         >
           {/* Header */}
-          <div className="flex items-center justify-between border-b border-neutral-100 dark:border-neutral-700 px-3 py-2">
+          <div className="flex items-center justify-between border-b border-neutral-100 px-3 py-2 dark:border-neutral-700">
             <span className="text-xs font-semibold uppercase tracking-wider text-secondary">
               {triggerLabel}
             </span>
@@ -330,7 +327,7 @@ export const ProcessesPopover = memo(function ProcessesPopover({
           </div>
 
           {/* Content */}
-          <div className="flex-1 overflow-y-auto custom-scrollbar py-1">
+          <div className="custom-scrollbar flex-1 overflow-y-auto py-1">
             {error && processes === null ? (
               <div className="px-3 py-6 text-center text-xs text-red-500">{error}</div>
             ) : loading ? (
@@ -367,10 +364,9 @@ export const ProcessesPopover = memo(function ProcessesPopover({
 
           {/* Footer */}
           {running.length > 0 && (
-            <div className="border-t border-neutral-100 dark:border-neutral-700 px-3 py-1.5">
+            <div className="border-t border-neutral-100 px-3 py-1.5 dark:border-neutral-700">
               <span className="text-[10px] text-neutral-400">
-                {running.length}{' '}
-                {t('processes.running', { defaultValue: 'running' })}
+                {running.length} {t('processes.running', { defaultValue: 'running' })}
               </span>
             </div>
           )}

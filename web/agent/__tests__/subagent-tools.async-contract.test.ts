@@ -12,10 +12,17 @@ describe('event-driven subagent tool surface', () => {
     // batch is now a `run_code` script calling `agent()` N times.
     expect(names).not.toContain('batch_spawn')
     expect(getToolRegistry().has('wait_subagents')).toBe(false)
-    expect(names).toEqual(expect.arrayContaining([
-      'spawn_subagent', 'send_message_to_subagent', 'stop_subagent',
-      'resume_subagent', 'get_subagent_status', 'get_subagent_trace', 'list_subagents',
-    ]))
+    expect(names).toEqual(
+      expect.arrayContaining([
+        'spawn_subagent',
+        'send_message_to_subagent',
+        'stop_subagent',
+        'resume_subagent',
+        'get_subagent_status',
+        'get_subagent_trace',
+        'list_subagents',
+      ])
+    )
   })
 
   it('never recommends the retired waiting tool', () => {
@@ -25,7 +32,8 @@ describe('event-driven subagent tool surface', () => {
 
   it('directs the model to automatic completion notifications instead of explicit waiting', () => {
     const descriptions = [
-      getUniversalSystemPrompt(), subagentPromptDoc.lines.join('\n'),
+      getUniversalSystemPrompt(),
+      subagentPromptDoc.lines.join('\n'),
       spawnSubagentDefinition.function.description,
     ]
     for (const description of descriptions) expect(description).not.toContain('wait_subagents')

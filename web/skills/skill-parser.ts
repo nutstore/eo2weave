@@ -125,7 +125,7 @@ export function parseSkillMd(content: string, source: SkillSource = 'import'): P
  * than surfaced as a locale.
  */
 export function parseDescriptionI18n(
-  meta: Record<string, unknown>,
+  meta: Record<string, unknown>
 ): Record<string, string> | undefined {
   const out: Record<string, string> = {}
   for (const [key, value] of Object.entries(meta)) {
@@ -145,7 +145,7 @@ export function parseDescriptionI18n(
  * undefined — translations are display-only, never load-blocking.
  */
 export function parseDescriptionI18nFromSkillMd(
-  content: string,
+  content: string
 ): Record<string, string> | undefined {
   const trimmed = content.trim()
   if (!trimmed.startsWith('---')) return undefined

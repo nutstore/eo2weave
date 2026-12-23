@@ -21,7 +21,7 @@ export interface FileEntry {
  */
 export async function copyDirectoryRecursive(
   src: FileSystemDirectoryHandle,
-  dest: FileSystemDirectoryHandle,
+  dest: FileSystemDirectoryHandle
 ): Promise<number> {
   let fileCount = 0
   for await (const entry of src.values()) {
@@ -34,19 +34,14 @@ export async function copyDirectoryRecursive(
       fileCount++
     } else if (entry.kind === 'directory') {
       const subDir = await dest.getDirectoryHandle(entry.name, { create: true })
-      fileCount += await copyDirectoryRecursive(
-        entry as FileSystemDirectoryHandle,
-        subDir,
-      )
+      fileCount += await copyDirectoryRecursive(entry as FileSystemDirectoryHandle, subDir)
     }
   }
   return fileCount
 }
 
 /** Check if a directory contains SKILL.md (case-insensitive). */
-export async function containsSkillMd(
-  dir: FileSystemDirectoryHandle,
-): Promise<boolean> {
+export async function containsSkillMd(dir: FileSystemDirectoryHandle): Promise<boolean> {
   for await (const entry of dir.values()) {
     if (entry.kind === 'file' && entry.name.toLowerCase() === 'skill.md') {
       return true
@@ -62,7 +57,7 @@ export async function containsSkillMd(
  */
 export async function readFileTree(
   dir: FileSystemDirectoryHandle,
-  maxDepth = 2,
+  maxDepth = 2
 ): Promise<{ entries: FileEntry[]; count: number }> {
   let count = 0
   const entries: FileEntry[] = []
@@ -71,10 +66,7 @@ export async function readFileTree(
       entries.push({ name: entry.name, kind: 'file' })
       count++
     } else if (entry.kind === 'directory' && maxDepth > 0) {
-      const sub = await readFileTree(
-        entry as FileSystemDirectoryHandle,
-        maxDepth - 1,
-      )
+      const sub = await readFileTree(entry as FileSystemDirectoryHandle, maxDepth - 1)
       entries.push({ name: entry.name, kind: 'directory', children: sub.entries })
       count += sub.count
     } else if (entry.kind === 'directory') {
@@ -180,7 +172,7 @@ function buildFileTreeFromPaths(paths: string[]): FileEntry[] {
 function buildSkillEntry(
   allPaths: string[],
   skillMdPath: string,
-  fallbackDirName: string,
+  fallbackDirName: string
 ): ZipSkillPreviewEntry {
   const segments = skillMdPath.split('/')
   const commonRoot = segments.length > 1 ? segments.slice(0, -1).join('/') + '/' : ''
@@ -195,12 +187,10 @@ function buildSkillEntry(
     dirName = fallbackDirName
   }
 
-  const skillPaths = commonRoot
-    ? allPaths.filter((p) => p.startsWith(commonRoot))
-    : allPaths
+  const skillPaths = commonRoot ? allPaths.filter((p) => p.startsWith(commonRoot)) : allPaths
 
   const relativePaths = skillPaths.map((p) =>
-    commonRoot && p.startsWith(commonRoot) ? p.slice(commonRoot.length) : p,
+    commonRoot && p.startsWith(commonRoot) ? p.slice(commonRoot.length) : p
   )
 
   return {
@@ -236,14 +226,12 @@ export async function previewSkillZip(zipFile: File): Promise<ZipSkillPreview> {
 
   const fallbackDirName = zipFile.name.replace(/\.zip$/i, '')
 
-  const skills = skillMdPaths.map((mdPath) =>
-    buildSkillEntry(allPaths, mdPath, fallbackDirName),
-  )
+  const skills = skillMdPaths.map((mdPath) => buildSkillEntry(allPaths, mdPath, fallbackDirName))
 
   for (const skill of skills) {
     if (!isValidSkillDirName(skill.dirName)) {
       throw new Error(
-        `Invalid skill name "${skill.dirName}". Skill folder names must start with a letter and contain only letters, digits, and hyphens (e.g. "my-skill").`,
+        `Invalid skill name "${skill.dirName}". Skill folder names must start with a letter and contain only letters, digits, and hyphens (e.g. "my-skill").`
       )
     }
   }
@@ -266,7 +254,7 @@ export async function previewSkillZip(zipFile: File): Promise<ZipSkillPreview> {
 export async function writeZipSkillToDir(
   raw: Record<string, Uint8Array>,
   targetDir: FileSystemDirectoryHandle,
-  commonRoot: string,
+  commonRoot: string
 ): Promise<number> {
   let fileCount = 0
 
@@ -274,9 +262,7 @@ export async function writeZipSkillToDir(
     if (path.endsWith('/')) continue
     if (commonRoot && !path.startsWith(commonRoot)) continue
 
-    const relPath = commonRoot && path.startsWith(commonRoot)
-      ? path.slice(commonRoot.length)
-      : path
+    const relPath = commonRoot && path.startsWith(commonRoot) ? path.slice(commonRoot.length) : path
 
     const parts = relPath.split('/').filter(Boolean)
     if (parts.length === 0) continue

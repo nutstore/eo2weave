@@ -31,7 +31,9 @@ export function ConversationEmptyState({
   const t = useT()
   // Direct conversations get their own positioning copy (casual-chat framing).
   const isDirect = useConversationStore(
-    (s) => !!s.activeConversationId && s.conversations.find((c) => c.id === s.activeConversationId)?.kind === 'direct'
+    (s) =>
+      !!s.activeConversationId &&
+      s.conversations.find((c) => c.id === s.activeConversationId)?.kind === 'direct'
   )
 
   if (isDirect) {
@@ -41,8 +43,12 @@ export function ConversationEmptyState({
           <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-primary/10 text-primary">
             <MessageSquare className="h-5 w-5" aria-hidden />
           </div>
-          <h3 className="text-xl font-semibold tracking-tight text-foreground">{t('conversation.empty.title')}</h3>
-          <p className="text-sm leading-relaxed text-muted-foreground">{t('conversation.directChat.inputPlaceholder')}</p>
+          <h3 className="text-xl font-semibold tracking-tight text-foreground">
+            {t('conversation.empty.title')}
+          </h3>
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            {t('conversation.directChat.inputPlaceholder')}
+          </p>
         </div>
       </div>
     )

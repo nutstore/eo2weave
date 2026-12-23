@@ -37,9 +37,7 @@ vi.mock('@/store/settings.store', () => ({
 
 const apiKeyState = vi.hoisted(() => ({ key: 'stale-access-token' as string | null }))
 
-const loadApiKeyMock = vi.hoisted(() =>
-  vi.fn(async () => apiKeyState.key)
-)
+const loadApiKeyMock = vi.hoisted(() => vi.fn(async () => apiKeyState.key))
 
 vi.mock('@/security/api-key-store', () => ({
   saveApiKey: vi.fn(async () => {}),
@@ -75,9 +73,7 @@ const gatewayMock = vi.hoisted(() => ({
   catalogVersion: 0,
   authGeneration: 0,
   updateGatewayModels: vi.fn(async () => []),
-  getProviderCatalogStatus: vi.fn(
-    () => 'ready' as 'ready' | 'empty' | 'failed' | undefined,
-  ),
+  getProviderCatalogStatus: vi.fn(() => 'ready' as 'ready' | 'empty' | 'failed' | undefined),
   persistDeviceLoginTokens: vi.fn(),
   fetchGatewayRateLimits: vi.fn(async () => {
     throw new Error('Nutstore AI login has expired. Please log in again.')
@@ -88,7 +84,9 @@ const gatewayMock = vi.hoisted(() => ({
 }))
 
 const realGatewayRegistration = vi.hoisted(() => ({
-  register: null as null | typeof import('@/agent/providers/llm-gateway-provider').registerGatewayModels,
+  register: null as
+    | null
+    | typeof import('@/agent/providers/llm-gateway-provider').registerGatewayModels,
 }))
 
 vi.mock('@/agent/providers/llm-gateway-auth', () => ({
@@ -128,22 +126,22 @@ vi.mock('@/agent/providers/llm-gateway-provider', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/agent/providers/llm-gateway-provider')>()
   realGatewayRegistration.register = actual.registerGatewayModels
   return {
-  LLM_GATEWAY_PROVIDER_TYPE: 'llm-gateway',
-  getLLMGatewayApiKeyProviderKey: () => '__llm_gateway_token__',
-  getLLMGatewayBaseURL: () => 'https://ai.jianguoyun.com',
-  getLLMGatewayClientId: () => 'test-client-id',
-  updateGatewayModels: gatewayMock.updateGatewayModels,
-  isLLMGatewayConfigured: () => true,
-  fetchGatewayRateLimits: gatewayMock.fetchGatewayRateLimits,
-  submitMonthlyClaim: gatewayMock.submitMonthlyClaim,
-  // The card re-registers a fetched catalog with the gateway provider via a
-  // DYNAMIC import of this module (finding: "unusable model catalog").
-  registerGatewayModels: gatewayMock.registerGatewayModels,
-  prepareGatewayModels: gatewayMock.prepareGatewayModels,
-  retainSupersededGatewayModels: actual.retainSupersededGatewayModels,
-  beginGatewayCatalogRefresh: () => ++gatewayMock.catalogVersion,
-  isGatewayCatalogRefreshCurrent: (version: number) => version === gatewayMock.catalogVersion,
-  clearGatewayCatalogForReauth: vi.fn(),
+    LLM_GATEWAY_PROVIDER_TYPE: 'llm-gateway',
+    getLLMGatewayApiKeyProviderKey: () => '__llm_gateway_token__',
+    getLLMGatewayBaseURL: () => 'https://ai.jianguoyun.com',
+    getLLMGatewayClientId: () => 'test-client-id',
+    updateGatewayModels: gatewayMock.updateGatewayModels,
+    isLLMGatewayConfigured: () => true,
+    fetchGatewayRateLimits: gatewayMock.fetchGatewayRateLimits,
+    submitMonthlyClaim: gatewayMock.submitMonthlyClaim,
+    // The card re-registers a fetched catalog with the gateway provider via a
+    // DYNAMIC import of this module (finding: "unusable model catalog").
+    registerGatewayModels: gatewayMock.registerGatewayModels,
+    prepareGatewayModels: gatewayMock.prepareGatewayModels,
+    retainSupersededGatewayModels: actual.retainSupersededGatewayModels,
+    beginGatewayCatalogRefresh: () => ++gatewayMock.catalogVersion,
+    isGatewayCatalogRefreshCurrent: (version: number) => version === gatewayMock.catalogVersion,
+    clearGatewayCatalogForReauth: vi.fn(),
   }
 })
 
@@ -231,7 +229,11 @@ vi.mock('@creatorweave/ui', () => ({
 
 import { LLMGatewayCard } from '../ProviderManager'
 import { useI18nStore } from '@/i18n/store'
-import { getModelsForProvider, registerDynamicProvider, unregisterDynamicProvider } from '@/agent/providers/types'
+import {
+  getModelsForProvider,
+  registerDynamicProvider,
+  unregisterDynamicProvider,
+} from '@/agent/providers/types'
 
 /**
  * Wait for the logged-in panel — it owns the pinned-models section, which the
@@ -247,15 +249,31 @@ describe('LLMGatewayCard credential state', () => {
     gatewayMock.catalogVersion = 0
     gatewayMock.authGeneration = 0
     unregisterDynamicProvider('llm-gateway')
-    registerDynamicProvider('llm-gateway',
+    registerDynamicProvider(
+      'llm-gateway',
       { baseURL: 'https://ai.jianguoyun.com/v1', modelName: 'glm-5.2', headers: {} },
-      { category: 'chinese', displayName: 'Nutstore AI', models: [{ id: 'glm-5.2', name: 'GLM', capabilities: ['code'], contextWindow: 200_000 }], catalogStatus: 'ready' },
+      {
+        category: 'chinese',
+        displayName: 'Nutstore AI',
+        models: [{ id: 'glm-5.2', name: 'GLM', capabilities: ['code'], contextWindow: 200_000 }],
+        catalogStatus: 'ready',
+      }
     )
-    gatewayMock.registerGatewayModels.mockImplementation((...args: Parameters<typeof import('@/agent/providers/llm-gateway-provider').registerGatewayModels>) => realGatewayRegistration.register!(...args))
+    gatewayMock.registerGatewayModels.mockImplementation(
+      (
+        ...args: Parameters<
+          typeof import('@/agent/providers/llm-gateway-provider').registerGatewayModels
+        >
+      ) => realGatewayRegistration.register!(...args)
+    )
     gatewayMock.prepareGatewayModels.mockReset()
     gatewayMock.prepareGatewayModels.mockImplementation(async () => {
       const { models, status } = await gatewayMock.fetchGatewayModels()
-      return { models: models.map((m) => ({ ...m, capabilities: ['code'] as const })), status, authGeneration: 0 }
+      return {
+        models: models.map((m) => ({ ...m, capabilities: ['code'] as const })),
+        status,
+        authGeneration: 0,
+      }
     })
     // Logout's session-freshness guard: default to "no newer login" so the
     // logged-out UI path runs; individual tests override when needed.
@@ -373,7 +391,8 @@ describe('LLMGatewayCard credential state', () => {
       expect(settingsState.setGatewayCredentialStatus).toHaveBeenCalledWith('valid')
     })
     expect(applyGatewayLoginTokensMock).toHaveBeenCalledWith(
-      'new-access-token', expect.objectContaining({ onCommit: expect.any(Function) }),
+      'new-access-token',
+      expect.objectContaining({ onCommit: expect.any(Function) })
     )
     expect(gatewayMock.persistDeviceLoginTokens).toHaveBeenCalled()
     await waitFor(() => {
@@ -532,7 +551,7 @@ describe('LLMGatewayCard credential state', () => {
         refresh_expires_at: Date.now() + 3600_000,
         client_id: 'test-client-id',
         base_url: 'https://ai.jianguoyun.com',
-      }),
+      })
     )
 
     const user = userEvent.setup()
@@ -563,7 +582,7 @@ describe('LLMGatewayCard credential state', () => {
     settingsState.modelCredentialStatus = 'valid'
     gatewayMock.getProviderCatalogStatus.mockReturnValue('ready')
     gatewayMock.fetchGatewayModels.mockRejectedValueOnce(
-      new DOMException('The operation was aborted due to timeout.', 'TimeoutError'),
+      new DOMException('The operation was aborted due to timeout.', 'TimeoutError')
     )
 
     render(<LLMGatewayCard isExpanded onToggle={() => {}} />)
@@ -572,7 +591,7 @@ describe('LLMGatewayCard credential state', () => {
       expect(gatewayMock.registerGatewayModels).toHaveBeenCalledWith(
         expect.arrayContaining([expect.objectContaining({ id: 'glm-5.2' })]),
         'failed',
-        expect.any(Number),
+        expect.any(Number)
       )
     })
   })
@@ -595,7 +614,13 @@ describe('LLMGatewayCard credential state', () => {
 
     render(<LLMGatewayCard isExpanded onToggle={() => {}} />)
 
-    await waitFor(() => expect(gatewayMock.registerGatewayModels).toHaveBeenCalledWith([], 'empty', expect.any(Number)))
+    await waitFor(() =>
+      expect(gatewayMock.registerGatewayModels).toHaveBeenCalledWith(
+        [],
+        'empty',
+        expect.any(Number)
+      )
+    )
     expect(getModelsForProvider('llm-gateway').map((model) => model.id)).toEqual(['glm-5.2'])
     expect(screen.getByRole('button', { name: 'Add from model library' })).toBeDisabled()
   })
@@ -607,7 +632,11 @@ describe('LLMGatewayCard credential state', () => {
     render(<LLMGatewayCard isExpanded onToggle={() => {}} />)
 
     await waitFor(() => {
-      expect(gatewayMock.registerGatewayModels).toHaveBeenCalledWith([], 'failed', expect.any(Number))
+      expect(gatewayMock.registerGatewayModels).toHaveBeenCalledWith(
+        [],
+        'failed',
+        expect.any(Number)
+      )
     })
     expect(getModelsForProvider('llm-gateway').map((model) => model.id)).toEqual(['glm-5.2'])
     expect(gatewayMock.prepareGatewayModels).not.toHaveBeenCalled()
@@ -621,7 +650,7 @@ describe('LLMGatewayCard credential state', () => {
     settingsState.modelCredentialStatus = 'valid'
     gatewayMock.getProviderCatalogStatus.mockReturnValue('empty')
     gatewayMock.fetchGatewayModels.mockRejectedValueOnce(
-      new DOMException('The operation was aborted due to timeout.', 'TimeoutError'),
+      new DOMException('The operation was aborted due to timeout.', 'TimeoutError')
     )
 
     render(<LLMGatewayCard isExpanded onToggle={() => {}} />)
@@ -630,7 +659,7 @@ describe('LLMGatewayCard credential state', () => {
       expect(gatewayMock.registerGatewayModels).toHaveBeenCalledWith(
         expect.anything(),
         'failed',
-        expect.any(Number),
+        expect.any(Number)
       )
     })
   })
@@ -638,15 +667,20 @@ describe('LLMGatewayCard credential state', () => {
   it('does not downgrade a newer catalog when an older card refresh times out', async () => {
     settingsState.modelCredentialStatus = 'valid'
     let rejectOld!: (error: Error) => void
-    gatewayMock.prepareGatewayModels.mockImplementationOnce(() => new Promise((_resolve, reject) => {
-      rejectOld = reject
-    }))
+    gatewayMock.prepareGatewayModels.mockImplementationOnce(
+      () =>
+        new Promise((_resolve, reject) => {
+          rejectOld = reject
+        })
+    )
 
     render(<LLMGatewayCard isExpanded onToggle={() => {}} />)
     await waitFor(() => expect(gatewayMock.catalogVersion).toBe(1))
     await waitFor(() => expect(rejectOld).toBeTypeOf('function'))
     gatewayMock.catalogVersion = 2
-    await act(async () => { rejectOld(new Error('timeout')) })
+    await act(async () => {
+      rejectOld(new Error('timeout'))
+    })
 
     expect(gatewayMock.registerGatewayModels).not.toHaveBeenCalled()
   })
@@ -655,32 +689,55 @@ describe('LLMGatewayCard credential state', () => {
     settingsState.modelCredentialStatus = 'valid'
     unregisterDynamicProvider('llm-gateway')
     gatewayMock.getProviderCatalogStatus.mockReturnValue('failed')
-    let resolveOld!: (result: { models: Array<{ id: string; name: string; capabilities: readonly ['code'] }>; status: 'ready'; authGeneration: number }) => void
-    gatewayMock.prepareGatewayModels.mockImplementationOnce(() => new Promise((resolve) => { resolveOld = resolve }))
+    let resolveOld!: (result: {
+      models: Array<{ id: string; name: string; capabilities: readonly ['code'] }>
+      status: 'ready'
+      authGeneration: number
+    }) => void
+    gatewayMock.prepareGatewayModels.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveOld = resolve
+        })
+    )
 
     render(<LLMGatewayCard isExpanded onToggle={() => {}} />)
     await waitFor(() => expect(gatewayMock.catalogVersion).toBe(1))
     gatewayMock.catalogVersion = 2
-    await act(async () => resolveOld({ models: [{ id: 'older-model', name: 'Older', capabilities: ['code'] }], status: 'ready', authGeneration: 0 }))
+    await act(async () =>
+      resolveOld({
+        models: [{ id: 'older-model', name: 'Older', capabilities: ['code'] }],
+        status: 'ready',
+        authGeneration: 0,
+      })
+    )
 
-    await waitFor(() => expect(getModelsForProvider('llm-gateway').map((model) => model.id)).toEqual(['older-model']))
+    await waitFor(() =>
+      expect(getModelsForProvider('llm-gateway').map((model) => model.id)).toEqual(['older-model'])
+    )
     expect(gatewayMock.registerGatewayModels).not.toHaveBeenCalled()
   })
 
   it('downgrades the catalog when a retried discovery fails after token refresh', async () => {
     settingsState.modelCredentialStatus = 'valid'
     gatewayMock.getProviderCatalogStatus.mockReturnValue('ready')
-    gatewayMock.prepareGatewayModels.mockImplementationOnce(async (_token, _signal, _recover, onAuthGenerationChange) => {
-      gatewayMock.authGeneration++
-      onAuthGenerationChange(gatewayMock.authGeneration)
-      throw new Error('retry failed')
-    })
+    gatewayMock.prepareGatewayModels.mockImplementationOnce(
+      async (_token, _signal, _recover, onAuthGenerationChange) => {
+        gatewayMock.authGeneration++
+        onAuthGenerationChange(gatewayMock.authGeneration)
+        throw new Error('retry failed')
+      }
+    )
 
     render(<LLMGatewayCard isExpanded onToggle={() => {}} />)
 
-    await waitFor(() => expect(gatewayMock.registerGatewayModels).toHaveBeenCalledWith(
-      expect.anything(), 'failed', expect.any(Number),
-    ))
+    await waitFor(() =>
+      expect(gatewayMock.registerGatewayModels).toHaveBeenCalledWith(
+        expect.anything(),
+        'failed',
+        expect.any(Number)
+      )
+    )
   })
 })
 
@@ -690,11 +747,13 @@ describe('LLMGatewayCard credential state', () => {
 
 /** Minimal RateLimitsResponse factory — shape mirrors the real payload.
  *  The panel itself only reads available_credit + credit_usage. */
-function rateLimitsPayload(overrides: {
-  available_credit?: number
-  credit_usage?: Record<string, unknown>
-  monthly_claim?: Record<string, unknown> | null
-} = {}) {
+function rateLimitsPayload(
+  overrides: {
+    available_credit?: number
+    credit_usage?: Record<string, unknown>
+    monthly_claim?: Record<string, unknown> | null
+  } = {}
+) {
   return {
     uid: 'user-1',
     available_credit: overrides.available_credit ?? 450,
@@ -702,7 +761,11 @@ function rateLimitsPayload(overrides: {
       topup_packages: [],
       bonus_packages: [],
     }) as never,
-    ...(overrides.monthly_claim === null ? {} : { monthly_claim: overrides.monthly_claim ?? { claim_month: '2026-12', status: 'claimed' } }),
+    ...(overrides.monthly_claim === null
+      ? {}
+      : {
+          monthly_claim: overrides.monthly_claim ?? { claim_month: '2026-12', status: 'claimed' },
+        }),
   } as never
 }
 
@@ -732,9 +795,15 @@ describe('LLMGatewayCard credit panel (console-style summary)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     unregisterDynamicProvider('llm-gateway')
-    registerDynamicProvider('llm-gateway',
+    registerDynamicProvider(
+      'llm-gateway',
       { baseURL: 'https://ai.jianguoyun.com/v1', modelName: 'glm-5.2', headers: {} },
-      { category: 'chinese', displayName: 'Nutstore AI', models: [{ id: 'glm-5.2', name: 'GLM', capabilities: ['code'], contextWindow: 200_000 }], catalogStatus: 'ready' },
+      {
+        category: 'chinese',
+        displayName: 'Nutstore AI',
+        models: [{ id: 'glm-5.2', name: 'GLM', capabilities: ['code'], contextWindow: 200_000 }],
+        catalogStatus: 'ready',
+      }
     )
     gatewayMock.hasStoredTokens.mockReturnValue(true)
     gatewayMock.hasStoredSession.mockImplementation(async () => true)
@@ -743,16 +812,24 @@ describe('LLMGatewayCard credit panel (console-style summary)', () => {
   })
 
   it('groups sources: sums remaining per array and quotes the earliest expiry', async () => {
-    await renderCardWithRateLimits(rateLimitsPayload({
-      available_credit: 3040 + 450,
-      credit_usage: {
-        topup_packages: [
-          makePkg('t1', { remaining_credit: 2000, expires_at: '2027-11-05T00:00:00+08:00' }),
-          makePkg('t2', { remaining_credit: 1040, expires_at: '2027-01-01T00:00:00+08:00' }),
-        ],
-        bonus_packages: [makePkg('b1', { source_type: 'monthly_claim', remaining_credit: 450, expires_at: '2027-01-01T00:00:00+08:00' })],
-      },
-    }))
+    await renderCardWithRateLimits(
+      rateLimitsPayload({
+        available_credit: 3040 + 450,
+        credit_usage: {
+          topup_packages: [
+            makePkg('t1', { remaining_credit: 2000, expires_at: '2027-11-05T00:00:00+08:00' }),
+            makePkg('t2', { remaining_credit: 1040, expires_at: '2027-01-01T00:00:00+08:00' }),
+          ],
+          bonus_packages: [
+            makePkg('b1', {
+              source_type: 'monthly_claim',
+              remaining_credit: 450,
+              expires_at: '2027-01-01T00:00:00+08:00',
+            }),
+          ],
+        },
+      })
+    )
 
     // Purchased row: summed remainders (2000 + 1040), not per-pack labels.
     expect(screen.getByText('Purchased credits')).toBeTruthy()
@@ -768,7 +845,12 @@ describe('LLMGatewayCard credit panel (console-style summary)', () => {
   })
 
   it('shows per-source empty phrases when a source has no active packs', async () => {
-    await renderCardWithRateLimits(rateLimitsPayload({ available_credit: 0, credit_usage: { topup_packages: [], bonus_packages: [] } }))
+    await renderCardWithRateLimits(
+      rateLimitsPayload({
+        available_credit: 0,
+        credit_usage: { topup_packages: [], bonus_packages: [] },
+      })
+    )
 
     expect(screen.getByText('No active credit packs')).toBeTruthy()
     expect(screen.getByText('No active bonus credits')).toBeTruthy()
@@ -777,39 +859,45 @@ describe('LLMGatewayCard credit panel (console-style summary)', () => {
   })
 
   it('hides the legacy monthly package unless active with remaining credit', async () => {
-    await renderCardWithRateLimits(rateLimitsPayload({
-      credit_usage: {
-        monthly: makePkg('m', { status: 'disabled', total_credit: 0, remaining_credit: 0 }),
-        topup_packages: [],
-        bonus_packages: [],
-      },
-    }))
+    await renderCardWithRateLimits(
+      rateLimitsPayload({
+        credit_usage: {
+          monthly: makePkg('m', { status: 'disabled', total_credit: 0, remaining_credit: 0 }),
+          topup_packages: [],
+          bonus_packages: [],
+        },
+      })
+    )
 
     expect(screen.queryByText('Monthly quota')).toBeNull()
   })
 
   it('renders an Other credits catch-all row when the balance exceeds known sources', async () => {
     // available_credit (494) > topup 49 → 445 must surface as "other".
-    await renderCardWithRateLimits(rateLimitsPayload({
-      available_credit: 494,
-      credit_usage: {
-        topup_packages: [makePkg('t1', { remaining_credit: 49 })],
-        bonus_packages: [],
-      },
-    }))
+    await renderCardWithRateLimits(
+      rateLimitsPayload({
+        available_credit: 494,
+        credit_usage: {
+          topup_packages: [makePkg('t1', { remaining_credit: 49 })],
+          bonus_packages: [],
+        },
+      })
+    )
 
     expect(screen.getByText('Other credits')).toBeTruthy()
     expect(screen.getByText('445')).toBeTruthy()
   })
 
   it('hides the catch-all row when the gap is negative (debt side)', async () => {
-    await renderCardWithRateLimits(rateLimitsPayload({
-      available_credit: 50,
-      credit_usage: {
-        topup_packages: [makePkg('t1', { remaining_credit: 450 })],
-        bonus_packages: [],
-      },
-    }))
+    await renderCardWithRateLimits(
+      rateLimitsPayload({
+        available_credit: 50,
+        credit_usage: {
+          topup_packages: [makePkg('t1', { remaining_credit: 450 })],
+          bonus_packages: [],
+        },
+      })
+    )
 
     expect(screen.queryByText('Other credits')).toBeNull()
   })
@@ -827,9 +915,15 @@ describe('LLMGatewayCard monthly claim → shared cache invalidation', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     unregisterDynamicProvider('llm-gateway')
-    registerDynamicProvider('llm-gateway',
+    registerDynamicProvider(
+      'llm-gateway',
       { baseURL: 'https://ai.jianguoyun.com/v1', modelName: 'glm-5.2', headers: {} },
-      { category: 'chinese', displayName: 'Nutstore AI', models: [{ id: 'glm-5.2', name: 'GLM', capabilities: ['code'], contextWindow: 200_000 }], catalogStatus: 'ready' },
+      {
+        category: 'chinese',
+        displayName: 'Nutstore AI',
+        models: [{ id: 'glm-5.2', name: 'GLM', capabilities: ['code'], contextWindow: 200_000 }],
+        catalogStatus: 'ready',
+      }
     )
     gatewayMock.hasStoredTokens.mockReturnValue(true)
     gatewayMock.hasStoredSession.mockImplementation(async () => true)
@@ -842,9 +936,11 @@ describe('LLMGatewayCard monthly claim → shared cache invalidation', () => {
     gatewayMock.submitMonthlyClaim.mockResolvedValueOnce({
       receipt: { claim_month: '2026-12', credited_credit: 100 },
     } as never)
-    await renderCardWithRateLimits(rateLimitsPayload({
-      monthly_claim: { claim_month: '2026-12', status: 'not_claimed', claimable_credit: 100 },
-    }))
+    await renderCardWithRateLimits(
+      rateLimitsPayload({
+        monthly_claim: { claim_month: '2026-12', status: 'not_claimed', claimable_credit: 100 },
+      })
+    )
 
     expect(cacheMock.invalidateGatewayRateLimits).not.toHaveBeenCalled()
     await userEvent.click(screen.getByRole('button', { name: 'Claim now' }))
@@ -860,18 +956,22 @@ describe('LLMGatewayCard monthly claim → shared cache invalidation', () => {
   })
 
   it('invalidates the shared cache after the expired-month retry claim', async () => {
-    await renderCardWithRateLimits(rateLimitsPayload({
-      monthly_claim: { claim_month: '2026-11', status: 'not_claimed', claimable_credit: 100 },
-    }))
+    await renderCardWithRateLimits(
+      rateLimitsPayload({
+        monthly_claim: { claim_month: '2026-11', status: 'not_claimed', claimable_credit: 100 },
+      })
+    )
 
     // First submit hits the month rollover; the card re-reads (new month) and
     // the retry succeeds.
     gatewayMock.submitMonthlyClaim.mockResolvedValueOnce({
       kind: 'expired',
     } as never)
-    gatewayMock.fetchGatewayRateLimits.mockResolvedValueOnce(rateLimitsPayload({
-      monthly_claim: { claim_month: '2026-12', status: 'not_claimed', claimable_credit: 100 },
-    }))
+    gatewayMock.fetchGatewayRateLimits.mockResolvedValueOnce(
+      rateLimitsPayload({
+        monthly_claim: { claim_month: '2026-12', status: 'not_claimed', claimable_credit: 100 },
+      })
+    )
     gatewayMock.submitMonthlyClaim.mockResolvedValueOnce({
       receipt: { claim_month: '2026-12', credited_credit: 100 },
     } as never)
@@ -898,9 +998,15 @@ describe('LLMGatewayCard rate-limits reads go through the shared cache', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     unregisterDynamicProvider('llm-gateway')
-    registerDynamicProvider('llm-gateway',
+    registerDynamicProvider(
+      'llm-gateway',
       { baseURL: 'https://ai.jianguoyun.com/v1', modelName: 'glm-5.2', headers: {} },
-      { category: 'chinese', displayName: 'Nutstore AI', models: [{ id: 'glm-5.2', name: 'GLM', capabilities: ['code'], contextWindow: 200_000 }], catalogStatus: 'ready' },
+      {
+        category: 'chinese',
+        displayName: 'Nutstore AI',
+        models: [{ id: 'glm-5.2', name: 'GLM', capabilities: ['code'], contextWindow: 200_000 }],
+        catalogStatus: 'ready',
+      }
     )
     gatewayMock.hasStoredTokens.mockReturnValue(true)
     gatewayMock.hasStoredSession.mockImplementation(async () => true)
@@ -911,9 +1017,11 @@ describe('LLMGatewayCard rate-limits reads go through the shared cache', () => {
 
   it('auto-loads on expand WITHOUT forcing (shares the cached reading)', async () => {
     cacheReads.length = 0
-    await renderCardWithRateLimits(rateLimitsPayload({
-      monthly_claim: { claim_month: '2026-12', status: 'claimed' },
-    }))
+    await renderCardWithRateLimits(
+      rateLimitsPayload({
+        monthly_claim: { claim_month: '2026-12', status: 'claimed' },
+      })
+    )
 
     // The auto-load must not ask for fresh data — that is the whole reason the
     // shared cache exists. Asserted on the recorded OPTIONS rather than the
@@ -924,9 +1032,11 @@ describe('LLMGatewayCard rate-limits reads go through the shared cache', () => {
   })
 
   it('forces a fresh read when the user clicks Refresh', async () => {
-    await renderCardWithRateLimits(rateLimitsPayload({
-      monthly_claim: { claim_month: '2026-12', status: 'claimed' },
-    }))
+    await renderCardWithRateLimits(
+      rateLimitsPayload({
+        monthly_claim: { claim_month: '2026-12', status: 'claimed' },
+      })
+    )
     cacheReads.length = 0
 
     await userEvent.click(screen.getByRole('button', { name: 'Refresh' }))

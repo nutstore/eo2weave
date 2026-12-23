@@ -103,17 +103,17 @@ export function StorageLoading({
             <div className="space-y-4 px-6 pb-6">
               {canReset && (
                 <>
-                  <p className="text-sm text-neutral-600 text-neutral-400 text-neutral-400 dark:text-neutral-400">
+                  <p className="text-sm text-neutral-400 text-neutral-600 dark:text-neutral-400">
                     {t('app.databaseResetExplanation')}
                   </p>
                   {/* Hint about the most common cause (cleaner tools wiping OPFS).
                       Kept short so the page doesn't feel like a wall of text. */}
-                  <p className="text-xs text-neutral-500 text-neutral-400 text-neutral-400 dark:text-neutral-400">
+                  <p className="text-xs text-neutral-400 text-neutral-500 dark:text-neutral-400">
                     {t('app.databaseCorruptedHint')}
                   </p>
                   {onExport && (
                     <button
-                      className="border-primary-100 text-primary-700 hover:bg-primary-50 flex w-full items-center justify-center gap-2 rounded-md border bg-white px-4 py-2 text-sm font-medium transition-colors dark:border-primary-700 dark:text-primary-700 dark:hover:bg-primary-50/30"
+                      className="flex w-full items-center justify-center gap-2 rounded-md border border-primary-100 bg-white px-4 py-2 text-sm font-medium text-primary-700 transition-colors hover:bg-primary-50 dark:border-primary-700 dark:text-primary-700 dark:hover:bg-primary-50/30"
                       onClick={onExport}
                     >
                       <Download className="h-4 w-4" />
@@ -127,19 +127,17 @@ export function StorageLoading({
                     aria-live="polite"
                     className={
                       resetArmed
-                        ? 'animate-pulse flex w-full items-center justify-center gap-2 rounded-md bg-danger-600 px-4 py-2 text-sm font-bold text-white ring-2 ring-danger-300 transition-colors'
-                        : 'bg-danger-600 hover:bg-danger-700 flex w-full items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-medium text-white transition-colors'
+                        ? 'ring-danger-300 flex w-full animate-pulse items-center justify-center gap-2 rounded-md bg-danger-600 px-4 py-2 text-sm font-bold text-white ring-2 transition-colors'
+                        : 'flex w-full items-center justify-center gap-2 rounded-md bg-danger-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-danger-700'
                     }
                     onClick={handleResetClick}
                     onBlur={disarmReset}
                   >
                     <Database className="h-4 w-4" />
-                    {resetArmed
-                      ? t('app.resetDatabaseConfirm')
-                      : t('app.resetDatabase')}
+                    {resetArmed ? t('app.resetDatabaseConfirm') : t('app.resetDatabase')}
                   </button>
                   {resetArmed && (
-                    <p className="text-center text-xs text-danger-600 dark:text-danger-400">
+                    <p className="dark:text-danger-400 text-center text-xs text-danger-600">
                       {t('app.resetDatabaseArmedHint')}
                     </p>
                   )}
@@ -158,7 +156,9 @@ export function StorageLoading({
             </div>
           </BrandCard>
 
-          <p className="mt-4 text-center text-xs text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500"><BrandName name={t('app.productName')} /></p>
+          <p className="mt-4 text-center text-xs text-neutral-400 text-neutral-500 dark:text-neutral-500">
+            <BrandName name={t('app.productName')} />
+          </p>
         </div>
       </div>
     )
@@ -173,7 +173,9 @@ export function StorageLoading({
             {/* Logo */}
             <img src="/favicon.svg" alt="" className="mb-4 h-12 w-12" />
 
-            <BrandCardTitle className="text-xl"><BrandName name={t('app.productName')} /></BrandCardTitle>
+            <BrandCardTitle className="text-xl">
+              <BrandName name={t('app.productName')} />
+            </BrandCardTitle>
             <BrandCardDescription className="mt-1">{t('app.initializing')}</BrandCardDescription>
           </BrandCardHeader>
 
@@ -196,7 +198,9 @@ export function StorageLoading({
           </div>
         </BrandCard>
 
-        <p className="mt-4 text-center text-xs text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500"><BrandName name={t('app.productName')} /></p>
+        <p className="mt-4 text-center text-xs text-neutral-400 text-neutral-500 dark:text-neutral-500">
+          <BrandName name={t('app.productName')} />
+        </p>
       </div>
     </div>
   )

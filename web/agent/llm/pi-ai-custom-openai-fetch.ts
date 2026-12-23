@@ -157,10 +157,7 @@ function streamCwOpenAIChatCompletions(
       // We use refreshAccessTokenWithStatus (not getValidAccessToken) because
       // the server has already rejected the token — we must NOT trust the
       // local expiry timestamp and must unconditionally hit /v1/auth/refresh.
-      if (
-        response.status === 401 &&
-        String(model.provider) === 'llm-gateway'
-      ) {
+      if (response.status === 401 && String(model.provider) === 'llm-gateway') {
         console.warn('[llm-gateway] 401 received, attempting force-refresh')
         try {
           const { refreshAccessTokenWithStatus } =
@@ -191,7 +188,9 @@ function streamCwOpenAIChatCompletions(
             // failure as temporary_error, never 'missing') — keeps the raw
             // 401 below: only a definitively dead/absent credential gets the
             // re-login card.
-            console.warn('[llm-gateway] refresh failed temporarily; preserving original gateway error')
+            console.warn(
+              '[llm-gateway] refresh failed temporarily; preserving original gateway error'
+            )
           }
         } catch (e) {
           console.warn('[llm-gateway] force-refresh threw temporarily:', e)
@@ -286,143 +285,152 @@ function streamCwOpenAIChatCompletions(
 
       const finishCurrentBlock = createBlockFinisher(stream, output)
 
-      await readSSE(response.body, (rawData) => {
-        if (rawData === '[DONE]') {
-          return
-        }
-
-        const chunk = safeParseChunk(rawData)
-        if (!chunk) return
-
-        if (chunk.usage) {
-          const cachedTokens = chunk.usage.prompt_tokens_details?.cached_tokens || 0
-          const reasoningTokens = chunk.usage.completion_tokens_details?.reasoning_tokens || 0
-          // Follow pi-ai convention: input = prompt_tokens minus cache hits
-          const input = Math.max(0, (chunk.usage.prompt_tokens || 0) - cachedTokens)
-          const outputTokens = (chunk.usage.completion_tokens || 0) + reasoningTokens
-          output.usage = {
-            input,
-            output: outputTokens,
-            cacheRead: cachedTokens,
-            cacheWrite: 0,
-            totalTokens: input + outputTokens + cachedTokens,
-            cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
-          }
-        }
-
-        const choice = chunk.choices?.[0]
-        if (!choice) return
-
-        if (choice.finish_reason) {
-          output.stopReason = mapStopReason(choice.finish_reason)
-        }
-
-        const delta = choice.delta
-        if (!delta) return
-
-        // Skip pure-whitespace content chunks, but ONLY at the start of a new
-        // text block. Some models (e.g. MiniMax-M2.7) emit trailing newlines
-        // between the reasoning phase and tool_calls, which would otherwise
-        // render as empty bubbles in the UI.
-        //
-        // IMPORTANT: Whitespace-only deltas that arrive IN THE MIDDLE of an
-        // existing text block must be preserved — they carry meaningful
-        // markdown structure (e.g. `\n\n` separating a `### heading` from a
-        // following GFM table). Dropping them caused tables to render as a
-        // single mashed-together paragraph.
-        const isWhitespaceOnly = !!delta.content && delta.content.length > 0 && delta.content.trim().length === 0
-        const startsNewTextBlock = !currentBlock || currentBlock.type !== 'text'
-        if (delta.content && !(isWhitespaceOnly && startsNewTextBlock)) {
-          if (startsNewTextBlock) {
-            finishCurrentBlock(currentBlock)
-            currentBlock = { type: 'text', text: '' }
-            blocks.push(currentBlock)
-            stream.push({ type: 'text_start', contentIndex: blockIndex(), partial: output })
+      await readSSE(
+        response.body,
+        (rawData) => {
+          if (rawData === '[DONE]') {
+            return
           }
 
-          currentBlock.text += delta.content
-          stream.push({
-            type: 'text_delta',
-            contentIndex: blockIndex(),
-            delta: delta.content,
-            partial: output,
-          })
-        }
+          const chunk = safeParseChunk(rawData)
+          if (!chunk) return
 
-        const reasoningDelta = delta.reasoning_content || delta.reasoning || delta.reasoning_text
-        if (reasoningDelta) {
-          if (!currentBlock || currentBlock.type !== 'thinking') {
-            finishCurrentBlock(currentBlock)
-            currentBlock = { type: 'thinking', thinking: '', thinkingSignature: 'reasoning_content' }
-            blocks.push(currentBlock)
-            stream.push({ type: 'thinking_start', contentIndex: blockIndex(), partial: output })
-          }
-
-          currentBlock.thinking += reasoningDelta
-          stream.push({
-            type: 'thinking_delta',
-            contentIndex: blockIndex(),
-            delta: reasoningDelta,
-            partial: output,
-          })
-        }
-
-        if (delta.tool_calls && delta.tool_calls.length > 0) {
-          for (const toolCallDelta of delta.tool_calls) {
-            const toolIndex = typeof toolCallDelta.index === 'number' ? toolCallDelta.index : undefined
-            if (toolIndex !== undefined && toolCallDelta.id) {
-              toolCallIdByIndex.set(toolIndex, toolCallDelta.id)
+          if (chunk.usage) {
+            const cachedTokens = chunk.usage.prompt_tokens_details?.cached_tokens || 0
+            const reasoningTokens = chunk.usage.completion_tokens_details?.reasoning_tokens || 0
+            // Follow pi-ai convention: input = prompt_tokens minus cache hits
+            const input = Math.max(0, (chunk.usage.prompt_tokens || 0) - cachedTokens)
+            const outputTokens = (chunk.usage.completion_tokens || 0) + reasoningTokens
+            output.usage = {
+              input,
+              output: outputTokens,
+              cacheRead: cachedTokens,
+              cacheWrite: 0,
+              totalTokens: input + outputTokens + cachedTokens,
+              cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
             }
-            const stableToolId =
-              toolCallDelta.id ||
-              (toolIndex !== undefined
-                ? (toolCallIdByIndex.get(toolIndex) || `pending_tool_${toolIndex}`)
-                : `pending_tool_${blocks.length}`)
+          }
 
-            const isCurrentToolBlock = !!currentBlock && currentBlock.type === 'toolCall'
-            const sameIndexedCall =
-              isCurrentToolBlock &&
-              toolIndex !== undefined &&
-              (currentBlock.toolCallIndex === undefined || currentBlock.toolCallIndex === toolIndex)
-            const sameIdCall = isCurrentToolBlock && currentBlock.id === stableToolId
-            const shouldStartNewToolBlock =
-              !isCurrentToolBlock || (!sameIndexedCall && !sameIdCall)
+          const choice = chunk.choices?.[0]
+          if (!choice) return
 
-            if (
-              shouldStartNewToolBlock
-            ) {
+          if (choice.finish_reason) {
+            output.stopReason = mapStopReason(choice.finish_reason)
+          }
+
+          const delta = choice.delta
+          if (!delta) return
+
+          // Skip pure-whitespace content chunks, but ONLY at the start of a new
+          // text block. Some models (e.g. MiniMax-M2.7) emit trailing newlines
+          // between the reasoning phase and tool_calls, which would otherwise
+          // render as empty bubbles in the UI.
+          //
+          // IMPORTANT: Whitespace-only deltas that arrive IN THE MIDDLE of an
+          // existing text block must be preserved — they carry meaningful
+          // markdown structure (e.g. `\n\n` separating a `### heading` from a
+          // following GFM table). Dropping them caused tables to render as a
+          // single mashed-together paragraph.
+          const isWhitespaceOnly =
+            !!delta.content && delta.content.length > 0 && delta.content.trim().length === 0
+          const startsNewTextBlock = !currentBlock || currentBlock.type !== 'text'
+          if (delta.content && !(isWhitespaceOnly && startsNewTextBlock)) {
+            if (startsNewTextBlock) {
               finishCurrentBlock(currentBlock)
-              currentBlock = {
-                type: 'toolCall',
-                id: stableToolId,
-                name: toolCallDelta.function?.name || '',
-                arguments: {},
-                partialArgs: '',
-                toolCallIndex: toolIndex,
-              }
+              currentBlock = { type: 'text', text: '' }
               blocks.push(currentBlock)
-              stream.push({ type: 'toolcall_start', contentIndex: blockIndex(), partial: output })
+              stream.push({ type: 'text_start', contentIndex: blockIndex(), partial: output })
             }
 
-            if (toolCallDelta.id) currentBlock.id = toolCallDelta.id
-            if (toolIndex !== undefined) currentBlock.toolCallIndex = toolIndex
-            if (toolCallDelta.function?.name) currentBlock.name = toolCallDelta.function.name
-
-            const argsDelta = toolCallDelta.function?.arguments || ''
-            if (argsDelta.length > 0) {
-              currentBlock.partialArgs = (currentBlock.partialArgs || '') + argsDelta
-              currentBlock.arguments = parseStreamingJson(currentBlock.partialArgs)
-            }
-
+            currentBlock.text += delta.content
             stream.push({
-              type: 'toolcall_delta',
+              type: 'text_delta',
               contentIndex: blockIndex(),
-              delta: argsDelta,
+              delta: delta.content,
               partial: output,
             })
           }
-        }
-      }, options?.signal)
+
+          const reasoningDelta = delta.reasoning_content || delta.reasoning || delta.reasoning_text
+          if (reasoningDelta) {
+            if (!currentBlock || currentBlock.type !== 'thinking') {
+              finishCurrentBlock(currentBlock)
+              currentBlock = {
+                type: 'thinking',
+                thinking: '',
+                thinkingSignature: 'reasoning_content',
+              }
+              blocks.push(currentBlock)
+              stream.push({ type: 'thinking_start', contentIndex: blockIndex(), partial: output })
+            }
+
+            currentBlock.thinking += reasoningDelta
+            stream.push({
+              type: 'thinking_delta',
+              contentIndex: blockIndex(),
+              delta: reasoningDelta,
+              partial: output,
+            })
+          }
+
+          if (delta.tool_calls && delta.tool_calls.length > 0) {
+            for (const toolCallDelta of delta.tool_calls) {
+              const toolIndex =
+                typeof toolCallDelta.index === 'number' ? toolCallDelta.index : undefined
+              if (toolIndex !== undefined && toolCallDelta.id) {
+                toolCallIdByIndex.set(toolIndex, toolCallDelta.id)
+              }
+              const stableToolId =
+                toolCallDelta.id ||
+                (toolIndex !== undefined
+                  ? toolCallIdByIndex.get(toolIndex) || `pending_tool_${toolIndex}`
+                  : `pending_tool_${blocks.length}`)
+
+              const isCurrentToolBlock = !!currentBlock && currentBlock.type === 'toolCall'
+              const sameIndexedCall =
+                isCurrentToolBlock &&
+                toolIndex !== undefined &&
+                (currentBlock.toolCallIndex === undefined ||
+                  currentBlock.toolCallIndex === toolIndex)
+              const sameIdCall = isCurrentToolBlock && currentBlock.id === stableToolId
+              const shouldStartNewToolBlock =
+                !isCurrentToolBlock || (!sameIndexedCall && !sameIdCall)
+
+              if (shouldStartNewToolBlock) {
+                finishCurrentBlock(currentBlock)
+                currentBlock = {
+                  type: 'toolCall',
+                  id: stableToolId,
+                  name: toolCallDelta.function?.name || '',
+                  arguments: {},
+                  partialArgs: '',
+                  toolCallIndex: toolIndex,
+                }
+                blocks.push(currentBlock)
+                stream.push({ type: 'toolcall_start', contentIndex: blockIndex(), partial: output })
+              }
+
+              if (toolCallDelta.id) currentBlock.id = toolCallDelta.id
+              if (toolIndex !== undefined) currentBlock.toolCallIndex = toolIndex
+              if (toolCallDelta.function?.name) currentBlock.name = toolCallDelta.function.name
+
+              const argsDelta = toolCallDelta.function?.arguments || ''
+              if (argsDelta.length > 0) {
+                currentBlock.partialArgs = (currentBlock.partialArgs || '') + argsDelta
+                currentBlock.arguments = parseStreamingJson(currentBlock.partialArgs)
+              }
+
+              stream.push({
+                type: 'toolcall_delta',
+                contentIndex: blockIndex(),
+                delta: argsDelta,
+                partial: output,
+              })
+            }
+          }
+        },
+        options?.signal
+      )
 
       finishCurrentBlock(currentBlock)
 
@@ -455,10 +463,7 @@ function streamCwOpenAIChatCompletions(
 // Block finisher helper
 // =============================================================================
 
-function createBlockFinisher(
-  stream: AssistantMessageEventStream,
-  output: AssistantMessage
-) {
+function createBlockFinisher(stream: AssistantMessageEventStream, output: AssistantMessage) {
   const blocks = output.content
   const blockIndex = () => blocks.length - 1
 
@@ -514,7 +519,10 @@ export function buildChatCompletionsPayload(
     stream_options: { include_usage: true },
   }
 
-  const normalizedTemperature = normalizeTemperatureForProvider(model.provider, options?.temperature)
+  const normalizedTemperature = normalizeTemperatureForProvider(
+    model.provider,
+    options?.temperature
+  )
   if (normalizedTemperature !== undefined) {
     payload.temperature = normalizedTemperature
   }
@@ -542,9 +550,9 @@ export function buildChatCompletionsPayload(
     // options can be undefined when caller doesn't pass it (e.g. test fixtures
     // or non-streaming paths) — guard with optional chaining instead of casting
     // through undefined.
-    const reasoning = (options as
-      | (Record<string, unknown> & { reasoning?: ExtendedThinkingLevel })
-      | undefined)?.reasoning
+    const reasoning = (
+      options as (Record<string, unknown> & { reasoning?: ExtendedThinkingLevel }) | undefined
+    )?.reasoning
     applyThinkingParams(payload, model.baseUrl, reasoning, model.thinkingLevelMap)
   }
 
@@ -560,14 +568,14 @@ export function buildChatCompletionsPayload(
  * Mirrors the logic in pi-ai's openai-completions handler.
  */
 type ThinkingFormat =
-  | 'openai'        // reasoning_effort
-  | 'openrouter'    // reasoning: { effort }
-  | 'deepseek'      // thinking: { type } + optional reasoning_effort
-  | 'together'      // reasoning: { enabled } + optional reasoning_effort
-  | 'qwen'          // enable_thinking: boolean
+  | 'openai' // reasoning_effort
+  | 'openrouter' // reasoning: { effort }
+  | 'deepseek' // thinking: { type } + optional reasoning_effort
+  | 'together' // reasoning: { enabled } + optional reasoning_effort
+  | 'qwen' // enable_thinking: boolean
   | 'tencent-tokenhub' // reasoning_effort with "off" to disable, requires reasoning_content
-  | 'minimax'       // reasoning_split: boolean (always on; reasoning_details carries the content)
-  | 'auto'          // fallback: send reasoning_effort (most widely supported)
+  | 'minimax' // reasoning_split: boolean (always on; reasoning_details carries the content)
+  | 'auto' // fallback: send reasoning_effort (most widely supported)
 
 /**
  * Known baseUrl patterns → thinking format.
@@ -577,9 +585,9 @@ type ThinkingFormat =
 const BASE_URL_THINKING_FORMAT_MAP: Array<{ pattern: string; format: ThinkingFormat }> = [
   // OpenRouter-compatible endpoints
   { pattern: 'openrouter.ai', format: 'openrouter' },
-  { pattern: 'ai-assistant.jianguoyun.net.cn', format: 'openrouter' },  // 坚果云内部 OpenRouter 代理
+  { pattern: 'ai-assistant.jianguoyun.net.cn', format: 'openrouter' }, // 坚果云内部 OpenRouter 代理
   // Tencent TokenHub (services built on TokenHub, e.g. the Nutstore AI gateway)
-  { pattern: 'jianguoyun.com', format: 'tencent-tokenhub' },  // ai.jianguoyun.com 等
+  { pattern: 'jianguoyun.com', format: 'tencent-tokenhub' }, // ai.jianguoyun.com 等
   // DeepSeek
   { pattern: 'deepseek.com', format: 'deepseek' },
   // Together AI
@@ -689,9 +697,7 @@ function applyThinkingParams(
     }
     case 'tencent-tokenhub': {
       // Tencent TokenHub: reasoning_effort with "off" to disable thinking
-      payload.reasoning_effort = enabled
-        ? toEffortValue(level!, thinkingLevelMap)
-        : 'off'
+      payload.reasoning_effort = enabled ? toEffortValue(level!, thinkingLevelMap) : 'off'
       break
     }
     case 'minimax': {
@@ -808,7 +814,7 @@ function sanitizeApiMessages(messages: Record<string, unknown>[]): Record<string
 
     if (msg.role === 'assistant' && Array.isArray(msg.tool_calls)) {
       const orphans = (msg.tool_calls as Array<{ id: string }>).filter(
-        (tc) => !resolvedIds.has(tc.id),
+        (tc) => !resolvedIds.has(tc.id)
       )
       for (const orphan of orphans) {
         result.push({
@@ -825,7 +831,9 @@ function sanitizeApiMessages(messages: Record<string, unknown>[]): Record<string
   }
 
   if (patched > 0) {
-    console.warn(`[convertContextMessages] Patched ${patched} orphaned tool_call(s) with synthetic results.`)
+    console.warn(
+      `[convertContextMessages] Patched ${patched} orphaned tool_call(s) with synthetic results.`
+    )
   }
 
   return result
@@ -947,8 +955,9 @@ function convertContextMessages(context: Context, model: Model<Api>): unknown[] 
         .filter((part): part is { type: 'text'; text: string } => part.type === 'text')
         .map((part) => part.text)
         .join('\n')
-      const imageParts = message.content
-        .filter((part): part is { type: 'image'; data: string; mimeType: string } => part.type === 'image')
+      const imageParts = message.content.filter(
+        (part): part is { type: 'image'; data: string; mimeType: string } => part.type === 'image'
+      )
 
       const toolMessage: Record<string, unknown> = {
         role: 'tool',
@@ -1024,12 +1033,8 @@ export function stripDeveloperRoleForDynamicProviders(
   // path lands here).
   if (Array.isArray(payload.messages)) {
     for (const msg of payload.messages) {
-      if (
-        msg &&
-        typeof msg === 'object' &&
-        (msg as { role?: unknown }).role === 'developer'
-      ) {
-        (msg as { role: string }).role = 'system'
+      if (msg && typeof msg === 'object' && (msg as { role?: unknown }).role === 'developer') {
+        ;(msg as { role: string }).role = 'system'
       }
     }
   }
@@ -1042,7 +1047,7 @@ export function stripDeveloperRoleForDynamicProviders(
         typeof entry === 'object' &&
         (entry as { role?: unknown }).role === 'developer'
       ) {
-        (entry as { role: string }).role = 'system'
+        ;(entry as { role: string }).role = 'system'
       }
     }
   }
@@ -1102,7 +1107,11 @@ async function readSSE(
   } finally {
     // Release the reader lock so the response body can be garbage-collected
     // when the caller is no longer interested in the stream.
-    try { reader.releaseLock() } catch { /* already released */ }
+    try {
+      reader.releaseLock()
+    } catch {
+      /* already released */
+    }
   }
 
   if (signal?.aborted) return
@@ -1146,9 +1155,7 @@ function safeParseChunk(data: string): OpenAIStreamChunk | null {
   }
 }
 
-function mapStopReason(
-  finishReason: string
-): 'stop' | 'length' | 'toolUse' | 'error' | 'aborted' {
+function mapStopReason(finishReason: string): 'stop' | 'length' | 'toolUse' | 'error' | 'aborted' {
   if (finishReason === 'tool_calls') return 'toolUse'
   if (finishReason === 'length') return 'length'
   if (finishReason === 'stop') return 'stop'

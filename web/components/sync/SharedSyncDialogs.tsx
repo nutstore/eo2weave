@@ -11,10 +11,7 @@
 
 import { SnapshotApprovalDialog } from '@/components/sync/SnapshotApprovalDialog'
 import { ConflictResolutionDialog } from '@/components/sync/ConflictResolutionDialog'
-import {
-  useSyncDialogStore,
-  selectActiveConflict,
-} from '@/store/sync-dialog.store'
+import { useSyncDialogStore, selectActiveConflict } from '@/store/sync-dialog.store'
 
 export function SharedSyncDialogs() {
   const approveDialogOpen = useSyncDialogStore((s) => s.approveDialogOpen)

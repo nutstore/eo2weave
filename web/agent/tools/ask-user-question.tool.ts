@@ -106,8 +106,15 @@ export const askUserQuestionDefinition: ToolDefinition = {
             type: 'object',
             properties: {
               label: { type: 'string', description: '选项主标签（必填）。' },
-              description: { type: 'string', description: '选项补充说明（可选），会显示在 label 下方较小字号。' },
-              recommended: { type: 'boolean', description: '是否标记为推荐（可选，默认 false），标记后会在 label 前显示 ⭐ 推荐 徽章。' },
+              description: {
+                type: 'string',
+                description: '选项补充说明（可选），会显示在 label 下方较小字号。',
+              },
+              recommended: {
+                type: 'boolean',
+                description:
+                  '是否标记为推荐（可选，默认 false），标记后会在 label 前显示 ⭐ 推荐 徽章。',
+              },
             },
             required: ['label'],
           },
@@ -143,7 +150,8 @@ export const askUserQuestionDefinition: ToolDefinition = {
             affected_files: {
               type: 'array',
               items: { type: 'string' },
-              description: '受影响的文件列表（用于确认操作时展示上下文）。使用 workspace 相对路径，不带 rootName 前缀、不带前导斜杠，例如 "src/App.tsx"（不是 "creatorweave/src/App.tsx" 也不是 "/abs/path/src/App.tsx"）。',
+              description:
+                '受影响的文件列表（用于确认操作时展示上下文）。使用 workspace 相对路径，不带 rootName 前缀、不带前导斜杠，例如 "src/App.tsx"（不是 "creatorweave/src/App.tsx" 也不是 "/abs/path/src/App.tsx"）。',
             },
             preview: {
               type: 'string',
@@ -213,11 +221,11 @@ export const askUserQuestionExecutor: ToolExecutor = async (
   // Runtime check (defense-in-depth) in case the LLM SDK doesn't strictly
   // enforce the JSON schema.
   if (questionType === 'single_choice' || questionType === 'multi_choice') {
-    const stringOptions = (options ?? []).filter(o => typeof o === 'string')
+    const stringOptions = (options ?? []).filter((o) => typeof o === 'string')
     if (stringOptions.length > 0) {
       const sample = stringOptions
         .slice(0, 3)
-        .map(s => JSON.stringify(s))
+        .map((s) => JSON.stringify(s))
         .join(', ')
       return toolErrorJson(
         'ask_user_question',
@@ -253,13 +261,17 @@ export const askUserQuestionExecutor: ToolExecutor = async (
 
   // --- No handler: fallback ---
   if (!context.askUserQuestion) {
-    return toolOkJson('ask_user_question', {
-      answer: default_answer ?? 'yes',
-      confirmed: false,
-    }, {
-      warning:
-        'No askUserQuestion handler registered. Used default answer. This is expected in subagent contexts.',
-    })
+    return toolOkJson(
+      'ask_user_question',
+      {
+        answer: default_answer ?? 'yes',
+        confirmed: false,
+      },
+      {
+        warning:
+          'No askUserQuestion handler registered. Used default answer. This is expected in subagent contexts.',
+      }
+    )
   }
 
   // --- Wait for the user's answer ---
@@ -281,12 +293,16 @@ export const askUserQuestionExecutor: ToolExecutor = async (
     return toolOkJson('ask_user_question', result)
   } catch {
     // AbortSignal cancelled (user stopped the agent loop)
-    return toolOkJson('ask_user_question', {
-      answer: default_answer ?? 'cancelled',
-      confirmed: false,
-    }, {
-      warning: 'Question was cancelled (agent loop aborted).',
-    })
+    return toolOkJson(
+      'ask_user_question',
+      {
+        answer: default_answer ?? 'cancelled',
+        confirmed: false,
+      },
+      {
+        warning: 'Question was cancelled (agent loop aborted).',
+      }
+    )
   }
 }
 

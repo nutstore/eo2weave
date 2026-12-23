@@ -15,7 +15,6 @@ import { opfsSkillsAdapter } from './skills-platform-adapter'
 import { initializeRegistry } from './builtin-packages-registry'
 import { isSkillsDirHealthy } from './skills-mount'
 
-
 const DEV = process.env.NODE_ENV !== 'production'
 
 export interface SkillsSystemInitResult {
@@ -53,7 +52,7 @@ export async function initializeSkillsSystem(): Promise<SkillsSystemInitResult> 
     const manifest = await initializeRegistry()
     result.registryOk = true
     if (DEV) {
-    console.log('[Skills System] Registry initialized:', manifest.skills.length, 'skills')
+      console.log('[Skills System] Registry initialized:', manifest.skills.length, 'skills')
     }
   } catch (error) {
     console.error('[Skills System] Registry init failed:', error)
@@ -72,13 +71,13 @@ export async function initializeSkillsSystem(): Promise<SkillsSystemInitResult> 
       durationMs: materializeResult.durationMs,
     }
     if (DEV) {
-    console.log(
-      `[Skills System] Materialized: ${materializeResult.written} written, ` +
-        `${materializeResult.skipped} skipped, ` +
-        `${materializeResult.pruned} pruned, ` +
-        `${materializeResult.errors.length} errors, ` +
-        `${materializeResult.durationMs.toFixed(0)}ms`
-    )
+      console.log(
+        `[Skills System] Materialized: ${materializeResult.written} written, ` +
+          `${materializeResult.skipped} skipped, ` +
+          `${materializeResult.pruned} pruned, ` +
+          `${materializeResult.errors.length} errors, ` +
+          `${materializeResult.durationMs.toFixed(0)}ms`
+      )
     }
     // Partial failures must stay visible in production too (DEV gating is for
     // routine progress logs only) — otherwise skills silently go missing.

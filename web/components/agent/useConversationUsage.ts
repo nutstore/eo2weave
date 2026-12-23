@@ -185,9 +185,7 @@ export function useConversationUsage(): ConversationUsage | null {
     // against zero components), so it lands in unpricedRequests and keeps the
     // entry as em-dash + token total rather than a fabricated ¥0.00.
     const complete = usage.unpricedRequests === 0
-    const totalCost = complete
-      ? usage.inputCost + usage.outputCost + usage.cacheCost
-      : null
+    const totalCost = complete ? usage.inputCost + usage.outputCost + usage.cacheCost : null
     const money = (usd: number) => formatCost(usd, DISPLAY_CURRENCY, fxRate)
 
     return {
@@ -197,8 +195,7 @@ export function useConversationUsage(): ConversationUsage | null {
       modelLabel: usage.models.length > 0 ? usage.models.join(', ') : 'unknown',
       // Only the models actually missing pricing — in a mixed conversation the
       // priced ones ARE in the breakdown, so the notice must not indict them.
-      unpricedModelLabel:
-        usage.unpricedModels.length > 0 ? usage.unpricedModels.join(', ') : null,
+      unpricedModelLabel: usage.unpricedModels.length > 0 ? usage.unpricedModels.join(', ') : null,
       // "~" prefix: the chip renders this label BARE in the top bar with no
       // estimate note beside it, so the marker must ride in the label itself
       // — a bare "¥0.161" reads as a billed amount. The dialog's per-part

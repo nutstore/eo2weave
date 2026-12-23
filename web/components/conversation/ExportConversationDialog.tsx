@@ -5,15 +5,7 @@
  */
 
 import { useState, useCallback, useEffect } from 'react'
-import {
-  Download,
-  FileJson,
-  FileText,
-  Globe,
-  Check,
-  AlertCircle,
-  Loader2,
-} from 'lucide-react'
+import { Download, FileJson, FileText, Globe, Check, AlertCircle, Loader2 } from 'lucide-react'
 // Canonical size formatter (Sourcery #125: the local copy here escalated only
 // to MB and drifted from every other size display in the app).
 import { formatBytes } from '@/lib/utils'
@@ -110,9 +102,7 @@ export function ExportConversationDialog({
   const exportSource: Message[] = messagesLoaded
     ? (conversation?.messages ?? [])
     : (dbMessages ?? [])
-  const exportConversationData = conversation
-    ? { ...conversation, messages: exportSource }
-    : null
+  const exportConversationData = conversation ? { ...conversation, messages: exportSource } : null
 
   const formatOptions: Array<{
     value: ConversationExportFormat
@@ -211,11 +201,17 @@ export function ExportConversationDialog({
         <BrandDialogBody className="space-y-4">
           {/* Conversation info */}
           <div className="rounded-lg bg-muted/50 p-3">
-            <div className="font-medium text-sm truncate">{conversation.title}</div>
+            <div className="truncate text-sm font-medium">{conversation.title}</div>
             <div className="mt-1 flex gap-3 text-xs text-muted-foreground">
-              <span>{messageCount} {t('conversation.export.messages') || 'messages'}</span>
-              <span>{userMessages} {t('conversation.export.user') || 'user'}</span>
-              <span>{assistantMessages} {t('conversation.export.assistant') || 'assistant'}</span>
+              <span>
+                {messageCount} {t('conversation.export.messages') || 'messages'}
+              </span>
+              <span>
+                {userMessages} {t('conversation.export.user') || 'user'}
+              </span>
+              <span>
+                {assistantMessages} {t('conversation.export.assistant') || 'assistant'}
+              </span>
             </div>
           </div>
 
@@ -236,7 +232,7 @@ export function ExportConversationDialog({
                     className={`flex flex-col items-center gap-1 rounded-lg border p-3 text-center transition-all ${
                       isSelected
                         ? 'border-primary bg-primary/10 text-primary'
-                        : 'border-border hover:bg-muted text-secondary'
+                        : 'border-border text-secondary hover:bg-muted'
                     }`}
                   >
                     <Icon className="h-5 w-5" />
@@ -256,7 +252,7 @@ export function ExportConversationDialog({
               {t('conversation.export.options') || 'Options'}
             </label>
             <div className="space-y-1.5">
-              <label className="flex items-center gap-2 text-sm cursor-pointer">
+              <label className="flex cursor-pointer items-center gap-2 text-sm">
                 <input
                   type="checkbox"
                   checked={options.includeToolCalls}
@@ -267,7 +263,7 @@ export function ExportConversationDialog({
                 />
                 <span>{t('conversation.export.includeToolCalls') || 'Include tool calls'}</span>
               </label>
-              <label className="flex items-center gap-2 text-sm cursor-pointer">
+              <label className="flex cursor-pointer items-center gap-2 text-sm">
                 <input
                   type="checkbox"
                   checked={options.includeReasoning}
@@ -278,7 +274,7 @@ export function ExportConversationDialog({
                 />
                 <span>{t('conversation.export.includeReasoning') || 'Include reasoning'}</span>
               </label>
-              <label className="flex items-center gap-2 text-sm cursor-pointer">
+              <label className="flex cursor-pointer items-center gap-2 text-sm">
                 <input
                   type="checkbox"
                   checked={options.includeImages}
@@ -287,9 +283,11 @@ export function ExportConversationDialog({
                   }
                   className="rounded"
                 />
-                <span>{t('conversation.export.includeImages') || 'Include images & attachments'}</span>
+                <span>
+                  {t('conversation.export.includeImages') || 'Include images & attachments'}
+                </span>
               </label>
-              <label className="flex items-center gap-2 text-sm cursor-pointer">
+              <label className="flex cursor-pointer items-center gap-2 text-sm">
                 <input
                   type="checkbox"
                   checked={options.addTimestamp}
@@ -306,7 +304,7 @@ export function ExportConversationDialog({
           {/* Progress */}
           {isExporting && (
             <div className="space-y-2">
-              <div className="h-2 rounded-full bg-muted overflow-hidden">
+              <div className="h-2 overflow-hidden rounded-full bg-muted">
                 <div
                   className="h-full rounded-full bg-primary transition-all duration-300"
                   style={{ width: `${progress}%` }}
@@ -332,10 +330,11 @@ export function ExportConversationDialog({
             <div className="flex items-center gap-2 rounded-lg bg-green-50 p-3 text-sm text-green-700 dark:bg-green-950/30 dark:text-green-300">
               <Check className="h-4 w-4 shrink-0" />
               <span>
-                {t('conversation.export.saved') || 'Saved'}: {lastResult.filename}
-                ({formatBytes(lastResult.size)})
-                {lastResult.bundledFileCount ?
-                  ` · ${lastResult.bundledFileCount} ${t('conversation.export.files') || 'files'}` : ''}
+                {t('conversation.export.saved') || 'Saved'}: {lastResult.filename}(
+                {formatBytes(lastResult.size)})
+                {lastResult.bundledFileCount
+                  ? ` · ${lastResult.bundledFileCount} ${t('conversation.export.files') || 'files'}`
+                  : ''}
               </span>
             </div>
           )}
@@ -352,12 +351,12 @@ export function ExportConversationDialog({
           >
             {isExporting ? (
               <>
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 {status}
               </>
             ) : (
               <>
-                <Download className="h-4 w-4 mr-2" />
+                <Download className="mr-2 h-4 w-4" />
                 {t('conversation.export.button') || 'Export'}
               </>
             )}

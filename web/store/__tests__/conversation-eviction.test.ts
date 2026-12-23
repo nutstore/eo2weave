@@ -37,11 +37,7 @@ function withKeepSet(candidates: EvictionCandidate[], id: string): EvictionCandi
   const keep = Array.from({ length: EVICTION_LRU_KEEP }, (_, i) =>
     candidate(`keep-${i}`, { messageCount: 2, updatedAt: 10_000 + i })
   )
-  return [
-    ...candidates.filter((c) => c.id !== id),
-    { ...existing, updatedAt: 1_000 },
-    ...keep,
-  ]
+  return [...candidates.filter((c) => c.id !== id), { ...existing, updatedAt: 1_000 }, ...keep]
 }
 
 function makePort(overrides: Partial<ConversationEvictionPort> = {}) {
@@ -92,7 +88,9 @@ describe('conversation eviction policy', () => {
 
   it('keeps conversations below the message threshold', () => {
     const fake = makePort()
-    fake.seed(withKeepSet([candidate('small', { messageCount: EVICTION_MIN_MESSAGES - 1 })], 'small'))
+    fake.seed(
+      withKeepSet([candidate('small', { messageCount: EVICTION_MIN_MESSAGES - 1 })], 'small')
+    )
     configureConversationEviction(fake.port)
 
     expect(evictConversationMessagesIfSafe('small')).toBe(false)

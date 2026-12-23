@@ -68,17 +68,21 @@ function useRunSteps(ctx: StepsCtx): AgentStep[] {
       .listSteps(runId)
       .then((records) => {
         if (cancelled) return
-        setPersisted(records.map((record) => ({
-          index: record.stepIndex,
-          status: record.status,
-          agentId: record.agentId ?? undefined,
-          name: record.name ?? undefined,
-          startedAt: record.startedAt,
-          finishedAt: record.finishedAt,
-        })))
+        setPersisted(
+          records.map((record) => ({
+            index: record.stepIndex,
+            status: record.status,
+            agentId: record.agentId ?? undefined,
+            name: record.name ?? undefined,
+            startedAt: record.startedAt,
+            finishedAt: record.finishedAt,
+          }))
+        )
       })
       .catch(() => {})
-    return () => { cancelled = true }
+    return () => {
+      cancelled = true
+    }
   }, [runId, inline.length])
   return inline.length > 0 ? inline : persisted
 }
@@ -104,23 +108,34 @@ function AgentSteps({ ctx }: { ctx: StepsCtx }) {
               status={task.status}
             />
           ))
-        : steps.map((step) => (
-            step.agentId
-              ? <SubagentHistoryRow
-                  key={step.index}
-                  agentId={step.agentId}
-                  conversationId={ctx.conversationId}
-                  depth={ctx.depth}
-                  name={step.name || t('toolCallDisplay.workflowStepFallback', { index: step.index + 1 })}
-                  status={step.status}
-                />
-              : <div key={step.index} className="flex min-w-0 items-center gap-2 py-1 text-xs">
-                  <span className="shrink-0 text-neutral-400">#{step.index + 1}</span>
-                  <span className="min-w-0 flex-1 truncate" title={step.name}>{step.name || t('toolCallDisplay.workflowStepFallback', { index: step.index + 1 })}</span>
-                  {step.error && <span className="min-w-0 max-w-[45%] truncate text-red-600 dark:text-red-400">{step.error}</span>}
-                  <SubagentStatusBadge status={step.status} />
-                </div>
-          ))}
+        : steps.map((step) =>
+            step.agentId ? (
+              <SubagentHistoryRow
+                key={step.index}
+                agentId={step.agentId}
+                conversationId={ctx.conversationId}
+                depth={ctx.depth}
+                name={
+                  step.name || t('toolCallDisplay.workflowStepFallback', { index: step.index + 1 })
+                }
+                status={step.status}
+              />
+            ) : (
+              <div key={step.index} className="flex min-w-0 items-center gap-2 py-1 text-xs">
+                <span className="shrink-0 text-neutral-400">#{step.index + 1}</span>
+                <span className="min-w-0 flex-1 truncate" title={step.name}>
+                  {step.name ||
+                    t('toolCallDisplay.workflowStepFallback', { index: step.index + 1 })}
+                </span>
+                {step.error && (
+                  <span className="min-w-0 max-w-[45%] truncate text-red-600 dark:text-red-400">
+                    {step.error}
+                  </span>
+                )}
+                <SubagentStatusBadge status={step.status} />
+              </div>
+            )
+          )}
     </div>
   )
 }
@@ -166,14 +181,15 @@ function StepGraph({ ctx }: { ctx: StepsCtx }) {
     .sort((a, b) => a.createdAt - b.createdAt)
   // Live projections carry creation time only, so an in-flight run reads as
   // "all started, none finished" until the tool result lands with real timing.
-  const nodes: AgentStep[] = steps.length > 0
-    ? steps
-    : live.map((task, index) => ({
-        index,
-        status: task.status,
-        name: task.name || task.description,
-        startedAt: task.createdAt,
-      }))
+  const nodes: AgentStep[] =
+    steps.length > 0
+      ? steps
+      : live.map((task, index) => ({
+          index,
+          status: task.status,
+          name: task.name || task.description,
+          startedAt: task.createdAt,
+        }))
   const layers = stepLayers(nodes)
   return (
     <div className="space-y-1">
@@ -181,18 +197,26 @@ function StepGraph({ ctx }: { ctx: StepsCtx }) {
         {layers.map((layer, layerIndex) => (
           <div key={layerIndex} className="flex items-stretch gap-1">
             {layerIndex > 0 && (
-              <span aria-hidden className="flex items-center text-xs text-neutral-300 dark:text-neutral-600">→</span>
+              <span
+                aria-hidden
+                className="flex items-center text-xs text-neutral-300 dark:text-neutral-600"
+              >
+                →
+              </span>
             )}
             <div className="flex flex-col justify-center gap-1 rounded border border-dashed border-neutral-200 px-1 py-1 dark:border-neutral-700">
               {layer.map((step) => {
-                const label = step.name || t('toolCallDisplay.workflowStepFallback', { index: step.index + 1 })
+                const label =
+                  step.name || t('toolCallDisplay.workflowStepFallback', { index: step.index + 1 })
                 return (
                   <span
                     key={step.index}
                     title={`${label} · ${t(`conversation.backgroundTasks.${step.status}`)}`}
                     className="flex max-w-[9rem] items-center gap-1.5 rounded bg-neutral-100 px-1.5 py-0.5 text-[11px] leading-4 dark:bg-neutral-800"
                   >
-                    <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${statusDotClass(step.status)}`} />
+                    <span
+                      className={`h-1.5 w-1.5 shrink-0 rounded-full ${statusDotClass(step.status)}`}
+                    />
                     <span className="truncate">{label}</span>
                   </span>
                 )
@@ -210,13 +234,16 @@ function StepGraph({ ctx }: { ctx: StepsCtx }) {
 function StepsSection({ ctx }: { ctx: StepsCtx }) {
   const t = useT()
   const steps = useRunSteps(ctx)
-  const live = useSubagentTaskStore(useShallow(selectSubagentTasks(ctx.conversationId ?? '')))
-    .filter((task) => !!ctx.toolCallId && task.parentToolCallId === ctx.toolCallId)
+  const live = useSubagentTaskStore(
+    useShallow(selectSubagentTasks(ctx.conversationId ?? ''))
+  ).filter((task) => !!ctx.toolCallId && task.parentToolCallId === ctx.toolCallId)
   const [view, setView] = useState<'list' | 'graph'>('list')
   if (live.length === 0 && steps.length === 0) return null
   // Without timing every step would become its own layer, drawing a serial
   // pipeline the script never had. No timing, no graph.
-  const canGraph = steps.length + live.length > 1 && (live.length > 0 || steps.some((step) => step.startedAt !== undefined))
+  const canGraph =
+    steps.length + live.length > 1 &&
+    (live.length > 0 || steps.some((step) => step.startedAt !== undefined))
   if (!canGraph) return <AgentSteps ctx={ctx} />
   return (
     <div className="space-y-1">
@@ -227,11 +254,17 @@ function StepsSection({ ctx }: { ctx: StepsCtx }) {
             type="button"
             aria-pressed={view === option}
             onClick={() => setView(option)}
-            className={`rounded px-1.5 py-0.5 text-[11px] transition-colors ${view === option
-              ? 'bg-neutral-200 text-neutral-800 dark:bg-neutral-700 dark:text-neutral-100'
-              : 'text-neutral-500 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-neutral-800'}`}
+            className={`rounded px-1.5 py-0.5 text-[11px] transition-colors ${
+              view === option
+                ? 'bg-neutral-200 text-neutral-800 dark:bg-neutral-700 dark:text-neutral-100'
+                : 'text-neutral-500 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-neutral-800'
+            }`}
           >
-            {t(option === 'list' ? 'toolCallDisplay.workflowListTab' : 'toolCallDisplay.workflowGraphTab')}
+            {t(
+              option === 'list'
+                ? 'toolCallDisplay.workflowListTab'
+                : 'toolCallDisplay.workflowGraphTab'
+            )}
           </button>
         ))}
       </div>
@@ -248,9 +281,10 @@ registerRenderer({
     const steps = meta?.steps ?? []
     const cached = steps.filter((step) => step.status === 'cached').length
     const failed = steps.filter((step) => step.status === 'failed').length
-    const extra = steps.length > 0
-      ? ` · ${steps.length} agent${cached > 0 ? ` (${cached} cached)` : ''}${failed > 0 ? ` · ${failed} failed` : ''}`
-      : ''
+    const extra =
+      steps.length > 0
+        ? ` · ${steps.length} agent${cached > 0 ? ` (${cached} cached)` : ''}${failed > 0 ? ` · ${failed} failed` : ''}`
+        : ''
     return (
       <span className="truncate">
         {String(ctx.args.purpose || 'run_code')}
@@ -272,9 +306,22 @@ registerRenderer({
       <div className="space-y-2 px-3 py-2">
         {code && <ScriptBlock code={code} />}
         <StepsSection ctx={ctx} />
-        {execution?.output.map((part, index) => part.type === 'image'
-          ? <ImageOutputView key={index} image={part} alt={String(ctx.args.purpose || 'run_code')} />
-          : <pre key={index} className="max-h-64 overflow-auto whitespace-pre-wrap text-xs text-muted-foreground">{part.text}</pre>)}
+        {execution?.output.map((part, index) =>
+          part.type === 'image' ? (
+            <ImageOutputView
+              key={index}
+              image={part}
+              alt={String(ctx.args.purpose || 'run_code')}
+            />
+          ) : (
+            <pre
+              key={index}
+              className="max-h-64 overflow-auto whitespace-pre-wrap text-xs text-muted-foreground"
+            >
+              {part.text}
+            </pre>
+          )
+        )}
         {execution && !execution.ok && (
           <pre className="max-h-64 overflow-auto whitespace-pre-wrap text-xs text-red-600 dark:text-red-400">
             {execution.error.code}: {execution.error.message}
@@ -292,12 +339,20 @@ registerRenderer({
         )}
         {meta?.calls?.map((call) => (
           <details key={call.id}>
-            <summary className="cursor-pointer text-xs">{call.name} · {call.status}</summary>
-            <pre className="max-h-64 overflow-auto whitespace-pre-wrap text-xs">{JSON.stringify(call.args, null, 2)}{'\n'}{call.result}</pre>
+            <summary className="cursor-pointer text-xs">
+              {call.name} · {call.status}
+            </summary>
+            <pre className="max-h-64 overflow-auto whitespace-pre-wrap text-xs">
+              {JSON.stringify(call.args, null, 2)}
+              {'\n'}
+              {call.result}
+            </pre>
           </details>
         ))}
         {meta?.replay && (
-          <div className="text-[11px] text-neutral-400">{t('toolCallDisplay.workflowReplay')}: {meta.replay}</div>
+          <div className="text-[11px] text-neutral-400">
+            {t('toolCallDisplay.workflowReplay')}: {meta.replay}
+          </div>
         )}
       </div>
     )

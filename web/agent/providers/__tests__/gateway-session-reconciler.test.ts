@@ -87,21 +87,26 @@ vi.mock('@/agent/providers/llm-gateway-provider', async (importOriginal) => {
 
 const TOKENS_KEY = 'llm-gateway-tokens'
 
-function seedStoredTokens(overrides: Partial<{
-  refresh_token: string
-  access_token: string
-  access_expires_at: number
-  refresh_expires_at: number
-}> = {}): void {
+function seedStoredTokens(
+  overrides: Partial<{
+    refresh_token: string
+    access_token: string
+    access_expires_at: number
+    refresh_expires_at: number
+  }> = {}
+): void {
   const now = Date.now()
-  localStorage.setItem(TOKENS_KEY, JSON.stringify({
-    access_token: overrides.access_token ?? 'fresh-access-token',
-    refresh_token: overrides.refresh_token ?? 'refresh-token-a',
-    access_expires_at: overrides.access_expires_at ?? now + 10 * 60 * 1000,
-    refresh_expires_at: overrides.refresh_expires_at ?? now + 30 * 24 * 60 * 60 * 1000,
-    client_id: 'test-client-id',
-    base_url: 'https://ai.jianguoyun.com',
-  }))
+  localStorage.setItem(
+    TOKENS_KEY,
+    JSON.stringify({
+      access_token: overrides.access_token ?? 'fresh-access-token',
+      refresh_token: overrides.refresh_token ?? 'refresh-token-a',
+      access_expires_at: overrides.access_expires_at ?? now + 10 * 60 * 1000,
+      refresh_expires_at: overrides.refresh_expires_at ?? now + 30 * 24 * 60 * 60 * 1000,
+      client_id: 'test-client-id',
+      base_url: 'https://ai.jianguoyun.com',
+    })
+  )
 }
 
 /** Emit a cross-tab storage event the way another tab's write would. */
@@ -113,12 +118,16 @@ function emitStorageEvent(oldValue: string | null, newValue: string | null): voi
   try {
     if (newValue === null) localStorage.removeItem(TOKENS_KEY)
     else localStorage.setItem(TOKENS_KEY, newValue)
-  } catch { /* ignore */ }
-  window.dispatchEvent(new StorageEvent('storage', {
-    key: TOKENS_KEY,
-    oldValue,
-    newValue,
-  }))
+  } catch {
+    /* ignore */
+  }
+  window.dispatchEvent(
+    new StorageEvent('storage', {
+      key: TOKENS_KEY,
+      oldValue,
+      newValue,
+    })
+  )
 }
 
 const tokensJson = (refresh: string, access = 'fresh-access-token') =>
@@ -139,7 +148,10 @@ import {
   setupGatewaySessionReconciler,
   whenGatewayReconcilerSettledForTests,
 } from '@/agent/providers/gateway-session-reconciler'
-import { getGatewayAuthSessionGeneration, getGatewayCredentialStatus } from '@/agent/providers/llm-gateway-auth'
+import {
+  getGatewayAuthSessionGeneration,
+  getGatewayCredentialStatus,
+} from '@/agent/providers/llm-gateway-auth'
 import {
   getModelsForProvider,
   getProviderConfig,
@@ -219,7 +231,10 @@ describe('gateway session reconciler', () => {
   it('reconciles logged-out after another tab logs out: provider removed, status missing', async () => {
     // Establish a registered provider with a catalog first (this tab's own
     // previous session).
-    registerGatewayModels([{ id: 'glm-5.2', name: 'GLM', capabilities: ['code'], contextWindow: 128000 }], 'ready')
+    registerGatewayModels(
+      [{ id: 'glm-5.2', name: 'GLM', capabilities: ['code'], contextWindow: 128000 }],
+      'ready'
+    )
     settingsStoreState.modelCredentialStatus = 'valid'
     dispose = setupGatewaySessionReconciler()
 
@@ -241,7 +256,10 @@ describe('gateway session reconciler', () => {
 
   it('reconciles account replacement: the previous account catalog is replaced by the new discovery', async () => {
     // Previous account's catalog.
-    registerGatewayModels([{ id: 'old-model', name: 'Old', capabilities: ['code'], contextWindow: 128000 }], 'ready')
+    registerGatewayModels(
+      [{ id: 'old-model', name: 'Old', capabilities: ['code'], contextWindow: 128000 }],
+      'ready'
+    )
     dispose = setupGatewaySessionReconciler()
 
     fetchMock.mockImplementation(async () =>
@@ -252,13 +270,15 @@ describe('gateway session reconciler', () => {
       expect(getLastGatewayReconcileOutcome()).toBe('adopted')
     })
 
-    expect(getModelsForProvider(LLM_GATEWAY_PROVIDER_TYPE).map((m) => m.id)).toEqual(['new-account-model'])
+    expect(getModelsForProvider(LLM_GATEWAY_PROVIDER_TYPE).map((m) => m.id)).toEqual([
+      'new-account-model',
+    ])
     expect(settingsStoreState.modelCredentialStatus).toBe('valid')
   })
 
   it('keeps a failed discovery outcome: catalog marked failed, status still valid', async () => {
     dispose = setupGatewaySessionReconciler()
-    fetchMock.mockImplementation(async () => ({ ok: false, status: 500 } as Response))
+    fetchMock.mockImplementation(async () => ({ ok: false, status: 500 }) as Response)
 
     emitStorageEvent(null, tokensJson('refresh-token-a'))
     await vi.waitFor(() => {
@@ -300,15 +320,20 @@ describe('gateway session reconciler', () => {
     vi.useFakeTimers({ now: Date.now() })
     try {
       const now = Date.now()
-      const expired = tokensJson('refresh-token-a', 'stale-access')
-        .replace(`"access_expires_at":${now + 10 * 60 * 1000}`, `"access_expires_at":${now - 1000}`)
+      const expired = tokensJson('refresh-token-a', 'stale-access').replace(
+        `"access_expires_at":${now + 10 * 60 * 1000}`,
+        `"access_expires_at":${now - 1000}`
+      )
       expect(expired).toContain(`"access_expires_at":${now - 1000}`)
       fetchMock.mockRejectedValue(new TypeError('network down'))
 
       emitStorageEvent(tokensJson('old-refresh'), expired)
-      await vi.waitFor(() => {
-        expect(getLastGatewayReconcileOutcome()).toBe('transient')
-      }, { timeout: 5000, interval: 20 })
+      await vi.waitFor(
+        () => {
+          expect(getLastGatewayReconcileOutcome()).toBe('transient')
+        },
+        { timeout: 5000, interval: 20 }
+      )
     } finally {
       vi.useRealTimers()
     }
@@ -326,7 +351,10 @@ describe('gateway session reconciler', () => {
   })
 
   it('clears the previous catalog when identity reconciliation fails transiently', async () => {
-    registerGatewayModels([{ id: 'old-model', name: 'Old', capabilities: ['code'], contextWindow: 128000 }], 'ready')
+    registerGatewayModels(
+      [{ id: 'old-model', name: 'Old', capabilities: ['code'], contextWindow: 128000 }],
+      'ready'
+    )
     seedStoredTokens({ access_expires_at: Date.now() - 1000 })
     fetchMock.mockRejectedValue(new TypeError('network down'))
     dispose = setupGatewaySessionReconciler()
@@ -346,7 +374,10 @@ describe('gateway session reconciler', () => {
     // Same refresh identity, fresher access token: storage rewrite from the
     // refreshing tab fires an access-refresh event here.
     seedStoredTokens({ refresh_token: 'refresh-token-a' })
-    emitStorageEvent(tokensJson('refresh-token-a', 'old-access'), tokensJson('refresh-token-a', 'fresh-access'))
+    emitStorageEvent(
+      tokensJson('refresh-token-a', 'old-access'),
+      tokensJson('refresh-token-a', 'fresh-access')
+    )
 
     await vi.waitFor(() => {
       expect(getLastGatewayReconcileOutcome()).toBe('adopted')
@@ -388,7 +419,9 @@ describe('gateway session reconciler', () => {
 
     // Gate the /v1/models discovery so the first (login) job stays pending.
     let releaseDiscovery!: () => void
-    const discoveryGate = new Promise<void>((resolve) => { releaseDiscovery = resolve })
+    const discoveryGate = new Promise<void>((resolve) => {
+      releaseDiscovery = resolve
+    })
     fetchMock.mockImplementation(async (url: RequestInfo | URL) => {
       if (String(url).includes('/v1/models')) {
         await discoveryGate

@@ -14,14 +14,8 @@ import type { Skill, SkillResource } from './skill-types'
 import { parseSkillMd, slugify } from './skill-parser'
 import { copyDirectoryRecursive } from './skill-folder-utils'
 import { Unzip, UnzipInflate, UnzipPassThrough } from 'fflate'
-import {
-  getResourceType,
-  getMimeType,
-  generateResourceId,
-  isTextFile,
-} from './skill-resources'
+import { getResourceType, getMimeType, generateResourceId, isTextFile } from './skill-resources'
 import { RESOURCE_LIMITS } from './skill-types'
-
 
 const DEV = process.env.NODE_ENV !== 'production'
 
@@ -46,16 +40,18 @@ const IMPORT_LOCK_GLOBAL = 'eo2weave-skill-import-recovery'
  * tabs and to fence import-backup recovery away from runs that are still
  * actively importing.
  */
-interface WebLockLike { name?: string }
+interface WebLockLike {
+  name?: string
+}
 interface WebLocksLike {
   request(
     name: string,
-    callback: (lock: WebLockLike | null) => void | Promise<unknown>,
+    callback: (lock: WebLockLike | null) => void | Promise<unknown>
   ): Promise<unknown>
   request(
     name: string,
     options: { ifAvailable: boolean },
-    callback: (lock: WebLockLike | null) => void | Promise<unknown>,
+    callback: (lock: WebLockLike | null) => void | Promise<unknown>
   ): Promise<unknown>
 }
 
@@ -97,7 +93,7 @@ const importMutexChains = new Map<string, Promise<unknown>>()
 async function withImportSerialization<T>(
   runId: string,
   dirNames: string[],
-  fn: () => Promise<T>,
+  fn: () => Promise<T>
 ): Promise<T> {
   activeImportRunIds.add(runId)
   try {
@@ -105,15 +101,18 @@ async function withImportSerialization<T>(
     // synchronously, before any await: a later import sharing one of
     // these directories must queue behind THIS import, not behind an
     // earlier import that may already have finished.
-    const prevs = dirNames.map(
-      (d) => (importMutexChains.get(d) ?? Promise.resolve()).catch(() => {}),
+    const prevs = dirNames.map((d) =>
+      (importMutexChains.get(d) ?? Promise.resolve()).catch(() => {})
     )
     let release!: () => void
     const slot = new Promise<void>((resolve) => {
       release = resolve
     })
     dirNames.forEach((d, i) => {
-      importMutexChains.set(d, prevs[i].then(() => slot))
+      importMutexChains.set(
+        d,
+        prevs[i].then(() => slot)
+      )
     })
     // Wait for prior imports that share any of our target directories.
     await Promise.all(prevs)
@@ -128,14 +127,11 @@ async function withImportSerialization<T>(
       // resource-hierarchy ordering, so no circular wait is possible),
       // then the run lock. Acquisition order (dir → run) is consistent
       // everywhere.
-      const holdDirLocks = (
-        i: number,
-        body: () => Promise<unknown>,
-      ): Promise<unknown> =>
+      const holdDirLocks = (i: number, body: () => Promise<unknown>): Promise<unknown> =>
         i >= dirNames.length
           ? body()
           : locks.request(`${IMPORT_LOCK_DIR_PREFIX}${dirNames[i]}`, () =>
-              holdDirLocks(i + 1, body),
+              holdDirLocks(i + 1, body)
             )
       await locks.request(IMPORT_LOCK_GLOBAL, async () => {
         await holdDirLocks(0, async () => {
@@ -254,10 +250,7 @@ export function isOpfsUnavailableError(e: unknown): boolean {
  * TypeErrors) and must propagate instead of degrading to the cache.
  */
 export function hasFileSystemAccess(): boolean {
-  return (
-    typeof navigator !== 'undefined' &&
-    typeof navigator.storage?.getDirectory === 'function'
-  )
+  return typeof navigator !== 'undefined' && typeof navigator.storage?.getDirectory === 'function'
 }
 
 /**
@@ -335,9 +328,7 @@ async function unzipWithLimits(data: Uint8Array): Promise<Record<string, Uint8Ar
     if (file.name.endsWith('/')) {
       entryCount++
       if (entryCount > limits.MAX_ENTRIES) {
-        failure = new Error(
-          `ZIP archive has too many entries (limit: ${limits.MAX_ENTRIES}).`,
-        )
+        failure = new Error(`ZIP archive has too many entries (limit: ${limits.MAX_ENTRIES}).`)
         file.terminate()
         return
       }
@@ -350,12 +341,9 @@ async function unzipWithLimits(data: Uint8Array): Promise<Record<string, Uint8Ar
         if (failure) return
         totalSize += data.length
         dirEntrySize += data.length
-        if (
-          dirEntrySize > limits.MAX_ENTRY_SIZE ||
-          totalSize > limits.MAX_TOTAL_SIZE
-        ) {
+        if (dirEntrySize > limits.MAX_ENTRY_SIZE || totalSize > limits.MAX_TOTAL_SIZE) {
           failure = new Error(
-            'ZIP archive expands beyond the import size limit — it may be a decompression bomb.',
+            'ZIP archive expands beyond the import size limit — it may be a decompression bomb.'
           )
           file.terminate()
           return
@@ -367,17 +355,13 @@ async function unzipWithLimits(data: Uint8Array): Promise<Record<string, Uint8Ar
     }
     entryCount++
     if (entryCount > limits.MAX_ENTRIES) {
-      failure = new Error(
-        `ZIP archive has too many entries (limit: ${limits.MAX_ENTRIES}).`,
-      )
+      failure = new Error(`ZIP archive has too many entries (limit: ${limits.MAX_ENTRIES}).`)
       file.terminate()
       return
     }
     // Pre-check the compressed size from the central directory when present.
     if (typeof file.size === 'number' && file.size > limits.MAX_ENTRY_COMPRESSED_SIZE) {
-      failure = new Error(
-        `ZIP entry "${file.name}" is too large (${file.size} bytes compressed).`,
-      )
+      failure = new Error(`ZIP entry "${file.name}" is too large (${file.size} bytes compressed).`)
       file.terminate()
       return
     }
@@ -396,12 +380,9 @@ async function unzipWithLimits(data: Uint8Array): Promise<Record<string, Uint8Ar
       if (failure) return
       totalSize += data.length
       entrySize += data.length
-      if (
-        entrySize > limits.MAX_ENTRY_SIZE ||
-        totalSize > limits.MAX_TOTAL_SIZE
-      ) {
+      if (entrySize > limits.MAX_ENTRY_SIZE || totalSize > limits.MAX_TOTAL_SIZE) {
         failure = new Error(
-          'ZIP archive expands beyond the import size limit — it may be a decompression bomb.',
+          'ZIP archive expands beyond the import size limit — it may be a decompression bomb.'
         )
         // Stop feeding the decoder NOW: fflate keeps inflating the current
         // compressed chunk after ondata returns, so a highly compressible
@@ -492,7 +473,7 @@ type ImportRunState = {
 
 /** Read a run's state.json; null when absent/unparseable. */
 async function readImportRunState(
-  runDir: FileSystemDirectoryHandle,
+  runDir: FileSystemDirectoryHandle
 ): Promise<ImportRunState | null> {
   let handle: FileSystemFileHandle
   try {
@@ -534,7 +515,7 @@ async function readImportRunState(
 
 async function writeImportRunState(
   runDir: FileSystemDirectoryHandle,
-  state: ImportRunState,
+  state: ImportRunState
 ): Promise<void> {
   const handle = await runDir.getFileHandle(RUN_STATE_FILE, { create: true })
   const writable = await handle.createWritable()
@@ -552,7 +533,10 @@ async function markStaged(runDir: FileSystemDirectoryHandle, dirName: string): P
   await writable.close()
 }
 
-async function isStagedMarked(runDir: FileSystemDirectoryHandle, dirName: string): Promise<boolean> {
+async function isStagedMarked(
+  runDir: FileSystemDirectoryHandle,
+  dirName: string
+): Promise<boolean> {
   try {
     await runDir.getFileHandle(stagedMarkerName(dirName))
     return true
@@ -568,7 +552,7 @@ async function isStagedMarked(runDir: FileSystemDirectoryHandle, dirName: string
 /** Rewrite a run's fresh-targets.json with `names` (empty array deletes it). */
 async function writeFreshTargetRecord(
   runDir: FileSystemDirectoryHandle,
-  names: string[],
+  names: string[]
 ): Promise<void> {
   if (names.length === 0) {
     try {
@@ -597,7 +581,7 @@ async function recoverAbandonedImportBackups(): Promise<void> {
 
 async function readImportOwner(
   userDir: FileSystemDirectoryHandle,
-  dirName: string,
+  dirName: string
 ): Promise<string | null> {
   let target: FileSystemDirectoryHandle
   try {
@@ -671,18 +655,13 @@ async function recoverAbandonedImportBackupsInner(): Promise<void> {
         const freshFile = await freshHandle.getFile()
         const parsed: unknown = JSON.parse(await freshFile.text())
         if (Array.isArray(parsed)) {
-          incompleteFresh = parsed.filter(
-            (n): n is string => typeof n === 'string' && n.length > 0,
-          )
+          incompleteFresh = parsed.filter((n): n is string => typeof n === 'string' && n.length > 0)
         }
       } catch (e) {
         if (!isNotFoundError(e)) {
           // Unreadable record: leave the whole run for a later retry rather
           // than risking a partial fresh skill being treated as installed.
-          console.warn(
-            `[UserSkillsScanner] Failed to read fresh-target record of run ${runId}:`,
-            e,
-          )
+          console.warn(`[UserSkillsScanner] Failed to read fresh-target record of run ${runId}:`, e)
           continue
         }
       }
@@ -726,9 +705,9 @@ async function recoverAbandonedImportBackupsInner(): Promise<void> {
           await userDir.removeEntry(dirName, { recursive: true })
           removedFresh.add(dirName)
           if (DEV) {
-          console.log(
-            `[UserSkillsScanner] Removed incomplete fresh skill "${dirName}" from interrupted import (run ${runId}).`,
-          )
+            console.log(
+              `[UserSkillsScanner] Removed incomplete fresh skill "${dirName}" from interrupted import (run ${runId}).`
+            )
           }
         } catch (removeErr) {
           if (!isNotFoundError(removeErr)) {
@@ -739,7 +718,7 @@ async function recoverAbandonedImportBackupsInner(): Promise<void> {
             freshRemovalFailures = true
             console.warn(
               `[UserSkillsScanner] Failed to remove incomplete fresh skill "${dirName}" (run ${runId}):`,
-              removeErr,
+              removeErr
             )
           }
         }
@@ -751,12 +730,12 @@ async function recoverAbandonedImportBackupsInner(): Promise<void> {
         try {
           await writeFreshTargetRecord(runDir, remaining)
           console.warn(
-            `[UserSkillsScanner] Retaining fresh-target record of run ${runId} for retry: ${remaining.join(', ')}`,
+            `[UserSkillsScanner] Retaining fresh-target record of run ${runId} for retry: ${remaining.join(', ')}`
           )
         } catch (recordErr) {
           console.warn(
             `[UserSkillsScanner] Failed to update fresh-target record of run ${runId}:`,
-            recordErr,
+            recordErr
           )
         }
         continue
@@ -792,15 +771,15 @@ async function recoverAbandonedImportBackupsInner(): Promise<void> {
           if (Object.keys(files).length === 0) continue
           await restoreUserSkillDir(userDir, dirName, files, runId)
           if (DEV) {
-          console.log(
-            `[UserSkillsScanner] Restored skill "${dirName}" from abandoned import backup (run ${runId}).`,
-          )
+            console.log(
+              `[UserSkillsScanner] Restored skill "${dirName}" from abandoned import backup (run ${runId}).`
+            )
           }
         } catch (restoreErr) {
           restoredAll = false
           console.warn(
             `[UserSkillsScanner] Failed to restore "${dirName}" from abandoned import backup run ${runId}:`,
-            restoreErr,
+            restoreErr
           )
         }
       }
@@ -809,10 +788,7 @@ async function recoverAbandonedImportBackupsInner(): Promise<void> {
       }
     } catch (e) {
       // Leave this run's backup in place — the next scan retries recovery.
-      console.warn(
-        `[UserSkillsScanner] Failed to recover abandoned import backup run ${runId}:`,
-        e,
-      )
+      console.warn(`[UserSkillsScanner] Failed to recover abandoned import backup run ${runId}:`, e)
     }
   }
 }
@@ -904,10 +880,10 @@ async function scanUserSkillsInner(): Promise<UserSkillScanResult> {
 
   if (skills.length > 0) {
     if (DEV) {
-    console.log(
-      `[UserSkillsScanner] Found ${skills.length} user skill(s):`,
-      skills.map((s) => s.name)
-    )
+      console.log(
+        `[UserSkillsScanner] Found ${skills.length} user skill(s):`,
+        skills.map((s) => s.name)
+      )
     }
   }
 
@@ -984,7 +960,14 @@ async function scanUserSkillResources(
   let fileCount = 0
 
   const ignoredDirs = new Set([
-    '.git', '.svn', '.hg', 'node_modules', '__pycache__', '.pytest_cache', '.venv', 'venv',
+    '.git',
+    '.svn',
+    '.hg',
+    'node_modules',
+    '__pycache__',
+    '.pytest_cache',
+    '.venv',
+    'venv',
   ])
 
   const scanRecursive = async (
@@ -1125,9 +1108,9 @@ export async function migrateUserSkillsFromSQLite(): Promise<{
   }
 
   if (DEV) {
-  console.log(
-    `[UserSkillsScanner] Migrating ${legacySkills.length} user skill(s) from SQLite to OPFS`
-  )
+    console.log(
+      `[UserSkillsScanner] Migrating ${legacySkills.length} user skill(s) from SQLite to OPFS`
+    )
   }
 
   const opfsRoot = await navigator.storage.getDirectory()
@@ -1157,9 +1140,7 @@ export async function migrateUserSkillsFromSQLite(): Promise<{
 
       // Write SKILL.md (prefer rawContent, fallback to re-serialised instruction)
       const skillMdContent =
-        skill.rawContent ||
-        skill.instruction ||
-        `# ${skill.name}\n\n${skill.description || ''}\n`
+        skill.rawContent || skill.instruction || `# ${skill.name}\n\n${skill.description || ''}\n`
       const mdHandle = await skillDir.getFileHandle('SKILL.md', { create: true })
       const writable = await mdHandle.createWritable()
       await writable.write(skillMdContent)
@@ -1195,7 +1176,9 @@ export async function migrateUserSkillsFromSQLite(): Promise<{
       await repo.delete(skill.id)
       migrated.push(skill.id)
       if (DEV) {
-      console.log(`[UserSkillsScanner] Migrated user skill: ${skill.id} → .skills/user/${dirName}/`)
+        console.log(
+          `[UserSkillsScanner] Migrated user skill: ${skill.id} → .skills/user/${dirName}/`
+        )
       }
     } catch (e) {
       errors.push(`Skill ${skill.id}: ${e instanceof Error ? e.message : String(e)}`)
@@ -1203,9 +1186,9 @@ export async function migrateUserSkillsFromSQLite(): Promise<{
   }
 
   if (DEV) {
-  console.log(
-    `[UserSkillsScanner] Migration complete: ${migrated.length} migrated, ${pruned.length} pruned, ${errors.length} errors`
-  )
+    console.log(
+      `[UserSkillsScanner] Migration complete: ${migrated.length} migrated, ${pruned.length} pruned, ${errors.length} errors`
+    )
   }
   // Per-skill migration failures are diagnostics, not progress logs — surface
   // them in production too, otherwise migrated skills silently go missing.
@@ -1273,12 +1256,12 @@ export async function writeUserSkillMdLocked(dirName: string, content: string): 
  * @returns the number of files copied.
  */
 export async function importUserSkillFolder(
-  srcDirHandle: FileSystemDirectoryHandle,
+  srcDirHandle: FileSystemDirectoryHandle
 ): Promise<number> {
   const dirName = srcDirHandle.name
   if (!/^[a-zA-Z][a-zA-Z0-9-]*$/.test(dirName)) {
     throw new Error(
-      `Folder name "${dirName}" is not a valid skill directory name (letters, digits, hyphens).`,
+      `Folder name "${dirName}" is not a valid skill directory name (letters, digits, hyphens).`
     )
   }
   const runId = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
@@ -1286,8 +1269,10 @@ export async function importUserSkillFolder(
   // Folder and ZIP imports share the same cross-tab lock and durable backup
   // transaction, so neither can overwrite the other's in-flight changes.
   return withImportSerialization(runId, [dirName], () =>
-    importUserSkillZipInner({ isBundle: false, skill, _raw: {} }, [skill], runId,
-      (target) => copyDirectoryRecursive(srcDirHandle, target)))
+    importUserSkillZipInner({ isBundle: false, skill, _raw: {} }, [skill], runId, (target) =>
+      copyDirectoryRecursive(srcDirHandle, target)
+    )
+  )
 }
 
 /**
@@ -1332,7 +1317,7 @@ function buildSkillEntry(
   allPaths: string[],
   skillMdPath: string,
   _raw: Record<string, Uint8Array>,
-  fallbackDirName: string,
+  fallbackDirName: string
 ): ZipSkillEntry {
   // Determine the common root prefix for this skill (everything before SKILL.md).
   const segments = skillMdPath.split('/')
@@ -1352,13 +1337,11 @@ function buildSkillEntry(
   }
 
   // Collect paths that belong to this skill (under commonRoot).
-  const skillPaths = commonRoot
-    ? allPaths.filter((p) => p.startsWith(commonRoot))
-    : allPaths
+  const skillPaths = commonRoot ? allPaths.filter((p) => p.startsWith(commonRoot)) : allPaths
 
   // Strip common root for preview
   const relativePaths = skillPaths.map((p) =>
-    commonRoot && p.startsWith(commonRoot) ? p.slice(commonRoot.length) : p,
+    commonRoot && p.startsWith(commonRoot) ? p.slice(commonRoot.length) : p
   )
 
   return {
@@ -1383,7 +1366,7 @@ export async function previewUserSkillZip(zipFile: File): Promise<ZipSkillPrevie
   // instead of buffering them (decompression-bomb guard).
   if (zipFile.size > ZIP_IMPORT_LIMITS.MAX_TOTAL_SIZE) {
     throw new Error(
-      `ZIP archive is too large (${zipFile.size} bytes; limit: ${ZIP_IMPORT_LIMITS.MAX_TOTAL_SIZE} bytes).`,
+      `ZIP archive is too large (${zipFile.size} bytes; limit: ${ZIP_IMPORT_LIMITS.MAX_TOTAL_SIZE} bytes).`
     )
   }
   const buffer = await zipFile.arrayBuffer()
@@ -1405,14 +1388,14 @@ export async function previewUserSkillZip(zipFile: File): Promise<ZipSkillPrevie
 
   // Build skill entries for each SKILL.md found
   const skills = skillMdPaths.map((mdPath) =>
-    buildSkillEntry(allPaths, mdPath, unzipped, fallbackDirName),
+    buildSkillEntry(allPaths, mdPath, unzipped, fallbackDirName)
   )
 
   // Validate dirNames — they must be safe identifiers.
   for (const skill of skills) {
     if (!/^[a-zA-Z][a-zA-Z0-9-]*$/.test(skill.dirName)) {
       throw new Error(
-        `Invalid skill name "${skill.dirName}". Skill folder names must start with a letter and contain only letters, digits, and hyphens (e.g. "my-skill").`,
+        `Invalid skill name "${skill.dirName}". Skill folder names must start with a letter and contain only letters, digits, and hyphens (e.g. "my-skill").`
       )
     }
   }
@@ -1445,7 +1428,7 @@ async function writeZipSkillToOpfs(
   dirName: string,
   commonRoot: string,
   /** Pre-created directory handle — skips the internal removal when the caller already staged the target. */
-  precreatedDir?: FileSystemDirectoryHandle,
+  precreatedDir?: FileSystemDirectoryHandle
 ): Promise<number> {
   let skillDir: FileSystemDirectoryHandle
   if (precreatedDir) {
@@ -1472,9 +1455,7 @@ async function writeZipSkillToOpfs(
     if (commonRoot && !path.startsWith(commonRoot)) continue
 
     // Strip common root prefix
-    const relPath = commonRoot && path.startsWith(commonRoot)
-      ? path.slice(commonRoot.length)
-      : path
+    const relPath = commonRoot && path.startsWith(commonRoot) ? path.slice(commonRoot.length) : path
 
     // Split into path segments and navigate/create intermediate dirs
     const parts = relPath.split('/').filter(Boolean)
@@ -1512,7 +1493,7 @@ async function writeZipSkillToOpfs(
  */
 async function writeSkillFiles(
   dirHandle: FileSystemDirectoryHandle,
-  files: Record<string, Uint8Array>,
+  files: Record<string, Uint8Array>
 ): Promise<void> {
   for (const [path, data] of Object.entries(files)) {
     const parts = path.split('/').filter(Boolean)
@@ -1534,11 +1515,11 @@ async function writeSkillFiles(
  * close during the import window.
  */
 async function readStagedBackup(
-  stagedDir: FileSystemDirectoryHandle,
+  stagedDir: FileSystemDirectoryHandle
 ): Promise<Record<string, Uint8Array>> {
   const readRecursive = async (
     dirHandle: FileSystemDirectoryHandle,
-    prefix: string,
+    prefix: string
   ): Promise<Record<string, Uint8Array>> => {
     const out: Record<string, Uint8Array> = {}
     for await (const [name, entry] of dirHandle.entries()) {
@@ -1586,7 +1567,7 @@ async function readStagedBackup(
  */
 export async function importUserSkillZip(
   preview: ZipSkillPreview,
-  options: { ifAbsent?: boolean } = {},
+  options: { ifAbsent?: boolean } = {}
 ): Promise<number> {
   const skills = preview.isBundle ? (preview.skills ?? []) : preview.skill ? [preview.skill] : []
 
@@ -1601,7 +1582,7 @@ export async function importUserSkillZip(
   for (const s of skills) {
     if (seenDirNames.has(s.dirName)) {
       throw new Error(
-        `ZIP bundle contains duplicate skill folders ("${s.dirName}") — each skill must live in its own folder.`,
+        `ZIP bundle contains duplicate skill folders ("${s.dirName}") — each skill must live in its own folder.`
       )
     }
     seenDirNames.add(s.dirName)
@@ -1610,7 +1591,7 @@ export async function importUserSkillZip(
   const runId = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
   const dirNames = [...seenDirNames].sort()
   return withImportSerialization(runId, dirNames, () =>
-    importUserSkillZipLocked(preview, skills, dirNames, runId, options),
+    importUserSkillZipLocked(preview, skills, dirNames, runId, options)
   )
 }
 
@@ -1625,7 +1606,7 @@ export async function importUserSkillZip(
  */
 export async function importUserSkillZipPrelocked(
   preview: ZipSkillPreview,
-  options: { ifAbsent?: boolean } = {},
+  options: { ifAbsent?: boolean } = {}
 ): Promise<number> {
   const skills = preview.isBundle ? (preview.skills ?? []) : preview.skill ? [preview.skill] : []
   if (skills.length === 0) return 0
@@ -1634,7 +1615,7 @@ export async function importUserSkillZipPrelocked(
   for (const s of skills) {
     if (seenDirNames.has(s.dirName)) {
       throw new Error(
-        `ZIP bundle contains duplicate skill folders ("${s.dirName}") — each skill must live in its own folder.`,
+        `ZIP bundle contains duplicate skill folders ("${s.dirName}") — each skill must live in its own folder.`
       )
     }
     seenDirNames.add(s.dirName)
@@ -1652,7 +1633,7 @@ async function importUserSkillZipLocked(
   skills: ZipSkillEntry[],
   dirNames: string[],
   runId: string,
-  options: { ifAbsent?: boolean },
+  options: { ifAbsent?: boolean }
 ): Promise<number> {
   {
     if (options.ifAbsent) {
@@ -1684,7 +1665,7 @@ async function importUserSkillZipLocked(
  */
 export async function withSkillImportSerialization<T>(
   dirNames: string[],
-  fn: () => Promise<T>,
+  fn: () => Promise<T>
 ): Promise<T> {
   const unique = [...new Set(dirNames)].sort()
   if (unique.length === 0) return fn()
@@ -1696,7 +1677,7 @@ async function importUserSkillZipInner(
   preview: ZipSkillPreview,
   skills: ZipSkillEntry[],
   runId: string,
-  writeFolder?: (target: FileSystemDirectoryHandle) => Promise<number>,
+  writeFolder?: (target: FileSystemDirectoryHandle) => Promise<number>
 ): Promise<number> {
   const { _raw } = preview
 
@@ -1731,12 +1712,9 @@ async function importUserSkillZipInner(
         const file = await (entry as FileSystemFileHandle).getFile()
         total += file.size
         count++
-        if (
-          total > ZIP_IMPORT_LIMITS.MAX_TOTAL_SIZE ||
-          count > ZIP_IMPORT_LIMITS.MAX_ENTRIES
-        ) {
+        if (total > ZIP_IMPORT_LIMITS.MAX_TOTAL_SIZE || count > ZIP_IMPORT_LIMITS.MAX_ENTRIES) {
           throw new Error(
-            `Existing skill "${dirName}" exceeds the backup size limit (${total} bytes) — refusing to overwrite it.`,
+            `Existing skill "${dirName}" exceeds the backup size limit (${total} bytes) — refusing to overwrite it.`
           )
         }
       }
@@ -1792,7 +1770,7 @@ async function importUserSkillZipInner(
         restoreFailures.push(dirName)
         console.warn(
           `[UserSkillsScanner] Failed to restore ${dirName} after staging failure:`,
-          restoreErr,
+          restoreErr
         )
       }
     }
@@ -1830,9 +1808,7 @@ async function importUserSkillZipInner(
   // an installed skill. The record is written BEFORE any bytes hit the
   // target and cleared after the last file lands.
   const freshTargetsFile = 'fresh-targets.json'
-  const freshTargets: string[] = skills
-    .map((s) => s.dirName)
-    .filter((d) => !backedUp.has(d))
+  const freshTargets: string[] = skills.map((s) => s.dirName).filter((d) => !backedUp.has(d))
   const writeFreshTargets = async (names: string[]): Promise<void> => {
     const handle = await runDir.getFileHandle(freshTargetsFile, { create: true })
     const writable = await handle.createWritable()
@@ -1850,7 +1826,7 @@ async function importUserSkillZipInner(
       // is part of the same rollback path as any other pre-write failure).
       console.warn(
         `[UserSkillsScanner] Failed to record fresh-import targets for run ${runId}:`,
-        recordErr,
+        recordErr
       )
       const restoreFailures: string[] = []
       for (const dirName of backedUp) {
@@ -1864,7 +1840,7 @@ async function importUserSkillZipInner(
           restoreFailures.push(dirName)
           console.warn(
             `[UserSkillsScanner] Failed to restore ${dirName} after fresh-target record failure:`,
-            restoreErr,
+            restoreErr
           )
         }
       }
@@ -1874,7 +1850,7 @@ async function importUserSkillZipInner(
         } catch (cleanupErr) {
           console.warn(
             `[UserSkillsScanner] Failed to clean up import backup staging ${runId}:`,
-            cleanupErr,
+            cleanupErr
           )
         }
       } else {
@@ -1886,14 +1862,14 @@ async function importUserSkillZipInner(
         } catch (stateErr) {
           console.warn(
             `[UserSkillsScanner] Failed to persist rollback-failure state for run ${runId}:`,
-            stateErr,
+            stateErr
           )
         }
       }
       throw new Error(
         `Failed to record fresh-import targets for recovery: ${
           recordErr instanceof Error ? recordErr.message : String(recordErr)
-        }`,
+        }`
       )
     }
   }
@@ -1922,7 +1898,7 @@ async function importUserSkillZipInner(
           // clears the record on the success path.
           console.warn(
             `[UserSkillsScanner] Failed to update fresh-target record for ${s.dirName}:`,
-            recordErr,
+            recordErr
           )
         }
       }
@@ -1934,17 +1910,14 @@ async function importUserSkillZipInner(
     try {
       await writeImportRunState(runDir, { status: 'import-complete' })
     } catch (stateErr) {
-      console.warn(
-        `[UserSkillsScanner] Failed to mark run ${runId} import-complete:`,
-        stateErr,
-      )
+      console.warn(`[UserSkillsScanner] Failed to mark run ${runId} import-complete:`, stateErr)
     }
     try {
       await backupsRoot.removeEntry(runId, { recursive: true })
     } catch (cleanupErr) {
       console.warn(
         `[UserSkillsScanner] Failed to clean up import backup staging ${runId}:`,
-        cleanupErr,
+        cleanupErr
       )
     }
     return total
@@ -1969,10 +1942,7 @@ async function importUserSkillZipInner(
         }
       } catch (restoreErr) {
         rollbackFailures.push(dirName)
-        console.warn(
-          `[UserSkillsScanner] Failed to roll back ${dirName}:`,
-          restoreErr,
-        )
+        console.warn(`[UserSkillsScanner] Failed to roll back ${dirName}:`, restoreErr)
       }
     }
     for (const s of skills) {
@@ -1992,7 +1962,7 @@ async function importUserSkillZipInner(
         rollbackFailures.push(s.dirName)
         console.warn(
           `[UserSkillsScanner] Failed to roll back untouched skill ${s.dirName}:`,
-          restoreErr,
+          restoreErr
         )
       }
     }
@@ -2006,11 +1976,11 @@ async function importUserSkillZipInner(
       } catch (stateErr) {
         console.warn(
           `[UserSkillsScanner] Failed to persist rollback-failure state for run ${runId}:`,
-          stateErr,
+          stateErr
         )
       }
       console.error(
-        `[UserSkillsScanner] Rollback failed for: ${rollbackFailures.join(', ')} — the previous versions will be restored on the next scan.`,
+        `[UserSkillsScanner] Rollback failed for: ${rollbackFailures.join(', ')} — the previous versions will be restored on the next scan.`
       )
       // The staged backups are the only remaining copy of the failed
       // restores — keep the run directory (return instead of falling
@@ -2023,7 +1993,7 @@ async function importUserSkillZipInner(
     } catch (cleanupErr) {
       console.warn(
         `[UserSkillsScanner] Failed to clean up import backup staging ${runId}:`,
-        cleanupErr,
+        cleanupErr
       )
     }
     throw e
@@ -2041,7 +2011,7 @@ async function importUserSkillZipInner(
  */
 async function readUserSkillDir(
   userDir: FileSystemDirectoryHandle,
-  dirName: string,
+  dirName: string
 ): Promise<Record<string, Uint8Array> | null> {
   // Aggregate cap for the existing tree being read into memory: an
   // overwrite-import only promises the INCOMING zip is within limits — the
@@ -2051,7 +2021,7 @@ async function readUserSkillDir(
   let fileCount = 0
   const readRecursive = async (
     dirHandle: FileSystemDirectoryHandle,
-    prefix: string,
+    prefix: string
   ): Promise<Record<string, Uint8Array>> => {
     const out: Record<string, Uint8Array> = {}
     for await (const [name, entry] of dirHandle.entries()) {
@@ -2068,7 +2038,7 @@ async function readUserSkillDir(
           fileCount > ZIP_IMPORT_LIMITS.MAX_ENTRIES
         ) {
           throw new Error(
-            `Existing skill "${dirName}" exceeds the backup size limit — refusing to read it for overwrite.`,
+            `Existing skill "${dirName}" exceeds the backup size limit — refusing to read it for overwrite.`
           )
         }
         out[path] = new Uint8Array(await file.arrayBuffer())
@@ -2095,7 +2065,7 @@ async function restoreUserSkillDir(
   userDir: FileSystemDirectoryHandle,
   dirName: string,
   files: Record<string, Uint8Array>,
-  runId: string,
+  runId: string
 ): Promise<void> {
   try {
     await userDir.removeEntry(dirName, { recursive: true })
@@ -2139,9 +2109,7 @@ async function restoreUserSkillDir(
  * Build a FileEntry tree from a flat list of slash-separated paths.
  * Used for zip preview (zip entries are flat, not hierarchical).
  */
-function buildFileTreeFromPaths(
-  paths: string[],
-): import('./skill-folder-utils').FileEntry[] {
+function buildFileTreeFromPaths(paths: string[]): import('./skill-folder-utils').FileEntry[] {
   const root: import('./skill-folder-utils').FileEntry[] = []
 
   for (const path of paths) {

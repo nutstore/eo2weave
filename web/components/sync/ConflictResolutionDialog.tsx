@@ -35,7 +35,10 @@ interface ResolutionOption {
 /**
  * Get resolution options based on conflict state
  */
-function getResolutionOptions(conflict: ConflictDetail, t: (key: string) => string): ResolutionOption[] {
+function getResolutionOptions(
+  conflict: ConflictDetail,
+  t: (key: string) => string
+): ResolutionOption[] {
   const options: ResolutionOption[] = []
 
   // OPFS version (our changes)
@@ -46,7 +49,7 @@ function getResolutionOptions(conflict: ConflictDetail, t: (key: string) => stri
       ? t('settings.syncPanel.conflictResolution.keepOpfsDescriptionModified')
       : t('settings.syncPanel.conflictResolution.keepOpfsDescriptionNew'),
     icon: (
-      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -65,7 +68,7 @@ function getResolutionOptions(conflict: ConflictDetail, t: (key: string) => stri
       label: t('settings.syncPanel.conflictResolution.keepNativeVersion'),
       description: t('settings.syncPanel.conflictResolution.keepNativeDescription'),
       icon: (
-        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -84,7 +87,7 @@ function getResolutionOptions(conflict: ConflictDetail, t: (key: string) => stri
     label: t('settings.syncPanel.conflictResolution.skipThisFile'),
     description: t('settings.syncPanel.conflictResolution.skipThisFileDescription'),
     icon: (
-      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -151,7 +154,8 @@ export const ConflictResolutionDialog: React.FC<ConflictResolutionDialogProps> =
 
   const cr = {
     title: t('settings.syncPanel.conflictResolution.title'),
-    conflictDescription: (path: string) => t('settings.syncPanel.conflictResolution.conflictDescription', { path }),
+    conflictDescription: (path: string) =>
+      t('settings.syncPanel.conflictResolution.conflictDescription', { path }),
     opfsVersionTime: t('settings.syncPanel.conflictResolution.opfsVersionTime'),
     nativeVersionTime: t('settings.syncPanel.conflictResolution.nativeVersionTime'),
     selectResolution: t('settings.syncPanel.conflictResolution.selectResolution'),
@@ -159,8 +163,10 @@ export const ConflictResolutionDialog: React.FC<ConflictResolutionDialogProps> =
     nativeVersion: t('settings.syncPanel.conflictResolution.nativeVersion'),
     noContent: t('settings.syncPanel.conflictResolution.noContent'),
     fileNotExist: t('settings.syncPanel.conflictResolution.fileNotExist'),
-    binaryFilePreview: (source: string) => t('settings.syncPanel.conflictResolution.binaryFilePreview', { source }),
-    noReadableContent: (source: string) => t('settings.syncPanel.conflictResolution.noReadableContent', { source }),
+    binaryFilePreview: (source: string) =>
+      t('settings.syncPanel.conflictResolution.binaryFilePreview', { source }),
+    noReadableContent: (source: string) =>
+      t('settings.syncPanel.conflictResolution.noReadableContent', { source }),
     emptyFile: (source: string) => t('settings.syncPanel.conflictResolution.emptyFile', { source }),
     contentTruncated: t('settings.syncPanel.conflictResolution.contentTruncated'),
     whyConflict: t('settings.syncPanel.conflictResolution.whyConflict'),
@@ -189,7 +195,10 @@ export const ConflictResolutionDialog: React.FC<ConflictResolutionDialogProps> =
           try {
             const manager = await getWorkspaceManager()
             const runtime = await manager.getWorkspace(conflict.opfsVersion.workspaceId)
-            return await runtime?.readFile(conflict.path, undefined, { policy: 'prefer_native' }) ?? null
+            return (
+              (await runtime?.readFile(conflict.path, undefined, { policy: 'prefer_native' })) ??
+              null
+            )
           } catch {
             return null
           }
@@ -200,11 +209,18 @@ export const ConflictResolutionDialog: React.FC<ConflictResolutionDialogProps> =
         ])
         if (cancelled) return
         const nativeConnected = nativeResult?.source === 'native'
-        const nativeContent = nativeConnected && typeof nativeResult.content === 'string' ? nativeResult.content : null
+        const nativeContent =
+          nativeConnected && typeof nativeResult.content === 'string' ? nativeResult.content : null
 
-        const binaryMessage = t('settings.syncPanel.conflictResolution.binaryFilePreview', { source: 'OPFS' })
-        const noReadableMessage = t('settings.syncPanel.conflictResolution.noReadableContent', { source: 'OPFS' })
-        const emptyMessage = t('settings.syncPanel.conflictResolution.emptyFile', { source: 'OPFS' })
+        const binaryMessage = t('settings.syncPanel.conflictResolution.binaryFilePreview', {
+          source: 'OPFS',
+        })
+        const noReadableMessage = t('settings.syncPanel.conflictResolution.noReadableContent', {
+          source: 'OPFS',
+        })
+        const emptyMessage = t('settings.syncPanel.conflictResolution.emptyFile', {
+          source: 'OPFS',
+        })
         const truncatedMessage = t('settings.syncPanel.conflictResolution.contentTruncated')
         const nativeNotConnected = t('settings.syncPanel.conflictResolution.nativeNotConnected')
         const nativeVersionLabel = t('settings.syncPanel.conflictResolution.nativeVersion')
@@ -226,9 +242,15 @@ export const ConflictResolutionDialog: React.FC<ConflictResolutionDialogProps> =
                 conflict.path,
                 nativeContent,
                 nativeConnected ? '' : nativeNotConnected,
-                t('settings.syncPanel.conflictResolution.binaryFilePreview', { source: nativeVersionLabel }),
-                t('settings.syncPanel.conflictResolution.noReadableContent', { source: nativeVersionLabel }),
-                t('settings.syncPanel.conflictResolution.emptyFile', { source: nativeVersionLabel }),
+                t('settings.syncPanel.conflictResolution.binaryFilePreview', {
+                  source: nativeVersionLabel,
+                }),
+                t('settings.syncPanel.conflictResolution.noReadableContent', {
+                  source: nativeVersionLabel,
+                }),
+                t('settings.syncPanel.conflictResolution.emptyFile', {
+                  source: nativeVersionLabel,
+                }),
                 truncatedMessage
               )
             : null,
@@ -240,7 +262,9 @@ export const ConflictResolutionDialog: React.FC<ConflictResolutionDialogProps> =
       }
     }
     void loadPreviews()
-    return () => { cancelled = true }
+    return () => {
+      cancelled = true
+    }
   }, [conflict, t])
 
   /**
@@ -261,14 +285,14 @@ export const ConflictResolutionDialog: React.FC<ConflictResolutionDialogProps> =
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
-      <div className="bg-card dark:bg-card rounded-xl shadow-2xl max-w-4xl w-full mx-4 max-h-[90vh] overflow-hidden flex flex-col">
+      <div className="mx-4 flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl bg-card shadow-2xl dark:bg-card">
         {/* Header */}
-        <div className="px-6 py-4 border-b border dark:border-border bg-muted dark:bg-muted">
+        <div className="border border-b bg-muted px-6 py-4 dark:border-border dark:bg-muted">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-warning-bg flex items-center justify-center">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-warning-bg">
                 <svg
-                  className="w-6 h-6 text-warning"
+                  className="h-6 w-6 text-warning"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
@@ -282,17 +306,19 @@ export const ConflictResolutionDialog: React.FC<ConflictResolutionDialogProps> =
                 </svg>
               </div>
               <div>
-                <h2 className="text-lg font-semibold text-secondary dark:text-foreground">{cr.title}</h2>
-                <p className="text-sm text-tertiary dark:text-muted mt-0.5">
+                <h2 className="text-lg font-semibold text-secondary dark:text-foreground">
+                  {cr.title}
+                </h2>
+                <p className="text-tertiary mt-0.5 text-sm dark:text-muted">
                   {cr.conflictDescription(conflict.path)}
                 </p>
               </div>
             </div>
             <button
               onClick={onCancel}
-              className="text-tertiary hover:text-neutral-600 dark:text-muted dark:hover:text-muted transition-colors"
+              className="text-tertiary transition-colors hover:text-neutral-600 dark:text-muted dark:hover:text-muted"
             >
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -324,27 +350,29 @@ export const ConflictResolutionDialog: React.FC<ConflictResolutionDialogProps> =
 
         {/* Content */}
         <div className="flex-1 overflow-auto p-6">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
+          <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
             {/* Resolution Options */}
-            <div className="lg:col-span-1 space-y-3">
-              <h3 className="text-sm font-medium text-secondary dark:text-muted mb-3">{cr.selectResolution}</h3>
+            <div className="space-y-3 lg:col-span-1">
+              <h3 className="mb-3 text-sm font-medium text-secondary dark:text-muted">
+                {cr.selectResolution}
+              </h3>
               {options.map((option) => (
                 <button
                   key={option.value}
                   onClick={() => setSelectedOption(option.value)}
-                  className={`w-full text-left p-4 rounded-lg border-2 transition-all ${
+                  className={`w-full rounded-lg border-2 p-4 text-left transition-all ${
                     selectedOption === option.value
                       ? `border-${option.color}-500 bg-${option.color}-50`
-                      : 'border hover:border-neutral-300 dark:border-border dark:hover:border-border bg-card'
+                      : 'border bg-card hover:border-neutral-300 dark:border-border dark:hover:border-border'
                   }`}
                 >
                   <div className="flex items-start gap-3">
                     <div
-                      className={`flex-shrink-0 w-10 h-10 rounded-lg bg-${option.color}-100 flex items-center justify-center text-${option.color}-600`}
+                      className={`h-10 w-10 flex-shrink-0 rounded-lg bg-${option.color}-100 flex items-center justify-center text-${option.color}-600`}
                     >
                       {option.icon}
                     </div>
-                    <div className="flex-1 min-w-0">
+                    <div className="min-w-0 flex-1">
                       <h4
                         className={`text-sm font-medium ${
                           selectedOption === option.value
@@ -355,7 +383,7 @@ export const ConflictResolutionDialog: React.FC<ConflictResolutionDialogProps> =
                         {option.label}
                       </h4>
                       <p
-                        className={`text-xs mt-1 ${
+                        className={`mt-1 text-xs ${
                           selectedOption === option.value
                             ? `text-${option.color}-700`
                             : 'text-tertiary dark:text-muted'
@@ -370,25 +398,23 @@ export const ConflictResolutionDialog: React.FC<ConflictResolutionDialogProps> =
             </div>
 
             {/* Preview Panels */}
-            <div className="lg:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:col-span-2">
               {/* OPFS Version Preview */}
-              <div className="flex flex-col bg-muted dark:bg-muted rounded-lg overflow-hidden">
-                <div className="px-3 py-2 border-b border dark:border-border bg-primary-50 dark:bg-primary-100/30">
-                  <h4 className="text-sm font-medium text-primary-700">
-                    {cr.opfsVersion}
-                  </h4>
+              <div className="flex flex-col overflow-hidden rounded-lg bg-muted dark:bg-muted">
+                <div className="border border-b bg-primary-50 px-3 py-2 dark:border-border dark:bg-primary-100/30">
+                  <h4 className="text-sm font-medium text-primary-700">{cr.opfsVersion}</h4>
                 </div>
-                <div className="flex-1 overflow-auto p-4 bg-card dark:bg-card">
+                <div className="flex-1 overflow-auto bg-card p-4 dark:bg-card">
                   {loading ? (
-                    <div className="flex items-center justify-center h-full">
-                      <div className="w-6 h-6 border-2 border-primary-500 border-t-transparent rounded-full animate-spin" />
+                    <div className="flex h-full items-center justify-center">
+                      <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary-500 border-t-transparent" />
                     </div>
                   ) : previewContent.opfs ? (
-                    <pre className="text-xs text-secondary dark:text-muted whitespace-pre-wrap break-all font-mono">
+                    <pre className="whitespace-pre-wrap break-all font-mono text-xs text-secondary dark:text-muted">
                       {previewContent.opfs}
                     </pre>
                   ) : (
-                    <div className="flex items-center justify-center h-full text-tertiary dark:text-muted text-sm">
+                    <div className="text-tertiary flex h-full items-center justify-center text-sm dark:text-muted">
                       {cr.noContent}
                     </div>
                   )}
@@ -396,23 +422,21 @@ export const ConflictResolutionDialog: React.FC<ConflictResolutionDialogProps> =
               </div>
 
               {/* Native Version Preview */}
-              <div className="flex flex-col bg-muted dark:bg-muted rounded-lg overflow-hidden">
-                <div className="px-3 py-2 border-b border dark:border-border bg-success-bg dark:bg-success-200/10">
-                  <h4 className="text-sm font-medium text-green-900">
-                    {cr.nativeVersion}
-                  </h4>
+              <div className="flex flex-col overflow-hidden rounded-lg bg-muted dark:bg-muted">
+                <div className="border border-b bg-success-bg px-3 py-2 dark:border-border dark:bg-success-200/10">
+                  <h4 className="text-sm font-medium text-green-900">{cr.nativeVersion}</h4>
                 </div>
-                <div className="flex-1 overflow-auto p-4 bg-card dark:bg-card">
+                <div className="flex-1 overflow-auto bg-card p-4 dark:bg-card">
                   {loading ? (
-                    <div className="flex items-center justify-center h-full">
-                      <div className="w-6 h-6 border-2 border-green-500 border-t-transparent rounded-full animate-spin" />
+                    <div className="flex h-full items-center justify-center">
+                      <div className="h-6 w-6 animate-spin rounded-full border-2 border-green-500 border-t-transparent" />
                     </div>
                   ) : previewContent.native ? (
-                    <pre className="text-xs text-secondary dark:text-muted whitespace-pre-wrap break-all font-mono">
+                    <pre className="whitespace-pre-wrap break-all font-mono text-xs text-secondary dark:text-muted">
                       {previewContent.native}
                     </pre>
                   ) : (
-                    <div className="flex items-center justify-center h-full text-tertiary dark:text-muted text-sm">
+                    <div className="text-tertiary flex h-full items-center justify-center text-sm dark:text-muted">
                       {conflict.nativeVersion.exists ? cr.noContent : cr.fileNotExist}
                     </div>
                   )}
@@ -422,10 +446,10 @@ export const ConflictResolutionDialog: React.FC<ConflictResolutionDialogProps> =
           </div>
 
           {/* Conflict explanation */}
-          <div className="bg-warning-bg dark:bg-warning-bg border border-warning dark:border-warning rounded-lg p-4">
+          <div className="rounded-lg border border-warning bg-warning-bg p-4 dark:border-warning dark:bg-warning-bg">
             <div className="flex items-start gap-3">
               <svg
-                className="w-5 h-5 text-warning flex-shrink-0 mt-0.5"
+                className="mt-0.5 h-5 w-5 flex-shrink-0 text-warning"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -438,14 +462,12 @@ export const ConflictResolutionDialog: React.FC<ConflictResolutionDialogProps> =
                 />
               </svg>
               <div className="flex-1">
-                <h4 className="text-sm font-medium text-warning dark:text-warning-200 mb-1">
+                <h4 className="mb-1 text-sm font-medium text-warning dark:text-warning-200">
                   {cr.whyConflict}
                 </h4>
-                <p className="text-xs text-warning dark:text-warning leading-relaxed">
+                <p className="text-xs leading-relaxed text-warning dark:text-warning">
                   {cr.conflictExplanation}
-                  {conflict.nativeVersion.exists
-                    ? cr.ifKeepNativeExists
-                    : cr.ifKeepNativeNotExists}
+                  {conflict.nativeVersion.exists ? cr.ifKeepNativeExists : cr.ifKeepNativeNotExists}
                 </p>
               </div>
             </div>
@@ -453,27 +475,29 @@ export const ConflictResolutionDialog: React.FC<ConflictResolutionDialogProps> =
         </div>
 
         {/* Footer Actions */}
-        <div className="px-6 py-4 border-t border dark:border-border bg-muted dark:bg-muted">
+        <div className="border border-t bg-muted px-6 py-4 dark:border-border dark:bg-muted">
           <div className="flex items-center justify-between">
             <button
               onClick={handleSkipAll}
-              className="text-sm text-neutral-600 hover:text-primary dark:text-muted dark:hover:text-muted transition-colors"
+              className="text-sm text-neutral-600 transition-colors hover:text-primary dark:text-muted dark:hover:text-muted"
             >
               {cr.skipThisConflict}
             </button>
             <div className="flex items-center gap-3">
               <button
                 onClick={onCancel}
-                className="px-4 py-2 text-sm font-medium text-secondary bg-card border dark:border-border dark:bg-card dark:text-muted dark:hover:bg-muted rounded-lg hover:bg-muted transition-all"
+                className="rounded-lg border bg-card px-4 py-2 text-sm font-medium text-secondary transition-all hover:bg-muted dark:border-border dark:bg-card dark:text-muted dark:hover:bg-muted"
               >
                 {t('common.cancel')}
               </button>
               <button
                 onClick={handleResolve}
-                disabled={!selectedOption || (selectedOption === 'native' && !conflict.nativeVersion.exists)}
-                className="px-5 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700 disabled:bg-primary-100 disabled:cursor-not-allowed transition-all flex items-center gap-2"
+                disabled={
+                  !selectedOption || (selectedOption === 'native' && !conflict.nativeVersion.exists)
+                }
+                className="flex items-center gap-2 rounded-lg bg-primary-600 px-5 py-2 text-sm font-medium text-white transition-all hover:bg-primary-700 disabled:cursor-not-allowed disabled:bg-primary-100"
               >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path
                     strokeLinecap="round"
                     strokeLinejoin="round"

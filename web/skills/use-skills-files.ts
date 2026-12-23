@@ -15,7 +15,7 @@ import type { VfsDirEntry } from '@/agent/tools/vfs-backend'
 
 export interface SkillFileNode {
   name: string
-  path: string          // full relative path from .skills/ root
+  path: string // full relative path from .skills/ root
   kind: 'file' | 'directory'
   children?: SkillFileNode[]
   /** Whether children have been loaded (for lazy directory expansion) */
@@ -40,7 +40,13 @@ function entriesToNodes(entries: VfsDirEntry[]): SkillFileNode[] {
   dirs.sort((a, b) => a.name.localeCompare(b.name))
   files.sort((a, b) => a.name.localeCompare(b.name))
   return [
-    ...dirs.map((d) => ({ name: d.name, path: d.path, kind: 'directory' as const, children: undefined, expanded: false })),
+    ...dirs.map((d) => ({
+      name: d.name,
+      path: d.path,
+      kind: 'directory' as const,
+      children: undefined,
+      expanded: false,
+    })),
     ...files.map((f) => ({ name: f.name, path: f.path, kind: 'file' as const })),
   ]
 }
@@ -99,14 +105,17 @@ export function useSkillsFiles(skillDir: string | null) {
   }, [])
 
   /** Toggle directory expansion */
-  const toggleDirectory = useCallback(async (node: SkillFileNode) => {
-    if (node.kind !== 'directory') return
-    if (!node.expanded && node.children === undefined) {
-      await loadChildren(node)
-    } else {
-      setTree((prev) => patchNode(prev, node.path, (n) => ({ ...n, expanded: !n.expanded })))
-    }
-  }, [loadChildren])
+  const toggleDirectory = useCallback(
+    async (node: SkillFileNode) => {
+      if (node.kind !== 'directory') return
+      if (!node.expanded && node.children === undefined) {
+        await loadChildren(node)
+      } else {
+        setTree((prev) => patchNode(prev, node.path, (n) => ({ ...n, expanded: !n.expanded })))
+      }
+    },
+    [loadChildren]
+  )
 
   /** Read a file's content */
   const readFile = useCallback(async (path: string): Promise<string> => {
@@ -117,35 +126,47 @@ export function useSkillsFiles(skillDir: string | null) {
   }, [])
 
   /** Write file content (creates parent directories as needed) */
-  const writeFile = useCallback(async (path: string, content: string): Promise<void> => {
-    const backend = getBackend()
-    await backend.writeFile(path, content)
-    // If this is a new file, we need to refresh the tree to show it
-    // Check if the file is already in the tree
-    const existing = findNode(tree, path)
-    if (!existing) {
-      reload()
-    }
-  }, [tree, reload])
+  const writeFile = useCallback(
+    async (path: string, content: string): Promise<void> => {
+      const backend = getBackend()
+      await backend.writeFile(path, content)
+      // If this is a new file, we need to refresh the tree to show it
+      // Check if the file is already in the tree
+      const existing = findNode(tree, path)
+      if (!existing) {
+        reload()
+      }
+    },
+    [tree, reload]
+  )
 
   /** Create a new file */
-  const createFile = useCallback(async (path: string, content: string = ''): Promise<void> => {
-    await writeFile(path, content)
-  }, [writeFile])
+  const createFile = useCallback(
+    async (path: string, content: string = ''): Promise<void> => {
+      await writeFile(path, content)
+    },
+    [writeFile]
+  )
 
   /** Delete a file */
-  const deleteFile = useCallback(async (path: string): Promise<void> => {
-    const backend = getBackend()
-    await backend.deleteFile(path)
-    reload()
-  }, [reload])
+  const deleteFile = useCallback(
+    async (path: string): Promise<void> => {
+      const backend = getBackend()
+      await backend.deleteFile(path)
+      reload()
+    },
+    [reload]
+  )
 
   /** Delete a directory */
-  const deleteDir = useCallback(async (path: string): Promise<void> => {
-    const backend = getBackend()
-    await backend.deleteDir(path)
-    reload()
-  }, [reload])
+  const deleteDir = useCallback(
+    async (path: string): Promise<void> => {
+      const backend = getBackend()
+      await backend.deleteDir(path)
+      reload()
+    },
+    [reload]
+  )
 
   /** Check if a path exists */
   const exists = useCallback(async (path: string): Promise<boolean> => {
@@ -154,15 +175,18 @@ export function useSkillsFiles(skillDir: string | null) {
   }, [])
 
   /** Rename / move a file or directory */
-  const rename = useCallback(async (oldPath: string, newName: string): Promise<void> => {
-    const backend = getBackend()
-    // Build new path: replace the last segment of oldPath with newName
-    const parts = oldPath.split('/')
-    parts[parts.length - 1] = newName
-    const newPath = parts.join('/')
-    await backend.rename(oldPath, newPath)
-    reload()
-  }, [reload])
+  const rename = useCallback(
+    async (oldPath: string, newName: string): Promise<void> => {
+      const backend = getBackend()
+      // Build new path: replace the last segment of oldPath with newName
+      const parts = oldPath.split('/')
+      parts[parts.length - 1] = newName
+      const newPath = parts.join('/')
+      await backend.rename(oldPath, newPath)
+      reload()
+    },
+    [reload]
+  )
 
   return {
     tree,

@@ -46,7 +46,11 @@ export const detectConflictsExecutor: ToolExecutor = async (args, context) => {
   }
 
   // TODO: detectSyncConflicts needs per-path handle resolution for multi-root
-  const { handle: dirHandle } = await resolveNativeDirectoryHandleForPath('', context.directoryHandle, context.workspaceId)
+  const { handle: dirHandle } = await resolveNativeDirectoryHandleForPath(
+    '',
+    context.directoryHandle,
+    context.workspaceId
+  )
   if (!dirHandle) {
     return toolErrorJson(
       'detect_conflicts',
@@ -66,20 +70,24 @@ export const detectConflictsExecutor: ToolExecutor = async (args, context) => {
       })
     }
 
-    return toolOkJson('detect_conflicts', {
-      hasConflicts: true,
-      conflicts: conflicts.map((c) => ({
-        path: c.path,
-        conflictType: 'mtime_or_marker',
-        resolvableByEdit: true,
-        opfsMtime: c.opfsMtime,
-        currentFsMtime: c.currentFsMtime,
-      })),
-      message:
-        `Detected ${conflicts.length} conflict(s). ` +
-        'Text conflicts are materialized with <<<<<<< / ======= / >>>>>>> markers in OPFS. ' +
-        'Please resolve markers with edit, then re-run detect_conflicts.',
-    }, { requiresResolution: true })
+    return toolOkJson(
+      'detect_conflicts',
+      {
+        hasConflicts: true,
+        conflicts: conflicts.map((c) => ({
+          path: c.path,
+          conflictType: 'mtime_or_marker',
+          resolvableByEdit: true,
+          opfsMtime: c.opfsMtime,
+          currentFsMtime: c.currentFsMtime,
+        })),
+        message:
+          `Detected ${conflicts.length} conflict(s). ` +
+          'Text conflicts are materialized with <<<<<<< / ======= / >>>>>>> markers in OPFS. ' +
+          'Please resolve markers with edit, then re-run detect_conflicts.',
+      },
+      { requiresResolution: true }
+    )
   } catch (err) {
     return toolErrorJson(
       'detect_conflicts',
@@ -118,7 +126,11 @@ export const createCheckpointExecutor: ToolExecutor = async (args, context) => {
     return JSON.stringify({ error: 'No active workspace' })
   }
 
-  const { handle: dirHandle } = await resolveNativeDirectoryHandleForPath('', context.directoryHandle, context.workspaceId)
+  const { handle: dirHandle } = await resolveNativeDirectoryHandleForPath(
+    '',
+    context.directoryHandle,
+    context.workspaceId
+  )
   const result = await active.conversation.createDraftSnapshot(summary, dirHandle)
   await useConversationContextStore.getState().updateCurrentCounts()
   await useConversationContextStore.getState().refreshPendingChanges(true)
@@ -173,7 +185,11 @@ export const rollbackCheckpointExecutor: ToolExecutor = async (args, context) =>
     return JSON.stringify({ error: 'No active workspace' })
   }
 
-  const { handle: dirHandle } = await resolveNativeDirectoryHandleForPath('', context.directoryHandle, context.workspaceId)
+  const { handle: dirHandle } = await resolveNativeDirectoryHandleForPath(
+    '',
+    context.directoryHandle,
+    context.workspaceId
+  )
   const result = await active.conversation.rollbackSnapshot(checkpointId, dirHandle)
   await useConversationContextStore.getState().updateCurrentCounts()
   await useConversationContextStore.getState().refreshPendingChanges(true)
@@ -189,10 +205,9 @@ export const rollbackCheckpointExecutor: ToolExecutor = async (args, context) =>
         : hasUnresolved
           ? '部分文件在当前目录中不存在，无法自动恢复，请手动处理。'
           : undefined,
-    message:
-      !hasUnresolved
-        ? `Rolled back ${result.reverted} change(s) to checkpoint ${checkpointId}.`
-        : `Rolled back ${result.reverted} change(s), ${result.unresolved.length} unresolved.`,
+    message: !hasUnresolved
+      ? `Rolled back ${result.reverted} change(s) to checkpoint ${checkpointId}.`
+      : `Rolled back ${result.reverted} change(s), ${result.unresolved.length} unresolved.`,
   })
 }
 

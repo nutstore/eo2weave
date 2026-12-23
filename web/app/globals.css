@@ -108,7 +108,7 @@
        用于需要 brand 色温但不抢眼的中性交互表面：导航轨道、非激活圆点、
        次要标记等。比 --bg-tertiary 多了 teal 色温，避免挨着 teal 主色时
        读起来"断层"。 */
-    --brand-muted: 174 20% 80%;    /* #CEDDDB - light */
+    --brand-muted: 174 20% 80%; /* #CEDDDB - light */
 
     --gray-100: 0 0% 96%; /* #F3F4F6 */
     --gray-200: 0 0% 90%; /* #E5E7EB */
@@ -121,17 +121,17 @@
        inversion, `dark:text-neutral-100` resolved to a near-black value
        (#1F2528) because neutral-100 was bound to the non-inverting
        --gray-100 variable. */
-    --neutral-50:  0 0% 98%;   /* #FAFAFA */
-    --neutral-100: 0 0% 96%;   /* #F3F4F6 */
-    --neutral-200: 0 0% 90%;   /* #E5E7EB */
-    --neutral-300: 0 0% 82%;   /* #D1D5DB */
-    --neutral-400: 0 0% 67%;   /* #AAAAAA */
-    --neutral-500: 0 0% 55%;   /* #8C8C8C */
-    --neutral-600: 0 0% 45%;   /* #737373 */
-    --neutral-700: 0 0% 35%;   /* #595959 */
-    --neutral-800: 0 0% 25%;   /* #404040 */
-    --neutral-900: 0 0% 18%;   /* #2E2E2E */
-    --neutral-950: 0 0% 10%;   /* #1A1A1A */
+    --neutral-50: 0 0% 98%; /* #FAFAFA */
+    --neutral-100: 0 0% 96%; /* #F3F4F6 */
+    --neutral-200: 0 0% 90%; /* #E5E7EB */
+    --neutral-300: 0 0% 82%; /* #D1D5DB */
+    --neutral-400: 0 0% 67%; /* #AAAAAA */
+    --neutral-500: 0 0% 55%; /* #8C8C8C */
+    --neutral-600: 0 0% 45%; /* #737373 */
+    --neutral-700: 0 0% 35%; /* #595959 */
+    --neutral-800: 0 0% 25%; /* #404040 */
+    --neutral-900: 0 0% 18%; /* #2E2E2E */
+    --neutral-950: 0 0% 10%; /* #1A1A1A */
   }
 
   .dark {
@@ -226,7 +226,7 @@
     --border-subtle: 210 10% 18%; /* #262D32 */
 
     /* Brand-tinted Muted Surface (dark) */
-    --brand-muted: 174 18% 28%;    /* #2E4241 - dark */
+    --brand-muted: 174 18% 28%; /* #2E4241 - dark */
 
     /* Grays - neutral */
     --gray-100: 210 8% 16%; /* #1F2528 */
@@ -235,17 +235,17 @@
     /* Neutral ramp — INVERTED for dark mode so that
        `dark:text-neutral-100/200/300` produce light text and
        `dark:bg-neutral-800/900` produce dark surfaces. */
-    --neutral-50:  210 10% 5%;   /* #0C0F11 */
-    --neutral-100: 210 8% 92%;   /* #E8ECEF - 主要文字 */
-    --neutral-200: 210 6% 88%;   /* #DFE3E6 */
-    --neutral-300: 210 5% 78%;   /* #C2C7CC */
-    --neutral-400: 210 4% 65%;   /* #9CA3AA - 次要文字 */
-    --neutral-500: 210 4% 55%;   /* #828891 - 三级文字 */
-    --neutral-600: 210 6% 42%;   /* #646B74 */
-    --neutral-700: 210 8% 32%;   /* #4A525B */
-    --neutral-800: 210 10% 22%;  /* #2A3033 - 卡片/浮层背景 */
-    --neutral-900: 210 10% 16%;  /* #252B30 - 深背景 */
-    --neutral-950: 200 10% 9%;   /* #14191C */
+    --neutral-50: 210 10% 5%; /* #0C0F11 */
+    --neutral-100: 210 8% 92%; /* #E8ECEF - 主要文字 */
+    --neutral-200: 210 6% 88%; /* #DFE3E6 */
+    --neutral-300: 210 5% 78%; /* #C2C7CC */
+    --neutral-400: 210 4% 65%; /* #9CA3AA - 次要文字 */
+    --neutral-500: 210 4% 55%; /* #828891 - 三级文字 */
+    --neutral-600: 210 6% 42%; /* #646B74 */
+    --neutral-700: 210 8% 32%; /* #4A525B */
+    --neutral-800: 210 10% 22%; /* #2A3033 - 卡片/浮层背景 */
+    --neutral-900: 210 10% 16%; /* #252B30 - 深背景 */
+    --neutral-950: 200 10% 9%; /* #14191C */
   }
 }
 
@@ -535,7 +535,8 @@
   }
 
   /* Lists */
-  ul, ol {
+  ul,
+  ol {
     margin-bottom: 1rem;
     padding-left: 1.5rem;
     color: hsl(var(--muted-foreground));
@@ -564,14 +565,18 @@
   }
 
   /* Nested lists */
-  ul ul, ol ol, ul ol, ol ul {
+  ul ul,
+  ol ol,
+  ul ol,
+  ol ul {
     margin-top: 0.5rem;
     margin-bottom: 0.5rem;
   }
 
   /* Code inline */
   code:not(pre code) {
-    font-family: ui-monospace, 'Cascadia Code', 'Source Code Pro', Menlo, Monaco, Consolas, monospace;
+    font-family:
+      ui-monospace, 'Cascadia Code', 'Source Code Pro', Menlo, Monaco, Consolas, monospace;
     font-size: 0.875em;
     font-weight: 500;
     padding: 0.2em 0.4em;
@@ -582,7 +587,8 @@
 
   /* Code blocks */
   pre {
-    font-family: ui-monospace, 'Cascadia Code', 'Source Code Pro', Menlo, Monaco, Consolas, monospace;
+    font-family:
+      ui-monospace, 'Cascadia Code', 'Source Code Pro', Menlo, Monaco, Consolas, monospace;
     font-size: var(--docs-text-sm);
     line-height: 1.6;
     margin: 1.5rem 0;
@@ -622,7 +628,8 @@
     font-size: var(--docs-text-sm);
   }
 
-  th, td {
+  th,
+  td {
     padding: 0.75rem 1rem;
     text-align: left;
     border-bottom: 1px solid hsl(var(--border));
@@ -639,7 +646,7 @@
   }
 
   tr:hover td {
-    background-color: hsl(var(--muted)/50);
+    background-color: hsl(var(--muted) / 50);
   }
 
   /* Horizontal rules */
@@ -690,7 +697,7 @@
   }
 
   tr:hover td {
-    background-color: hsl(var(--muted)/50);
+    background-color: hsl(var(--muted) / 50);
   }
 }
 
@@ -753,13 +760,25 @@
 
 /* ── Activity Heatmap: cell entrance + hover/focus, panel slide-in ── */
 @keyframes heat-cell-in {
-  from { opacity: 0; transform: scale(0.3); }
-  to   { opacity: 1; transform: scale(1); }
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 @keyframes heat-panel-slide-in {
-  from { opacity: 0; transform: translateY(-8px); }
-  to   { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .heat-cell {

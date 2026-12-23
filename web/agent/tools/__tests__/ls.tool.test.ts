@@ -29,7 +29,9 @@ vi.mock('../vfs-resolver', () => ({
         backend: {
           label: 'agent',
           getDirectoryHandle: async () =>
-            target.agentManager.getDirectoryHandle?.(target.agentId, target.path, { allowMissing: false }),
+            target.agentManager.getDirectoryHandle?.(target.agentId, target.path, {
+              allowMissing: false,
+            }),
           listAgents: target.agentManager.listAgents,
         },
       }
@@ -67,7 +69,10 @@ function createEmptyDirectoryHandle(name = 'root'): FileSystemDirectoryHandle {
   } as unknown as FileSystemDirectoryHandle
 }
 
-function createDirectoryHandleWithFiles(fileNames: string[], name = 'root'): FileSystemDirectoryHandle {
+function createDirectoryHandleWithFiles(
+  fileNames: string[],
+  name = 'root'
+): FileSystemDirectoryHandle {
   return {
     kind: 'directory',
     name,
@@ -99,7 +104,11 @@ function parseEnvelope(result: string) {
 }
 
 /** Build a nested OPFS-mirror directory tree from slash-separated paths. */
-function createNestedDirectoryHandle(paths: string[], name = 'files', contents: Record<string, string> = {}): FileSystemDirectoryHandle {
+function createNestedDirectoryHandle(
+  paths: string[],
+  name = 'files',
+  contents: Record<string, string> = {}
+): FileSystemDirectoryHandle {
   // Build { dirName → children[], fileName → true }
   const dirs = new Map<string, { dirs: Set<string>; files: Set<string> }>()
   const ensureDir = (dirPath: string) => {
@@ -131,7 +140,14 @@ function createNestedDirectoryHandle(paths: string[], name = 'files', contents: 
         }
         for (const f of [...node.files].sort()) {
           const fullPath = dirPath ? `${dirPath}/${f}` : f
-          yield [f, { kind: 'file', name: f, getFile: async () => new File([contents[fullPath] ?? ''], f) } as unknown as FileSystemFileHandle] as const
+          yield [
+            f,
+            {
+              kind: 'file',
+              name: f,
+              getFile: async () => new File([contents[fullPath] ?? ''], f),
+            } as unknown as FileSystemFileHandle,
+          ] as const
         }
       },
       getDirectoryHandle: vi.fn(async (child: string) => {
@@ -141,7 +157,11 @@ function createNestedDirectoryHandle(paths: string[], name = 'files', contents: 
       getFileHandle: vi.fn(async (child: string) => {
         if (!node.files.has(child)) throw new Error(`NotFound: ${child}`)
         const fullPath = dirPath ? `${dirPath}/${child}` : child
-        return { kind: 'file', name: child, getFile: async () => new File([contents[fullPath] ?? ''], child) }
+        return {
+          kind: 'file',
+          name: child,
+          getFile: async () => new File([contents[fullPath] ?? ''], child),
+        }
       }),
     } as unknown as FileSystemDirectoryHandle
   }
@@ -158,8 +178,14 @@ describe('ls tool', () => {
   })
 
   it('filters ignored files from workspace glob results', async () => {
-    const root = createNestedDirectoryHandle(['.gitignore', 'src/keep.ts', 'src/debug.log'], 'root', { '.gitignore': '*.log\n' })
-    const result = await lsExecutor({ pattern: 'src/**/*' }, { directoryHandle: root } as unknown as ToolContext)
+    const root = createNestedDirectoryHandle(
+      ['.gitignore', 'src/keep.ts', 'src/debug.log'],
+      'root',
+      { '.gitignore': '*.log\n' }
+    )
+    const result = await lsExecutor({ pattern: 'src/**/*' }, {
+      directoryHandle: root,
+    } as unknown as ToolContext)
     const envelope = parseEnvelope(result)
     const paths = (envelope.data as Array<{ path: string }>).map((entry) => entry.path)
     expect(paths).toContain('src/keep.ts')
@@ -169,10 +195,9 @@ describe('ls tool', () => {
   it('falls back to folder-access current handle when context handle is missing', async () => {
     getCurrentHandleMock.mockReturnValue(createEmptyDirectoryHandle())
 
-    const result = await lsExecutor(
-      { pattern: '**/*.ts' },
-      { directoryHandle: null } as unknown as ToolContext
-    )
+    const result = await lsExecutor({ pattern: '**/*.ts' }, {
+      directoryHandle: null,
+    } as unknown as ToolContext)
 
     const envelope = parseEnvelope(result)
     expect(envelope.ok).toBe(true)
@@ -181,10 +206,9 @@ describe('ls tool', () => {
   })
 
   it('returns no-directory error when all handle sources are unavailable', async () => {
-    const result = await lsExecutor(
-      { pattern: '**/*.ts' },
-      { directoryHandle: null } as unknown as ToolContext
-    )
+    const result = await lsExecutor({ pattern: '**/*.ts' }, {
+      directoryHandle: null,
+    } as unknown as ToolContext)
 
     const envelope = parseEnvelope(result)
     expect(envelope.ok).toBe(false)
@@ -201,10 +225,10 @@ describe('ls tool', () => {
       }),
     })
 
-    const result = await lsExecutor(
-      { pattern: '**/*.ts' },
-      { directoryHandle: null, workspaceId: 'ws_1' } as unknown as ToolContext
-    )
+    const result = await lsExecutor({ pattern: '**/*.ts' }, {
+      directoryHandle: null,
+      workspaceId: 'ws_1',
+    } as unknown as ToolContext)
 
     const envelope = parseEnvelope(result)
     expect(envelope.ok).toBe(true)
@@ -225,10 +249,9 @@ describe('ls tool', () => {
       },
     })
 
-    const result = await lsExecutor(
-      { path: 'vfs://agents/default', pattern: 'src/**/*.ts' },
-      { directoryHandle: null } as unknown as ToolContext
-    )
+    const result = await lsExecutor({ path: 'vfs://agents/default', pattern: 'src/**/*.ts' }, {
+      directoryHandle: null,
+    } as unknown as ToolContext)
 
     const envelope = parseEnvelope(result)
     expect(envelope.ok).toBe(true)
@@ -250,10 +273,9 @@ describe('ls tool', () => {
       },
     })
 
-    const result = await lsExecutor(
-      { path: 'vfs://agents' },
-      { directoryHandle: null } as unknown as ToolContext
-    )
+    const result = await lsExecutor({ path: 'vfs://agents' }, {
+      directoryHandle: null,
+    } as unknown as ToolContext)
 
     const envelope = parseEnvelope(result)
     expect(envelope.ok).toBe(true)
@@ -294,15 +316,14 @@ describe('ls tool', () => {
       },
     })
 
-    const result = await lsExecutor(
-      { path: 'vfs://agents', pattern: '**/SOUL.md' },
-      { directoryHandle: null } as unknown as ToolContext
-    )
+    const result = await lsExecutor({ path: 'vfs://agents', pattern: '**/SOUL.md' }, {
+      directoryHandle: null,
+    } as unknown as ToolContext)
 
     const envelope = parseEnvelope(result)
     expect(envelope.ok).toBe(true)
     const data = envelope.data as Array<{ name: string; path: string }>
-    expect(data.some(e => e.path === 'novel-editor/SOUL.md')).toBe(true)
+    expect(data.some((e) => e.path === 'novel-editor/SOUL.md')).toBe(true)
     expect(resolveAgentHandle).toHaveBeenCalledWith('novel-editor', '', { allowMissing: false })
   })
 
@@ -313,15 +334,14 @@ describe('ls tool', () => {
       'ai-assistant-overview.docx',
     ])
 
-    const result = await lsExecutor(
-      { pattern: 'loan-contract-template.docx' },
-      { directoryHandle: rootHandle } as unknown as ToolContext
-    )
+    const result = await lsExecutor({ pattern: 'loan-contract-template.docx' }, {
+      directoryHandle: rootHandle,
+    } as unknown as ToolContext)
 
     const envelope = parseEnvelope(result)
     expect(envelope.ok).toBe(true)
     const data = envelope.data as Array<{ name: string }>
-    expect(data.some(e => e.name === 'loan-contract-template.docx')).toBe(true)
+    expect(data.some((e) => e.name === 'loan-contract-template.docx')).toBe(true)
   })
 
   it('matches exact filename pattern when path is "./"', async () => {
@@ -331,15 +351,14 @@ describe('ls tool', () => {
       'ai-assistant-overview.docx',
     ])
 
-    const result = await lsExecutor(
-      { path: './', pattern: 'loan-contract-template.docx' },
-      { directoryHandle: rootHandle } as unknown as ToolContext
-    )
+    const result = await lsExecutor({ path: './', pattern: 'loan-contract-template.docx' }, {
+      directoryHandle: rootHandle,
+    } as unknown as ToolContext)
 
     const envelope = parseEnvelope(result)
     expect(envelope.ok).toBe(true)
     const data = envelope.data as Array<{ name: string }>
-    expect(data.some(e => e.name === 'loan-contract-template.docx')).toBe(true)
+    expect(data.some((e) => e.name === 'loan-contract-template.docx')).toBe(true)
   })
 
   it('routes a root-prefixed list path to the native-host disk scanner even when an OPFS mirror exists', async () => {
@@ -354,14 +373,13 @@ describe('ls tool', () => {
     getWorkspaceManagerMock.mockResolvedValue({
       getWorkspace: vi.fn().mockResolvedValue({ scanDiskTree, getFilesDir }),
     })
-    findProjectRootsMock.mockResolvedValue([
-      { name: 'creatorweave', backend: 'native-host' },
-    ])
+    findProjectRootsMock.mockResolvedValue([{ name: 'creatorweave', backend: 'native-host' }])
 
-    const result = await lsExecutor(
-      { path: 'creatorweave/web' },
-      { workspaceId: 'ws_1', projectId: 'project_1', directoryHandle: null } as unknown as ToolContext
-    )
+    const result = await lsExecutor({ path: 'creatorweave/web' }, {
+      workspaceId: 'ws_1',
+      projectId: 'project_1',
+      directoryHandle: null,
+    } as unknown as ToolContext)
 
     const envelope = parseEnvelope(result)
     expect(envelope.ok).toBe(true)
@@ -372,7 +390,7 @@ describe('ls tool', () => {
       expect.objectContaining({})
     )
     const data = envelope.data as Array<{ path: string; kind: string }>
-    expect(data.map(e => e.path)).toEqual(['web/src', 'web/package.json'])
+    expect(data.map((e) => e.path)).toEqual(['web/src', 'web/package.json'])
   })
 
   it('routes a root-prefixed glob to the native-host disk scanner and prefixes match paths', async () => {
@@ -384,14 +402,13 @@ describe('ls tool', () => {
     getWorkspaceManagerMock.mockResolvedValue({
       getWorkspace: vi.fn().mockResolvedValue({ scanDiskTree }),
     })
-    findProjectRootsMock.mockResolvedValue([
-      { name: 'native-root', backend: 'native-host' },
-    ])
+    findProjectRootsMock.mockResolvedValue([{ name: 'native-root', backend: 'native-host' }])
 
-    const result = await lsExecutor(
-      { path: 'native-root', pattern: '**/*.ts' },
-      { workspaceId: 'ws_1', projectId: 'project_1', directoryHandle: null } as unknown as ToolContext
-    )
+    const result = await lsExecutor({ path: 'native-root', pattern: '**/*.ts' }, {
+      workspaceId: 'ws_1',
+      projectId: 'project_1',
+      directoryHandle: null,
+    } as unknown as ToolContext)
 
     const envelope = parseEnvelope(result)
     expect(envelope.ok).toBe(true)
@@ -402,27 +419,26 @@ describe('ls tool', () => {
       expect.objectContaining({})
     )
     const data = envelope.data as Array<{ path: string }>
-    expect(data.map(e => e.path)).toEqual(['native-root/src/app.ts'])
+    expect(data.map((e) => e.path)).toEqual(['native-root/src/app.ts'])
   })
 
   it('globs native-host roots in a native-host-only project instead of erroring no_directory', async () => {
     // Native-host-only project: no FS Access/OPFS handle exists, so
     // resolveDiscoveryScope throws "No directory selected." — the glob must
     // fall back to the disk scanner (mirrors list mode and search).
-    const scanDiskTree = vi.fn().mockResolvedValue([
-      { path: 'src/app.ts', type: 'file', size: 32, depth: 2 },
-    ])
+    const scanDiskTree = vi
+      .fn()
+      .mockResolvedValue([{ path: 'src/app.ts', type: 'file', size: 32, depth: 2 }])
     getWorkspaceManagerMock.mockResolvedValue({
       getWorkspace: vi.fn().mockResolvedValue({ scanDiskTree }),
     })
-    findProjectRootsMock.mockResolvedValue([
-      { name: 'native-root', backend: 'native-host' },
-    ])
+    findProjectRootsMock.mockResolvedValue([{ name: 'native-root', backend: 'native-host' }])
 
-    const result = await lsExecutor(
-      { pattern: '**/*.ts' },
-      { workspaceId: 'ws_1', projectId: 'project_1', directoryHandle: null } as unknown as ToolContext
-    )
+    const result = await lsExecutor({ pattern: '**/*.ts' }, {
+      workspaceId: 'ws_1',
+      projectId: 'project_1',
+      directoryHandle: null,
+    } as unknown as ToolContext)
 
     const envelope = parseEnvelope(result)
     expect(envelope.ok).toBe(true)
@@ -433,28 +449,27 @@ describe('ls tool', () => {
       expect.objectContaining({})
     )
     const data = envelope.data as Array<{ path: string }>
-    expect(data.map(e => e.path)).toEqual(['native-root/src/app.ts'])
+    expect(data.map((e) => e.path)).toEqual(['native-root/src/app.ts'])
   })
 
   it('merges native-host root matches into an unscoped glob when both handle and native roots exist', async () => {
     // Hybrid project: an FS Access handle AND a native-host root. The unscoped
     // glob must cover both (mirrors search's mergeSearchResults behavior).
     const rootHandle = createDirectoryHandleWithFiles(['handle-file.ts'])
-    const scanDiskTree = vi.fn().mockResolvedValue([
-      { path: 'native-src/app.ts', type: 'file', size: 32, depth: 2 },
-    ])
+    const scanDiskTree = vi
+      .fn()
+      .mockResolvedValue([{ path: 'native-src/app.ts', type: 'file', size: 32, depth: 2 }])
     const getFilesDir = vi.fn().mockResolvedValue(null)
     getWorkspaceManagerMock.mockResolvedValue({
       getWorkspace: vi.fn().mockResolvedValue({ scanDiskTree, getFilesDir }),
     })
-    findProjectRootsMock.mockResolvedValue([
-      { name: 'native-root', backend: 'native-host' },
-    ])
+    findProjectRootsMock.mockResolvedValue([{ name: 'native-root', backend: 'native-host' }])
 
-    const result = await lsExecutor(
-      { pattern: '**/*.ts' },
-      { workspaceId: 'ws_1', projectId: 'project_1', directoryHandle: rootHandle } as unknown as ToolContext
-    )
+    const result = await lsExecutor({ pattern: '**/*.ts' }, {
+      workspaceId: 'ws_1',
+      projectId: 'project_1',
+      directoryHandle: rootHandle,
+    } as unknown as ToolContext)
 
     const envelope = parseEnvelope(result)
     expect(envelope.ok).toBe(true)
@@ -464,7 +479,7 @@ describe('ls tool', () => {
       'project_1',
       expect.objectContaining({})
     )
-    const paths = (envelope.data as Array<{ path: string }>).map(e => e.path).sort()
+    const paths = (envelope.data as Array<{ path: string }>).map((e) => e.path).sort()
     expect(paths).toEqual(['handle-file.ts', 'native-root/native-src/app.ts'])
   })
 
@@ -476,25 +491,26 @@ describe('ls tool', () => {
       { path: 'src/app.ts', type: 'file', size: 32, depth: 2 },
       { path: 'README.md', type: 'file', size: 128, depth: 1 },
     ])
-    const getFilesDir = vi.fn().mockResolvedValue(createNestedDirectoryHandle([
-      'creatorweave/src/app.ts',      // stale OPFS copy of a disk file — must NOT duplicate
-      'creatorweave/notes-pending.md', // OPFS-only pending change — must be visible
-    ]))
+    const getFilesDir = vi.fn().mockResolvedValue(
+      createNestedDirectoryHandle([
+        'creatorweave/src/app.ts', // stale OPFS copy of a disk file — must NOT duplicate
+        'creatorweave/notes-pending.md', // OPFS-only pending change — must be visible
+      ])
+    )
     getWorkspaceManagerMock.mockResolvedValue({
       getWorkspace: vi.fn().mockResolvedValue({ scanDiskTree, getFilesDir }),
     })
-    findProjectRootsMock.mockResolvedValue([
-      { name: 'creatorweave', backend: 'native-host' },
-    ])
+    findProjectRootsMock.mockResolvedValue([{ name: 'creatorweave', backend: 'native-host' }])
 
-    const result = await lsExecutor(
-      { path: 'creatorweave' },
-      { workspaceId: 'ws_1', projectId: 'project_1', directoryHandle: null } as unknown as ToolContext
-    )
+    const result = await lsExecutor({ path: 'creatorweave' }, {
+      workspaceId: 'ws_1',
+      projectId: 'project_1',
+      directoryHandle: null,
+    } as unknown as ToolContext)
 
     const envelope = parseEnvelope(result)
     expect(envelope.ok).toBe(true)
-    const paths = (envelope.data as Array<{ path: string }>).map(e => e.path).sort()
+    const paths = (envelope.data as Array<{ path: string }>).map((e) => e.path).sort()
     expect(paths).toEqual(['README.md', 'notes-pending.md', 'src', 'src/app.ts'])
   })
 
@@ -505,11 +521,19 @@ describe('ls tool', () => {
         scanDiskTree: vi.fn().mockResolvedValue([]),
         resolvePath: vi.fn().mockResolvedValue({ rootId: 'root-id', relativePath: '' }),
         readFromDiskRoot,
-        getFilesDir: vi.fn().mockResolvedValue(createNestedDirectoryHandle(['native-root/debug.log', 'native-root/app.ts'])),
+        getFilesDir: vi
+          .fn()
+          .mockResolvedValue(
+            createNestedDirectoryHandle(['native-root/debug.log', 'native-root/app.ts'])
+          ),
       }),
     })
     findProjectRootsMock.mockResolvedValue([{ name: 'native-root', backend: 'native-host' }])
-    const result = await lsExecutor({ path: 'native-root' }, { workspaceId: 'ws_1', projectId: 'project_1', directoryHandle: null } as unknown as ToolContext)
+    const result = await lsExecutor({ path: 'native-root' }, {
+      workspaceId: 'ws_1',
+      projectId: 'project_1',
+      directoryHandle: null,
+    } as unknown as ToolContext)
     const paths = (parseEnvelope(result).data as Array<{ path: string }>).map((entry) => entry.path)
     expect(paths).toContain('app.ts')
     expect(paths).not.toContain('debug.log')
@@ -517,33 +541,37 @@ describe('ls tool', () => {
   })
 
   it('merges OPFS pending changes into a native-host glob (disk precedence for duplicates)', async () => {
-    const scanDiskTree = vi.fn().mockResolvedValue([
-      { path: 'src/app.ts', type: 'file', size: 32, depth: 2 },
-    ])
-    const getFilesDir = vi.fn().mockResolvedValue(createNestedDirectoryHandle([
-      'native-root/src/app.ts',      // duplicate of disk file — deduped
-      'native-root/notes-pending.md', // OPFS-only pending change — visible
-    ]))
+    const scanDiskTree = vi
+      .fn()
+      .mockResolvedValue([{ path: 'src/app.ts', type: 'file', size: 32, depth: 2 }])
+    const getFilesDir = vi.fn().mockResolvedValue(
+      createNestedDirectoryHandle([
+        'native-root/src/app.ts', // duplicate of disk file — deduped
+        'native-root/notes-pending.md', // OPFS-only pending change — visible
+      ])
+    )
     getWorkspaceManagerMock.mockResolvedValue({
       getWorkspace: vi.fn().mockResolvedValue({ scanDiskTree, getFilesDir }),
     })
-    findProjectRootsMock.mockResolvedValue([
-      { name: 'native-root', backend: 'native-host' },
-    ])
+    findProjectRootsMock.mockResolvedValue([{ name: 'native-root', backend: 'native-host' }])
 
-    const result = await lsExecutor(
-      { path: 'native-root', pattern: '**/*' },
-      { workspaceId: 'ws_1', projectId: 'project_1', directoryHandle: null } as unknown as ToolContext
-    )
+    const result = await lsExecutor({ path: 'native-root', pattern: '**/*' }, {
+      workspaceId: 'ws_1',
+      projectId: 'project_1',
+      directoryHandle: null,
+    } as unknown as ToolContext)
 
     const envelope = parseEnvelope(result)
     expect(envelope.ok).toBe(true)
-    const paths = (envelope.data as Array<{ path: string }>).map(e => e.path).sort()
+    const paths = (envelope.data as Array<{ path: string }>).map((e) => e.path).sort()
     expect(paths).toEqual(['native-root/notes-pending.md', 'native-root/src/app.ts'])
   })
 
   it('lists hidden (dot) entries but does not descend into dot directories by default', async () => {
-    const root = createNestedDirectoryHandle(['.env', '.github/workflows/ci.yml', 'src/app.ts'], 'root')
+    const root = createNestedDirectoryHandle(
+      ['.env', '.github/workflows/ci.yml', 'src/app.ts'],
+      'root'
+    )
 
     const result = await lsExecutor({}, { directoryHandle: root } as unknown as ToolContext)
 
@@ -560,10 +588,9 @@ describe('ls tool', () => {
   it('descends into dot directories when include_ignored is set', async () => {
     const root = createNestedDirectoryHandle(['.github/workflows/ci.yml', 'src/app.ts'], 'root')
 
-    const result = await lsExecutor(
-      { include_ignored: true },
-      { directoryHandle: root } as unknown as ToolContext
-    )
+    const result = await lsExecutor({ include_ignored: true }, {
+      directoryHandle: root,
+    } as unknown as ToolContext)
 
     const envelope = parseEnvelope(result)
     expect(envelope.ok).toBe(true)
@@ -575,10 +602,9 @@ describe('ls tool', () => {
   it('always honors explicit exclude_dirs, even with include_ignored', async () => {
     const root = createNestedDirectoryHandle(['node_modules/pkg/index.js', 'src/app.ts'], 'root')
 
-    const result = await lsExecutor(
-      { include_ignored: true, exclude_dirs: ['node_modules'] },
-      { directoryHandle: root } as unknown as ToolContext
-    )
+    const result = await lsExecutor({ include_ignored: true, exclude_dirs: ['node_modules'] }, {
+      directoryHandle: root,
+    } as unknown as ToolContext)
 
     const envelope = parseEnvelope(result)
     expect(envelope.ok).toBe(true)
@@ -591,18 +617,17 @@ describe('ls tool', () => {
   it('does not glob inside dot directories unless include_ignored is set', async () => {
     const root = createNestedDirectoryHandle(['.github/workflows/ci.yml', 'src/app.ts'], 'root')
 
-    const defaults = await lsExecutor(
-      { pattern: '**/*.yml' },
-      { directoryHandle: root } as unknown as ToolContext
-    )
+    const defaults = await lsExecutor({ pattern: '**/*.yml' }, {
+      directoryHandle: root,
+    } as unknown as ToolContext)
     expect((parseEnvelope(defaults).data as unknown[]).length).toBe(0)
 
-    const withIgnored = await lsExecutor(
-      { pattern: '**/*.yml', include_ignored: true },
-      { directoryHandle: root } as unknown as ToolContext
+    const withIgnored = await lsExecutor({ pattern: '**/*.yml', include_ignored: true }, {
+      directoryHandle: root,
+    } as unknown as ToolContext)
+    const paths = (parseEnvelope(withIgnored).data as Array<{ path: string }>).map(
+      (entry) => entry.path
     )
-    const paths = (parseEnvelope(withIgnored).data as Array<{ path: string }>).map((entry) => entry.path)
     expect(paths).toContain('.github/workflows/ci.yml')
   })
 })
-

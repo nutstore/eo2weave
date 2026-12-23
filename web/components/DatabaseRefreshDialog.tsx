@@ -44,30 +44,30 @@ export function DatabaseRefreshDialog({ isOpen, errorMessage }: DatabaseRefreshD
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-6 pt-8 pb-4 text-center">
+        <div className="px-6 pb-4 pt-8 text-center">
           <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-950/40">
             <RefreshCw className="h-5 w-5 text-amber-600 dark:text-amber-400" />
           </div>
           <h3 className="text-lg font-semibold text-foreground">
             {t('app.databaseConnectionLost')}
           </h3>
-          <p className="mt-1.5 text-sm text-neutral-600 text-neutral-400 text-neutral-400 dark:text-neutral-400">
+          <p className="mt-1.5 text-sm text-neutral-400 text-neutral-600 dark:text-neutral-400">
             {t('app.willAutoRecoverAfterRefresh')}
           </p>
         </div>
 
         {/* Body — minimal. Data safety + technical details only. */}
         <div className="px-6 pb-4">
-          <p className="text-center text-xs text-neutral-500 text-neutral-400 text-neutral-400 dark:text-neutral-400">
+          <p className="text-center text-xs text-neutral-400 text-neutral-500 dark:text-neutral-400">
             {t('app.dataStoredInOPFS')}
           </p>
 
           {errorMessage && (
             <details className="mt-3 text-left">
-              <summary className="cursor-pointer text-xs font-medium text-neutral-500 hover:text-neutral-700 text-neutral-400 text-neutral-400 dark:text-neutral-400 dark:hover:text-foreground">
+              <summary className="cursor-pointer text-xs font-medium text-neutral-400 text-neutral-500 hover:text-neutral-700 dark:text-neutral-400 dark:hover:text-foreground">
                 {t('app.showTechnicalDetails')}
               </summary>
-              <pre className="mt-2 max-h-32 overflow-auto rounded-md bg-neutral-100 p-3 text-xs text-neutral-700 dark:bg-neutral-800 text-neutral-300 text-neutral-300 dark:text-neutral-300">
+              <pre className="mt-2 max-h-32 overflow-auto rounded-md bg-neutral-100 p-3 text-xs text-neutral-300 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">
                 {errorMessage}
               </pre>
             </details>
@@ -79,7 +79,7 @@ export function DatabaseRefreshDialog({ isOpen, errorMessage }: DatabaseRefreshD
           <button
             ref={buttonRef}
             onClick={handleRefresh}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-primary-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
           >
             <RefreshCw className="h-4 w-4" />
             {t('app.refreshPage')}

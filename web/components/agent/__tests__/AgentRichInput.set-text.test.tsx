@@ -47,7 +47,11 @@ vi.mock('../SlashCommandExtension', () => ({
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { error: vi.fn(), dismiss: vi.fn() }) }))
 
 /** Harness exposing a trigger button so tests can invoke the imperative handle. */
-function Harness({ onChange }: { onChange: (value: { text: string; mentionedAgentIds: string[] }) => void }) {
+function Harness({
+  onChange,
+}: {
+  onChange: (value: { text: string; mentionedAgentIds: string[] }) => void
+}) {
   const ref = useRef<AgentRichInputHandle>(null)
   const noop = useRef(vi.fn())
   return (
@@ -64,7 +68,9 @@ function Harness({ onChange }: { onChange: (value: { text: string; mentionedAgen
         onChange={onChange}
         onSubmit={noop.current}
       />
-      <button type="button" onClick={() => ref.current?.setText('Draw an orange cat')}>inject</button>
+      <button type="button" onClick={() => ref.current?.setText('Draw an orange cat')}>
+        inject
+      </button>
     </>
   )
 }

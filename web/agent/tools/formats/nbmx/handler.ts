@@ -82,9 +82,9 @@ export const nbmxHandler: FormatHandler = {
   label: 'Nutstore Brain Map',
   binaryMode: true,
   formatHint:
-    'This is a Nutstore Brain Map (.nbmx) file — a mind map stored as a ZIP with JSON content. '
-    + 'read() returns the full mind map as an indented text outline. '
-    + 'This is a read-only format.',
+    'This is a Nutstore Brain Map (.nbmx) file — a mind map stored as a ZIP with JSON content. ' +
+    'read() returns the full mind map as an indented text outline. ' +
+    'This is a read-only format.',
 
   async read(data: ArrayBuffer | Uint8Array, path: string): Promise<FormatReadResult> {
     const input = data instanceof ArrayBuffer ? new Uint8Array(data) : data
@@ -149,7 +149,9 @@ export const nbmxHandler: FormatHandler = {
       outline || '(empty mind map)',
       '',
       '💡 This is a Nutstore Brain Map (.nbmx). This is a read-only format — to edit, use the brain map editor.',
-    ].filter(Boolean).join('\n')
+    ]
+      .filter(Boolean)
+      .join('\n')
 
     return {
       content,

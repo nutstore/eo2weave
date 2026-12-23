@@ -25,8 +25,9 @@ vi.mock('@/store/conversation-context.store', () => ({
 // dynamically. The getAllSecretNames mock records every call so the
 // direct-mode test can assert that NO secret name is ever enumerated (and
 // loadSecret would throw if it were reached with any name).
-const getAllSecretNamesMock = vi.fn((_projectId?: string): Promise<never[]> =>
-  Promise.resolve(['GLOBAL_API_KEY', 'PROJECT_TOKEN'] as never[])
+const getAllSecretNamesMock = vi.fn(
+  (_projectId?: string): Promise<never[]> =>
+    Promise.resolve(['GLOBAL_API_KEY', 'PROJECT_TOKEN'] as never[])
 )
 const loadSecretMock = vi.fn((_projectId: string, _name: string): Promise<string | null> => {
   throw new Error('loadSecret must not be reached in direct mode')

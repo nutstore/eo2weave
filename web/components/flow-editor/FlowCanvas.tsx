@@ -78,12 +78,7 @@ export function FlowCanvas({
         proOptions={{ hideAttribution: true }}
         className="bg-neutral-50 dark:bg-neutral-950"
       >
-        <Background
-          variant={BackgroundVariant.Cross}
-          gap={20}
-          size={1.5}
-          color="#a0a0b840"
-        />
+        <Background variant={BackgroundVariant.Cross} gap={20} size={1.5} color="#a0a0b840" />
         <Controls
           className="!border-neutral-200 !bg-white !shadow-md dark:!border-neutral-700 dark:!bg-neutral-900"
           showInteractive={false}

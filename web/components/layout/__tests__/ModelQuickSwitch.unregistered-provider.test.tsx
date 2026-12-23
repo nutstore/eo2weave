@@ -20,14 +20,22 @@ const { settingsState } = vi.hoisted(() => ({
   settingsState: {
     providerType: 'codex-oauth',
     modelName: 'gpt-6-luna',
-    modelCredentialStatus: 'unknown' as 'unknown' | 'valid' | 'expired' | 'unauthorized' | 'missing',
+    modelCredentialStatus: 'unknown' as
+      | 'unknown'
+      | 'valid'
+      | 'expired'
+      | 'unauthorized'
+      | 'missing',
     switchProviderAndModel: vi.fn(),
-    getAvailableProviders: vi.fn(async () => [] as Array<{
-      providerType: string
-      displayName: string
-      models: Array<{ id: string; name: string }>
-      providerKey: string
-    }>),
+    getAvailableProviders: vi.fn(
+      async () =>
+        [] as Array<{
+          providerType: string
+          displayName: string
+          models: Array<{ id: string; name: string }>
+          providerKey: string
+        }>
+    ),
     // Read by ModelQuickSwitch's memo via useSettingsStore.getState():
     // the live provider config registry — null means "not registered".
     getEffectiveProviderConfig: vi.fn<() => unknown>(() => null),
@@ -38,10 +46,11 @@ const { settingsState } = vi.hoisted(() => ({
 
 vi.mock('@/store/settings.store', () => {
   const useSettingsStore = ((selector?: (s: typeof settingsState) => unknown) =>
-    selector ? selector(settingsState) : settingsState) as unknown as
-    typeof import('@/store/settings.store').useSettingsStore
-  ;(useSettingsStore as unknown as { getState: () => typeof settingsState }).getState =
-    () => settingsState
+    selector
+      ? selector(settingsState)
+      : settingsState) as unknown as typeof import('@/store/settings.store').useSettingsStore
+  ;(useSettingsStore as unknown as { getState: () => typeof settingsState }).getState = () =>
+    settingsState
   return { useSettingsStore }
 })
 
@@ -50,27 +59,27 @@ vi.mock('@/store/settings.store', () => {
 // reads, and an empty dynamic registry is exactly the #87 scenario.
 
 vi.mock('@/i18n', () => ({
-  useT: () => (key: string) => ({
-    'topbar.modelSwitcher.loading': 'Loading models…',
-    'topbar.modelSwitcher.noModels': 'No models available',
-    'topbar.modelSwitcher.codexUnavailableWarning': 'Codex unavailable — sign in again',
-    'topbar.modelSwitcher.providerUnavailableWarning': 'Provider unavailable — sign in again',
-    'topbar.modelSwitcher.credentialExpired': 'Re-login required',
-    'topbar.modelSwitcher.credentialExpiredWarning': 'Selected model needs re-login — click to manage the gateway credential',
-    'topbar.modelSwitcher.noUsableModelWarning': 'No usable model selected — click to pick one',
-    'topbar.modelSwitcher.currentModelDelistedTooltip': 'The selected model may have been delisted.',
-    'topbar.modelSwitcher.title': 'Quick Model Switch',
-  })[key] ?? key,
+  useT: () => (key: string) =>
+    ({
+      'topbar.modelSwitcher.loading': 'Loading models…',
+      'topbar.modelSwitcher.noModels': 'No models available',
+      'topbar.modelSwitcher.codexUnavailableWarning': 'Codex unavailable — sign in again',
+      'topbar.modelSwitcher.providerUnavailableWarning': 'Provider unavailable — sign in again',
+      'topbar.modelSwitcher.credentialExpired': 'Re-login required',
+      'topbar.modelSwitcher.credentialExpiredWarning':
+        'Selected model needs re-login — click to manage the gateway credential',
+      'topbar.modelSwitcher.noUsableModelWarning': 'No usable model selected — click to pick one',
+      'topbar.modelSwitcher.currentModelDelistedTooltip':
+        'The selected model may have been delisted.',
+      'topbar.modelSwitcher.title': 'Quick Model Switch',
+    })[key] ?? key,
 }))
 
 vi.mock('@creatorweave/ui', () => ({
   Popover: ({ children }: { children: ReactNode }) => <>{children}</>,
   PopoverTrigger: ({ children }: { children: ReactNode }) => <>{children}</>,
   PopoverContent: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-  BrandButton: ({
-    children,
-    ...rest
-  }: { children: ReactNode } & Record<string, unknown>) => (
+  BrandButton: ({ children, ...rest }: { children: ReactNode } & Record<string, unknown>) => (
     <button type="button" {...rest}>
       {children}
     </button>
@@ -97,7 +106,7 @@ describe('ModelQuickSwitch unregistered dynamic provider (#87)', () => {
     // Label waits for the provider list load to settle.
     await vi.waitFor(() => {
       expect(screen.getByTitle(/gpt-6-luna/)).toHaveTextContent(
-        'gpt-6-luna · Codex unavailable — sign in again',
+        'gpt-6-luna · Codex unavailable — sign in again'
       )
     })
     // Amber warning state on the trigger.
@@ -110,7 +119,9 @@ describe('ModelQuickSwitch unregistered dynamic provider (#87)', () => {
     expect(triangle).not.toBeNull()
     expect(triangle).toHaveAttribute('aria-hidden', 'true')
     // The old generic guidance label is gone from the accessibility tree.
-    expect(screen.queryByLabelText('No usable model selected — click to pick one')).not.toBeInTheDocument()
+    expect(
+      screen.queryByLabelText('No usable model selected — click to pick one')
+    ).not.toBeInTheDocument()
     // Both elements inside the trigger carry the warning, so scope the
     // sanity check to the trigger's subtree.
     expect(trigger).toContainElement(triangle)
@@ -138,7 +149,7 @@ describe('ModelQuickSwitch unregistered dynamic provider (#87)', () => {
         category: 'custom',
         displayName: 'Codex (Browser OAuth)',
         models: [{ id: 'gpt-6-luna', name: 'GPT-6 Luna', capabilities: ['code', 'reasoning'] }],
-      },
+      }
     )
     settingsState.getAvailableProviders = vi.fn(async () => [
       {
@@ -190,9 +201,7 @@ describe('ModelQuickSwitch unregistered dynamic provider (#87)', () => {
     render(<ModelQuickSwitch />)
 
     await vi.waitFor(() => {
-      expect(screen.getByTitle(/gpt-6-luna/)).toHaveTextContent(
-        'Codex unavailable — sign in again',
-      )
+      expect(screen.getByTitle(/gpt-6-luna/)).toHaveTextContent('Codex unavailable — sign in again')
     })
     expect(screen.queryByText(/Re-login required/)).not.toBeInTheDocument()
   })
@@ -220,7 +229,7 @@ describe('ModelQuickSwitch unregistered dynamic provider (#87)', () => {
     // live-registry miss must still produce the unavailable warning.
     await vi.waitFor(() => {
       expect(screen.getByTitle(/Codex unavailable/)).toHaveTextContent(
-        'GPT-6 Luna · Codex unavailable — sign in again',
+        'GPT-6 Luna · Codex unavailable — sign in again'
       )
     })
     const trigger = screen.getByRole('button', { name: 'Codex unavailable — sign in again' })
@@ -236,7 +245,7 @@ describe('ModelQuickSwitch unregistered dynamic provider (#87)', () => {
 
     await vi.waitFor(() => {
       expect(screen.getByTitle(/gateway-model/)).toHaveTextContent(
-        'Provider unavailable — sign in again',
+        'Provider unavailable — sign in again'
       )
     })
     expect(screen.queryByText(/Codex unavailable/)).not.toBeInTheDocument()
@@ -252,7 +261,7 @@ describe('ModelQuickSwitch unregistered dynamic provider (#87)', () => {
 
     await vi.waitFor(() => {
       expect(screen.getByTitle(/local-model/)).toHaveTextContent(
-        'Provider unavailable — sign in again',
+        'Provider unavailable — sign in again'
       )
     })
     expect(screen.queryByText(/Codex unavailable/)).not.toBeInTheDocument()

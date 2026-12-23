@@ -43,9 +43,14 @@ type BaseMetaColumns = Pick<
 /** Extended columns including compression baseline (added by migration v8) */
 type ExtendedMetaColumns = Pick<
   ConversationRow,
-  'id' | 'title' | 'title_mode' | 'context_usage_json' |
-  'compressed_context_summary' | 'compressed_context_cutoff_ts' |
-  'created_at' | 'updated_at'
+  | 'id'
+  | 'title'
+  | 'title_mode'
+  | 'context_usage_json'
+  | 'compressed_context_summary'
+  | 'compressed_context_cutoff_ts'
+  | 'created_at'
+  | 'updated_at'
 >
 
 type FlowInstanceMetaColumns = ExtendedMetaColumns & Pick<ConversationRow, 'flow_instance_json'>
@@ -154,9 +159,7 @@ export class ConversationRepository {
       return rows.map((row) => this.flowInstanceRowToMeta(row))
     }
     if (hasFlowInstance && hasCompression) {
-      const rows = await db.queryAll<FlowInstanceMetaColumns>(
-        `${FLOW_INSTANCE_SELECT} ${orderBy}`
-      )
+      const rows = await db.queryAll<FlowInstanceMetaColumns>(`${FLOW_INSTANCE_SELECT} ${orderBy}`)
       return rows.map((row) => this.flowInstanceRowToMeta(row))
     }
     if (hasFlowInstance) {
@@ -170,15 +173,11 @@ export class ConversationRepository {
     if (hasCompression && hasKind) {
       // Compression without the flow column, kind present: keep kind so
       // standalone chats don't reload as project conversations.
-      const rows = await db.queryAll<ExtendedMetaColumns>(
-        `${EXTENDED_KIND_SELECT} ${orderBy}`
-      )
+      const rows = await db.queryAll<ExtendedMetaColumns>(`${EXTENDED_KIND_SELECT} ${orderBy}`)
       return rows.map((row) => this.extendedRowToMeta(row))
     }
     if (hasCompression) {
-      const rows = await db.queryAll<ExtendedMetaColumns>(
-        `${EXTENDED_SELECT} ${orderBy}`
-      )
+      const rows = await db.queryAll<ExtendedMetaColumns>(`${EXTENDED_SELECT} ${orderBy}`)
       return rows.map((row) => this.extendedRowToMeta(row))
     }
     if (hasKind) {
@@ -203,37 +202,35 @@ export class ConversationRepository {
       return row ? this.flowInstanceRowToMeta(row) : null
     }
     if (hasFlowInstance && hasCompression) {
-      const row = await db.queryFirst<FlowInstanceMetaColumns>(`${FLOW_INSTANCE_SELECT} ${where}`, params)
+      const row = await db.queryFirst<FlowInstanceMetaColumns>(
+        `${FLOW_INSTANCE_SELECT} ${where}`,
+        params
+      )
       return row ? this.flowInstanceRowToMeta(row) : null
     }
     if (hasFlowInstance) {
       const row = await db.queryFirst<FlowInstanceBaseMetaColumns>(
         `${FLOW_INSTANCE_BASE_SELECT} ${where}`,
-        params,
+        params
       )
       return row ? this.flowInstanceBaseRowToMeta(row) : null
     }
     if (hasCompression && hasKind) {
       const row = await db.queryFirst<ExtendedMetaColumns>(
-        `${EXTENDED_KIND_SELECT} ${where}`, params
+        `${EXTENDED_KIND_SELECT} ${where}`,
+        params
       )
       return row ? this.extendedRowToMeta(row) : null
     }
     if (hasCompression) {
-      const row = await db.queryFirst<ExtendedMetaColumns>(
-        `${EXTENDED_SELECT} ${where}`, params
-      )
+      const row = await db.queryFirst<ExtendedMetaColumns>(`${EXTENDED_SELECT} ${where}`, params)
       return row ? this.extendedRowToMeta(row) : null
     }
     if (hasKind) {
-      const row = await db.queryFirst<BaseMetaColumns>(
-        `${BASE_KIND_SELECT} ${where}`, params
-      )
+      const row = await db.queryFirst<BaseMetaColumns>(`${BASE_KIND_SELECT} ${where}`, params)
       return row ? this.baseRowToMeta(row) : null
     }
-    const row = await db.queryFirst<BaseMetaColumns>(
-      `${BASE_SELECT} ${where}`, params
-    )
+    const row = await db.queryFirst<BaseMetaColumns>(`${BASE_SELECT} ${where}`, params)
     return row ? this.baseRowToMeta(row) : null
   }
 
@@ -323,7 +320,11 @@ export class ConversationRepository {
    */
   async updateTitle(id: string, title: string): Promise<void> {
     const db = getSQLiteDB()
-    await db.execute('UPDATE conversations SET title = ?, updated_at = ? WHERE id = ?', [title, Date.now(), id])
+    await db.execute('UPDATE conversations SET title = ?, updated_at = ? WHERE id = ?', [
+      title,
+      Date.now(),
+      id,
+    ])
   }
 
   /**
@@ -335,9 +336,10 @@ export class ConversationRepository {
   }
 
   async loadFlowInstance(conversationId: string): Promise<FlowInstance | null> {
-    if (!await this.hasFlowInstanceColumn()) return null
+    if (!(await this.hasFlowInstanceColumn())) return null
     const row = await getSQLiteDB().queryFirst<{ flow_instance_json: string | null }>(
-      'SELECT flow_instance_json FROM conversations WHERE id = ?', [conversationId]
+      'SELECT flow_instance_json FROM conversations WHERE id = ?',
+      [conversationId]
     )
     return row?.flow_instance_json
       ? parseJSON<FlowInstance | null>(row.flow_instance_json, null)
@@ -345,7 +347,7 @@ export class ConversationRepository {
   }
 
   async saveFlowInstance(conversationId: string, instance: FlowInstance): Promise<void> {
-    if (!await this.hasFlowInstanceColumn()) return
+    if (!(await this.hasFlowInstanceColumn())) return
     await getSQLiteDB().execute(
       'UPDATE conversations SET flow_instance_json = ?, updated_at = ? WHERE id = ?',
       [toJSON(instance), Date.now(), conversationId]
@@ -435,13 +437,7 @@ export class ConversationRepository {
            title = excluded.title,
            title_mode = excluded.title_mode,
            updated_at = excluded.updated_at`,
-        [
-          meta.id,
-          meta.title,
-          meta.titleMode || 'manual',
-          meta.createdAt,
-          meta.updatedAt,
-        ]
+        [meta.id, meta.title, meta.titleMode || 'manual', meta.createdAt, meta.updatedAt]
       )
     }
   }
@@ -455,11 +451,12 @@ export class ConversationRepository {
    * conversion that raced ahead of them.
    */
   async updateKind(id: string, kind: 'project' | 'direct'): Promise<void> {
-    if (!await this.hasKindColumn()) return
-    await getSQLiteDB().execute(
-      'UPDATE conversations SET kind = ?, updated_at = ? WHERE id = ?',
-      [kind, Date.now(), id]
-    )
+    if (!(await this.hasKindColumn())) return
+    await getSQLiteDB().execute('UPDATE conversations SET kind = ?, updated_at = ? WHERE id = ?', [
+      kind,
+      Date.now(),
+      id,
+    ])
   }
 
   private baseRowToMeta(row: BaseMetaColumns): ConversationMeta {

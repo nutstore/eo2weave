@@ -253,12 +253,15 @@ export function buildContextOverflowError(payload: ContextOverflowPayload): Erro
       historyTokens: payload.historyTokens,
       toolResultTokens: payload.toolResultTokens,
       totalInputTokens: payload.totalInputTokens,
-      suggestion: 'For search: use max_results parameter. For read: use start_line and line_count parameters.',
+      suggestion:
+        'For search: use max_results parameter. For read: use start_line and line_count parameters.',
     })
   )
 }
 
-export function ensureLatestToolResultFitsContext(input: EnsureLatestToolResultFitsContextInput): ChatMessage[] {
+export function ensureLatestToolResultFitsContext(
+  input: EnsureLatestToolResultFitsContextInput
+): ChatMessage[] {
   const latestTool = [...input.internalMessages].reverse().find((msg) => msg.role === 'tool')
   if (!latestTool || !latestTool.toolCallId) return input.trimmedMessages
 
@@ -320,7 +323,9 @@ export function ensureLatestToolResultFitsContext(input: EnsureLatestToolResultF
   })
 }
 
-export async function truncateLargeToolResult(input: TruncateLargeToolResultInput): Promise<string> {
+export async function truncateLargeToolResult(
+  input: TruncateLargeToolResultInput
+): Promise<string> {
   // Use real token usage when available; otherwise assume 0 (first turn).
   // We still need to truncate/write-to-assets oversized results to avoid context overflow.
   const existingTokens = input.existingTokens ?? 0
@@ -352,10 +357,17 @@ export async function truncateLargeToolResult(input: TruncateLargeToolResultInpu
     let envelopeData: Record<string, unknown> | undefined = undefined
     try {
       envelopeParsed = JSON.parse(input.rawResult.trim()) as unknown
-      if (isToolEnvelopeV2(envelopeParsed) && envelopeParsed.ok && envelopeParsed.data && typeof envelopeParsed.data === 'object') {
+      if (
+        isToolEnvelopeV2(envelopeParsed) &&
+        envelopeParsed.ok &&
+        envelopeParsed.data &&
+        typeof envelopeParsed.data === 'object'
+      ) {
         envelopeData = envelopeParsed.data as Record<string, unknown>
       }
-    } catch { /* not JSON — will write raw result as-is */ }
+    } catch {
+      /* not JSON — will write raw result as-is */
+    }
 
     // Strip the envelope wrapper and write only the payload:
     //   1. data.content (string) → write as-is (read/bash/ocr plain text)
@@ -427,9 +439,7 @@ export async function truncateLargeToolResult(input: TruncateLargeToolResultInpu
 
     // Special handling for search tool results
     const searchPayload =
-      input.toolName === 'search' && isToolEnvelopeV2(parsed) && parsed.ok
-        ? parsed.data
-        : parsed
+      input.toolName === 'search' && isToolEnvelopeV2(parsed) && parsed.ok ? parsed.data : parsed
     if (
       input.toolName === 'search' &&
       searchPayload &&
@@ -540,9 +550,11 @@ export async function truncateLargeToolResult(input: TruncateLargeToolResultInpu
   }
 }
 
-export function normalizeToolResult(
-  rawResult: string
-): { content: string; details: Record<string, unknown>; isError: boolean } {
+export function normalizeToolResult(rawResult: string): {
+  content: string
+  details: Record<string, unknown>
+  isError: boolean
+} {
   const details: Record<string, unknown> = { raw: rawResult }
   const trimmed = rawResult.trim()
   if (!trimmed) {

@@ -118,65 +118,98 @@ export function ConversationList({
 
   // Row renderer — extracted from the previously-duplicated inline map so the
   // sidebar list body stays a single source of truth.
-  const renderConversationItem = useCallback((conv: { id: string; title: string; kind?: 'project' | 'direct' }) => {
-    const isRunning = runningSet.has(conv.id)
-    const isWaitingForAnswer = waitingSet.has(conv.id)
-    const isActive = conv.id === activeWorkspaceId
-    const pendingReviewCount = pendingCountByConversationId.get(conv.id) || 0
-    const isEditing = editingId === conv.id
-    const isArchived = workspaceStatusMap.get(conv.id) === 'archived'
-    const isPinned = pinnedIds.includes(conv.id)
+  const renderConversationItem = useCallback(
+    (conv: { id: string; title: string; kind?: 'project' | 'direct' }) => {
+      const isRunning = runningSet.has(conv.id)
+      const isWaitingForAnswer = waitingSet.has(conv.id)
+      const isActive = conv.id === activeWorkspaceId
+      const pendingReviewCount = pendingCountByConversationId.get(conv.id) || 0
+      const isEditing = editingId === conv.id
+      const isArchived = workspaceStatusMap.get(conv.id) === 'archived'
+      const isPinned = pinnedIds.includes(conv.id)
 
-    return (
-      <motion.div
-        key={conv.id}
-        layout={reduceMotion ? false : 'position'}
-        transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 500, damping: 35, mass: 0.8 }}
-        className="mb-0.5"
-      >
-        <ConversationItem
-          id={conv.id}
-          title={conv.title}
-          isRunning={isRunning}
-          isWaitingForAnswer={isWaitingForAnswer}
-          isActive={isActive}
-          pendingReviewCount={pendingReviewCount}
-          isEditing={isEditing}
-          isArchived={isArchived}
-          isPinned={isPinned}
-          hasSchedule={(workspaceScheduleCount.get(conv.id) ?? 0) > 0}
-          href={projectWorkspacePath(activeProjectId, conv.id)}
-          onSelect={handleItemSelect}
-          onStartRename={startRename}
-          onDeleteClick={handleItemDeleteClick}
-          onTogglePin={handleItemTogglePin}
-          onExport={handleItemExport}
-          onCopyId={handleItemCopyId}
-          onArchive={handleItemArchive}
-          onDelete={handleItemDelete}
-          onGenerateTitle={handleItemGenerateTitle}
-          editingTitle={editingTitle}
-          onEditingTitleChange={handleEditingTitleChange}
-          onConfirmRename={confirmRename}
-          onCancelRename={cancelRename}
-          onRenameBlur={handleRenameBlur}
-          composing={composing}
-          onComposingChange={setComposing}
-          renameInputRef={renameInputRef}
-          workspaceLabel={t('sidebar.workspaceLabel', { name: conv.title })}
-          t={t}
-        />
-      </motion.div>
-    )
-  }, [runningSet, waitingSet, activeWorkspaceId, pendingCountByConversationId, editingId, workspaceStatusMap, pinnedIds, workspaceScheduleCount, activeProjectId, reduceMotion, handleItemSelect, startRename, handleItemDeleteClick, handleItemTogglePin, handleItemExport, handleItemCopyId, handleItemArchive, handleItemDelete, handleItemGenerateTitle, editingTitle, handleEditingTitleChange, confirmRename, cancelRename, handleRenameBlur, composing, setComposing, renameInputRef, t])
+      return (
+        <motion.div
+          key={conv.id}
+          layout={reduceMotion ? false : 'position'}
+          transition={
+            reduceMotion
+              ? { duration: 0 }
+              : { type: 'spring', stiffness: 500, damping: 35, mass: 0.8 }
+          }
+          className="mb-0.5"
+        >
+          <ConversationItem
+            id={conv.id}
+            title={conv.title}
+            isRunning={isRunning}
+            isWaitingForAnswer={isWaitingForAnswer}
+            isActive={isActive}
+            pendingReviewCount={pendingReviewCount}
+            isEditing={isEditing}
+            isArchived={isArchived}
+            isPinned={isPinned}
+            hasSchedule={(workspaceScheduleCount.get(conv.id) ?? 0) > 0}
+            href={projectWorkspacePath(activeProjectId, conv.id)}
+            onSelect={handleItemSelect}
+            onStartRename={startRename}
+            onDeleteClick={handleItemDeleteClick}
+            onTogglePin={handleItemTogglePin}
+            onExport={handleItemExport}
+            onCopyId={handleItemCopyId}
+            onArchive={handleItemArchive}
+            onDelete={handleItemDelete}
+            onGenerateTitle={handleItemGenerateTitle}
+            editingTitle={editingTitle}
+            onEditingTitleChange={handleEditingTitleChange}
+            onConfirmRename={confirmRename}
+            onCancelRename={cancelRename}
+            onRenameBlur={handleRenameBlur}
+            composing={composing}
+            onComposingChange={setComposing}
+            renameInputRef={renameInputRef}
+            workspaceLabel={t('sidebar.workspaceLabel', { name: conv.title })}
+            t={t}
+          />
+        </motion.div>
+      )
+    },
+    [
+      runningSet,
+      waitingSet,
+      activeWorkspaceId,
+      pendingCountByConversationId,
+      editingId,
+      workspaceStatusMap,
+      pinnedIds,
+      workspaceScheduleCount,
+      activeProjectId,
+      reduceMotion,
+      handleItemSelect,
+      startRename,
+      handleItemDeleteClick,
+      handleItemTogglePin,
+      handleItemExport,
+      handleItemCopyId,
+      handleItemArchive,
+      handleItemDelete,
+      handleItemGenerateTitle,
+      editingTitle,
+      handleEditingTitleChange,
+      confirmRename,
+      cancelRename,
+      handleRenameBlur,
+      composing,
+      setComposing,
+      renameInputRef,
+      t,
+    ]
+  )
 
   return (
     <>
       {showNewWorkspace && (
-        <NewWorkspaceButton
-          onClick={onCreateNewWorkspace}
-          label={t('sidebar.newWorkspace')}
-        />
+        <NewWorkspaceButton onClick={onCreateNewWorkspace} label={t('sidebar.newWorkspace')} />
       )}
 
       <div ref={listRef} className="custom-scrollbar min-h-0 flex-1 overflow-y-auto px-3 pb-2">
@@ -202,7 +235,10 @@ export function ConversationList({
               disabled={isRetryingLoad}
               className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50"
             >
-              <RefreshCw aria-hidden className={`h-3 w-3 ${isRetryingLoad ? 'animate-spin' : ''}`} />
+              <RefreshCw
+                aria-hidden
+                className={`h-3 w-3 ${isRetryingLoad ? 'animate-spin' : ''}`}
+              />
               {isRetryingLoad ? t('sidebar.historyRetrying') : t('app.retry')}
             </button>
           </div>
@@ -213,9 +249,9 @@ export function ConversationList({
             genuinely empty and rendering it would read as "history
             wiped". */}
         {!suppressConversationList &&
-        conversations.map((conv) => {
-          return renderConversationItem(conv)
-        })}
+          conversations.map((conv) => {
+            return renderConversationItem(conv)
+          })}
       </div>
     </>
   )

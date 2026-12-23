@@ -62,7 +62,7 @@ describe('SyncToDiskRenderer', () => {
             snapshot_id: 'changeset_1',
           }),
         })}
-      />,
+      />
     )
 
     // Path is shortened from the left, so assert on the tail.
@@ -84,7 +84,7 @@ describe('SyncToDiskRenderer', () => {
             snapshot_id: 'changeset_2',
           }),
         })}
-      />,
+      />
     )
 
     expect(screen.getByText(/conflict\.ts/)).toBeInTheDocument()
@@ -108,7 +108,7 @@ describe('SyncToDiskRenderer', () => {
             snapshot_id: 'changeset_3',
           }),
         })}
-      />,
+      />
     )
 
     // One row, one badge — a path must not appear twice with two statuses.
@@ -125,7 +125,7 @@ describe('SyncToDiskRenderer', () => {
         {...makeCtx({
           result: okEnvelope({ synced: ['a.ts'], snapshot_id: 'changeset_written' }),
         })}
-      />,
+      />
     )
     // The id appears only after the existence check resolves.
     await waitFor(() => expect(screen.getByText('changeset_written')).toBeInTheDocument())
@@ -139,9 +139,13 @@ describe('SyncToDiskRenderer', () => {
     render(
       <Detail
         {...makeCtx({
-          result: okEnvelope({ synced: [], skipped_conflicts: ['a.ts'], snapshot_id: 'changeset_conflict' }),
+          result: okEnvelope({
+            synced: [],
+            skipped_conflicts: ['a.ts'],
+            snapshot_id: 'changeset_conflict',
+          }),
         })}
-      />,
+      />
     )
     await waitFor(() => expect(screen.getByText('changeset_conflict')).toBeInTheDocument())
   })
@@ -156,7 +160,7 @@ describe('SyncToDiskRenderer', () => {
         {...makeCtx({
           result: okEnvelope({ synced: ['a.ts'], snapshot_id: 'changeset_pruned' }),
         })}
-      />,
+      />
     )
     await waitFor(() => expect(snapshotExistsMock).toHaveBeenCalledWith('changeset_pruned'))
     expect(screen.queryByText('changeset_pruned')).toBeNull()
@@ -179,7 +183,7 @@ describe('SyncToDiskRenderer', () => {
             snapshot_id: 'changeset_failed',
           }),
         })}
-      />,
+      />
     )
     expect(screen.getByText('failed')).toBeInTheDocument()
     expect(screen.getByText('pending')).toBeInTheDocument()
@@ -194,7 +198,7 @@ describe('SyncToDiskRenderer', () => {
         {...makeCtx({
           result: okEnvelope({ complete: true, synced: [], snapshot_id: 'changeset_empty' }),
         })}
-      />,
+      />
     )
     expect(screen.getByText('No files were written to disk')).toBeInTheDocument()
   })
@@ -209,10 +213,13 @@ describe('SyncToDiskRenderer', () => {
             ok: false,
             tool: 'sync-to-disk',
             version: 2,
-            error: { code: 'no_workspace', message: 'No active workspace available for sync-to-disk.' },
+            error: {
+              code: 'no_workspace',
+              message: 'No active workspace available for sync-to-disk.',
+            },
           },
         })}
-      />,
+      />
     )
     expect(screen.getByText('No active workspace available for sync-to-disk.')).toBeInTheDocument()
   })
@@ -225,7 +232,7 @@ describe('SyncToDiskRenderer', () => {
           args: { summary: 'fix homepage redirect' },
           result: okEnvelope({ synced: ['a.ts', 'b.ts'], snapshot_id: 'changeset_4' }),
         })}
-      />,
+      />
     )
     expect(screen.getByText('fix homepage redirect')).toBeInTheDocument()
     expect(screen.getByText('2 file(s)')).toBeInTheDocument()
@@ -241,7 +248,7 @@ describe('SyncToDiskRenderer', () => {
           args: { summary: 'fix homepage redirect' },
           result: okEnvelope({ synced: ['a.ts'], snapshot_id: 'changeset_4' }),
         })}
-      />,
+      />
     )
     expect(screen.queryByText('fix homepage redirect')).not.toBeInTheDocument()
     expect(screen.getByText(/a\.ts/)).toBeInTheDocument()

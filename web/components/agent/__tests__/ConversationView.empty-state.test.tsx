@@ -42,8 +42,8 @@ const { useConversationStoreMock } = vi.hoisted(() => {
     editAndResendUserMessage: vi.fn(),
     resetConversationState: vi.fn(),
   }
-  const hook = ((selector: (storeState: typeof state) => unknown) => selector(state)) as unknown as
-    typeof import('@/store/conversation.store').useConversationStore
+  const hook = ((selector: (storeState: typeof state) => unknown) =>
+    selector(state)) as unknown as typeof import('@/store/conversation.store').useConversationStore
   ;(hook as unknown as { getState: () => typeof state }).getState = () => state
 
   return {
@@ -120,7 +120,8 @@ vi.mock('@/i18n', () => ({
   useT: () => (key: string) => {
     const map: Record<string, string> = {
       'conversation.empty.title': 'Start a new conversation',
-      'conversation.empty.description': 'I can help you with code, data analysis, documentation, and more.',
+      'conversation.empty.description':
+        'I can help you with code, data analysis, documentation, and more.',
       'conversation.usage.highRisk': 'high-risk',
       'conversation.usage.nearLimit': 'near-limit',
       'conversation.usage.comfortable': 'comfortable',
@@ -209,7 +210,7 @@ describe('ConversationView empty state', () => {
     // composer row carries one fewer icon and the capability reads as a
     // property of the model rather than a separate action.
     expect(screen.getByTestId('model-thinking-controls').getAttribute('data-vision-badge')).toBe(
-      'true',
+      'true'
     )
     // The capture ACTION moved to the "+" menu; no standalone button remains.
     expect(screen.queryByRole('button', { name: 'agent.vision.supported' })).toBeNull()

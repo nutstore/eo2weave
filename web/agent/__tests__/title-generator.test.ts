@@ -89,9 +89,9 @@ describe('cleanTitle', () => {
       cleanTitle('<think>The user is asking about database optimization.</think>数据库优化')
     ).toBe('数据库优化')
     // Multi-line reasoning inside the block
-    expect(
-      cleanTitle('<think>Let me think...\nThis is about caching.</think>数据库缓存方案')
-    ).toBe('数据库缓存方案')
+    expect(cleanTitle('<think>Let me think...\nThis is about caching.</think>数据库缓存方案')).toBe(
+      '数据库缓存方案'
+    )
     // Case-insensitive tag
     expect(cleanTitle('<THINK>foo</THINK>项目计划')).toBe('项目计划')
   })
@@ -151,11 +151,7 @@ describe('buildTitleMessages', () => {
   })
 
   it('feeds all messages when no summary and transcript fits budget', () => {
-    const messages = [
-      userMsg('hi', '1'),
-      assistantMsg('hello', '2'),
-      userMsg('how are you?', '3'),
-    ]
+    const messages = [userMsg('hi', '1'), assistantMsg('hello', '2'), userMsg('how are you?', '3')]
     const out = buildTitleMessages(messages, null)
     expect(out).toHaveLength(2)
 

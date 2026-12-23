@@ -12,7 +12,12 @@ const mocks = vi.hoisted(() => ({
     inputSchema: { type: 'object' as const, properties: {} },
     apiMode: 'documentModelContext' as const,
     tabs: [
-      { tabId: 27, title: 'Second note', url: 'https://www.xiaohongshu.com/explore/two', lastSeenAt: 2 },
+      {
+        tabId: 27,
+        title: 'Second note',
+        url: 'https://www.xiaohongshu.com/explore/two',
+        lastSeenAt: 2,
+      },
     ],
   },
 }))
@@ -35,10 +40,7 @@ vi.mock('@/webmcp/store', () => ({
   },
 }))
 
-import {
-  collectSidePanelPageTools,
-  setSidePanelBoundTabId,
-} from '../external-tool-bridge'
+import { collectSidePanelPageTools, setSidePanelBoundTabId } from '../external-tool-bridge'
 
 afterEach(() => setSidePanelBoundTabId(null))
 

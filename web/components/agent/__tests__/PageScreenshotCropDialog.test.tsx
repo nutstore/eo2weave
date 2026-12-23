@@ -11,7 +11,7 @@ describe('PageScreenshotCropDialog', () => {
         imageDataUrl="data:image/png;base64,aGVsbG8="
         onConfirm={onConfirm}
         onCancel={vi.fn()}
-      />,
+      />
     )
 
     fireEvent.click(screen.getByRole('button', { name: /^(Insert image|插入图片)$/ }))

@@ -114,7 +114,7 @@ export function ProjectHome({
     const active = projects.filter((p) => p.status !== 'archived')
     const workspaces = Object.values(projectStats).reduce(
       (sum, stats) => sum + (stats?.workspaceCount || 0),
-      0,
+      0
     )
     // Most recent active project by activity (max of project.updatedAt and
     // the latest workspace access). Used to power the "Continue work" card.
@@ -123,9 +123,7 @@ export function ProjectHome({
       return Math.max(project.updatedAt, workspaceActivityAt)
     }
     const recent =
-      active.length > 0
-        ? [...active].sort((a, b) => getActivityAt(b) - getActivityAt(a))[0]
-        : null
+      active.length > 0 ? [...active].sort((a, b) => getActivityAt(b) - getActivityAt(a))[0] : null
     return { activeProjects: active, totalWorkspaces: workspaces, recentProject: recent }
   }, [projects, projectStats])
 
@@ -133,39 +131,34 @@ export function ProjectHome({
     <>
       <span>{t('projectHome.statsSummary', { projects: activeProjects.length })}</span>
       <span className="mx-2 text-muted-foreground/40">|</span>
-      <span>
-        {t('projectHome.statsConversations', { count: totalWorkspaces })}
-      </span>
+      <span>{t('projectHome.statsConversations', { count: totalWorkspaces })}</span>
     </>
   )
 
-  const wrapWithPending = useCallback(
-    (projectId: string, action: () => Promise<void> | void) => {
-      return async () => {
+  const wrapWithPending = useCallback((projectId: string, action: () => Promise<void> | void) => {
+    return async () => {
+      setPendingActionIds((prev) => {
+        const next = new Set(prev)
+        next.add(projectId)
+        return next
+      })
+      try {
+        await action()
+      } finally {
         setPendingActionIds((prev) => {
           const next = new Set(prev)
-          next.add(projectId)
+          next.delete(projectId)
           return next
         })
-        try {
-          await action()
-        } finally {
-          setPendingActionIds((prev) => {
-            const next = new Set(prev)
-            next.delete(projectId)
-            return next
-          })
-        }
       }
-    },
-    [],
-  )
+    }
+  }, [])
 
   const handleOpenProject = useCallback(
     (projectId: string) => {
       void onOpenProject(projectId)
     },
-    [onOpenProject],
+    [onOpenProject]
   )
 
   const handleRenameOpen = useCallback((project: Project) => {
@@ -199,7 +192,7 @@ export function ProjectHome({
       setArchiveDontAskAgain(false)
       setArchiveDialogProject(project)
     },
-    [onArchiveProject, skipArchiveConfirm, wrapWithPending],
+    [onArchiveProject, skipArchiveConfirm, wrapWithPending]
   )
 
   const handleArchiveConfirm = useCallback(async () => {
@@ -232,18 +225,16 @@ export function ProjectHome({
   const handleExportUsage = useCallback(
     (project: Project) => {
       if (!onExportProjectUsage) return
-      void wrapWithPending(project.id, () =>
-        Promise.resolve(onExportProjectUsage(project)),
-      )()
+      void wrapWithPending(project.id, () => Promise.resolve(onExportProjectUsage(project)))()
     },
-    [onExportProjectUsage, wrapWithPending],
+    [onExportProjectUsage, wrapWithPending]
   )
 
   const handleCreateProject = useCallback(
     async (name: string): Promise<string | null> => {
       return onCreateProject(name)
     },
-    [onCreateProject],
+    [onCreateProject]
   )
 
   const handleCreateClick = useCallback(() => {
@@ -259,13 +250,10 @@ export function ProjectHome({
       <header className="sticky top-0 z-30 border-b border-border bg-card backdrop-blur supports-[backdrop-filter]:bg-card/95">
         <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between gap-3 px-6">
           <div className="flex items-center gap-2.5 text-base font-semibold text-secondary dark:text-secondary-foreground">
-            <img
-              src="/favicon.svg"
-              alt=""
-              aria-hidden
-              className="h-7 w-7"
-            />
-            <span><BrandName name={t('projectHome.brand')} /></span>
+            <img src="/favicon.svg" alt="" aria-hidden className="h-7 w-7" />
+            <span>
+              <BrandName name={t('projectHome.brand')} />
+            </span>
           </div>
           {/* Standalone-chats entry (◇) + two separate icon buttons, matching
               the design's `.actions { gap: 8px }` cluster. HelpPopover owns its
@@ -277,7 +265,9 @@ export function ProjectHome({
               onClick={() => onOpenStandaloneChats?.()}
               data-testid="standalone-chats-header-button"
             >
-              <span aria-hidden className="leading-none">◇</span>
+              <span aria-hidden className="leading-none">
+                ◇
+              </span>
               {t('projectHome.standaloneChats.cardTitle')}
             </BrandButton>
             <HelpPopover onOpenDocs={() => void onOpenDocs?.()} />

@@ -10,7 +10,10 @@ function makeMockBackend(files: Record<string, string | Uint8Array> = {}): VfsBa
   const fileMap = new Map(Object.entries(files))
   return {
     label: 'workspace' as const,
-    async readFile(path: string, options?: { encoding?: 'text' | 'binary' }): Promise<VfsReadResult> {
+    async readFile(
+      path: string,
+      options?: { encoding?: 'text' | 'binary' }
+    ): Promise<VfsReadResult> {
       const content = fileMap.get(path)
       if (content === undefined) throw new Error(`ENOENT: '${path}'`)
       if (content instanceof Uint8Array) {
@@ -26,7 +29,10 @@ function makeMockBackend(files: Record<string, string | Uint8Array> = {}): VfsBa
         mimeType: 'text/plain',
       }
     },
-    async writeFile(path: string, content: string | Uint8Array | ArrayBuffer | Blob): Promise<void> {
+    async writeFile(
+      path: string,
+      content: string | Uint8Array | ArrayBuffer | Blob
+    ): Promise<void> {
       if (typeof content === 'string') {
         fileMap.set(path, content)
         return
@@ -70,7 +76,11 @@ function makeMockBackend(files: Record<string, string | Uint8Array> = {}): VfsBa
 
 describe('VfsBridgeFs path routing', () => {
   it('hides ignored files in directory listings while allowing explicit reads', async () => {
-    const backend = makeMockBackend({ 'root/.gitignore': '*.log\n', 'root/debug.log': 'secret', 'root/app.ts': 'source' })
+    const backend = makeMockBackend({
+      'root/.gitignore': '*.log\n',
+      'root/debug.log': 'secret',
+      'root/app.ts': 'source',
+    })
     const bridge = new VfsBridgeFs(backend, ['root'])
     expect(await bridge.readdir('/workspace/root')).toEqual(expect.arrayContaining(['app.ts']))
     expect(await bridge.readdir('/workspace/root')).not.toContain('debug.log')
@@ -117,13 +127,9 @@ describe('VfsBridgeFs path routing', () => {
   it('denies subagents access to protected files through the /agents mount', async () => {
     const workspaceBackend = makeMockBackend()
     const agentBackend = makeMockBackend({ 'SOUL.md': 'agent-soul' })
-    const bridge = new VfsBridgeFs(
-      workspaceBackend,
-      ['root'],
-      undefined,
-      agentBackend,
-      { restrictAgentCoreFiles: true }
-    )
+    const bridge = new VfsBridgeFs(workspaceBackend, ['root'], undefined, agentBackend, {
+      restrictAgentCoreFiles: true,
+    })
 
     await expect(bridge.readFile('/agents/SOUL.md')).rejects.toThrow('EACCES')
     await expect(bridge.readdir('/agents')).rejects.toThrow('EACCES')
@@ -215,22 +221,23 @@ describe('VfsBridgeFs read-only mode', () => {
   it('blocks workspace writes in read-only mode', async () => {
     const backend = makeMockBackend()
     const bridge = new VfsBridgeFs(backend, ['myroot'], undefined, undefined, { readOnly: true })
-    await expect(bridge.writeFile('/workspace/myroot/new.txt', 'data'))
-      .rejects.toThrow('write blocked')
+    await expect(bridge.writeFile('/workspace/myroot/new.txt', 'data')).rejects.toThrow(
+      'write blocked'
+    )
   })
 
   it('blocks workspace appends in read-only mode', async () => {
     const backend = makeMockBackend({ 'myroot/file.txt': 'data' })
     const bridge = new VfsBridgeFs(backend, ['myroot'], undefined, undefined, { readOnly: true })
-    await expect(bridge.appendFile('/workspace/myroot/file.txt', 'more'))
-      .rejects.toThrow('append blocked')
+    await expect(bridge.appendFile('/workspace/myroot/file.txt', 'more')).rejects.toThrow(
+      'append blocked'
+    )
   })
 
   it('blocks workspace deletes in read-only mode', async () => {
     const backend = makeMockBackend({ 'myroot/file.txt': 'data' })
     const bridge = new VfsBridgeFs(backend, ['myroot'], undefined, undefined, { readOnly: true })
-    await expect(bridge.rm('/workspace/myroot/file.txt'))
-      .rejects.toThrow('delete blocked')
+    await expect(bridge.rm('/workspace/myroot/file.txt')).rejects.toThrow('delete blocked')
   })
 
   it('allows system writes even in read-only mode', async () => {
@@ -270,7 +277,7 @@ describe('VfsBridgeFs appendFile', () => {
     // '周报\n' in UTF-8 is the bytes [E5 91 A8 E6 8A A5 0A]. To pass that as a
     // latin1-shaped string we use String.fromCharCode so each char's low byte
     // matches the desired file byte.
-    const utf8BytesForZhouBao = [0xE5, 0x91, 0xA8, 0xE6, 0x8A, 0xA5, 0x0A]
+    const utf8BytesForZhouBao = [0xe5, 0x91, 0xa8, 0xe6, 0x8a, 0xa5, 0x0a]
     const latin1 = String.fromCharCode(...utf8BytesForZhouBao)
 
     const encoder = new TextEncoder()
@@ -336,9 +343,7 @@ describe('VfsBridgeFs + just-bash end-to-end CJK roundtrip', () => {
     expect(result.exitCode).toBe(0)
 
     const written = await bridge.readFileBuffer('/workspace/myroot/dst.txt')
-    expect(Array.from(written)).toEqual(
-      Array.from(new TextEncoder().encode('中文 hello 周报\n'))
-    )
+    expect(Array.from(written)).toEqual(Array.from(new TextEncoder().encode('中文 hello 周报\n')))
   })
 
   it('`cat src >> dst` appends UTF-8 bytes correctly', async () => {
@@ -354,9 +359,7 @@ describe('VfsBridgeFs + just-bash end-to-end CJK roundtrip', () => {
     expect(result.exitCode).toBe(0)
 
     const written = await bridge.readFileBuffer('/workspace/myroot/dst.txt')
-    expect(Array.from(written)).toEqual(
-      Array.from(encoder.encode('first 周报\nsecond 中文\n'))
-    )
+    expect(Array.from(written)).toEqual(Array.from(encoder.encode('first 周报\nsecond 中文\n')))
   })
 
   it('command substitution `$(cat file)` returns UTF-8 text', async () => {
@@ -380,9 +383,7 @@ describe('VfsBridgeFs + just-bash end-to-end CJK roundtrip', () => {
     expect(result.exitCode).toBe(0)
 
     const written = await bridge.readFileBuffer('/workspace/myroot/out.txt')
-    expect(Array.from(written)).toEqual(
-      Array.from(new TextEncoder().encode('中文\n周报\n'))
-    )
+    expect(Array.from(written)).toEqual(Array.from(new TextEncoder().encode('中文\n周报\n')))
   })
 })
 
@@ -430,8 +431,9 @@ describe('VfsBridgeFs cp', () => {
   it('throws when source does not exist', async () => {
     const backend = makeMockBackend()
     const bridge = new VfsBridgeFs(backend, ['myroot'])
-    await expect(bridge.cp('/workspace/myroot/missing.txt', '/workspace/myroot/dest.txt'))
-      .rejects.toThrow()
+    await expect(
+      bridge.cp('/workspace/myroot/missing.txt', '/workspace/myroot/dest.txt')
+    ).rejects.toThrow()
   })
 })
 

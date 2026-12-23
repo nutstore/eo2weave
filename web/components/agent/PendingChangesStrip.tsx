@@ -52,7 +52,7 @@ export function PendingChangesStrip() {
 
   const allPaths = useCallback(
     () => useConversationContextStore.getState().pendingChanges?.changes.map((c) => c.path) ?? [],
-    [],
+    []
   )
 
   const apply = useArmedAction(() => applyPaths(allPaths()))
@@ -85,7 +85,7 @@ export function PendingChangesStrip() {
           'shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400',
           diffPreviewPath
             ? 'bg-neutral-100 text-neutral-900 dark:bg-neutral-800 dark:text-neutral-100'
-            : 'text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800',
+            : 'text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800'
         )}
       >
         {diffPreviewPath
@@ -100,7 +100,7 @@ export function PendingChangesStrip() {
           'shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 disabled:opacity-50',
           discard.armed
             ? 'bg-danger text-white hover:bg-danger/90'
-            : 'text-neutral-500 hover:bg-danger/10 hover:text-danger dark:text-neutral-400',
+            : 'text-neutral-500 hover:bg-danger/10 hover:text-danger dark:text-neutral-400'
         )}
       >
         {discard.armed
@@ -115,7 +115,7 @@ export function PendingChangesStrip() {
           'shrink-0 rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 focus-visible:ring-offset-1 disabled:opacity-50',
           apply.armed
             ? 'bg-neutral-900 text-white ring-2 ring-primary-400 hover:bg-neutral-800 dark:bg-neutral-100 dark:text-neutral-900'
-            : 'bg-neutral-900 text-white shadow-sm hover:bg-neutral-800 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-white',
+            : 'bg-neutral-900 text-white shadow-sm hover:bg-neutral-800 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-white'
         )}
       >
         {apply.armed

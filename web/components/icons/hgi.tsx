@@ -199,7 +199,7 @@ export interface IconProps {
  */
 export const Icon = forwardRef<SVGSVGElement, IconProps>(function Icon(
   { name, className, size = 16, strokeWidth = 1.5, label, filled = false },
-  ref,
+  ref
 ) {
   return (
     <HugeiconsIcon

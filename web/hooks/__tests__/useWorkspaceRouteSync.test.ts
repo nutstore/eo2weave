@@ -59,7 +59,7 @@ let setActiveProjectSpy: ReturnType<typeof vi.fn>
 let loadConversationsSpy: ReturnType<typeof vi.fn>
 
 function setupStores(opts: {
-  projects?: typeof PROJECT_A[]
+  projects?: (typeof PROJECT_A)[]
   activeProjectId?: string
   workspaces?: ReturnType<typeof makeWorkspace>[]
   activeWorkspaceId?: string | null
@@ -68,7 +68,10 @@ function setupStores(opts: {
   loaded?: boolean
 }) {
   const projects = opts.projects ?? [PROJECT_A]
-  const workspaces = opts.workspaces ?? [makeWorkspace('ws-old', 100), makeWorkspace('ws-recent', 500)]
+  const workspaces = opts.workspaces ?? [
+    makeWorkspace('ws-old', 100),
+    makeWorkspace('ws-recent', 500),
+  ]
 
   switchWorkspaceSpy = vi.fn(async () => {})
   refreshPendingChangesSpy = vi.fn(async () => {})
@@ -109,9 +112,12 @@ function setupStores(opts: {
 async function renderSyncHook(projectId: string, workspaceId?: string) {
   renderHook(() => useWorkspaceRouteSync(projectId, workspaceId))
   // Let the async syncFromRoute chain settle (steps are awaited sequentially)
-  await waitFor(() => {
-    expect(useConversationStore.getState().activeConversationId !== undefined).toBe(true)
-  }, { timeout: 500 }).catch(() => {})
+  await waitFor(
+    () => {
+      expect(useConversationStore.getState().activeConversationId !== undefined).toBe(true)
+    },
+    { timeout: 500 }
+  ).catch(() => {})
 }
 
 describe('useWorkspaceRouteSync', () => {
@@ -136,7 +142,9 @@ describe('useWorkspaceRouteSync', () => {
     await renderSyncHook(PROJECT_A.id, 'ws-unknown')
 
     await waitFor(() =>
-      expect(routerReplaceMock).toHaveBeenCalledWith(`/projects/${PROJECT_A.id}/workspaces/ws-recent`)
+      expect(routerReplaceMock).toHaveBeenCalledWith(
+        `/projects/${PROJECT_A.id}/workspaces/ws-recent`
+      )
     )
     expect(switchWorkspaceSpy).toHaveBeenCalledWith('ws-recent')
     expect(setActiveConversationSpy).toHaveBeenCalledWith('ws-recent')
@@ -147,7 +155,9 @@ describe('useWorkspaceRouteSync', () => {
     await renderSyncHook(PROJECT_A.id, undefined)
 
     await waitFor(() =>
-      expect(routerReplaceMock).toHaveBeenCalledWith(`/projects/${PROJECT_A.id}/workspaces/ws-recent`)
+      expect(routerReplaceMock).toHaveBeenCalledWith(
+        `/projects/${PROJECT_A.id}/workspaces/ws-recent`
+      )
     )
     expect(switchWorkspaceSpy).toHaveBeenCalledWith('ws-recent')
     expect(setActiveConversationSpy).toHaveBeenCalledWith('ws-recent')
@@ -194,9 +204,12 @@ describe('useWorkspaceRouteSync', () => {
   it('keeps the initial route pending until saved conversation messages are restored', async () => {
     setupStores({})
     let finishRestore!: () => void
-    setActiveConversationSpy.mockImplementation(() => new Promise<void>((resolve) => {
-      finishRestore = resolve
-    }))
+    setActiveConversationSpy.mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          finishRestore = resolve
+        })
+    )
     const { result } = renderHook(() => useWorkspaceRouteSync(PROJECT_A.id, 'ws-old'))
 
     await waitFor(() => expect(setActiveConversationSpy).toHaveBeenCalledWith('ws-old'))
@@ -218,14 +231,17 @@ describe('useWorkspaceRouteSync', () => {
     setupStores({})
     const { result, rerender } = renderHook(
       ({ workspaceId }) => useWorkspaceRouteSync(PROJECT_A.id, workspaceId),
-      { initialProps: { workspaceId: 'ws-old' } },
+      { initialProps: { workspaceId: 'ws-old' } }
     )
     await waitFor(() => expect(result.current).toBe(true))
 
     let finishSwitch!: () => void
-    setActiveConversationSpy.mockImplementation(() => new Promise<void>((resolve) => {
-      finishSwitch = resolve
-    }))
+    setActiveConversationSpy.mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          finishSwitch = resolve
+        })
+    )
     rerender({ workspaceId: 'ws-recent' })
     await waitFor(() => expect(setActiveConversationSpy).toHaveBeenCalledWith('ws-recent'))
     expect(result.current).toBe(true)
@@ -239,7 +255,9 @@ describe('useWorkspaceRouteSync', () => {
       // The real loader installs metadata and loaded=true BEFORE it reads
       // the active transcript. Readiness must await the whole load promise.
       useConversationStore.setState({ loaded: true, activeConversationId: 'ws-old' })
-      await new Promise<void>((resolve) => { finishTranscript = resolve })
+      await new Promise<void>((resolve) => {
+        finishTranscript = resolve
+      })
     })
     const { result } = renderHook(() => useWorkspaceRouteSync(PROJECT_A.id, 'ws-old'))
 
@@ -271,11 +289,13 @@ describe('useWorkspaceRouteSync', () => {
     let finishTranscript!: () => void
     loadConversationsSpy.mockImplementation(async () => {
       useConversationStore.setState({ loaded: true, activeConversationId: 'ws-recent' })
-      await new Promise<void>((resolve) => { finishTranscript = resolve })
+      await new Promise<void>((resolve) => {
+        finishTranscript = resolve
+      })
     })
     const { result, rerender } = renderHook(
       ({ workspaceId }) => useWorkspaceRouteSync(PROJECT_A.id, workspaceId),
-      { initialProps: { workspaceId: undefined as string | undefined } },
+      { initialProps: { workspaceId: undefined as string | undefined } }
     )
     await waitFor(() => expect(loadConversationsSpy).toHaveBeenCalledTimes(1))
 
@@ -290,11 +310,13 @@ describe('useWorkspaceRouteSync', () => {
     let finishTranscript!: () => void
     setActiveConversationSpy.mockImplementation(async (id: string) => {
       useConversationStore.setState({ activeConversationId: id })
-      await new Promise<void>((resolve) => { finishTranscript = resolve })
+      await new Promise<void>((resolve) => {
+        finishTranscript = resolve
+      })
     })
     const { result, rerender } = renderHook(
       ({ workspaceId }) => useWorkspaceRouteSync(PROJECT_A.id, workspaceId),
-      { initialProps: { workspaceId: undefined as string | undefined } },
+      { initialProps: { workspaceId: undefined as string | undefined } }
     )
     await waitFor(() => expect(setActiveConversationSpy).toHaveBeenCalledTimes(1))
 

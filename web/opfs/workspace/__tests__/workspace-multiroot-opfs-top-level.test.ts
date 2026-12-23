@@ -16,10 +16,7 @@ function makeFilesDir(names: string[]): FileSystemDirectoryHandle {
   } as unknown as FileSystemDirectoryHandle
 }
 
-function makeRuntime(
-  rootNames: string[],
-  filesDirNames: string[]
-): WorkspaceRuntimeInternals {
+function makeRuntime(rootNames: string[], filesDirNames: string[]): WorkspaceRuntimeInternals {
   const rootMap = new Map(
     rootNames.map((name, index) => [
       name,

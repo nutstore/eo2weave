@@ -67,7 +67,13 @@ export function WebMcpPage({ region }: { region: 'cn' | 'global' }) {
                   once the extension is installed the CTA above already leads to
                   /projects, so a second entry would be a duplicate. */}
               {extensionStatus !== 'connected' && (
-                <a className="btn btn-outline" href="/projects" target="_blank" rel="noopener noreferrer" onClick={() => track('weblp_eo2weave_use_btn', { button_type: 'online_use' })}>
+                <a
+                  className="btn btn-outline"
+                  href="/projects"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => track('weblp_eo2weave_use_btn', { button_type: 'online_use' })}
+                >
                   {copy.online}
                 </a>
               )}
@@ -146,7 +152,13 @@ export function WebMcpPage({ region }: { region: 'cn' | 'global' }) {
           <h2 className="section-title">{copy.ctaTitle}</h2>
           <p className="section-sub">{copy.ctaSub}</p>
           <p className="marketing-mobile-note">
-            {copy.mobileNote} <a href="/projects" onClick={() => track('weblp_eo2weave_use_btn', { button_type: 'online_use' })}>{copy.mobileNoteLink}</a>
+            {copy.mobileNote}{' '}
+            <a
+              href="/projects"
+              onClick={() => track('weblp_eo2weave_use_btn', { button_type: 'online_use' })}
+            >
+              {copy.mobileNoteLink}
+            </a>
           </p>
           <div className="cta-actions">
             <ExtensionMenu variant="hero" copy={chrome.header} />

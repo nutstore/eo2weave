@@ -19,35 +19,37 @@ vi.mock('@/components/activity/ActivityHeatmap', () => ({
 
 // `vi.mock` factories are hoisted to the top of the file — use vi.hoisted
 // to share state between the factory body and the test bodies below.
-const { folderStore, setHandleSpy, pickNativeHostRootSpy, bindNativeHostRootSpy } = vi.hoisted(() => {
-  const setHandle = vi.fn().mockResolvedValue(undefined)
-  const pickNativeHostRoot = vi.fn().mockResolvedValue(null)
-  const bindNativeHostRoot = vi.fn().mockResolvedValue(false)
-  type FolderRoot = {
-    id: string
-    name: string
-    projectId: string
-    backend?: 'fsaccess' | 'native-host'
-    scopeId?: string | null
+const { folderStore, setHandleSpy, pickNativeHostRootSpy, bindNativeHostRootSpy } = vi.hoisted(
+  () => {
+    const setHandle = vi.fn().mockResolvedValue(undefined)
+    const pickNativeHostRoot = vi.fn().mockResolvedValue(null)
+    const bindNativeHostRoot = vi.fn().mockResolvedValue(false)
+    type FolderRoot = {
+      id: string
+      name: string
+      projectId: string
+      backend?: 'fsaccess' | 'native-host'
+      scopeId?: string | null
+    }
+    const store = {
+      setHandle,
+      pickNativeHostRoot,
+      bindNativeHostRoot,
+      roots: [] as FolderRoot[],
+    }
+    return {
+      folderStore: store,
+      setHandleSpy: setHandle,
+      pickNativeHostRootSpy: pickNativeHostRoot,
+      bindNativeHostRootSpy: bindNativeHostRoot,
+    }
   }
-  const store = {
-    setHandle,
-    pickNativeHostRoot,
-    bindNativeHostRoot,
-    roots: [] as FolderRoot[],
-  }
-  return {
-    folderStore: store,
-    setHandleSpy: setHandle,
-    pickNativeHostRootSpy: pickNativeHostRoot,
-    bindNativeHostRootSpy: bindNativeHostRoot,
-  }
-})
+)
 
 vi.mock('@/store/folder-access.store', () => ({
   useFolderAccessStore: Object.assign(
     (selector: (state: typeof folderStore) => unknown) => selector(folderStore),
-    { getState: () => folderStore },
+    { getState: () => folderStore }
   ),
 }))
 
@@ -252,7 +254,7 @@ describe('ProjectHome — new homepage layout', () => {
         onDeleteProject={vi.fn()}
         onClearLocalData={vi.fn()}
         onOpenDocs={onOpenDocs}
-      />,
+      />
     )
 
     await user.click(screen.getByRole('button', { name: 'Help' }))
@@ -298,7 +300,7 @@ describe('ProjectHome — new homepage layout', () => {
         onArchiveProject={vi.fn()}
         onDeleteProject={vi.fn()}
         onClearLocalData={vi.fn()}
-      />,
+      />
     )
 
     await user.click(screen.getByRole('button', { name: 'Open project Recent Project' }))
@@ -318,7 +320,7 @@ describe('ProjectHome — new homepage layout', () => {
         onArchiveProject={vi.fn()}
         onDeleteProject={vi.fn()}
         onClearLocalData={vi.fn()}
-      />,
+      />
     )
 
     const inlineStyle = container.querySelector('style')
@@ -349,10 +351,12 @@ describe('ProjectHome — new homepage layout', () => {
         onDeleteProject={vi.fn()}
         onExportProjectUsage={onExportProjectUsage}
         onClearLocalData={vi.fn()}
-      />,
+      />
     )
 
-    const card = screen.getByRole('button', { name: 'Open project Exportable Project' }).closest('article')
+    const card = screen
+      .getByRole('button', { name: 'Open project Exportable Project' })
+      .closest('article')
     expect(card).not.toBeNull()
     await user.click(within(card!).getByRole('button', { name: 'More actions' }))
     await user.click(await screen.findByText('Export model & usage'))
@@ -375,17 +379,14 @@ describe('ProjectHome — new homepage layout', () => {
         onArchiveProject={vi.fn()}
         onDeleteProject={vi.fn()}
         onClearLocalData={vi.fn()}
-      />,
+      />
     )
 
     // Open from the hero CTA — the homepage keeps a single "New Project"
     // entry (the hero button).
     await user.click(screen.getByRole('button', { name: 'New Project' }))
 
-    await user.type(
-      screen.getByPlaceholderText('Enter project name'),
-      'My Brand New Project',
-    )
+    await user.type(screen.getByPlaceholderText('Enter project name'), 'My Brand New Project')
     await user.click(screen.getByRole('button', { name: 'Create' }))
 
     expect(onCreateProject).toHaveBeenCalledWith('My Brand New Project')
@@ -417,7 +418,7 @@ describe('ProjectHome — new homepage layout', () => {
         onArchiveProject={vi.fn()}
         onDeleteProject={vi.fn()}
         onClearLocalData={vi.fn()}
-      />,
+      />
     )
 
     await user.click(screen.getByRole('button', { name: 'New Project' }))
@@ -435,7 +436,9 @@ describe('ProjectHome — new homepage layout', () => {
   it('authorizes a native-host folder before creating the project, then binds it on submit', async () => {
     const user = userEvent.setup()
     // Flip native-host availability on for this test only.
-    const nativeAvailSpy = nativeDiskExecutor.isNativeHostAvailable as unknown as ReturnType<typeof vi.fn>
+    const nativeAvailSpy = nativeDiskExecutor.isNativeHostAvailable as unknown as ReturnType<
+      typeof vi.fn
+    >
     nativeAvailSpy.mockReturnValue(true)
     // The OS picker only authorizes the folder on the host; binding to the new
     // project happens on submit (regression: the project used to be created
@@ -444,16 +447,18 @@ describe('ProjectHome — new homepage layout', () => {
       scopeId: 'scope-1',
       displayName: '/Users/me/Documents',
     })
-    bindNativeHostRootSpy.mockImplementationOnce(async (projectId: string, picked: { displayName: string }) => {
-      folderStore.roots.push({
-        id: 'root-1',
-        name: picked.displayName,
-        projectId,
-        backend: 'native-host',
-        scopeId: 'scope-1',
-      })
-      return true
-    })
+    bindNativeHostRootSpy.mockImplementationOnce(
+      async (projectId: string, picked: { displayName: string }) => {
+        folderStore.roots.push({
+          id: 'root-1',
+          name: picked.displayName,
+          projectId,
+          backend: 'native-host',
+          scopeId: 'scope-1',
+        })
+        return true
+      }
+    )
 
     const onCreateProject = vi.fn().mockResolvedValue('new-project-id')
 
@@ -468,7 +473,7 @@ describe('ProjectHome — new homepage layout', () => {
         onArchiveProject={vi.fn()}
         onDeleteProject={vi.fn()}
         onClearLocalData={vi.fn()}
-      />,
+      />
     )
 
     await user.click(screen.getByRole('button', { name: 'New Project' }))
@@ -499,7 +504,9 @@ describe('ProjectHome — new homepage layout', () => {
 
   it('leaves no project behind when the dialog is cancelled after authorizing a folder', async () => {
     const user = userEvent.setup()
-    const nativeAvailSpy = nativeDiskExecutor.isNativeHostAvailable as unknown as ReturnType<typeof vi.fn>
+    const nativeAvailSpy = nativeDiskExecutor.isNativeHostAvailable as unknown as ReturnType<
+      typeof vi.fn
+    >
     nativeAvailSpy.mockReturnValue(true)
     pickNativeHostRootSpy.mockResolvedValueOnce({
       scopeId: 'scope-2',
@@ -519,7 +526,7 @@ describe('ProjectHome — new homepage layout', () => {
         onArchiveProject={vi.fn()}
         onDeleteProject={vi.fn()}
         onClearLocalData={vi.fn()}
-      />,
+      />
     )
 
     await user.click(screen.getByRole('button', { name: 'New Project' }))
@@ -553,7 +560,7 @@ describe('ProjectHome — new homepage layout', () => {
         onDeleteProject={vi.fn()}
         onClearLocalData={vi.fn()}
         onOpenStandaloneChats={onOpenStandaloneChats}
-      />,
+      />
     )
 
     await user.click(screen.getByTestId('standalone-chats-header-button'))

@@ -9,14 +9,19 @@
  */
 
 import { memo } from 'react'
-import {
-  BaseEdge,
-  EdgeLabelRenderer,
-  getBezierPath,
-  type EdgeProps,
-} from '@xyflow/react'
+import { BaseEdge, EdgeLabelRenderer, getBezierPath, type EdgeProps } from '@xyflow/react'
 
-function FlowEdgeComponent({ id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, data, selected }: EdgeProps) {
+function FlowEdgeComponent({
+  id,
+  sourceX,
+  sourceY,
+  targetX,
+  targetY,
+  sourcePosition,
+  targetPosition,
+  data,
+  selected,
+}: EdgeProps) {
   const isLoop = data?.isLoop === true
   const conditionLabel = data?.conditionLabel as string | undefined
 
@@ -52,8 +57,8 @@ function FlowEdgeComponent({ id, sourceX, sourceY, targetX, targetY, sourcePosit
             className={
               'rounded px-1.5 py-0.5 text-[9px] font-bold transition-colors ' +
               (selected
-                ? 'bg-danger-100 text-danger-600 ring-2 ring-danger-300 dark:bg-danger-950/60'
-                : 'bg-danger-50 text-danger-500 dark:bg-danger-950/40')
+                ? 'bg-danger-100 ring-danger-300 dark:bg-danger-950/60 text-danger-600 ring-2'
+                : 'dark:bg-danger-950/40 bg-danger-50 text-danger-500')
             }
           >
             ↻ 重做

@@ -10,7 +10,9 @@ export interface ToolEnvelopeSuccess<T = unknown> {
    * vision-capable models. Nested code calls receive data only; this field
    * never forwards context through an enclosing execution automatically.
    */
-  contentParts?: Array<{ type: 'text'; text: string } | { type: 'image'; data: string; mimeType: string }>
+  contentParts?: Array<
+    { type: 'text'; text: string } | { type: 'image'; data: string; mimeType: string }
+  >
   meta?: Record<string, unknown>
 }
 
@@ -32,7 +34,9 @@ export interface ToolEnvelopeFailure {
    * produced text and images the caller must see, and dropping them to a
    * flattened error message loses image parts entirely.
    */
-  contentParts?: Array<{ type: 'text'; text: string } | { type: 'image'; data: string; mimeType: string }>
+  contentParts?: Array<
+    { type: 'text'; text: string } | { type: 'image'; data: string; mimeType: string }
+  >
   meta?: Record<string, unknown>
 }
 
@@ -40,7 +44,9 @@ export type ToolEnvelopeV2<T = unknown> = ToolEnvelopeSuccess<T> | ToolEnvelopeF
 
 type ToolOkOptions = {
   meta?: Record<string, unknown>
-  contentParts?: Array<{ type: 'text'; text: string } | { type: 'image'; data: string; mimeType: string }>
+  contentParts?: Array<
+    { type: 'text'; text: string } | { type: 'image'; data: string; mimeType: string }
+  >
 }
 
 export function toolOkJson<T>(
@@ -50,10 +56,12 @@ export function toolOkJson<T>(
 ): string {
   // The previous API accepted metadata directly as the third argument.
   // Preserve that contract while allowing the new contentParts wrapper.
-  const wrappedOptions: ToolOkOptions = options &&
-    (Object.prototype.hasOwnProperty.call(options, 'meta') || Object.prototype.hasOwnProperty.call(options, 'contentParts'))
-    ? options as ToolOkOptions
-    : { meta: options as Record<string, unknown> | undefined }
+  const wrappedOptions: ToolOkOptions =
+    options &&
+    (Object.prototype.hasOwnProperty.call(options, 'meta') ||
+      Object.prototype.hasOwnProperty.call(options, 'contentParts'))
+      ? (options as ToolOkOptions)
+      : { meta: options as Record<string, unknown> | undefined }
   const payload: ToolEnvelopeSuccess<T> = {
     ok: true,
     tool,
@@ -74,7 +82,9 @@ export function toolErrorJson(
     hint?: string
     details?: Record<string, unknown>
     meta?: Record<string, unknown>
-    contentParts?: Array<{ type: 'text'; text: string } | { type: 'image'; data: string; mimeType: string }>
+    contentParts?: Array<
+      { type: 'text'; text: string } | { type: 'image'; data: string; mimeType: string }
+    >
   }
 ): string {
   const payload: ToolEnvelopeFailure = {

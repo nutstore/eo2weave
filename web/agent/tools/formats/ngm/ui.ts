@@ -11,9 +11,7 @@ import { registerFormatUI, getFormatHandler } from '../../format-registry'
 registerFormatUI({
   extension: 'ngm',
 
-  viewModes: [
-    { id: 'text', label: 'Text', default: true },
-  ],
+  viewModes: [{ id: 'text', label: 'Text', default: true }],
 
   renderTextContent: async (data, path) => {
     const handler = getFormatHandler(path)

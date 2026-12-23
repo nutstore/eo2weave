@@ -33,9 +33,7 @@ const { mockUserSkillsScanner } = vi.hoisted(() => ({
     userSkillDirExists: vi.fn(() => Promise.resolve(false)),
     // Real per-directory Web Locks serializer (no-op in tests — vitest runs
     // the callback immediately when no lock contention exists).
-    withSkillImportSerialization: vi.fn(
-      (_dirNames: unknown, fn: () => Promise<unknown>) => fn(),
-    ),
+    withSkillImportSerialization: vi.fn((_dirNames: unknown, fn: () => Promise<unknown>) => fn()),
   },
 }))
 
@@ -50,7 +48,12 @@ vi.mock('@/skills/skill-parser', () => ({
     error: 'Invalid skill format',
   })),
   serializeSkillMd: vi.fn(() => '# Test Skill\n'),
-  slugify: vi.fn((value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')),
+  slugify: vi.fn((value: string) =>
+    value
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+  ),
 }))
 
 // Mock the skill-manager module. The hoisted object is shared so each test
@@ -242,10 +245,7 @@ describe('useSkillsStore', () => {
       expect(result.success).toBe(true)
       // User skills are written to OPFS via the user-skills-scanner, not
       // through the SQLite-era storage.saveSkill.
-      expect(mockUserSkillsScanner.writeUserSkillMd).toHaveBeenCalledWith(
-        'test-skill',
-        markdown
-      )
+      expect(mockUserSkillsScanner.writeUserSkillMd).toHaveBeenCalledWith('test-skill', markdown)
       expect(storage.saveSkill).not.toHaveBeenCalled()
       // Imported skills must be tagged 'user' so they appear under the user
       // skills group in SkillsManager (project / user / builtin). Using
@@ -332,7 +332,7 @@ describe('useSkillsStore', () => {
       useSkillsStore.setState({ skills: initialSkills })
       mockManager.getSkillMetadata.mockReturnValue([])
       mockUserSkillsScanner.userSkillDirExists.mockRejectedValue(
-        new Error('PermissionDeniedError: OPFS unavailable'),
+        new Error('PermissionDeniedError: OPFS unavailable')
       )
       const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
 
@@ -376,7 +376,7 @@ describe('useSkillsStore', () => {
     it('surfaces an existence-check storage failure instead of overwriting (#185)', async () => {
       parseValid()
       mockUserSkillsScanner.userSkillDirExists.mockRejectedValue(
-        new Error('PermissionDeniedError: OPFS unavailable'),
+        new Error('PermissionDeniedError: OPFS unavailable')
       )
 
       const { createSkillSkeleton } = useSkillsStore.getState()
@@ -407,16 +407,14 @@ describe('useSkillsStore', () => {
       // lock-acquiring writeUserSkillMd would deadlock, #185 review).
       expect(mockUserSkillsScanner.writeUserSkillMdLocked).toHaveBeenCalledWith(
         'new-skill',
-        expect.stringContaining('name: "new-skill"'),
+        expect.stringContaining('name: "new-skill"')
       )
     })
   })
 
   describe('toggleSkill', () => {
     it('should toggle skill enabled state', async () => {
-      const initialSkills: SkillMetadata[] = [
-        createMockMetadata({ id: 'skill-1', enabled: true }),
-      ]
+      const initialSkills: SkillMetadata[] = [createMockMetadata({ id: 'skill-1', enabled: true })]
 
       useSkillsStore.setState({ skills: initialSkills })
 

@@ -32,7 +32,7 @@ registerRenderer({
         <>
           <code className="font-medium text-neutral-700 dark:text-foreground">python</code>
           {codeLines > 0 && (
-            <span className="ml-auto text-xs text-neutral-400 shrink-0">{codeLines} lines…</span>
+            <span className="ml-auto shrink-0 text-xs text-neutral-400">{codeLines} lines…</span>
           )}
         </>
       )
@@ -49,9 +49,9 @@ registerRenderer({
       <>
         <code className="font-medium text-neutral-700 dark:text-foreground">python</code>
         {hasError ? (
-          <span className="ml-auto text-xs text-red-400 shrink-0">error</span>
+          <span className="ml-auto shrink-0 text-xs text-red-400">error</span>
         ) : parts.length > 0 ? (
-          <span className="ml-auto text-xs text-neutral-400 shrink-0">{parts.join(' / ')}</span>
+          <span className="ml-auto shrink-0 text-xs text-neutral-400">{parts.join(' / ')}</span>
         ) : null}
       </>
     )
@@ -64,17 +64,19 @@ registerRenderer({
     // Streaming — show code being composed
     if (ctx.isStreaming) {
       return (
-        <div className="px-3 py-2 space-y-2">
+        <div className="space-y-2 px-3 py-2">
           {code && (
             <div>
-              <div className="text-[10px] text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500 mb-1">
+              <div className="mb-1 text-[10px] text-neutral-400 text-neutral-500 dark:text-neutral-500">
                 code{codeLines > 1 ? ` (${codeLines} lines)` : ''}
               </div>
-              <div className="rounded-md bg-black dark:bg-neutral-950 p-2 overflow-x-auto max-h-64">
-                <pre className="text-[11px] leading-5 font-mono text-neutral-300 whitespace-pre-wrap">{code}</pre>
+              <div className="max-h-64 overflow-x-auto rounded-md bg-black p-2 dark:bg-neutral-950">
+                <pre className="whitespace-pre-wrap font-mono text-[11px] leading-5 text-neutral-300">
+                  {code}
+                </pre>
               </div>
               <div className="mt-1.5 flex items-center gap-1.5">
-                <span className="inline-block h-2 w-0.5 bg-blue-500 animate-pulse" />
+                <span className="inline-block h-2 w-0.5 animate-pulse bg-blue-500" />
                 <span className="text-[11px] text-neutral-400">编写中…</span>
               </div>
             </div>
@@ -85,15 +87,17 @@ registerRenderer({
 
     if (ctx.isExecuting) {
       return (
-        <div className="px-3 py-2 space-y-2">
+        <div className="space-y-2 px-3 py-2">
           {/* Code being executed */}
           {code && (
             <div>
-              <div className="text-[10px] text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500 mb-1">
+              <div className="mb-1 text-[10px] text-neutral-400 text-neutral-500 dark:text-neutral-500">
                 code{codeLines > 1 ? ` (${codeLines} lines)` : ''}
               </div>
-              <div className="rounded-md bg-black dark:bg-neutral-950 p-2 overflow-x-auto max-h-64">
-                <pre className="text-[11px] leading-5 font-mono text-neutral-300 whitespace-pre-wrap">{code}</pre>
+              <div className="max-h-64 overflow-x-auto rounded-md bg-black p-2 dark:bg-neutral-950">
+                <pre className="whitespace-pre-wrap font-mono text-[11px] leading-5 text-neutral-300">
+                  {code}
+                </pre>
               </div>
             </div>
           )}
@@ -107,32 +111,38 @@ registerRenderer({
     const hasOutput = output.stdout || output.stderr || output.errorText
     if (!hasOutput) {
       return (
-        <div className="px-3 py-2 space-y-2">
+        <div className="space-y-2 px-3 py-2">
           {code && (
             <div>
-              <div className="text-[10px] text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500 mb-1">
+              <div className="mb-1 text-[10px] text-neutral-400 text-neutral-500 dark:text-neutral-500">
                 code{codeLines > 1 ? ` (${codeLines} lines)` : ''}
               </div>
-              <div className="rounded-md bg-black dark:bg-neutral-950 p-2 overflow-x-auto max-h-64">
-                <pre className="text-[11px] leading-5 font-mono text-neutral-300 whitespace-pre-wrap">{code}</pre>
+              <div className="max-h-64 overflow-x-auto rounded-md bg-black p-2 dark:bg-neutral-950">
+                <pre className="whitespace-pre-wrap font-mono text-[11px] leading-5 text-neutral-300">
+                  {code}
+                </pre>
               </div>
             </div>
           )}
-          <div className="text-xs text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">No output</div>
+          <div className="text-xs text-neutral-400 text-neutral-500 dark:text-neutral-500">
+            No output
+          </div>
         </div>
       )
     }
 
     return (
-      <div className="px-3 py-2 space-y-2">
+      <div className="space-y-2 px-3 py-2">
         {/* Executed code */}
         {code && (
           <div>
-            <div className="text-[10px] text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500 mb-1">
+            <div className="mb-1 text-[10px] text-neutral-400 text-neutral-500 dark:text-neutral-500">
               code{codeLines > 1 ? ` (${codeLines} lines)` : ''}
             </div>
-            <div className="rounded-md bg-black dark:bg-neutral-950 p-2 overflow-x-auto max-h-64">
-              <pre className="text-[11px] leading-5 font-mono text-neutral-300 whitespace-pre-wrap">{code}</pre>
+            <div className="max-h-64 overflow-x-auto rounded-md bg-black p-2 dark:bg-neutral-950">
+              <pre className="whitespace-pre-wrap font-mono text-[11px] leading-5 text-neutral-300">
+                {code}
+              </pre>
             </div>
           </div>
         )}
@@ -140,9 +150,13 @@ registerRenderer({
         {/* Stdout */}
         {output.stdout && (
           <div>
-            <div className="text-[10px] text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500 mb-1">stdout</div>
-            <div className="rounded-md bg-black dark:bg-neutral-950 p-2 overflow-x-auto max-h-48">
-              <pre className="text-[11px] leading-5 font-mono text-emerald-400 whitespace-pre-wrap">{output.stdout}</pre>
+            <div className="mb-1 text-[10px] text-neutral-400 text-neutral-500 dark:text-neutral-500">
+              stdout
+            </div>
+            <div className="max-h-48 overflow-x-auto rounded-md bg-black p-2 dark:bg-neutral-950">
+              <pre className="whitespace-pre-wrap font-mono text-[11px] leading-5 text-emerald-400">
+                {output.stdout}
+              </pre>
             </div>
           </div>
         )}
@@ -150,9 +164,13 @@ registerRenderer({
         {/* Stderr */}
         {output.stderr && (
           <div>
-            <div className="text-[10px] text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500 mb-1">stderr</div>
-            <div className="rounded-md bg-black dark:bg-neutral-950 p-2 overflow-x-auto max-h-32">
-              <pre className="text-[11px] leading-5 font-mono text-red-400 whitespace-pre-wrap">{output.stderr}</pre>
+            <div className="mb-1 text-[10px] text-neutral-400 text-neutral-500 dark:text-neutral-500">
+              stderr
+            </div>
+            <div className="max-h-32 overflow-x-auto rounded-md bg-black p-2 dark:bg-neutral-950">
+              <pre className="whitespace-pre-wrap font-mono text-[11px] leading-5 text-red-400">
+                {output.stderr}
+              </pre>
             </div>
           </div>
         )}
@@ -160,15 +178,21 @@ registerRenderer({
         {/* Error */}
         {output.errorText && !output.stderr && (
           <div>
-            <div className="text-[10px] text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500 mb-1">error</div>
-            <div className="rounded-md bg-black dark:bg-neutral-950 p-2 overflow-x-auto max-h-32">
-              <pre className="text-[11px] leading-5 font-mono text-red-300 whitespace-pre-wrap">{output.errorText}</pre>
+            <div className="mb-1 text-[10px] text-neutral-400 text-neutral-500 dark:text-neutral-500">
+              error
+            </div>
+            <div className="max-h-32 overflow-x-auto rounded-md bg-black p-2 dark:bg-neutral-950">
+              <pre className="whitespace-pre-wrap font-mono text-[11px] leading-5 text-red-300">
+                {output.errorText}
+              </pre>
             </div>
           </div>
         )}
 
         <div className="flex justify-end">
-          <CopyIconButton content={[output.stdout, output.stderr, output.errorText].filter(Boolean).join('\n')} />
+          <CopyIconButton
+            content={[output.stdout, output.stderr, output.errorText].filter(Boolean).join('\n')}
+          />
         </div>
       </div>
     )
@@ -203,7 +227,12 @@ function extractOutput(ctx: ToolRenderCtx): {
   if (ctx.rawResult) {
     // If rawResult looks like plain text output
     if (!ctx.rawResult.startsWith('{')) {
-      return { stdout: ctx.rawResult, stderr: undefined, errorText: undefined, isError: ctx.isError }
+      return {
+        stdout: ctx.rawResult,
+        stderr: undefined,
+        errorText: undefined,
+        isError: ctx.isError,
+      }
     }
   }
 

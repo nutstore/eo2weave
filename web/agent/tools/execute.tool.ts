@@ -142,7 +142,7 @@ export const pythonToolExecutor: ToolExecutor = async (args, context) => {
       context.workspaceId,
       context.directMode ? null : context.directoryHandle,
       context.onWorkspacePathsChanged,
-      context.directMode === true,
+      context.directMode === true
     )
   )
 }
@@ -170,12 +170,16 @@ async function executePython(
   workspaceId?: string | null,
   directoryHandle?: FileSystemDirectoryHandle | null,
   onWorkspacePathsChanged?: (paths: readonly string[]) => void,
-  directMode?: boolean,
+  directMode?: boolean
 ): Promise<string> {
   // workspaceId is always provided by the agent loop (= conversationId).
   // If missing, that's a programming error — fail fast.
   if (!workspaceId) {
-    return toolErrorJson(TOOL_NAME, 'NO_WORKSPACE', 'workspaceId is required but was not provided (caller bug)')
+    return toolErrorJson(
+      TOOL_NAME,
+      'NO_WORKSPACE',
+      'workspaceId is required but was not provided (caller bug)'
+    )
   }
 
   const { getWorkspaceManager } = await import('@/opfs')
@@ -252,7 +256,9 @@ async function executePython(
       stdoutParts.push(`[conversation] detected ${detected.changes.length} file change(s)`)
     }
     if (newAssets.length > 0) {
-      stdoutParts.push(`[assets] generated ${newAssets.length} file(s): ${newAssets.map(a => a.name).join(', ')}`)
+      stdoutParts.push(
+        `[assets] generated ${newAssets.length} file(s): ${newAssets.map((a) => a.name).join(', ')}`
+      )
 
       // Accumulate assets into the conversation store's collectedAssets
       // These will be attached to the final assistant message when the draft is committed
@@ -287,16 +293,16 @@ function redactText(value: string, secretValues: string[]): string {
   )
 }
 
-function redactPythonResult<T extends { stdout?: string; stderr?: string; error?: string; result?: unknown }>(
-  result: T,
-  secretValues: string[]
-): T {
+function redactPythonResult<
+  T extends { stdout?: string; stderr?: string; error?: string; result?: unknown },
+>(result: T, secretValues: string[]): T {
   return {
     ...result,
     stdout: result.stdout === undefined ? undefined : redactText(result.stdout, secretValues),
     stderr: result.stderr === undefined ? undefined : redactText(result.stderr, secretValues),
     error: result.error === undefined ? undefined : redactText(result.error, secretValues),
-    result: typeof result.result === 'string' ? redactText(result.result, secretValues) : result.result,
+    result:
+      typeof result.result === 'string' ? redactText(result.result, secretValues) : result.result,
   }
 }
 
@@ -312,7 +318,9 @@ function redactPythonResult<T extends { stdout?: string; stderr?: string; error?
  * outbound transfer. This matches web_fetch's direct-mode behavior (secret
  * templates stay unresolved there for the same reason).
  */
-async function loadRuntimeSecrets(options?: { directMode?: boolean }): Promise<Record<string, string>> {
+async function loadRuntimeSecrets(options?: {
+  directMode?: boolean
+}): Promise<Record<string, string>> {
   if (options?.directMode) return {}
   try {
     const [{ getAllSecretNames, loadSecret }, { useProjectStore }] = await Promise.all([
@@ -330,7 +338,9 @@ async function loadRuntimeSecrets(options?: { directMode?: boolean }): Promise<R
       })
     )
 
-    return Object.fromEntries(entries.filter((entry): entry is readonly [string, string] => entry !== null))
+    return Object.fromEntries(
+      entries.filter((entry): entry is readonly [string, string] => entry !== null)
+    )
   } catch (error) {
     // Secret storage must not make unrelated Python work unavailable. The next
     // execution retries the load, and the error never includes a secret value.
@@ -347,9 +357,7 @@ async function loadRuntimeSecrets(options?: { directMode?: boolean }): Promise<R
  * Scan the assets directory and build a snapshot map of filename → { size, lastModified }.
  * Does NOT read file contents — only fetches lightweight File metadata.
  */
-async function snapshotAssetsDir(
-  dirHandle: FileSystemDirectoryHandle
-): Promise<FileSnapshot> {
+async function snapshotAssetsDir(dirHandle: FileSystemDirectoryHandle): Promise<FileSnapshot> {
   const snapshot: FileSnapshot = new Map()
   for await (const entry of dirHandle.values()) {
     if (entry.kind === 'file') {
@@ -367,10 +375,7 @@ async function snapshotAssetsDir(
  * Diff two snapshots and return AssetMeta[] for new or modified files.
  * Reads size from the after snapshot; generates a fresh id and timestamp.
  */
-function diffAssets(
-  before: FileSnapshot,
-  after: FileSnapshot,
-): AssetMeta[] {
+function diffAssets(before: FileSnapshot, after: FileSnapshot): AssetMeta[] {
   const assets: AssetMeta[] = []
   for (const [name, afterEntry] of after) {
     const beforeEntry = before.get(name)

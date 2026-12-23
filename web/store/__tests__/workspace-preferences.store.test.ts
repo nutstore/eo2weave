@@ -41,11 +41,17 @@ describe('workspace-preferences.store agent mode isolation', () => {
     store.setWorkspaceAgentId('chat-a', 'resource-loop')
     store.setWorkspaceAgentId('chat-b', 'default')
     const persisted = localStorage.getItem('bfosa-workspace-preferences')!
-    expect(JSON.parse(persisted).state.agentIdByWorkspace).toMatchObject({ 'chat-a': 'resource-loop', 'chat-b': 'default' })
+    expect(JSON.parse(persisted).state.agentIdByWorkspace).toMatchObject({
+      'chat-a': 'resource-loop',
+      'chat-b': 'default',
+    })
     useWorkspacePreferencesStore.setState({ agentIdByWorkspace: {} })
     localStorage.setItem('bfosa-workspace-preferences', persisted)
     await useWorkspacePreferencesStore.persist.rehydrate()
-    expect(useWorkspacePreferencesStore.getState().agentIdByWorkspace).toMatchObject({ 'chat-a': 'resource-loop', 'chat-b': 'default' })
+    expect(useWorkspacePreferencesStore.getState().agentIdByWorkspace).toMatchObject({
+      'chat-a': 'resource-loop',
+      'chat-b': 'default',
+    })
   })
 
   it('resolves the mode of a named conversation regardless of the open one', () => {
@@ -96,7 +102,9 @@ describe('workspace-preferences.store agent mode isolation', () => {
     useWorkspacePreferencesStore.getState().setDiskWritePolicy('direct')
 
     expect(useWorkspacePreferencesStore.getState().diskWritePolicy).toBe('direct')
-    expect(useWorkspacePreferencesStore.getState().diskWritePolicyByWorkspace['ws-a']).toBe('direct')
+    expect(useWorkspacePreferencesStore.getState().diskWritePolicyByWorkspace['ws-a']).toBe(
+      'direct'
+    )
 
     // A workspace that never chose anything reads as 'confirm' — it must not
     // inherit ws-a's choice.
@@ -159,7 +167,7 @@ describe('workspace-preferences.store agent mode isolation', () => {
           autoApplyOnRunCompleteByWorkspace: { 'ws-a': true, 'ws-b': false },
         },
         version: 7,
-      }),
+      })
     )
 
     await useWorkspacePreferencesStore.persist.rehydrate()

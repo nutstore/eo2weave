@@ -141,7 +141,10 @@ export function FileChangeListBlock({
               >
                 {selected.type}
               </span>
-              <span className="min-w-0 flex-1 truncate font-mono text-sm text-foreground" title={selected.path}>
+              <span
+                className="min-w-0 flex-1 truncate font-mono text-sm text-foreground"
+                title={selected.path}
+              >
                 {selected.path}
               </span>
               <button

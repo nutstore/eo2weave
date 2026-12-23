@@ -49,8 +49,7 @@ export function UnsupportedBrowser() {
   // generic per-browser update advice. iOS is excluded: Safari there honors
   // COOP/COEP, so isolation=false on iOS means a deployment problem, which
   // the technical-details hint below covers.
-  const isolationBlocked =
-    !insecure && !isIOS && window.crossOriginIsolated === false
+  const isolationBlocked = !insecure && !isIOS && window.crossOriginIsolated === false
   const capability = getRuntimeCapability()
   const guidance = insecure
     ? 'secureConnection'

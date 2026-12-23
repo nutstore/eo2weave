@@ -20,7 +20,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import type { SyncResult } from '@/opfs/types/opfs-types'
-import { getActiveConversation, useConversationContextStore } from '@/store/conversation-context.store'
+import {
+  getActiveConversation,
+  useConversationContextStore,
+} from '@/store/conversation-context.store'
 import { useT } from '@/i18n'
 import { useSyncDialogStore } from '@/store/sync-dialog.store'
 
@@ -94,18 +97,18 @@ export function usePendingSync() {
         const writePaths = async (
           authorizedPaths: string[],
           forcePaths = new Set<string>(),
-          canPublish = () => true,
+          canPublish = () => true
         ) => {
-          const pending = new Set(conversation.getPendingChanges().map(change => change.path))
-          const selectedPaths = authorizedPaths.filter(path => pending.has(path))
+          const pending = new Set(conversation.getPendingChanges().map((change) => change.path))
+          const selectedPaths = authorizedPaths.filter((path) => pending.has(path))
           if (selectedPaths.length === 0) return true
           const snapshot = await conversation.createApprovedSnapshotForPaths(
             selectedPaths,
             undefined,
-            nativeDir,
+            nativeDir
           )
-          const regularPaths = selectedPaths.filter(path => !forcePaths.has(path))
-          const overwritePaths = selectedPaths.filter(path => forcePaths.has(path))
+          const regularPaths = selectedPaths.filter((path) => !forcePaths.has(path))
+          const overwritePaths = selectedPaths.filter((path) => forcePaths.has(path))
           const results: SyncResult[] = []
           if (regularPaths.length > 0) {
             results.push(await conversation.syncToDisk(nativeDir, regularPaths))
@@ -115,11 +118,17 @@ export function usePendingSync() {
           }
           const success = results.reduce((count, result) => count + result.success, 0)
           const failed = results.reduce((count, result) => count + result.failed, 0)
-          if (failed > 0 || success !== selectedPaths.length || results.some(result => result.conflicts.length > 0)) {
+          if (
+            failed > 0 ||
+            success !== selectedPaths.length ||
+            results.some((result) => result.conflicts.length > 0)
+          ) {
             if (!canPublish()) return false
-            toast.error(t('conversation.pendingChanges.applyFailed', {
-              failed: failed || selectedPaths.length - success,
-            }))
+            toast.error(
+              t('conversation.pendingChanges.applyFailed', {
+                failed: failed || selectedPaths.length - success,
+              })
+            )
             await refreshPendingChanges(true)
             return false
           }
@@ -137,7 +146,8 @@ export function usePendingSync() {
           const state = useConversationContextStore.getState()
           state.showDiffPreview(conflicts[0].path)
           const selectedPaths = new Set(paths)
-          const files = state.pendingChanges?.changes.filter(change => selectedPaths.has(change.path)) ?? []
+          const files =
+            state.pendingChanges?.changes.filter((change) => selectedPaths.has(change.path)) ?? []
           // beginApprovalFlow reserves this identity synchronously before detection.
           const flowId = useSyncDialogStore.getState().flowId + 1
           const isOriginActive = async () => {
@@ -156,28 +166,30 @@ export function usePendingSync() {
                 applyInFlight = true
                 setBusy(true)
                 try {
-                  if (!await isOriginActive()) return false
+                  if (!(await isOriginActive())) return false
                   return await writePaths(
-                    selectedFiles.map(file => file.path),
+                    selectedFiles.map((file) => file.path),
                     forcePaths,
-                    () => useSyncDialogStore.getState().flowId === flowId,
+                    () => useSyncDialogStore.getState().flowId === flowId
                   )
                 } finally {
                   applyInFlight = false
                   setBusy(false)
                 }
               },
-              discardPending: async path => {
-                if (applyInFlight) throw new Error(t('settings.syncPanel.syncPreview.keepNativeFailed'))
+              discardPending: async (path) => {
+                if (applyInFlight)
+                  throw new Error(t('settings.syncPanel.syncPreview.keepNativeFailed'))
                 applyInFlight = true
                 try {
-                  if (!await isOriginActive()) throw new Error(t('settings.syncPanel.syncPreview.keepNativeFailed'))
+                  if (!(await isOriginActive()))
+                    throw new Error(t('settings.syncPanel.syncPreview.keepNativeFailed'))
                   await conversation.discardPendingPath(path)
                 } finally {
                   applyInFlight = false
                 }
               },
-              notify: kind => {
+              notify: (kind) => {
                 if (kind === 'noFilesAfterConflict') {
                   toast.info(t('settings.syncPanel.syncPreview.noFilesAfterConflict'))
                 } else {
@@ -194,7 +206,7 @@ export function usePendingSync() {
         setBusy(false)
       }
     },
-    [refreshPendingChanges, t],
+    [refreshPendingChanges, t]
   )
 
   const discardPaths = useCallback(
@@ -205,7 +217,7 @@ export function usePendingSync() {
         const result = await discardPendingPaths(paths)
         if (result.failedCount > 0) {
           toast.warning(
-            t('conversation.pendingChanges.discardPartial', { failed: result.failedCount }),
+            t('conversation.pendingChanges.discardPartial', { failed: result.failedCount })
           )
           return { ok: false }
         }
@@ -215,7 +227,7 @@ export function usePendingSync() {
         setBusy(false)
       }
     },
-    [discardPendingPaths, t],
+    [discardPendingPaths, t]
   )
 
   return { applyPaths, discardPaths, busy }

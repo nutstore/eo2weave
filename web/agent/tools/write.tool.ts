@@ -15,7 +15,11 @@ import { resolveVfsTarget } from './vfs-resolver'
 import { toolErrorJson, toolOkJson } from './tool-envelope'
 import { rewritePythonMountPathForNonPythonTool, validateRootPrefix } from './path-guards'
 import { checkFileStaleness, refreshReadTimestamp } from './loop-guard'
-import { resolveNativeDirectoryHandleForPath, withToolTimeout, isToolTimeoutError } from './tool-utils'
+import {
+  resolveNativeDirectoryHandleForPath,
+  withToolTimeout,
+  isToolTimeoutError,
+} from './tool-utils'
 import { getResolvedPathForLoopGuard, formatToolErrorMessage } from './io-shared'
 import { getFormatHandler, buildFormatWriteContext } from './format-registry'
 import { stripEnvelopeEchoHeader } from './envelope-echo'
@@ -38,7 +42,8 @@ export const writeDefinition: ToolDefinition = {
       properties: {
         path: {
           type: 'string',
-          description: 'File path to write. MUST start with a top-level folder name (a mounted root or a browser-only folder, e.g. "myRoot/src/file.ts").',
+          description:
+            'File path to write. MUST start with a top-level folder name (a mounted root or a browser-only folder, e.g. "myRoot/src/file.ts").',
         },
         content: {
           type: 'string',
@@ -89,11 +94,7 @@ export const writeExecutor: ToolExecutor = async (args, context) => {
   const timeoutMs = typeof args.timeout === 'number' && args.timeout > 0 ? args.timeout : 30_000
 
   if (!path || content === undefined) {
-    return toolErrorJson(
-      'write',
-      'invalid_arguments',
-      'path and content are required'
-    )
+    return toolErrorJson('write', 'invalid_arguments', 'path and content are required')
   }
 
   // Validate root prefix before any path rewriting
@@ -109,14 +110,17 @@ async function executeSingleWrite(
   path: string,
   content: string,
   context: ToolContext,
-  timeoutMs: number = 30_000,
+  timeoutMs: number = 30_000
 ): Promise<string> {
   const { getPendingChanges, hasCachedFile } = useOPFSStore.getState()
 
   // ── Defense-in-depth: strip envelope-echo header ──
   // e.g. content arriving as "[HTML] index.html\n\n<!DOCTYPE…" gets the
   // header removed before it hits disk. See stripEnvelopeEchoHeader docs.
-  const { content: safeContent, stripped: strippedEnvelopeEcho } = stripEnvelopeEchoHeader(content, path)
+  const { content: safeContent, stripped: strippedEnvelopeEcho } = stripEnvelopeEchoHeader(
+    content,
+    path
+  )
 
   try {
     const target = await resolveVfsTarget(path, context, 'write')
@@ -127,7 +131,9 @@ async function executeSingleWrite(
     if (target.backend.label === 'workspace') {
       try {
         const { handle: nativeHandle, nativePath } = await resolveNativeDirectoryHandleForPath(
-          target.path, context.directoryHandle, context.workspaceId
+          target.path,
+          context.directoryHandle,
+          context.workspaceId
         )
         if (nativeHandle) {
           const fileHandle = await nativeHandle
@@ -152,7 +158,9 @@ async function executeSingleWrite(
     const buildMeta = (extra?: Record<string, unknown>) => ({
       ...(stalenessWarning ? { _warning: stalenessWarning } : {}),
       ...(strippedEnvelopeEcho
-        ? { _notice: `Stripped envelope-echo header from content before writing (content began with a "[Label] ${path.split('/').pop()}" line copied from read() output). Do not prepend such headers when writing files.` }
+        ? {
+            _notice: `Stripped envelope-echo header from content before writing (content began with a "[Label] ${path.split('/').pop()}" line copied from read() output). Do not prepend such headers when writing files.`,
+          }
         : {}),
       ...extra,
     })
@@ -160,7 +168,7 @@ async function executeSingleWrite(
     // ── Pre-write: determine isNew for non-workspace backends ──
     const source = target.backend.label
     if (source !== 'workspace') {
-      isNew = !(await target.backend.exists?.(target.path) ?? true)
+      isNew = !((await target.backend.exists?.(target.path)) ?? true)
     }
 
     // ── Unified backend write ──
@@ -173,13 +181,21 @@ async function executeSingleWrite(
       withToolTimeout(writePromise, timeoutMs, 'write')
 
     if (formatHandler?.write) {
-      const writeContext = await buildFormatWriteContext(target.backend, target.path, context.workspaceId)
+      const writeContext = await buildFormatWriteContext(
+        target.backend,
+        target.path,
+        context.workspaceId
+      )
       try {
         const binaryData = await formatHandler.write(safeContent, path, writeContext)
         await writeWithTimeout(target.backend.writeFile(target.path, binaryData))
       } catch (formatError) {
         // FormatWriteError: handler rejected the content with a progressive hint
-        if (formatError instanceof Error && formatError.name === 'FormatWriteError' && 'hint' in formatError) {
+        if (
+          formatError instanceof Error &&
+          formatError.name === 'FormatWriteError' &&
+          'hint' in formatError
+        ) {
           const fwe = formatError as { message: string; hint: string }
           return toolErrorJson('write', 'invalid_format', fwe.message, {
             hint: fwe.hint,
@@ -189,9 +205,16 @@ async function executeSingleWrite(
       }
     } else if (formatHandler && !formatHandler.write) {
       // Format handler exists but is read-only (e.g. .pdf, .zip)
-      return toolErrorJson('write', 'no_format_writer', `Cannot write .${formatHandler.extension} files directly with the write tool. Use the run_python tool instead if you need to modify this file.`, {
-        hint: formatHandler.formatHint ?? `The .${formatHandler.extension} format handler only supports reading.`,
-      })
+      return toolErrorJson(
+        'write',
+        'no_format_writer',
+        `Cannot write .${formatHandler.extension} files directly with the write tool. Use the run_python tool instead if you need to modify this file.`,
+        {
+          hint:
+            formatHandler.formatHint ??
+            `The .${formatHandler.extension} format handler only supports reading.`,
+        }
+      )
     } else {
       await writeWithTimeout(target.backend.writeFile(target.path, safeContent))
     }
@@ -228,7 +251,9 @@ async function executeSingleWrite(
       try {
         const { getSkillManager } = await import('@/skills/skill-manager')
         await getSkillManager().refreshUserSkills()
-      } catch { /* non-fatal */ }
+      } catch {
+        /* non-fatal */
+      }
     }
 
     return toolOkJson(
@@ -279,7 +304,7 @@ export function collectAssetsFromWrite(
   assetPath: string,
   size: number,
   isNew: boolean,
-  contextWorkspaceId?: string | null,
+  contextWorkspaceId?: string | null
 ): void {
   // Only collect for new files to avoid duplicate entries on edits
   if (!isNew) return

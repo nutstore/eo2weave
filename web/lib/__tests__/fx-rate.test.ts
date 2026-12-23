@@ -1,8 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import {
-  createFxRateController,
-  type FxRateController,
-} from '../fx-rate'
+import { createFxRateController, type FxRateController } from '../fx-rate'
 import { getActiveUsdToCnyRate, setActiveUsdToCnyRate } from '../currency'
 
 /**
@@ -35,7 +32,7 @@ function stubFetchSequence(responses: Array<{ ok: boolean; body: unknown }>) {
       const r = responses[Math.min(i, responses.length - 1)]
       i++
       return { ok: r.ok, json: async () => r.body } as Response
-    }),
+    })
   )
 }
 
@@ -46,9 +43,7 @@ describe('fx-rate controller', () => {
   })
 
   it('fetches from the first source when cache is empty', async () => {
-    stubFetchSequence([
-      { ok: true, body: { result: 'success', rates: { CNY: 6.73 } } },
-    ])
+    stubFetchSequence([{ ok: true, body: { result: 'success', rates: { CNY: 6.73 } } }])
     const fx = makeController(memoryStorage())
     const rate = await fx.ensureFxRate()
     expect(rate).toBeCloseTo(6.73, 10)
@@ -70,8 +65,8 @@ describe('fx-rate controller', () => {
 
   it('falls back through sources on failure and rejects garbage', async () => {
     stubFetchSequence([
-      { ok: false, body: null },                               // er-api down
-      { ok: true, body: { usd: { cny: 'not-a-number' } } },    // garbage
+      { ok: false, body: null }, // er-api down
+      { ok: true, body: { usd: { cny: 'not-a-number' } } }, // garbage
       { ok: true, body: { amount: 1, rates: { CNY: 6.72 } } }, // frankfurter OK
     ])
     const fx = makeController(memoryStorage())
@@ -103,7 +98,7 @@ describe('fx-rate controller', () => {
       vi.fn(async () => {
         await gate
         return { ok: true, json: async () => ({ usd: { cny: 6.75 } }) } as Response
-      }),
+      })
     )
 
     const fx = makeController(store)

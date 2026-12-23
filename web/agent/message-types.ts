@@ -39,7 +39,9 @@ export interface ToolResult {
    * so vision-capable models can see the image directly. For text-only
    * models, the image parts are filtered out at request-build time.
    */
-  contentParts?: Array<{ type: 'text'; text: string } | { type: 'image'; data: string; mimeType: string }>
+  contentParts?: Array<
+    { type: 'text'; text: string } | { type: 'image'; data: string; mimeType: string }
+  >
   isError?: boolean
 }
 
@@ -75,16 +77,30 @@ export interface Message {
    * When present, sent to the LLM as-is and not flattened to a text string.
    * Mirrors pi-ai's UserMessage.content array format.
    */
-  contentParts?: Array<{ type: 'text'; text: string } | { type: 'image'; data: string; mimeType: string }>
+  contentParts?: Array<
+    { type: 'text'; text: string } | { type: 'image'; data: string; mimeType: string }
+  >
   /** Application record identity; independent of the provider-facing role. */
-  kind?: 'normal' | 'context_summary' | 'run_changes' | 'context_update' | 'empty' | 'error' | 'aborted'
+  kind?:
+    | 'normal'
+    | 'context_summary'
+    | 'run_changes'
+    | 'context_update'
+    | 'empty'
+    | 'error'
+    | 'aborted'
   /** Provider completion reason, retained for transcript and history round trips. */
   stopReason?: 'stop' | 'length' | 'toolUse' | 'error' | 'aborted'
   /** Provider diagnostic retained for failed turns and restored transcripts. */
   errorMessage?: string
   /** Immutable context journal record, committed before model dispatch. */
   contextCommit?: ContextCommit
-  compressionBoundary?: { throughMessageId: string; cutoffTimestamp: number; preservedMessageIds?: string[]; retainedMessageIds?: string[] }
+  compressionBoundary?: {
+    throughMessageId: string
+    cutoffTimestamp: number
+    preservedMessageIds?: string[]
+    retainedMessageIds?: string[]
+  }
   /**
    * Present only on `kind === 'run_changes'` assistant records. Points at the
    * auto-apply snapshot that captured everything this agent run changed, so
@@ -329,23 +345,35 @@ export type MessageRecordType =
   | 'system'
 
 /** Derive application identity from persisted fields, including legacy records. */
-export function getMessageRecordType(message: Pick<Message,
-  'role' | 'kind' | 'delegationNote' | 'readImageHandoff' | 'subagentCompletion'
->): MessageRecordType {
-  if (message.kind === 'context_update' || message.kind === 'context_summary' || message.kind === 'run_changes') {
+export function getMessageRecordType(
+  message: Pick<
+    Message,
+    'role' | 'kind' | 'delegationNote' | 'readImageHandoff' | 'subagentCompletion'
+  >
+): MessageRecordType {
+  if (
+    message.kind === 'context_update' ||
+    message.kind === 'context_summary' ||
+    message.kind === 'run_changes'
+  ) {
     return message.kind
   }
   if (message.role === 'user') {
-    return message.delegationNote || message.readImageHandoff || message.subagentCompletion ? 'agent_input' : 'user_input'
+    return message.delegationNote || message.readImageHandoff || message.subagentCompletion
+      ? 'agent_input'
+      : 'user_input'
   }
   if (message.role === 'assistant') return 'assistant_output'
   if (message.role === 'tool') return 'tool_result'
   return 'system'
 }
 
-export function isHumanUserMessage(message: Pick<Message,
-  'role' | 'kind' | 'delegationNote' | 'readImageHandoff' | 'subagentCompletion'
->): boolean {
+export function isHumanUserMessage(
+  message: Pick<
+    Message,
+    'role' | 'kind' | 'delegationNote' | 'readImageHandoff' | 'subagentCompletion'
+  >
+): boolean {
   return getMessageRecordType(message) === 'user_input'
 }
 
@@ -360,7 +388,7 @@ export function createUserMessage(
   content: string,
   assets?: AssetMeta[],
   pageContext?: Message['pageContext'],
-  options?: Pick<Message, 'contentParts' | 'readImageHandoff'>,
+  options?: Pick<Message, 'contentParts' | 'readImageHandoff'>
 ): Message {
   return {
     id: generateId(),
@@ -447,7 +475,10 @@ export function createRunChangesMessage(snapshotId: string): Message {
 }
 
 /** Create a new conversation */
-export function createConversation(title?: string, options?: { kind?: 'project' | 'direct' }): Conversation {
+export function createConversation(
+  title?: string,
+  options?: { kind?: 'project' | 'direct' }
+): Conversation {
   const id = generateId()
   const now = Date.now()
   return {

@@ -110,8 +110,16 @@ export function parseFrontmatter(content: string): Record<string, string> {
     match[1].split('\n').flatMap((line) => {
       const separator = line.indexOf(':')
       if (separator < 0) return []
-      return [[line.slice(0, separator).trim(), line.slice(separator + 1).trim().replace(/^["']|["']$/g, '')]]
-    }),
+      return [
+        [
+          line.slice(0, separator).trim(),
+          line
+            .slice(separator + 1)
+            .trim()
+            .replace(/^["']|["']$/g, ''),
+        ],
+      ]
+    })
   )
 }
 
@@ -171,7 +179,11 @@ export async function getDocIndex(lang: DocsLanguage, category: DocsCategory): P
       const nextRelative = relative ? `${relative}/${entry.name}` : entry.name
       if (entry.isDirectory()) {
         await scan(file, nextRelative)
-      } else if (entry.isFile() && entry.name.endsWith('.md') && entry.name.toLowerCase() !== 'index.md') {
+      } else if (
+        entry.isFile() &&
+        entry.name.endsWith('.md') &&
+        entry.name.toLowerCase() !== 'index.md'
+      ) {
         const metadata = parseFrontmatter(await readFile(file, 'utf8'))
         pages.push({
           slug: slugFromFile(nextRelative),
@@ -186,7 +198,8 @@ export async function getDocIndex(lang: DocsLanguage, category: DocsCategory): P
 
   if (dir) await scan(dir)
   pages.sort(
-    (left, right) => left.order - right.order || left.title.localeCompare(right.title, localeTag(lang)),
+    (left, right) =>
+      left.order - right.order || left.title.localeCompare(right.title, localeTag(lang))
   )
 
   const index: DocIndex = { title: INDEX_TITLES[lang][category], pages }
@@ -202,7 +215,7 @@ export async function getDocIndex(lang: DocsLanguage, category: DocsCategory): P
 export async function getDocPage(
   lang: DocsLanguage,
   category: DocsCategory,
-  slug: string,
+  slug: string
 ): Promise<DocPageContent | null> {
   const index = await getDocIndex(lang, category)
   const entry = index.pages.find((p) => p.slug === slug)

@@ -86,7 +86,9 @@ export async function invokeTool(
     if (getToolPolicy(toolName).level === 'forbidden') {
       throw new Error(`Tool "${toolName}" is forbidden by tool policy and cannot be executed.`)
     }
-    const definitions = input.toolRegistry.getToolDefinitionsForMode(input.mode, { directMode: input.directMode })
+    const definitions = input.toolRegistry.getToolDefinitionsForMode(input.mode, {
+      directMode: input.directMode,
+    })
     const definition = definitions.find((def) => def.function.name === toolName)
     if (input.allowedToolNames && !input.allowedToolNames().includes(toolName))
       throw new Error(`Tool unavailable: ${toolName}`)
@@ -109,8 +111,13 @@ export async function invokeTool(
     // would give two spawn paths with different semantics (receipt vs awaited
     // result) and no replay coverage for the second one.
     const codeToolNames = isRunCode
-      ? definitions.map((def) => def.function.name).filter((name) =>
-          !RUN_CODE_BLOCKED_TOOLS.has(name) && (!input.allowedToolNames || input.allowedToolNames().includes(name)))
+      ? definitions
+          .map((def) => def.function.name)
+          .filter(
+            (name) =>
+              !RUN_CODE_BLOCKED_TOOLS.has(name) &&
+              (!input.allowedToolNames || input.allowedToolNames().includes(name))
+          )
       : []
     const execute = (abortSignal: AbortSignal) => {
       abortSignal.throwIfAborted()
@@ -147,10 +154,14 @@ export async function invokeTool(
     } else {
       let timeoutMs: number | null = input.toolExecutionTimeout
       // Task controls authorize inside mcp_tasks; allow time for that confirmation.
-      const timeoutPolicyTool = toolName === 'mcp_tasks' && (args.action === 'cancel' || args.action === 'resume')
-        ? 'mcp_task_control'
-        : toolName
-      if (input.toolTimeoutExemptions.has(toolName) || getToolPolicy(timeoutPolicyTool).level === 'prompt')
+      const timeoutPolicyTool =
+        toolName === 'mcp_tasks' && (args.action === 'cancel' || args.action === 'resume')
+          ? 'mcp_task_control'
+          : toolName
+      if (
+        input.toolTimeoutExemptions.has(toolName) ||
+        getToolPolicy(timeoutPolicyTool).level === 'prompt'
+      )
         timeoutMs = null
       else if (typeof args.timeout === 'number' && args.timeout > 0)
         timeoutMs = Math.min(args.timeout, 300_000)
@@ -166,13 +177,15 @@ export async function invokeTool(
       // origin normalization maps `https://host` to `https_host` — with the
       // `__` check as a fallback for non-https origins.
       const fullToolNameArg = typeof args.full_tool_name === 'string' ? args.full_tool_name : ''
-      const isWebMCPInvocation = toolName === 'call_tool' &&
+      const isWebMCPInvocation =
+        toolName === 'call_tool' &&
         (/^https_/.test(fullToolNameArg) || fullToolNameArg.includes('__'))
       if (toolName === 'mcp_tasks' && args.action === 'wait' && timeoutMs !== null) {
         // The outer deadline must leave room for the bounded local wait to return.
-        const seconds = typeof args.seconds === 'number' && Number.isFinite(args.seconds)
-          ? Math.min(30, Math.max(0, args.seconds))
-          : 10
+        const seconds =
+          typeof args.seconds === 'number' && Number.isFinite(args.seconds)
+            ? Math.min(30, Math.max(0, args.seconds))
+            : 10
         timeoutMs = Math.max(timeoutMs, seconds * 1000 + 5000)
       }
       raw = await executeToolWithTimeout({
@@ -204,7 +217,9 @@ export async function invokeTool(
                 if (parsed?.ok === false && parsed?.error?.code === 'CALL_CANCELLED') {
                   return envelope
                 }
-              } catch { /* not JSON — keep the plain rejection */ }
+              } catch {
+                /* not JSON — keep the plain rejection */
+              }
               return null
             }
           : undefined,

@@ -266,7 +266,10 @@ describe('ContextManager', () => {
       expect(result.wasTruncated).toBe(true)
       expect(result.droppedGroups).toBeGreaterThan(0)
       const compressedSummary = result.messages.find(
-        (m) => m.role === 'system' && typeof m.content === 'string' && m.content.includes('Compressed memory')
+        (m) =>
+          m.role === 'system' &&
+          typeof m.content === 'string' &&
+          m.content.includes('Compressed memory')
       )
       expect(compressedSummary).toBeDefined()
     })
@@ -283,7 +286,9 @@ describe('ContextManager', () => {
         messages.push(
           createMessage(
             'user',
-            `Message ${i} with enough content to consume tokens quickly and push context close to model limits. `.repeat(4)
+            `Message ${i} with enough content to consume tokens quickly and push context close to model limits. `.repeat(
+              4
+            )
           )
         )
       }
@@ -296,7 +301,10 @@ describe('ContextManager', () => {
       expect(result.wasTruncated).toBe(true)
       expect(result.droppedGroups).toBeGreaterThan(0)
       const compressedSummary = result.messages.find(
-        (m) => m.role === 'system' && typeof m.content === 'string' && m.content.includes('Compressed memory')
+        (m) =>
+          m.role === 'system' &&
+          typeof m.content === 'string' &&
+          m.content.includes('Compressed memory')
       )
       expect(compressedSummary).toBeDefined()
     })
@@ -357,7 +365,9 @@ describe('ContextManager', () => {
         ),
       ]
       for (let i = 0; i < 20; i++) {
-        messages.push(createMessage('user', `User question ${i} with enough text to force truncation`))
+        messages.push(
+          createMessage('user', `User question ${i} with enough text to force truncation`)
+        )
         messages.push(
           createMessage('assistant', `Assistant answer ${i} with enough text to force truncation`)
         )

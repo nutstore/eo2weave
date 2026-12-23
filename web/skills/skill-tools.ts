@@ -6,7 +6,12 @@
  */
 
 import { readProviderSkillFile, listProviderSkillResources } from './provider-skills'
-import type { ToolDefinition, ToolExecutor, ToolContext, ToolPromptDoc } from '@/agent/tools/tool-types'
+import type {
+  ToolDefinition,
+  ToolExecutor,
+  ToolContext,
+  ToolPromptDoc,
+} from '@/agent/tools/tool-types'
 import { toolOkJson, toolErrorJson } from '@/agent/tools/tool-envelope'
 import { formatResourceList } from './skill-resources'
 import { getSkillManager } from './skill-manager'
@@ -54,10 +59,7 @@ async function listUserSkillResourcesFromOPFS(
     const userDir = await skillsDir.getDirectoryHandle('user')
     const skillDir = await userDir.getDirectoryHandle(skillDirName)
 
-    const scanRecursive = async (
-      dir: FileSystemDirectoryHandle,
-      prefix: string
-    ): Promise<void> => {
+    const scanRecursive = async (dir: FileSystemDirectoryHandle, prefix: string): Promise<void> => {
       for await (const [name, handle] of dir.entries()) {
         const relPath = prefix ? `${prefix}/${name}` : name
         if (handle.kind === 'directory') {
@@ -68,9 +70,12 @@ async function listUserSkillResourcesFromOPFS(
           try {
             const file = await (handle as FileSystemFileHandle).getFile()
             size = file.size
-          } catch { /* skip */ }
+          } catch {
+            /* skip */
+          }
           const topDir = relPath.split('/')[0]
-          const type = topDir === 'references' ? 'reference' : topDir === 'scripts' ? 'script' : 'asset'
+          const type =
+            topDir === 'references' ? 'reference' : topDir === 'scripts' ? 'script' : 'asset'
           resources.push({ resourcePath: relPath, resourceType: type, size })
         }
       }
@@ -165,10 +170,15 @@ export const readSkillExecutor: ToolExecutor = async (
     // reveal project-skill names to a standalone chat — the full list spans
     // all sources while project-skill metadata is withheld in direct mode,
     // so the available list honors the same boundary.
-    const availableSkills = _context.directMode === true
-      ? manager.getEnabledSkillNames({ excludeSources: ['project'] })
-      : manager.getEnabledSkillNames()
-    return toolErrorJson('read_skill', 'skill_not_found', `Skill '${skill_name}' not found. Available skills: ${availableSkills.join(', ')}`)
+    const availableSkills =
+      _context.directMode === true
+        ? manager.getEnabledSkillNames({ excludeSources: ['project'] })
+        : manager.getEnabledSkillNames()
+    return toolErrorJson(
+      'read_skill',
+      'skill_not_found',
+      `Skill '${skill_name}' not found. Available skills: ${availableSkills.join(', ')}`
+    )
   }
 
   // Direct-mode (standalone chat) authorization: project-sourced skills are
@@ -181,7 +191,7 @@ export const readSkillExecutor: ToolExecutor = async (
     return toolErrorJson(
       'read_skill',
       'direct_mode_forbidden',
-      `Skill '${skill_name}' belongs to a project and is not available in a standalone chat (no project data authorized).`,
+      `Skill '${skill_name}' belongs to a project and is not available in a standalone chat (no project data authorized).`
     )
   }
 
@@ -190,7 +200,16 @@ export const readSkillExecutor: ToolExecutor = async (
   const isBuiltin = skill.source === 'builtin'
   const isUser = skill.source === 'user'
   const isProject = skill.source === 'project'
-  let resources: Array<{ resourcePath: string; resourceType: string; size: number; id?: string; skillId?: string; content?: string; contentType?: string; createdAt?: number }> = []
+  let resources: Array<{
+    resourcePath: string
+    resourceType: string
+    size: number
+    id?: string
+    skillId?: string
+    content?: string
+    contentType?: string
+    createdAt?: number
+  }> = []
 
   // For builtin skills: read SKILL.md directly from OPFS to get latest content
   // (SQLite only stores metadata for fast lookup; instruction/examples/templates come from files)
@@ -389,7 +408,11 @@ export const readSkillResourceExecutor: ToolExecutor = async (
   const skill = manager.getSkillByName(skillName)
 
   if (!skill) {
-    return toolErrorJson('read_skill_resource', 'skill_not_found', `Skill '${skill_name}' not found. Please check the skill name and try again.`)
+    return toolErrorJson(
+      'read_skill_resource',
+      'skill_not_found',
+      `Skill '${skill_name}' not found. Please check the skill name and try again.`
+    )
   }
 
   // Direct-mode (standalone chat) authorization — same boundary as
@@ -399,7 +422,7 @@ export const readSkillResourceExecutor: ToolExecutor = async (
     return toolErrorJson(
       'read_skill_resource',
       'direct_mode_forbidden',
-      `Skill '${skill_name}' belongs to a project and is not available in a standalone chat (no project data authorized).`,
+      `Skill '${skill_name}' belongs to a project and is not available in a standalone chat (no project data authorized).`
     )
   }
 
@@ -469,7 +492,8 @@ export const readSkillResourceExecutor: ToolExecutor = async (
     const resource = await readProjectSkillResourceFromNativeFs(skill.id, resource_path, _context)
 
     if (resource) {
-      const typeLabel = resource.resourceType.charAt(0).toUpperCase() + resource.resourceType.slice(1)
+      const typeLabel =
+        resource.resourceType.charAt(0).toUpperCase() + resource.resourceType.slice(1)
       const output = `# ${skill.id}/${resource_path}\n\n**Type:** ${typeLabel}\n**Content-Type:** ${resource.contentType}\n**Size:** ${resource.size} bytes\n\n---\n\n${resource.content}`
       return toolOkJson('read_skill_resource', output)
     }
@@ -478,7 +502,8 @@ export const readSkillResourceExecutor: ToolExecutor = async (
     const cached = await manager.getSkillResources(skill.id)
     const cachedResource = cached.find((r) => r.resourcePath === resource_path)
     if (cachedResource) {
-      const typeLabel = cachedResource.resourceType.charAt(0).toUpperCase() + cachedResource.resourceType.slice(1)
+      const typeLabel =
+        cachedResource.resourceType.charAt(0).toUpperCase() + cachedResource.resourceType.slice(1)
       const output = `# ${cachedResource.skillId}/${cachedResource.resourcePath}\n\n**Type:** ${typeLabel}\n**Content-Type:** ${cachedResource.contentType}\n**Size:** ${cachedResource.size} bytes\n\n---\n\n${cachedResource.content}`
       return toolOkJson('read_skill_resource', output)
     }
@@ -486,7 +511,8 @@ export const readSkillResourceExecutor: ToolExecutor = async (
     // Not in cache either — report available resources (live + cache)
     const liveAvailable = await listProjectSkillResourcesFromNativeFs(skill.id, _context)
     const availablePaths = (liveAvailable.length > 0 ? liveAvailable : cached)
-      .map((r) => `  - ${r.resourcePath}`).join('\n')
+      .map((r) => `  - ${r.resourcePath}`)
+      .join('\n')
     return toolErrorJson(
       'read_skill_resource',
       'resource_not_found',

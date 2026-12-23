@@ -69,7 +69,11 @@ vi.mock('@/store/conversation-context.store', () => ({
 import { useProjectStore } from '@/store/project.store'
 
 const project = (id: string) => ({
-  id, name: id, status: 'active' as const, createdAt: 1, updatedAt: 1,
+  id,
+  name: id,
+  status: 'active' as const,
+  createdAt: 1,
+  updatedAt: 1,
 })
 
 describe('project.store deleteProject host rebind', () => {
@@ -91,7 +95,10 @@ describe('project.store deleteProject host rebind', () => {
     findAllProjectsMock.mockResolvedValue([project('p-a'), project('p-b')])
     // Pre-seed store state used by deleteProject: activeProjectId '' so the
     // post-deletion active-project branch never runs.
-    useProjectStore.setState({ activeProjectId: '', projects: [project('p-a'), project('p-b')] } as never)
+    useProjectStore.setState({
+      activeProjectId: '',
+      projects: [project('p-a'), project('p-b')],
+    } as never)
     deleteProjectIncludingHostRebindMock.mockRejectedValueOnce(new Error('rebind boom'))
 
     const ok = await useProjectStore.getState().deleteProject('p-a')
@@ -150,7 +157,10 @@ describe('project.store deleteProject host rebind', () => {
   })
 
   it('rebinds hosts to the next remaining project when other projects survive', async () => {
-    useProjectStore.setState({ activeProjectId: '', projects: [project('p-a'), project('p-b')] } as never)
+    useProjectStore.setState({
+      activeProjectId: '',
+      projects: [project('p-a'), project('p-b')],
+    } as never)
     findAllProjectsMock.mockResolvedValue([project('p-a'), project('p-b')])
     const ok = await useProjectStore.getState().deleteProject('p-a')
 
@@ -248,10 +258,15 @@ describe('project.store deleteProject host rebind', () => {
       useAgentStore: { getState: () => ({ setActiveProject: agentSetActiveProjectMock }) },
     }))
     vi.doMock('@/store/conversation-context.store', () => ({
-      useConversationContextStore: { getState: () => ({ refreshWorkspaces: refreshWorkspacesMock }) },
+      useConversationContextStore: {
+        getState: () => ({ refreshWorkspaces: refreshWorkspacesMock }),
+      },
     }))
 
-    useProjectStore.setState({ activeProjectId: 'p-a', projects: [project('p-a'), project('p-b')] } as never)
+    useProjectStore.setState({
+      activeProjectId: 'p-a',
+      projects: [project('p-a'), project('p-b')],
+    } as never)
     let alive = new Set(['p-a', 'p-b'])
     findAllProjectsMock.mockImplementation(async () =>
       [...alive].map((id) => ({ id, name: id, status: 'active', createdAt: 1, updatedAt: 1 }))
@@ -291,14 +306,19 @@ describe('project.store deleteProject host rebind', () => {
       useAgentStore: { getState: () => ({ setActiveProject: agentSetActiveProjectMock }) },
     }))
     vi.doMock('@/store/conversation-context.store', () => ({
-      useConversationContextStore: { getState: () => ({ refreshWorkspaces: vi.fn(async () => {}) }) },
+      useConversationContextStore: {
+        getState: () => ({ refreshWorkspaces: vi.fn(async () => {}) }),
+      },
     }))
 
     // Active pointer is p-x at INVOCATION time — neither the deleted project
     // nor the eventual successor. The repair must run on the live pointer:
     // here it already points at the deleted project (the common case), so a
     // surviving project is selected.
-    useProjectStore.setState({ activeProjectId: 'p-x', projects: [project('p-x'), project('p-a'), project('p-b')] } as never)
+    useProjectStore.setState({
+      activeProjectId: 'p-x',
+      projects: [project('p-x'), project('p-a'), project('p-b')],
+    } as never)
     findAllProjectsMock.mockResolvedValue([project('p-a'), project('p-b')])
 
     await useProjectStore.getState().deleteProject('p-x')
@@ -316,7 +336,10 @@ describe('project.store deleteProject host rebind', () => {
     // the ROLLBACK is the repository's job (covered by
     // sqlite-database.transaction tests): the store only has to report the
     // failure, skip any further writes, and stay retryable.
-    useProjectStore.setState({ activeProjectId: '', projects: [project('p-a'), project('p-b')] } as never)
+    useProjectStore.setState({
+      activeProjectId: '',
+      projects: [project('p-a'), project('p-b')],
+    } as never)
     findAllProjectsMock.mockResolvedValue([project('p-a'), project('p-b')])
     deleteProjectIncludingHostRebindMock.mockRejectedValue(new Error('second rebind boom'))
 
@@ -345,10 +368,15 @@ describe('project.store deleteProject host rebind', () => {
       useAgentStore: { getState: () => ({ setActiveProject: agentSetActiveProjectMock }) },
     }))
     vi.doMock('@/store/conversation-context.store', () => ({
-      useConversationContextStore: { getState: () => ({ refreshWorkspaces: vi.fn(async () => {}) }) },
+      useConversationContextStore: {
+        getState: () => ({ refreshWorkspaces: vi.fn(async () => {}) }),
+      },
     }))
 
-    useProjectStore.setState({ activeProjectId: 'p-a', projects: [project('p-a'), project('p-b')] } as never)
+    useProjectStore.setState({
+      activeProjectId: 'p-a',
+      projects: [project('p-a'), project('p-b')],
+    } as never)
     findAllProjectsMock.mockResolvedValue([project('p-b')])
 
     const ok = await useProjectStore.getState().deleteProject('p-a')
@@ -375,9 +403,7 @@ describe('project.store deleteProject host rebind', () => {
       rowAlive ? [project('p-a'), project('p-b')] : [project('p-b')]
     )
     // findById reflects the live row existence (deletion removes it).
-    projectRepoMock.findById = vi.fn(async (id: string) =>
-      rowAlive ? project(id) : null
-    ) as never
+    projectRepoMock.findById = vi.fn(async (id: string) => (rowAlive ? project(id) : null)) as never
     // happy-dom has no navigator.storage, so bootstrapProjectOpfs would
     // early-return; enable it so activation's OPFS bootstrap await hosts the
     // interleaving (this test only — restored at the end). The stub dir
@@ -486,7 +512,10 @@ describe('project.store deleteProject host rebind', () => {
     // already destroyed when the DB deletion failed, so retrying a "failed"
     // deletion resurrected an empty project. Now OPFS cleanup happens only
     // after a committed deletion — a DB failure must leave OPFS untouched.
-    useProjectStore.setState({ activeProjectId: '', projects: [project('p-a'), project('p-b')] } as never)
+    useProjectStore.setState({
+      activeProjectId: '',
+      projects: [project('p-a'), project('p-b')],
+    } as never)
     findAllProjectsMock.mockResolvedValue([project('p-a'), project('p-b')])
     deleteProjectIncludingHostRebindMock.mockRejectedValueOnce(new Error('db boom'))
 
@@ -521,7 +550,10 @@ describe('project.store deleteProject host rebind', () => {
       },
     }))
 
-    useProjectStore.setState({ activeProjectId: 'p-a', projects: [project('p-a'), project('p-b')] } as never)
+    useProjectStore.setState({
+      activeProjectId: 'p-a',
+      projects: [project('p-a'), project('p-b')],
+    } as never)
     findAllProjectsMock.mockResolvedValue([project('p-b')])
 
     const ok = await useProjectStore.getState().deleteProject('p-a')
@@ -543,12 +575,16 @@ describe('project.store deleteProject host rebind', () => {
     // tab stayed queued forever. The cleanup wait is now raced against a
     // timeout: on timeout the id is queued for retry and the chain proceeds
     // (deletion still reports success — the row already committed).
-    useProjectStore.setState({ activeProjectId: '', projects: [project('p-a'), project('p-b')] } as never)
+    useProjectStore.setState({
+      activeProjectId: '',
+      projects: [project('p-a'), project('p-b')],
+    } as never)
     findAllProjectsMock.mockResolvedValue([project('p-a'), project('p-b')])
     projectManagerDeleteMock.mockImplementation(
-      () => new Promise<void>(() => {
-        /* never settles — the hang */
-      }) as never
+      () =>
+        new Promise<void>(() => {
+          /* never settles — the hang */
+        }) as never
     )
 
     // Deletion must NOT hang: it resolves (success) once the bounded cleanup
@@ -573,7 +609,10 @@ describe('project.store deleteProject host rebind', () => {
   it('a delayed (slow but settling) OPFS cleanup that finishes within the bound still counts as done', async () => {
     // Complement to the timeout test: cleanup that settles inside the bound
     // must still be treated as successful (no pointless retry queueing).
-    useProjectStore.setState({ activeProjectId: '', projects: [project('p-a'), project('p-b')] } as never)
+    useProjectStore.setState({
+      activeProjectId: '',
+      projects: [project('p-a'), project('p-b')],
+    } as never)
     findAllProjectsMock.mockResolvedValue([project('p-a'), project('p-b')])
     projectManagerDeleteMock.mockImplementation(
       () => new Promise<void>((resolve) => setTimeout(resolve, 20)) as never
@@ -605,7 +644,10 @@ describe('project.store deleteProject host rebind', () => {
     //     deadline → STOP, leaving p-b queued.
     //   → attempted == [p-a, p-a, p-b, p-a]; the UNFIXED loop would grind
     //   on to a 5th attempt (p-b) inside the same pass.
-    useProjectStore.setState({ activeProjectId: '', projects: [project('p-a'), project('p-b')] } as never)
+    useProjectStore.setState({
+      activeProjectId: '',
+      projects: [project('p-a'), project('p-b')],
+    } as never)
     findAllProjectsMock.mockResolvedValue([project('p-a'), project('p-b')])
     const attempted: string[] = []
     projectManagerDeleteMock.mockImplementation((async (id: string) => {

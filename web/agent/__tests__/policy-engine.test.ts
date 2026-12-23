@@ -256,9 +256,9 @@ describe('policy table', () => {
   it('call_tool prompts with a per server+tool memory key', () => {
     const policy = getToolPolicy('call_tool')
     expect(policy.level).toBe('prompt')
-    expect(
-      policy.memoryKey?.({ full_tool_name: 'github:create_issue' }),
-    ).toBe('call_tool::github:create_issue')
+    expect(policy.memoryKey?.({ full_tool_name: 'github:create_issue' })).toBe(
+      'call_tool::github:create_issue'
+    )
     // unusable name → no safe key, ask every time
     expect(policy.memoryKey?.({})).toBeNull()
     expect(policy.memoryKey?.({ full_tool_name: '  ' })).toBeNull()
@@ -271,9 +271,9 @@ describe('policy table', () => {
 
   it('untrusted-annotated call_tool targets get a normal memory key (annotation is return-channel only)', () => {
     const policy = getToolPolicy('call_tool')
-    expect(
-      policy.memoryKey?.({ full_tool_name: 'page_tool', untrusted: true }),
-    ).toBe('call_tool::page_tool')
+    expect(policy.memoryKey?.({ full_tool_name: 'page_tool', untrusted: true })).toBe(
+      'call_tool::page_tool'
+    )
   })
 
   it('switch_agent_mode is prompt-level (blocks on the user, so no tool timeout)', () => {
@@ -303,9 +303,7 @@ describe('policy table', () => {
   it('deletion-bearing sync-to-disk gets its own description and memory key', () => {
     const policy = getToolPolicy('sync-to-disk')
     // Deletion flush → deletion-specific key and a modal body listing paths.
-    expect(policy.memoryKey?.({ count: 1, deletes: ['a.ts', 'b.ts'] })).toBe(
-      'sync-to-disk:delete',
-    )
+    expect(policy.memoryKey?.({ count: 1, deletes: ['a.ts', 'b.ts'] })).toBe('sync-to-disk:delete')
     expect(policy.describe?.({ count: 1, deletes: ['a.ts', 'b.ts'] })).toEqual({
       key: 'describeSyncToDiskDelete',
       params: { count: 2, paths: 'a.ts, b.ts' },
@@ -509,9 +507,7 @@ describe('policy-engine: plan mode (call_tool double gating)', () => {
     useToolAuthStore.getState().approve()
     expect(await pending).toEqual({ decision: 'allow', via: 'auto' })
     // Single-call approval must NOT write memory.
-    expect(
-      useSessionAllowStore.getState().has('conv-1', 'call_tool::jira:get_ticket'),
-    ).toBe(true) // pre-existing grant untouched
+    expect(useSessionAllowStore.getState().has('conv-1', 'call_tool::jira:get_ticket')).toBe(true) // pre-existing grant untouched
   })
 
   it('plan-mode deny returns a reason the LLM can act on', async () => {
@@ -542,14 +538,12 @@ describe('policy-engine: plan mode (call_tool double gating)', () => {
       conversationId: 'conv-1',
       mode: 'act',
     })
-    expect(useToolAuthStore.getState().pending?.memoryKey).toBe(
-      'call_tool::github:create_issue',
-    )
+    expect(useToolAuthStore.getState().pending?.memoryKey).toBe('call_tool::github:create_issue')
     useToolAuthStore.getState().approve(true)
     expect(await pending).toEqual({ decision: 'allow', via: 'auto' })
-    expect(
-      useSessionAllowStore.getState().has('conv-1', 'call_tool::github:create_issue'),
-    ).toBe(true)
+    expect(useSessionAllowStore.getState().has('conv-1', 'call_tool::github:create_issue')).toBe(
+      true
+    )
 
     // Later call in the same conversation short-circuits (act mode).
     const second = await authorize({

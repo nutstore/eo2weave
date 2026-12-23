@@ -57,7 +57,7 @@ export { MODEL_DISCOVERY_TIMEOUT_MS }
  */
 function withDiscoveryDeadline<T>(
   start: (signal: AbortSignal) => Promise<T>,
-  signal?: AbortSignal,
+  signal?: AbortSignal
 ): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined
   const internalController = new AbortController()
@@ -74,10 +74,7 @@ function withDiscoveryDeadline<T>(
     }, MODEL_DISCOVERY_TIMEOUT_MS)
   })
   const discovery = start(internalController.signal)
-  return Promise.race([
-    discovery.finally(cleanup),
-    deadline.finally(cleanup),
-  ])
+  return Promise.race([discovery.finally(cleanup), deadline.finally(cleanup)])
 }
 
 export interface GatewayLoginResult {
@@ -114,14 +111,14 @@ export interface GatewayLoginApplyOptions {
 
 export async function applyGatewayLoginTokens(
   accessToken: string,
-  options: GatewayLoginApplyOptions = {},
+  options: GatewayLoginApplyOptions = {}
 ): Promise<GatewayLoginResult> {
   return applyGatewayLoginTokensInner(accessToken, options)
 }
 
 async function applyGatewayLoginTokensInner(
   accessToken: string,
-  { signal, onCommit, attemptStartedAt }: GatewayLoginApplyOptions,
+  { signal, onCommit, attemptStartedAt }: GatewayLoginApplyOptions
 ): Promise<GatewayLoginResult> {
   signal?.throwIfAborted()
 
@@ -158,11 +155,14 @@ async function applyGatewayLoginTokensInner(
   try {
     discovery = await withDiscoveryDeadline(
       (discoverySignal) => prepareGatewayModels(accessToken, discoverySignal),
-      signal,
+      signal
     )
   } catch (e) {
     if (signal?.aborted) signal.throwIfAborted()
-    console.warn('[gateway-login] model discovery failed; committing login with an empty model list:', e)
+    console.warn(
+      '[gateway-login] model discovery failed; committing login with an empty model list:',
+      e
+    )
   }
   signal?.throwIfAborted()
 
@@ -180,7 +180,7 @@ async function applyGatewayLoginTokensInner(
     const lastLogout = getLastLogoutTimestamp()
     if (lastLogout !== null && lastLogout > effectiveAttemptStartedAt) {
       console.warn(
-        '[gateway-login] discarding login commit: a logout occurred after this attempt started',
+        '[gateway-login] discarding login commit: a logout occurred after this attempt started'
       )
       throw new Error('session changed during login: logout superseded this attempt')
     }
@@ -192,7 +192,7 @@ async function applyGatewayLoginTokensInner(
     const { getDefaultPinnedModels } = await import('@/agent/providers/default-models')
     const curatedCandidates = getDefaultPinnedModels(
       LLM_GATEWAY_PROVIDER_TYPE,
-      discovery.models.map((m) => m.id),
+      discovery.models.map((m) => m.id)
     )
     // Re-check pins under the lock: a pin added between the pre-lock
     // snapshot and this commit must win over the computed defaults.

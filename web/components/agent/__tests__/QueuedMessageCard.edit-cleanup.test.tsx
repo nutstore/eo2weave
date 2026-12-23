@@ -14,12 +14,10 @@ import userEvent from '@testing-library/user-event'
 import type { AssetMeta } from '@/types/asset'
 import { QueuedMessageCard } from '../QueuedMessageCard'
 
-const writePendingAssetsToOPFS = vi.fn<(files: unknown) => Promise<AssetMeta[]>>(
-  async () => []
+const writePendingAssetsToOPFS = vi.fn<(files: unknown) => Promise<AssetMeta[]>>(async () => [])
+const removeAssetsFromOPFS = vi.fn<(assets: unknown, conversationId?: string) => Promise<void>>(
+  async () => undefined
 )
-const removeAssetsFromOPFS = vi.fn<
-  (assets: unknown, conversationId?: string) => Promise<void>
->(async () => undefined)
 
 // The queue contents the component reads through resolveQueueIndex();
 // each test seeds it before rendering.
@@ -52,8 +50,10 @@ vi.mock('../InlineMessageEditor', () => ({
 }))
 
 vi.mock('@/services/asset.service', () => ({
-  writePendingAssetsToOPFS: (...args: unknown[]) => writePendingAssetsToOPFS(...(args as Parameters<typeof writePendingAssetsToOPFS>)),
-  removeAssetsFromOPFS: (...args: unknown[]) => removeAssetsFromOPFS(...(args as Parameters<typeof removeAssetsFromOPFS>)),
+  writePendingAssetsToOPFS: (...args: unknown[]) =>
+    writePendingAssetsToOPFS(...(args as Parameters<typeof writePendingAssetsToOPFS>)),
+  removeAssetsFromOPFS: (...args: unknown[]) =>
+    removeAssetsFromOPFS(...(args as Parameters<typeof removeAssetsFromOPFS>)),
 }))
 
 vi.mock('@/store/workspace.store', () => ({

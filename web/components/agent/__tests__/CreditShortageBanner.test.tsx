@@ -37,7 +37,7 @@ vi.mock('@/store/workspace-preferences.store', () => ({
   useWorkspacePreferencesStore: Object.assign(
     (selector?: (state: typeof prefsState) => unknown) =>
       selector ? selector(prefsState) : prefsState,
-    { getState: () => prefsState },
+    { getState: () => prefsState }
   ),
 }))
 
@@ -98,7 +98,7 @@ vi.mock('@/store/conversation-runtime.store', () => ({
   useConversationRuntimeStore: Object.assign(
     (selector?: (state: typeof runtimeState) => unknown) =>
       selector ? selector(runtimeState) : runtimeState,
-    { getState: () => runtimeState, subscribe: runtimeState.subscribe },
+    { getState: () => runtimeState, subscribe: runtimeState.subscribe }
   ),
 }))
 
@@ -128,15 +128,13 @@ vi.mock('@/agent/providers/credential-state', () => ({
   credentialRegistry: registryState,
 }))
 
-import {
-  CreditShortageBanner,
-  resetCreditShortageNotice,
-} from '../CreditShortageBanner'
+import { CreditShortageBanner, resetCreditShortageNotice } from '../CreditShortageBanner'
 
 const t = (key: string, params?: Record<string, string | number>) => {
   const table: Record<string, string> = {
     'conversation.creditShortage.title': 'Nutstore AI credits are running low',
-    'conversation.creditShortage.desc': 'Your remaining credits are low. Check your credit balance soon to avoid interruptions.',
+    'conversation.creditShortage.desc':
+      'Your remaining credits are low. Check your credit balance soon to avoid interruptions.',
     'conversation.creditShortage.cta': 'View details',
     'conversation.creditShortage.reopen': 'Credit notice',
     'conversation.creditShortage.dismiss': 'Dismiss the notice',
@@ -293,7 +291,7 @@ describe('CreditShortageBanner', () => {
       () =>
         new Promise((resolve) => {
           releaseFirst = () => resolve({ available_credit: 450 })
-        }),
+        })
     )
     cacheMock.getGatewayRateLimits.mockResolvedValueOnce({ available_credit: 36 })
     const view = render(<CreditShortageBanner t={t} />)

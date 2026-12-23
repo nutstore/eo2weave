@@ -58,7 +58,13 @@ export interface TeamTarget {
   backend: VfsBackend
 }
 
-export type ResolvedVfsTarget = WorkspaceTarget | AgentTarget | AssetsTarget | SkillsTarget | ExternalTarget | TeamTarget
+export type ResolvedVfsTarget =
+  | WorkspaceTarget
+  | AgentTarget
+  | AssetsTarget
+  | SkillsTarget
+  | ExternalTarget
+  | TeamTarget
 
 interface ParsedPath {
   namespace: 'workspace' | 'agents' | 'assets' | 'skills' | 'external' | 'team'
@@ -253,15 +259,22 @@ export async function resolveVfsTarget(
       if (action !== 'list') throw new Error('External root can only be listed')
       return { kind: 'external', mountName: '', path: '', backend: new ProvidersRootBackend() }
     }
-    if (!/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/.test(mountName)) throw new Error('Invalid external mount name')
-    return { kind: 'external', mountName, path: parts.join('/'), backend: new ProviderBackend(mountName) }
+    if (!/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/.test(mountName))
+      throw new Error('Invalid external mount name')
+    return {
+      kind: 'external',
+      mountName,
+      path: parts.join('/'),
+      backend: new ProviderBackend(mountName),
+    }
   }
 
   if (parsed.namespace === 'team') {
     const teamProjectId = resolveProjectId(context)
     if (!teamProjectId) throw new Error('No active project for team namespace path')
     const runKey = parsed.runKey!
-    const op = action === 'read' || action === 'list' ? 'read' : action === 'delete' ? 'delete' : 'write'
+    const op =
+      action === 'read' || action === 'list' ? 'read' : action === 'delete' ? 'delete' : 'write'
     const access = authorizeTeamAccess({
       op,
       runKey,
@@ -314,14 +327,16 @@ export async function resolveVfsTarget(
         context.workspaceId,
         context.directoryHandle,
         resolveProjectId(context),
-        context.onWorkspacePathsChanged,
+        context.onWorkspacePathsChanged
       ),
     }
   }
 
   if (context.isSubagent) {
     if (isProtectedAgentCoreFile(parsed.path)) {
-      throw new Error(`PERMISSION_DENIED: subagents cannot access protected agent file "${parsed.path}"`)
+      throw new Error(
+        `PERMISSION_DENIED: subagents cannot access protected agent file "${parsed.path}"`
+      )
     }
     // Listing an agent root enables search/glob traversal over protected files.
     if (action === 'list' && !parsed.path) {
@@ -344,7 +359,9 @@ export async function resolveVfsTarget(
   if (action !== 'read' && action !== 'list') {
     const actorAgentId = resolveActorAgentId(context)
     if (!canWriteAgentPath(actorAgentId, parsed.agentId!)) {
-      throw new Error(`Forbidden: agent "${actorAgentId || 'unknown'}" cannot ${action} agent "${parsed.agentId}"`)
+      throw new Error(
+        `Forbidden: agent "${actorAgentId || 'unknown'}" cannot ${action} agent "${parsed.agentId}"`
+      )
     }
   }
 

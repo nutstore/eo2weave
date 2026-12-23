@@ -18,10 +18,26 @@ describe('context-compression helpers', () => {
   })
 
   it('restores explicit checkpoint metadata instead of its display timestamp', () => {
-    const baseline = restoreCompressionBaseline([{ id: 'summary', role: 'user', kind: 'context_summary',
-      content: 'Checkpoint', timestamp: 999,
-      compressionBoundary: { throughMessageId: 'covered', cutoffTimestamp: 12, preservedMessageIds: ['human-task'] } }])
-    expect(baseline).toEqual({ summary: 'Checkpoint', throughMessageId: 'covered', cutoffTimestamp: 12, preservedMessageIds: ['human-task'] })
+    const baseline = restoreCompressionBaseline([
+      {
+        id: 'summary',
+        role: 'user',
+        kind: 'context_summary',
+        content: 'Checkpoint',
+        timestamp: 999,
+        compressionBoundary: {
+          throughMessageId: 'covered',
+          cutoffTimestamp: 12,
+          preservedMessageIds: ['human-task'],
+        },
+      },
+    ])
+    expect(baseline).toEqual({
+      summary: 'Checkpoint',
+      throughMessageId: 'covered',
+      cutoffTimestamp: 12,
+      preservedMessageIds: ['human-task'],
+    })
   })
 
   it('uses the committed boundary rather than timestamps when messages share a millisecond', () => {
@@ -29,8 +45,12 @@ describe('context-compression helpers', () => {
       { id: 'old', role: 'user', content: 'old', timestamp: 10 },
       { id: 'new', role: 'user', content: 'new', timestamp: 10 },
     ]
-    const result = applyCompressionBaseline(messages, { summary: 'S', cutoffTimestamp: 11, throughMessageId: 'old' }, 'Earlier:')
-    expect(result.map(message => message.content)).toEqual(['S', 'new'])
+    const result = applyCompressionBaseline(
+      messages,
+      { summary: 'S', cutoffTimestamp: 11, throughMessageId: 'old' },
+      'Earlier:'
+    )
+    expect(result.map((message) => message.content)).toEqual(['S', 'new'])
   })
 
   it('applyCompressionBaseline prepends summary and can return summary-only context', () => {
@@ -38,7 +58,11 @@ describe('context-compression helpers', () => {
       { id: '1', role: 'user', content: 'old', timestamp: 10 },
       { id: '2', role: 'assistant', content: 'new', timestamp: 20 },
     ]
-    const compressed = applyCompressionBaseline(messages, { summary: 'S', cutoffTimestamp: 21 }, 'Earlier:')
+    const compressed = applyCompressionBaseline(
+      messages,
+      { summary: 'S', cutoffTimestamp: 21 },
+      'Earlier:'
+    )
 
     expect(compressed).toHaveLength(1)
     expect(compressed[0]).toMatchObject({

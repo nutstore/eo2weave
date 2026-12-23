@@ -42,21 +42,25 @@ describe('useProjectAgentsInit', () => {
       loadedProjectId: 'project-a',
       agents: [{ id: 'old-agent', name: 'Old' }],
     } as never)
-    expect(selectMentionAgents(
-      useAgentsStore.getState(),
-      useProjectStore.getState().activeProjectId
-    )).toEqual([])
+    expect(
+      selectMentionAgents(useAgentsStore.getState(), useProjectStore.getState().activeProjectId)
+    ).toEqual([])
 
     // Initialization finished — the new catalog becomes selectable (the
     // built-in 'default' Agent is excluded from mention candidates).
     useAgentsStore.setState({
       loadedProjectId: 'project-b',
-      agents: [{ id: 'default', name: 'New' }, { id: 'new-agent', name: 'New' }],
+      agents: [
+        { id: 'default', name: 'New' },
+        { id: 'new-agent', name: 'New' },
+      ],
     } as never)
-    expect(selectMentionAgents(
-      useAgentsStore.getState(),
-      useProjectStore.getState().activeProjectId
-    ).map((a) => a.id)).toEqual(['new-agent'])
+    expect(
+      selectMentionAgents(
+        useAgentsStore.getState(),
+        useProjectStore.getState().activeProjectId
+      ).map((a) => a.id)
+    ).toEqual(['new-agent'])
   })
 
   it('loads, refreshes candidates on a project change, and clears on project exit', async () => {
@@ -94,12 +98,16 @@ describe('useProjectAgentsInit', () => {
       expect(useAgentsStore.getState().isInitialized).toBe(false)
 
       // Attempt 2 (after the 5s backoff) also fails.
-      await act(async () => { await vi.advanceTimersByTimeAsync(5_000) })
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5_000)
+      })
       await vi.waitFor(() => expect(useAgentsStore.getState().error).toBe('bridge hiccup 2'))
 
       // Attempt 3 succeeds — the catalog becomes available without a project
       // change or reload.
-      await act(async () => { await vi.advanceTimersByTimeAsync(5_000) })
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5_000)
+      })
       await vi.waitFor(() => expect(useAgentsStore.getState().isInitialized).toBe(true))
       expect(useAgentsStore.getState().loadedProjectId).toBe('project-a')
       expect(useAgentsStore.getState().agents.map((a) => a.id)).toContain('project-a-agent')
@@ -121,14 +129,16 @@ describe('useProjectAgentsInit', () => {
       // 3 attempts total, each 5s apart — after the last one no further
       // ProjectManager resolutions may be scheduled.
       for (let i = 0; i < 3; i++) {
-        await vi.waitFor(() =>
-          expect(useAgentsStore.getState().error).toBe('bridge down')
-        )
-        await act(async () => { await vi.advanceTimersByTimeAsync(5_000) })
+        await vi.waitFor(() => expect(useAgentsStore.getState().error).toBe('bridge down'))
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(5_000)
+        })
       }
       const attemptsAfterRetries = mocks.getProject.mock.calls.length
       expect(attemptsAfterRetries).toBe(3)
-      await act(async () => { await vi.advanceTimersByTimeAsync(30_000) })
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(30_000)
+      })
       expect(mocks.getProject.mock.calls.length).toBe(attemptsAfterRetries)
     } finally {
       vi.useRealTimers()

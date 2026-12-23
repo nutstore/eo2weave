@@ -5,22 +5,39 @@ import type { ReactNode } from 'react'
 const actions = vi.hoisted(() => ({ rename: vi.fn(), remove: vi.fn(async () => {}) }))
 vi.mock('@/i18n', () => ({ useT: () => (key: string) => key }))
 vi.mock('@/store/conversation.store', () => ({
-  useConversationStore: (selector: (state: unknown) => unknown) => selector({ updateTitle: actions.rename, deleteConversation: actions.remove }),
+  useConversationStore: (selector: (state: unknown) => unknown) =>
+    selector({ updateTitle: actions.rename, deleteConversation: actions.remove }),
 }))
-vi.mock('@/components/conversation/ExportConversationDialog', () => ({ ExportConversationDialog: () => null }))
+vi.mock('@/components/conversation/ExportConversationDialog', () => ({
+  ExportConversationDialog: () => null,
+}))
 vi.mock('@creatorweave/ui', () => ({
   DropdownMenu: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   DropdownMenuTrigger: ({ children }: { children: ReactNode }) => <>{children}</>,
   DropdownMenuContent: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-  DropdownMenuItem: ({ children, onSelect }: { children: ReactNode; onSelect: () => void }) => <button onClick={onSelect}>{children}</button>,
+  DropdownMenuItem: ({ children, onSelect }: { children: ReactNode; onSelect: () => void }) => (
+    <button onClick={onSelect}>{children}</button>
+  ),
   DropdownMenuSeparator: () => <hr />,
-  BrandDialog: ({ children, open }: { children: ReactNode; open: boolean }) => open ? <div>{children}</div> : null,
+  BrandDialog: ({ children, open }: { children: ReactNode; open: boolean }) =>
+    open ? <div>{children}</div> : null,
   BrandDialogContent: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   BrandDialogHeader: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   BrandDialogTitle: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   BrandDialogBody: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   BrandDialogFooter: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-  BrandButton: ({ children, onClick, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: string; iconButton?: boolean }) => <button onClick={onClick} aria-label={props['aria-label']}>{children}</button>,
+  BrandButton: ({
+    children,
+    onClick,
+    ...props
+  }: React.ButtonHTMLAttributes<HTMLButtonElement> & {
+    variant?: string
+    iconButton?: boolean
+  }) => (
+    <button onClick={onClick} aria-label={props['aria-label']}>
+      {children}
+    </button>
+  ),
   BrandInput: (props: React.InputHTMLAttributes<HTMLInputElement>) => <input {...props} />,
 }))
 

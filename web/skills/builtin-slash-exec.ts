@@ -32,9 +32,8 @@ async function fetchLivePageInfo(): Promise<{
   pageUrl: string | null
 } | null> {
   try {
-    const { isSidePanelMode, fetchSidePanelContext } = await import(
-      '@/agent/workspace-assistant-context'
-    )
+    const { isSidePanelMode, fetchSidePanelContext } =
+      await import('@/agent/workspace-assistant-context')
     if (!isSidePanelMode()) return null
     const upstream = (await fetchSidePanelContext()) as Record<string, unknown> | null
     if (!upstream || typeof upstream !== 'object') return null

@@ -93,7 +93,10 @@ describe('fsAccess.service', () => {
 
       await pickDirectory({ mode: 'readwrite', id: 'app-directory' })
 
-      expect(window.showDirectoryPicker).toHaveBeenCalledWith({ mode: 'readwrite', id: 'app-directory' })
+      expect(window.showDirectoryPicker).toHaveBeenCalledWith({
+        mode: 'readwrite',
+        id: 'app-directory',
+      })
     })
 
     it('does not report when the user cancels', async () => {

@@ -463,7 +463,11 @@ export class AgentManager {
 
   // ==================== Private methods ====================
 
-  private async readFile(dir: FileSystemDirectoryHandle, filename: string, strict = false): Promise<string | null> {
+  private async readFile(
+    dir: FileSystemDirectoryHandle,
+    filename: string,
+    strict = false
+  ): Promise<string | null> {
     try {
       const file = await dir.getFileHandle(filename)
       const blob = await file.getFile()

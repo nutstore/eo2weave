@@ -23,7 +23,8 @@ const dbQueryDefinition: ToolDefinition = {
       properties: {
         sql: {
           type: 'string',
-          description: 'SQL statement(s). E.g. "SELECT * FROM flow_templates", "PRAGMA user_version"',
+          description:
+            'SQL statement(s). E.g. "SELECT * FROM flow_templates", "PRAGMA user_version"',
         },
       },
       required: ['sql'],

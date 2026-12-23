@@ -10,7 +10,16 @@
  */
 
 import { useState, useCallback, useRef } from 'react'
-import { Upload, FolderOpen, CheckCircle, AlertCircle, FileText, Folder, AlertTriangle, FileArchive } from 'lucide-react'
+import {
+  Upload,
+  FolderOpen,
+  CheckCircle,
+  AlertCircle,
+  FileText,
+  Folder,
+  AlertTriangle,
+  FileArchive,
+} from 'lucide-react'
 import { BrandButton } from '@creatorweave/ui'
 import { cn } from '@/lib/utils'
 import { pickDirectory } from '@/services/fsAccess.service'
@@ -55,9 +64,7 @@ export function ProjectSkillDropZone({ roots, onUploaded, onClose }: ProjectSkil
   const [status, setStatus] = useState<UploadStatus>('idle')
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [successMsg, setSuccessMsg] = useState<string | null>(null)
-  const [selectedRoot, setSelectedRoot] = useState<string>(
-    roots.length === 1 ? roots[0].name : ''
-  )
+  const [selectedRoot, setSelectedRoot] = useState<string>(roots.length === 1 ? roots[0].name : '')
   const dropRef = useRef<HTMLDivElement>(null)
 
   // Confirmation preview state
@@ -135,7 +142,7 @@ export function ProjectSkillDropZone({ roots, onUploaded, onClose }: ProjectSkil
       if (preview.isBundle && preview.skills) {
         const skills = preview.skills
         const overwriteChecks = await Promise.all(
-          skills.map((s) => checkExistingSkill(targetRoot.handle, s.dirName)),
+          skills.map((s) => checkExistingSkill(targetRoot.handle, s.dirName))
         )
         const overwrite = overwriteChecks.some(Boolean)
 
@@ -189,7 +196,10 @@ export function ProjectSkillDropZone({ roots, onUploaded, onClose }: ProjectSkil
         const req = await targetRoot.handle.requestPermission({ mode: 'readwrite' })
         if (req !== 'granted') {
           setStatus('error')
-          setErrorMsg(t('skillUpload.writePermissionRequired') || 'Write permission is required to upload skills')
+          setErrorMsg(
+            t('skillUpload.writePermissionRequired') ||
+              'Write permission is required to upload skills'
+          )
           return
         }
       }
@@ -213,7 +223,9 @@ export function ProjectSkillDropZone({ roots, onUploaded, onClose }: ProjectSkil
           for (const s of preview.skills) {
             try {
               await skillsDir.removeEntry(s.dirName, { recursive: true })
-            } catch { /* doesn't exist, fine */ }
+            } catch {
+              /* doesn't exist, fine */
+            }
             const skillDir = await skillsDir.getDirectoryHandle(s.dirName, { create: true })
             totalCount += await writeZipSkillToDir(preview.raw, skillDir, s.commonRoot)
           }
@@ -221,7 +233,9 @@ export function ProjectSkillDropZone({ roots, onUploaded, onClose }: ProjectSkil
           const s = preview.skill
           try {
             await skillsDir.removeEntry(s.dirName, { recursive: true })
-          } catch { /* doesn't exist, fine */ }
+          } catch {
+            /* doesn't exist, fine */
+          }
           const skillDir = await skillsDir.getDirectoryHandle(s.dirName, { create: true })
           totalCount = await writeZipSkillToDir(preview.raw, skillDir, s.commonRoot)
         }
@@ -230,7 +244,9 @@ export function ProjectSkillDropZone({ roots, onUploaded, onClose }: ProjectSkil
         const folderName = pending.dirHandle.name
         try {
           await skillsDir.removeEntry(folderName, { recursive: true })
-        } catch { /* doesn't exist, fine */ }
+        } catch {
+          /* doesn't exist, fine */
+        }
         const skillDir = await skillsDir.getDirectoryHandle(folderName, { create: true })
         totalCount = await copyDirectoryRecursive(pending.dirHandle, skillDir)
       }
@@ -243,16 +259,14 @@ export function ProjectSkillDropZone({ roots, onUploaded, onClose }: ProjectSkil
               .replace('{n}', String(pending.bundleSkills?.length ?? 0))
           : (t('skillUpload.success') || 'Uploaded {count} file(s) to .skills/{name}/')
               .replace('{count}', String(totalCount))
-              .replace('{name}', pending.dirName),
+              .replace('{name}', pending.dirName)
       )
       setPending(null)
       onUploaded()
     } catch (err) {
       console.error('[ProjectSkillDropZone] Upload failed:', err)
       setStatus('error')
-      setErrorMsg(
-        err instanceof Error ? err.message : (t('skillUpload.failed') || 'Upload failed')
-      )
+      setErrorMsg(err instanceof Error ? err.message : t('skillUpload.failed') || 'Upload failed')
     }
   }
 
@@ -326,13 +340,12 @@ export function ProjectSkillDropZone({ roots, onUploaded, onClose }: ProjectSkil
         setStatus('error')
         setErrorMsg(
           t('skillUpload.browserNotSupported') ||
-            'Your browser does not support folder drag-and-drop. Please use the browse button.',
+            'Your browser does not support folder drag-and-drop. Please use the browse button.'
         )
       } else {
         setStatus('error')
         setErrorMsg(
-          t('skillUpload.dropFolderOrZipOnly') ||
-            'Please drop a skill folder or a .zip file',
+          t('skillUpload.dropFolderOrZipOnly') || 'Please drop a skill folder or a .zip file'
         )
       }
     },
@@ -355,12 +368,14 @@ export function ProjectSkillDropZone({ roots, onUploaded, onClose }: ProjectSkil
 
     // Fallback: file picker for .zip
     try {
-      const fileHandle = await (window as unknown as {
-        showOpenFilePicker?: (opts: {
-          types: Array<{ description: string; accept: Record<string, string[]> }>
-          multiple: boolean
-        }) => Promise<FileSystemFileHandle[]>
-      }).showOpenFilePicker!({
+      const fileHandle = await (
+        window as unknown as {
+          showOpenFilePicker?: (opts: {
+            types: Array<{ description: string; accept: Record<string, string[]> }>
+            multiple: boolean
+          }) => Promise<FileSystemFileHandle[]>
+        }
+      ).showOpenFilePicker!({
         types: [{ description: 'ZIP archive', accept: { 'application/zip': ['.zip'] } }],
         multiple: false,
       })
@@ -386,16 +401,18 @@ export function ProjectSkillDropZone({ roots, onUploaded, onClose }: ProjectSkil
       <div key={entry.name} style={{ paddingLeft: depth * 16 }}>
         <div className="flex items-center gap-1.5 py-0.5 text-sm">
           {entry.kind === 'directory' ? (
-            <Folder className="h-3.5 w-3.5 shrink-0 text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500" />
+            <Folder className="h-3.5 w-3.5 shrink-0 text-neutral-400 text-neutral-500 dark:text-neutral-500" />
           ) : (
-            <FileText className="h-3.5 w-3.5 shrink-0 text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500" />
+            <FileText className="h-3.5 w-3.5 shrink-0 text-neutral-400 text-neutral-500 dark:text-neutral-500" />
           )}
-          <span className={cn(
-            'truncate',
-            entry.name.toLowerCase() === 'skill.md'
-              ? 'font-medium text-blue-600 dark:text-blue-400'
-              : 'text-neutral-600 text-neutral-400 text-neutral-400 dark:text-neutral-400'
-          )}>
+          <span
+            className={cn(
+              'truncate',
+              entry.name.toLowerCase() === 'skill.md'
+                ? 'font-medium text-blue-600 dark:text-blue-400'
+                : 'text-neutral-400 text-neutral-600 dark:text-neutral-400'
+            )}
+          >
             {entry.name}
           </span>
         </div>
@@ -411,7 +428,7 @@ export function ProjectSkillDropZone({ roots, onUploaded, onClose }: ProjectSkil
       {/* Root selector for multi-root — always visible when multiple roots */}
       {isMultiRoot && (
         <div>
-          <label className="mb-1.5 block text-sm font-medium text-neutral-600 text-neutral-400 text-neutral-400 dark:text-neutral-400">
+          <label className="mb-1.5 block text-sm font-medium text-neutral-400 text-neutral-600 dark:text-neutral-400">
             {t('skillUpload.targetRoot') || 'Target Root'}
           </label>
           <div className="flex gap-2">
@@ -425,7 +442,7 @@ export function ProjectSkillDropZone({ roots, onUploaded, onClose }: ProjectSkil
                   'flex items-center gap-2 rounded-lg border px-3 py-2 text-sm transition-colors',
                   selectedRoot === root.name
                     ? 'border-blue-500 bg-blue-50 text-blue-700 dark:border-blue-400 dark:bg-blue-950/30 dark:text-blue-300'
-                    : 'border-neutral-200 bg-white text-neutral-600 hover:border-neutral-300 dark:border-neutral-700 dark:bg-neutral-800 text-neutral-300 text-neutral-300 dark:text-neutral-300 dark:hover:border-neutral-600',
+                    : 'border-neutral-200 bg-white text-neutral-300 text-neutral-600 hover:border-neutral-300 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 dark:hover:border-neutral-600',
                   status === 'uploading' && 'pointer-events-none opacity-50'
                 )}
               >
@@ -442,14 +459,26 @@ export function ProjectSkillDropZone({ roots, onUploaded, onClose }: ProjectSkil
         <div className="space-y-3">
           {/* Target path */}
           <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-4 dark:border-neutral-700 dark:bg-neutral-800/50">
-            <p className="mb-1 text-xs font-medium uppercase tracking-wide text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">
+            <p className="mb-1 text-xs font-medium uppercase tracking-wide text-neutral-400 text-neutral-500 dark:text-neutral-500">
               {t('skillUpload.confirmTarget') || 'Upload Target'}
             </p>
             <p className="font-mono text-sm text-neutral-800 dark:text-foreground">
               {pending.isBundle ? (
-                <>{targetRootName}/.skills/ <span className="font-semibold text-blue-600 dark:text-blue-400">({pending.dirName})</span>/</>
+                <>
+                  {targetRootName}/.skills/{' '}
+                  <span className="font-semibold text-blue-600 dark:text-blue-400">
+                    ({pending.dirName})
+                  </span>
+                  /
+                </>
               ) : (
-                <>{targetRootName}/.skills/<span className="font-semibold text-blue-600 dark:text-blue-400">{pending.dirName}</span>/</>
+                <>
+                  {targetRootName}/.skills/
+                  <span className="font-semibold text-blue-600 dark:text-blue-400">
+                    {pending.dirName}
+                  </span>
+                  /
+                </>
               )}
             </p>
           </div>
@@ -460,16 +489,19 @@ export function ProjectSkillDropZone({ roots, onUploaded, onClose }: ProjectSkil
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
               <p className="text-sm text-amber-700 dark:text-amber-300">
                 {pending.isBundle
-                  ? (t('skillUpload.overwriteWarningBundle') || 'One or more skill folders already exist. They will be replaced.')
-                  : (t('skillUpload.overwriteWarning') || 'A skill folder named "{name}" already exists. It will be replaced.')
-                      .replace('{name}', pending.dirName)}
+                  ? t('skillUpload.overwriteWarningBundle') ||
+                    'One or more skill folders already exist. They will be replaced.'
+                  : (
+                      t('skillUpload.overwriteWarning') ||
+                      'A skill folder named "{name}" already exists. It will be replaced.'
+                    ).replace('{name}', pending.dirName)}
               </p>
             </div>
           )}
 
           {/* ZIP source indicator */}
           {pending.isZip && (
-            <div className="flex items-center gap-1.5 text-xs text-neutral-500 text-neutral-400 text-neutral-400 dark:text-neutral-400">
+            <div className="flex items-center gap-1.5 text-xs text-neutral-400 text-neutral-500 dark:text-neutral-400">
               <FileArchive className="h-3.5 w-3.5" />
               {t('skillUpload.zipSource') || 'Importing from ZIP archive'}
             </div>
@@ -480,18 +512,20 @@ export function ProjectSkillDropZone({ roots, onUploaded, onClose }: ProjectSkil
             <div className="rounded-lg border border-neutral-200 dark:border-neutral-700">
               <div className="flex items-center gap-2 border-b border-neutral-200 px-3 py-2 dark:border-neutral-700">
                 <FileArchive className="h-4 w-4 text-neutral-500" />
-                <span className="text-sm font-medium text-neutral-700 text-neutral-300 text-neutral-300 dark:text-neutral-300">
+                <span className="text-sm font-medium text-neutral-300 text-neutral-700 dark:text-neutral-300">
                   {pending.bundleSkills.length} {t('skillUpload.skills') || 'skills'}
                 </span>
-                <span className="text-xs text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">
+                <span className="text-xs text-neutral-400 text-neutral-500 dark:text-neutral-500">
                   ({pending.fileCount} {t('skillUpload.files') || 'files'})
                 </span>
               </div>
-              <div className="max-h-40 overflow-y-auto p-3 space-y-1">
+              <div className="max-h-40 space-y-1 overflow-y-auto p-3">
                 {pending.bundleSkills.map((s) => (
                   <div key={s.dirName} className="flex items-center gap-1.5 text-sm">
-                    <Folder className="h-3.5 w-3.5 shrink-0 text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500" />
-                    <span className="text-neutral-700 text-neutral-300 text-neutral-300 dark:text-neutral-300">{s.dirName}</span>
+                    <Folder className="h-3.5 w-3.5 shrink-0 text-neutral-400 text-neutral-500 dark:text-neutral-500" />
+                    <span className="text-neutral-300 text-neutral-700 dark:text-neutral-300">
+                      {s.dirName}
+                    </span>
                     <span className="text-xs text-neutral-400">({s.fileCount})</span>
                   </div>
                 ))}
@@ -506,16 +540,14 @@ export function ProjectSkillDropZone({ roots, onUploaded, onClose }: ProjectSkil
                 ) : (
                   <FolderOpen className="h-4 w-4 text-neutral-500" />
                 )}
-                <span className="text-sm font-medium text-neutral-700 text-neutral-300 text-neutral-300 dark:text-neutral-300">
+                <span className="text-sm font-medium text-neutral-300 text-neutral-700 dark:text-neutral-300">
                   {pending.dirName}
                 </span>
-                <span className="text-xs text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">
+                <span className="text-xs text-neutral-400 text-neutral-500 dark:text-neutral-500">
                   ({pending.fileCount} {t('skillUpload.files') || 'files'})
                 </span>
               </div>
-              <div className="max-h-40 overflow-y-auto p-3">
-                {renderFileTree(pending.fileTree)}
-              </div>
+              <div className="max-h-40 overflow-y-auto p-3">{renderFileTree(pending.fileTree)}</div>
             </div>
           )}
         </div>
@@ -528,7 +560,7 @@ export function ProjectSkillDropZone({ roots, onUploaded, onClose }: ProjectSkil
           )}
         >
           <div className="h-8 w-8 animate-spin rounded-full border-2 border-neutral-300 border-t-blue-500" />
-          <p className="text-sm text-neutral-500 text-neutral-400 text-neutral-400 dark:text-neutral-400">
+          <p className="text-sm text-neutral-400 text-neutral-500 dark:text-neutral-400">
             {t('skillUpload.uploading') || 'Uploading...'}
           </p>
         </div>
@@ -541,9 +573,7 @@ export function ProjectSkillDropZone({ roots, onUploaded, onClose }: ProjectSkil
           )}
         >
           <CheckCircle className="h-8 w-8 text-green-500" />
-          <p className="text-sm font-medium text-green-700 dark:text-green-300">
-            {successMsg}
-          </p>
+          <p className="text-sm font-medium text-green-700 dark:text-green-300">{successMsg}</p>
         </div>
       ) : status === 'error' ? (
         /* ── Error ── */
@@ -560,7 +590,7 @@ export function ProjectSkillDropZone({ roots, onUploaded, onClose }: ProjectSkil
         >
           <AlertCircle className="h-8 w-8 text-red-500" />
           <p className="text-sm text-red-600 dark:text-red-400">{errorMsg}</p>
-          <p className="text-xs text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">
+          <p className="text-xs text-neutral-400 text-neutral-500 dark:text-neutral-500">
             {t('skillUpload.retryHint') || 'Click to try again'}
           </p>
         </div>
@@ -584,16 +614,16 @@ export function ProjectSkillDropZone({ roots, onUploaded, onClose }: ProjectSkil
               'h-8 w-8 transition-colors',
               status === 'dragover'
                 ? 'text-blue-500'
-                : 'text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500'
+                : 'text-neutral-400 text-neutral-500 dark:text-neutral-500'
             )}
           />
           <div className="text-center">
-            <p className="text-sm font-medium text-neutral-700 text-neutral-300 text-neutral-300 dark:text-neutral-300">
+            <p className="text-sm font-medium text-neutral-300 text-neutral-700 dark:text-neutral-300">
               {status === 'dragover'
-                ? (t('skillUpload.dropHere') || 'Drop skill folder here')
-                : (t('skillUpload.dropOrClick') || 'Drop a skill folder here, or click to browse')}
+                ? t('skillUpload.dropHere') || 'Drop skill folder here'
+                : t('skillUpload.dropOrClick') || 'Drop a skill folder here, or click to browse'}
             </p>
-            <p className="mt-1 text-xs text-neutral-400 text-neutral-500 text-neutral-500 dark:text-neutral-500">
+            <p className="mt-1 text-xs text-neutral-400 text-neutral-500 dark:text-neutral-500">
               {t('skillUpload.requirement') || 'Folder must contain a SKILL.md file'}
             </p>
           </div>
@@ -609,15 +639,13 @@ export function ProjectSkillDropZone({ roots, onUploaded, onClose }: ProjectSkil
           <BrandButton onClick={handleConfirmUpload}>
             <Upload className="mr-1.5 h-4 w-4" />
             {pendingOverwrite
-              ? (t('skillUpload.confirmOverwrite') || 'Replace & Upload')
-              : (t('skillUpload.confirmUpload') || 'Upload')}
+              ? t('skillUpload.confirmOverwrite') || 'Replace & Upload'
+              : t('skillUpload.confirmUpload') || 'Upload'}
           </BrandButton>
         </div>
       ) : status === 'success' ? (
         <div className="flex justify-end">
-          <BrandButton onClick={onClose}>
-            {t('common.close') || 'Close'}
-          </BrandButton>
+          <BrandButton onClick={onClose}>{t('common.close') || 'Close'}</BrandButton>
         </div>
       ) : status === 'uploading' ? (
         <div className="flex justify-end">

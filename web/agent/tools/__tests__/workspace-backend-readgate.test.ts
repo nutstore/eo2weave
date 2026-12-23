@@ -8,15 +8,18 @@ const resolveNativeDirectoryHandleMock = vi.hoisted(() => vi.fn())
 vi.mock('@/store/opfs.store', () => ({ useOPFSStore: useOPFSStoreMock }))
 vi.mock('@/store/workspace.store', () => ({ useWorkspaceStore: useWorkspaceStoreMock }))
 vi.mock('@/opfs', () => ({ getWorkspaceManager: getWorkspaceManagerMock }))
-vi.mock('@/agent/tools/tool-utils', () => ({ resolveNativeDirectoryHandle: resolveNativeDirectoryHandleMock }))
+vi.mock('@/agent/tools/tool-utils', () => ({
+  resolveNativeDirectoryHandle: resolveNativeDirectoryHandleMock,
+}))
 
 import { WorkspaceBackend } from '@/agent/tools/backends/workspace-backend'
 import { GITIGNORED_PATH_ERROR_CODE, GitignoredPathError } from '@/agent/tools/gitignore-gate'
 
 function createBackendWithWorkspace(workspace: unknown): WorkspaceBackend {
   const backend = new WorkspaceBackend('ws-test', null, 'project-test')
-  ;(backend as unknown as { getWorkspaceForBackend: () => Promise<unknown> }).getWorkspaceForBackend =
-    async () => ({ workspace, workspaceId: 'ws-test' })
+  ;(
+    backend as unknown as { getWorkspaceForBackend: () => Promise<unknown> }
+  ).getWorkspaceForBackend = async () => ({ workspace, workspaceId: 'ws-test' })
   return backend
 }
 
@@ -45,7 +48,9 @@ describe('WorkspaceBackend.readFile — .gitignore gate', () => {
 
     const backend = createBackendWithWorkspace(workspace)
 
-    await expect(backend.readFile('my-root/pkg/debug.log')).rejects.toBeInstanceOf(GitignoredPathError)
+    await expect(backend.readFile('my-root/pkg/debug.log')).rejects.toBeInstanceOf(
+      GitignoredPathError
+    )
     await expect(backend.readFile('my-root/pkg/debug.log')).rejects.toMatchObject({
       code: GITIGNORED_PATH_ERROR_CODE,
     })

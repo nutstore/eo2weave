@@ -42,18 +42,14 @@ describe('parseSkillMd — hand-written YAML tolerance (repair path)', () => {
   })
 
   it('repairs keys with dashes/dots and preserves lead indentation', () => {
-    const result = parseSkillMd(
-      doc('name: my-skill\nmy-key: broken: yes\n')
-    )
+    const result = parseSkillMd(doc('name: my-skill\nmy-key: broken: yes\n'))
     expect(result.skill).not.toBeNull()
     // Unknown keys are ignored by the mapper, but the file must still parse.
   })
 
   it('preserves boolean and array fields while repairing a sibling line', () => {
     const result = parseSkillMd(
-      doc(
-        'name: my-skill\ndescription: Use when: X\ntriggers:\n  keywords: [alpha, beta]\n'
-      )
+      doc('name: my-skill\ndescription: Use when: X\ntriggers:\n  keywords: [alpha, beta]\n')
     )
     expect(result.skill).not.toBeNull()
     expect(result.skill!.triggers.keywords).toEqual(['alpha', 'beta'])
@@ -88,9 +84,7 @@ describe('parseSkillMd — hand-written YAML tolerance (repair path)', () => {
 describe('parseSkillMd — strict path unaffected', () => {
   it('parses a fully valid frontmatter without repair', () => {
     const result = parseSkillMd(
-      doc(
-        'name: my-skill\nversion: "1.2.3"\ndescription: "A: fine description"\ntags: [a, b]\n'
-      )
+      doc('name: my-skill\nversion: "1.2.3"\ndescription: "A: fine description"\ntags: [a, b]\n')
     )
     expect(result.skill).not.toBeNull()
     expect(result.skill!.version).toBe('1.2.3')
@@ -139,7 +133,7 @@ describe('parseSkillMd/serializeSkillMd — localized descriptions', () => {
       'description.ja-JP: "弁護士向けの証拠チェーン作業スキル。"',
       'description.ko-KR: "변호사를 위한 증거 사슬 작업 스킬."',
       '',
-    ].join('\n'),
+    ].join('\n')
   )
 
   it('collects description.<locale> values into description_i18n', () => {
@@ -166,7 +160,7 @@ describe('parseSkillMd/serializeSkillMd — localized descriptions', () => {
 
   it('ignores non-locale keys under the description prefix', () => {
     const { skill } = parseSkillMd(
-      doc('name: odd-skill\ndescription: Base.\ndescription.swagger: not a locale\n'),
+      doc('name: odd-skill\ndescription: Base.\ndescription.swagger: not a locale\n')
     )
     expect(skill!.description_i18n).toBeUndefined()
   })
@@ -181,20 +175,15 @@ describe('parseDescriptionI18n — locale tag coverage', () => {
           'description: Base description.',
           'description.zh-Hant-TW: "繁體中文描述。"',
           '',
-        ].join('\n'),
-      ),
+        ].join('\n')
+      )
     )
     expect(skill!.description_i18n).toEqual({ 'zh-Hant-TW': '繁體中文描述。' })
   })
 
   it('extracts translations from raw SKILL.md text (SQLite reload path)', () => {
     const raw = doc(
-      [
-        'name: raw-skill',
-        'description: Base.',
-        'description.zh-CN: "中文描述。"',
-        '',
-      ].join('\n'),
+      ['name: raw-skill', 'description: Base.', 'description.zh-CN: "中文描述。"', ''].join('\n')
     )
     expect(parseDescriptionI18nFromSkillMd(raw)).toEqual({ 'zh-CN': '中文描述。' })
     // Unreadable/absent frontmatter is not an error — just no translations.
@@ -211,7 +200,7 @@ describe('parseDescriptionI18nFromSkillMd — hand-written frontmatter', () => {
         'description: Use when: the user asks about X',
         'description.zh-CN: "中文描述。"',
         '',
-      ].join('\n'),
+      ].join('\n')
     )
     expect(parseDescriptionI18nFromSkillMd(raw)).toEqual({ 'zh-CN': '中文描述。' })
   })

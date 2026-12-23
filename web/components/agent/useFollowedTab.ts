@@ -46,9 +46,9 @@ function readFollowedTab(): Promise<FollowedTabInfo | null> {
   const agentWeb = (
     globalThis as {
       __agentWeb?: {
-        fetchBoundPageContext?: (binding: string) => Promise<
-          { url?: unknown; title?: unknown; selectedText?: unknown } | null
-        >
+        fetchBoundPageContext?: (
+          binding: string
+        ) => Promise<{ url?: unknown; title?: unknown; selectedText?: unknown } | null>
       }
     }
   ).__agentWeb

@@ -44,7 +44,10 @@ import {
   hasStoredTokens,
   getGatewayAuthSessionGeneration,
 } from '@/agent/providers/llm-gateway-provider'
-import { getGatewayRateLimits, onGatewayRateLimitsInvalidated } from '@/agent/providers/gateway-rate-limits-cache'
+import {
+  getGatewayRateLimits,
+  onGatewayRateLimitsInvalidated,
+} from '@/agent/providers/gateway-rate-limits-cache'
 
 /** At-or-below this remaining balance the proactive warning shows. */
 const LOW_CREDIT_THRESHOLD = 50
@@ -88,7 +91,7 @@ function useCreditShortageNoticeDismissed(): boolean {
       }
     },
     () => noticeDismissed,
-    () => noticeDismissed,
+    () => noticeDismissed
   )
 }
 
@@ -102,7 +105,7 @@ function useGatewayCredentialRevision(): number {
   return useSyncExternalStore(
     (onStoreChange) => credentialRegistry.subscribe('llm-gateway', onStoreChange),
     () => credentialRegistry.getRevision('llm-gateway'),
-    () => 0,
+    () => 0
   )
 }
 
@@ -150,27 +153,30 @@ export function CreditShortageBanner({ t }: CreditShortageBannerProps) {
    * The mount edge deliberately does NOT force: it is the one that fires in
    * bursts (per conversation switch) and is what the cache exists to absorb.
    */
-  const requeryOnEdge = useCallback((force = false) => {
-    if (!isLLMGatewayConfigured() || !hasStoredTokens()) return
-    if (requeryRef.current) {
-      // An edge during an in-flight query means that query's answer may be
-      // stale: queue exactly one follow-up instead of dropping the edge.
-      // A forced edge upgrades the queued follow-up so it is not silently
-      // downgraded to a cached read.
-      requeryAgainRef.current = true
-      if (force) requeryAgainForceRef.current = true
-      return
-    }
-    requeryRef.current = true
-    void queryBalance(force).finally(() => {
-      requeryRef.current = false
-      if (!requeryAgainRef.current) return
-      requeryAgainRef.current = false
-      const nextForce = requeryAgainForceRef.current
-      requeryAgainForceRef.current = false
-      requeryOnEdge(nextForce)
-    })
-  }, [queryBalance])
+  const requeryOnEdge = useCallback(
+    (force = false) => {
+      if (!isLLMGatewayConfigured() || !hasStoredTokens()) return
+      if (requeryRef.current) {
+        // An edge during an in-flight query means that query's answer may be
+        // stale: queue exactly one follow-up instead of dropping the edge.
+        // A forced edge upgrades the queued follow-up so it is not silently
+        // downgraded to a cached read.
+        requeryAgainRef.current = true
+        if (force) requeryAgainForceRef.current = true
+        return
+      }
+      requeryRef.current = true
+      void queryBalance(force).finally(() => {
+        requeryRef.current = false
+        if (!requeryAgainRef.current) return
+        requeryAgainRef.current = false
+        const nextForce = requeryAgainForceRef.current
+        requeryAgainForceRef.current = false
+        requeryOnEdge(nextForce)
+      })
+    },
+    [queryBalance]
+  )
 
   useEffect(() => {
     if (!isLLMGatewayConfigured()) return

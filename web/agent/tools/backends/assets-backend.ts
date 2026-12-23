@@ -13,7 +13,13 @@ import { fromFileSystemHandle } from '@creatorweave/fs-provider/file-system-hand
 import { getWorkspaceManager } from '@/opfs'
 import { getFileContentType } from '@/opfs/utils/opfs-utils'
 import { inferMimeType } from '@/types/asset'
-import type { VfsBackend, VfsReadResult, VfsReadOptions, VfsDirEntry, VfsListOptions } from '../vfs-backend'
+import type {
+  VfsBackend,
+  VfsReadResult,
+  VfsReadOptions,
+  VfsDirEntry,
+  VfsListOptions,
+} from '../vfs-backend'
 
 /**
  * Navigate to a file/directory within a root directory handle,
@@ -30,7 +36,9 @@ async function navigateTo(
 
   let dir = root
   for (const segment of parts) {
-    dir = await dir.getDirectoryHandle(segment, { create: options?.createParents ?? options?.create ?? false })
+    dir = await dir.getDirectoryHandle(segment, {
+      create: options?.createParents ?? options?.create ?? false,
+    })
   }
   return dir.getFileHandle(fileName, { create: options?.create ?? false })
 }
@@ -41,7 +49,7 @@ async function navigateTo(
  */
 async function navigateToParent(
   root: FileSystemDirectoryHandle,
-  path: string,
+  path: string
 ): Promise<{ dir: FileSystemDirectoryHandle; fileName: string }> {
   const parts = path.split('/').filter(Boolean)
   const fileName = parts.pop()
@@ -90,11 +98,8 @@ export class AssetsBackend implements VfsBackend {
 
     // Auto-detect encoding from file extension (same logic as WorkspaceBackend).
     // Default to 'binary' to preserve binary files (docx/images/etc.).
-    const encoding = options?.encoding
-      ?? (getFileContentType(path) === 'text' ? 'text' : 'binary')
-    const content = encoding === 'binary'
-      ? await file.arrayBuffer()
-      : await file.text()
+    const encoding = options?.encoding ?? (getFileContentType(path) === 'text' ? 'text' : 'binary')
+    const content = encoding === 'binary' ? await file.arrayBuffer() : await file.text()
 
     return {
       content,

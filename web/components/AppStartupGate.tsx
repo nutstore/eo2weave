@@ -1,11 +1,23 @@
 'use client'
 
-import { Suspense, createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
+import {
+  Suspense,
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from 'react'
 import { usePathname } from 'next/navigation'
 
 const StartupReadyContext = createContext<(() => void) | null>(null)
 
-export function AppStartupGate({ ready, loadingScreen, children }: {
+export function AppStartupGate({
+  ready,
+  loadingScreen,
+  children,
+}: {
   ready: boolean
   loadingScreen: ReactNode
   children: ReactNode
@@ -13,7 +25,8 @@ export function AppStartupGate({ ready, loadingScreen, children }: {
   const pathname = usePathname()
   const [finished, setFinished] = useState(false)
   const finish = useCallback(() => setFinished(true), [])
-  const waitsForView = pathname === '/' || pathname === '/projects' || pathname.startsWith('/projects/')
+  const waitsForView =
+    pathname === '/' || pathname === '/projects' || pathname.startsWith('/projects/')
 
   useEffect(() => {
     if (ready && !waitsForView) finish()

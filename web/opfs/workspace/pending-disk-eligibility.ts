@@ -31,7 +31,7 @@ export type DiskEligibleChangeType = 'create' | 'modify'
  */
 export function isDiskEligiblePendingChange(
   change: PendingChange,
-  options?: { includeDeletions?: boolean },
+  options?: { includeDeletions?: boolean }
 ): boolean {
   if (change.type === 'create' || change.type === 'modify') return true
   return options?.includeDeletions === true && change.type === 'delete'
@@ -47,7 +47,7 @@ export function isDiskEligiblePendingChange(
  */
 export function filterDiskEligiblePendingChanges(
   changes: readonly PendingChange[],
-  options?: { includeDeletions?: boolean },
+  options?: { includeDeletions?: boolean }
 ): PendingChange[] {
   return changes.filter((c) => isDiskEligiblePendingChange(c, options))
 }
@@ -62,7 +62,7 @@ export function filterDiskEligiblePendingChanges(
 export function partitionPathsByDiskEligibility(
   paths: readonly string[],
   pendingChanges: readonly PendingChange[],
-  options?: { includeDeletions?: boolean },
+  options?: { includeDeletions?: boolean }
 ): {
   eligible: string[]
   excluded: Array<{ path: string; reason: 'delete' | 'unknown' }>

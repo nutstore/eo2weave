@@ -15,8 +15,10 @@ describe('project activation trace', () => {
   let logSpy: ReturnType<typeof vi.spyOn>
   let warnSpy: ReturnType<typeof vi.spyOn>
 
-  const logCalls = (message: string) => logSpy.mock.calls.filter((call: unknown[]) => call[0] === message)
-  const warnCalls = (message: string) => warnSpy.mock.calls.filter((call: unknown[]) => call[0] === message)
+  const logCalls = (message: string) =>
+    logSpy.mock.calls.filter((call: unknown[]) => call[0] === message)
+  const warnCalls = (message: string) =>
+    warnSpy.mock.calls.filter((call: unknown[]) => call[0] === message)
 
   beforeEach(() => {
     resetActiveActivationTraceForTests()
@@ -55,14 +57,18 @@ describe('project activation trace', () => {
       'repo.findById',
       'bootstrapProjectOpfs',
     ])
-    expect(starts.every((payload) => typeof (payload as { atMs: number }).atMs === 'number')).toBe(true)
+    expect(starts.every((payload) => typeof (payload as { atMs: number }).atMs === 'number')).toBe(
+      true
+    )
 
     const dones = logCalls('[ProjectActivation] step done').map((call: unknown[]) => call[1]) as {
       step: string
       stepMs: number
     }[]
     expect(dones.map((payload) => payload.step)).toEqual(['repo.findById', 'bootstrapProjectOpfs'])
-    expect(dones.every((payload) => Number.isFinite(payload.stepMs) && payload.stepMs >= 0)).toBe(true)
+    expect(dones.every((payload) => Number.isFinite(payload.stepMs) && payload.stepMs >= 0)).toBe(
+      true
+    )
 
     const finished = logCalls('[ProjectActivation] finished')
     expect(finished).toHaveLength(1)

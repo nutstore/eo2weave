@@ -54,7 +54,7 @@ registerRenderer({
       <code className="font-medium text-neutral-700 dark:text-foreground">processes</code>
     )
     const ref = (
-      <span className="truncate text-neutral-400 text-neutral-500 dark:text-neutral-500 max-w-[200px] inline-block align-bottom">
+      <span className="inline-block max-w-[200px] truncate align-bottom text-neutral-400 text-neutral-500 dark:text-neutral-500">
         {procName ?? (action ? `${action}` : 'list')}
       </span>
     )
@@ -65,7 +65,7 @@ registerRenderer({
           {label}
           {ref}
           {ctx.isExecuting && (
-            <span className="ml-auto flex items-center gap-1.5 shrink-0">
+            <span className="ml-auto flex shrink-0 items-center gap-1.5">
               <span className="relative flex h-2 w-2">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-blue-400 opacity-75" />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-blue-500" />
@@ -109,7 +109,7 @@ registerRenderer({
           </span>
           {count !== undefined && (
             <span
-              className={`ml-auto text-xs shrink-0 ${
+              className={`ml-auto shrink-0 text-xs ${
                 count > 0 ? 'text-emerald-500' : 'text-neutral-400 dark:text-neutral-500'
               }`}
             >
@@ -135,7 +135,9 @@ registerRenderer({
         <>
           {label}
           {ref}
-          <span className="ml-auto text-xs text-neutral-400 dark:text-neutral-500 shrink-0">log</span>
+          <span className="ml-auto shrink-0 text-xs text-neutral-400 dark:text-neutral-500">
+            log
+          </span>
         </>
       )
     }
@@ -167,9 +169,9 @@ registerRenderer({
       const errMsg = typeof errObj?.message === 'string' ? errObj.message : 'Action failed'
       const errCode = typeof errObj?.code === 'string' ? errObj.code : 'error'
       return (
-        <div className="px-3 py-2 space-y-2">
-          <div className="rounded-md bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-900/30 p-2">
-            <div className="text-[10px] font-medium uppercase tracking-wide text-red-500 mb-1">
+        <div className="space-y-2 px-3 py-2">
+          <div className="rounded-md border border-red-100 bg-red-50 p-2 dark:border-red-900/30 dark:bg-red-900/20">
+            <div className="mb-1 text-[10px] font-medium uppercase tracking-wide text-red-500">
               {errCode}
             </div>
             <p className="text-xs text-red-600 dark:text-red-400">{errMsg}</p>
@@ -188,7 +190,7 @@ registerRenderer({
 
       if (running.length === 0) {
         return (
-          <div className="px-3 py-2 space-y-1">
+          <div className="space-y-1 px-3 py-2">
             <div className="text-xs text-neutral-400 dark:text-neutral-500">
               No background processes running.
             </div>
@@ -200,14 +202,12 @@ registerRenderer({
       }
 
       return (
-        <div className="px-3 py-2 space-y-1.5">
+        <div className="space-y-1.5 px-3 py-2">
           {running.map((p) => (
             <ProcessRow key={p.process_id} proc={p} />
           ))}
           {endedCount > 0 && note && (
-            <div className="text-[10px] text-neutral-400 dark:text-neutral-500 pt-0.5">
-              {note}
-            </div>
+            <div className="pt-0.5 text-[10px] text-neutral-400 dark:text-neutral-500">{note}</div>
           )}
         </div>
       )
@@ -219,7 +219,7 @@ registerRenderer({
       const eof = data.eof === true
       const lineCount = log ? log.split('\n').length : 0
       return (
-        <div className="px-3 py-2 space-y-1">
+        <div className="space-y-1 px-3 py-2">
           <div className="flex items-center justify-between">
             <div className="text-[10px] text-neutral-400 text-neutral-500 dark:text-neutral-500">
               log{lineCount > 1 ? ` (${lineCount} lines)` : ''}
@@ -227,8 +227,8 @@ registerRenderer({
             </div>
             <CopyIconButton content={log} />
           </div>
-          <div className="rounded-md bg-black dark:bg-neutral-950 p-2 overflow-x-auto max-h-72">
-            <pre className="text-[11px] leading-5 font-mono text-neutral-300 whitespace-pre-wrap">
+          <div className="max-h-72 overflow-x-auto rounded-md bg-black p-2 dark:bg-neutral-950">
+            <pre className="whitespace-pre-wrap font-mono text-[11px] leading-5 text-neutral-300">
               {log || '(no output)'}
             </pre>
           </div>
@@ -252,7 +252,7 @@ registerRenderer({
       const state = typeof data.state === 'string' ? data.state : 'unknown'
       const signaled = data.signaled === true
       return (
-        <div className="px-3 py-2 space-y-1.5">
+        <div className="space-y-1.5 px-3 py-2">
           <div className="flex items-center gap-2 text-xs">
             <span className="font-medium text-neutral-700 dark:text-foreground">{procName}</span>
             <StateBadge state={state} />
@@ -262,7 +262,8 @@ registerRenderer({
           </div>
           {state === 'running' && (
             <div className="text-[11px] text-amber-500">
-              Still running — stop signal sent, check again with processes({'{'} action: "status" {'}'}).
+              Still running — stop signal sent, check again with processes({'{'} action: "status"{' '}
+              {'}'}).
             </div>
           )}
         </div>
@@ -277,9 +278,9 @@ registerRenderer({
 
 function ProcessRow({ proc, detailed }: { proc: ProcessRecord; detailed?: boolean }) {
   return (
-    <div className="rounded-md border border-neutral-200 dark:border-neutral-800 p-2 space-y-1">
-      <div className="flex items-center gap-2 text-xs min-w-0">
-        <span className="font-medium text-neutral-700 dark:text-foreground truncate">
+    <div className="space-y-1 rounded-md border border-neutral-200 p-2 dark:border-neutral-800">
+      <div className="flex min-w-0 items-center gap-2 text-xs">
+        <span className="truncate font-medium text-neutral-700 dark:text-foreground">
           {proc.name ?? proc.process_id}
         </span>
         <StateBadge state={proc.state} />
@@ -288,15 +289,15 @@ function ProcessRow({ proc, detailed }: { proc: ProcessRecord; detailed?: boolea
             href={proc.url}
             target="_blank"
             rel="noreferrer"
-            className="ml-auto text-sky-500 hover:underline font-mono text-[11px] shrink-0"
+            className="ml-auto shrink-0 font-mono text-[11px] text-sky-500 hover:underline"
           >
             {proc.url}
           </a>
         )}
       </div>
       {proc.command?.length > 0 && (
-        <div className="rounded bg-black dark:bg-neutral-950 px-2 py-1 overflow-x-auto">
-          <pre className="text-[11px] leading-4 font-mono text-sky-300 whitespace-pre-wrap">
+        <div className="overflow-x-auto rounded bg-black px-2 py-1 dark:bg-neutral-950">
+          <pre className="whitespace-pre-wrap font-mono text-[11px] leading-4 text-sky-300">
             {proc.command.join(' ')}
           </pre>
         </div>
@@ -334,16 +335,12 @@ function StateBadge({ state, className = '' }: { state: string; className?: stri
         : state === 'stopped'
           ? 'text-neutral-400 dark:text-neutral-500'
           : 'text-neutral-400 dark:text-neutral-500'
-  return (
-    <span className={`text-xs ${tone} ${className} shrink-0`}>{label}</span>
-  )
+  return <span className={`text-xs ${tone} ${className} shrink-0`}>{label}</span>
 }
 
 function NoDataDetail() {
   return (
-    <div className="px-3 py-2 text-xs text-neutral-400 dark:text-neutral-500">
-      No result data.
-    </div>
+    <div className="px-3 py-2 text-xs text-neutral-400 dark:text-neutral-500">No result data.</div>
   )
 }
 
@@ -360,9 +357,7 @@ function extractProcessRef(ctx: ToolRenderCtx): string | undefined {
 }
 
 /** Normalize a status/result object into a ProcessRecord-ish shape. */
-function normalizeProcess(
-  data: Record<string, unknown> | undefined,
-): ProcessRecord | null {
+function normalizeProcess(data: Record<string, unknown> | undefined): ProcessRecord | null {
   if (!data) return null
   const pid = typeof data.pid === 'number' ? data.pid : undefined
   const state = typeof data.state === 'string' ? data.state : undefined

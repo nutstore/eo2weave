@@ -120,14 +120,21 @@ describe('sync tool', () => {
     getWorkspaceManagerMock.mockResolvedValue({
       getWorkspace: vi.fn(async () => ({
         getFilesDir: async () => opfsRoot,
-        getNativeDirectoryHandle: vi.fn(async () => 'HANDLE' as unknown as FileSystemDirectoryHandle),
-        getAllNativeDirectoryHandles: vi.fn(async () => new Map<string, FileSystemDirectoryHandle>()),
+        getNativeDirectoryHandle: vi.fn(
+          async () => 'HANDLE' as unknown as FileSystemDirectoryHandle
+        ),
+        getAllNativeDirectoryHandles: vi.fn(
+          async () => new Map<string, FileSystemDirectoryHandle>()
+        ),
       })),
     })
 
     const result = await syncToOPFSExecutor(
       {
-        paths: ['.skills/word-editor/scripts/converter.py', '.skills/word-editor/scripts/parser.py'],
+        paths: [
+          '.skills/word-editor/scripts/converter.py',
+          '.skills/word-editor/scripts/parser.py',
+        ],
       },
       { directoryHandle: null, workspaceId: 'ws_1' } as unknown as ToolContext
     )
@@ -147,16 +154,20 @@ describe('sync tool', () => {
     getWorkspaceManagerMock.mockResolvedValue({
       getWorkspace: vi.fn(async () => ({
         getFilesDir: async () => opfsRoot,
-        getNativeDirectoryHandle: vi.fn(async () => 'HANDLE' as unknown as FileSystemDirectoryHandle),
-        getAllNativeDirectoryHandles: vi.fn(async () => new Map<string, FileSystemDirectoryHandle>()),
+        getNativeDirectoryHandle: vi.fn(
+          async () => 'HANDLE' as unknown as FileSystemDirectoryHandle
+        ),
+        getAllNativeDirectoryHandles: vi.fn(
+          async () => new Map<string, FileSystemDirectoryHandle>()
+        ),
       })),
     })
 
     const requested = ['.skills/word-editor/scripts/converter.py']
-    const result = await syncToOPFSExecutor(
-      { paths: requested },
-      { directoryHandle: null, workspaceId: 'ws_1' } as unknown as ToolContext
-    )
+    const result = await syncToOPFSExecutor({ paths: requested }, {
+      directoryHandle: null,
+      workspaceId: 'ws_1',
+    } as unknown as ToolContext)
 
     const parsed = parseEnvelope(result)
     expect(parsed.ok).toBe(false)

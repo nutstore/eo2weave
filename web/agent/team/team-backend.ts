@@ -1,6 +1,12 @@
 import { fromFileSystemHandle } from '@creatorweave/fs-provider/file-system-handle'
 import { getFileContentType } from '@/opfs/utils/opfs-utils'
-import type { VfsBackend, VfsReadResult, VfsReadOptions, VfsDirEntry, VfsListOptions } from '../tools/vfs-backend'
+import type {
+  VfsBackend,
+  VfsReadResult,
+  VfsReadOptions,
+  VfsDirEntry,
+  VfsListOptions,
+} from '../tools/vfs-backend'
 import { inferMimeType } from '@/types/asset'
 
 /**
@@ -18,7 +24,7 @@ import { inferMimeType } from '@/types/asset'
 
 function splitPath(path: string): string[] {
   const parts = path.split('/').filter(Boolean)
-  if (parts.some(part => part === '.' || part === '..')) {
+  if (parts.some((part) => part === '.' || part === '..')) {
     throw new Error('Team board paths may not contain "." or ".."')
   }
   return parts
@@ -27,7 +33,7 @@ function splitPath(path: string): string[] {
 async function resolveFile(
   root: FileSystemDirectoryHandle,
   path: string,
-  options?: { create?: boolean },
+  options?: { create?: boolean }
 ): Promise<FileSystemFileHandle> {
   const parts = splitPath(path)
   const fileName = parts.pop()
@@ -101,15 +107,19 @@ export class TeamBackend implements VfsBackend {
       // backend, so other runs' boards are untouched.
       const provider = fromFileSystemHandle(this.root)
       const entries = await this.listDir('', { recursive: true })
-      for (const entry of entries.filter(e => e.kind === 'file').map(e => e.path)) {
+      for (const entry of entries.filter((e) => e.kind === 'file').map((e) => e.path)) {
         await provider.remove(entry)
       }
-      for (const dir of entries.filter(e => e.kind === 'directory')
+      for (const dir of entries
+        .filter((e) => e.kind === 'directory')
         .sort((a, b) => b.path.split('/').length - a.path.split('/').length)
-        .map(e => e.path)) {
+        .map((e) => e.path)) {
         await provider.remove(dir)
       }
-      return { deletedFiles: entries.filter(e => e.kind === 'file').map(e => e.path), deletedDirs: [''] }
+      return {
+        deletedFiles: entries.filter((e) => e.kind === 'file').map((e) => e.path),
+        deletedDirs: [''],
+      }
     }
 
     const provider = fromFileSystemHandle(this.root)
@@ -121,11 +131,12 @@ export class TeamBackend implements VfsBackend {
     const entries = await this.listDir(normalized, { recursive: true })
     await provider.remove(normalized, { recursive: true })
     return {
-      deletedFiles: entries.filter(entry => entry.kind === 'file').map(entry => entry.path),
+      deletedFiles: entries.filter((entry) => entry.kind === 'file').map((entry) => entry.path),
       deletedDirs: [
-        ...entries.filter(entry => entry.kind === 'directory')
+        ...entries
+          .filter((entry) => entry.kind === 'directory')
           .sort((a, b) => b.path.split('/').length - a.path.split('/').length)
-          .map(entry => entry.path),
+          .map((entry) => entry.path),
         normalized,
       ],
     }

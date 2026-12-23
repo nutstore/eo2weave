@@ -135,8 +135,6 @@ describe('parseSkillMdVersion', () => {
   })
 
   it('ignores a nested version key', () => {
-    expect(
-      parseSkillMdVersion('---\nname: x\nmetadata:\n  version: 9.9.9\n---\n'),
-    ).toBeNull()
+    expect(parseSkillMdVersion('---\nname: x\nmetadata:\n  version: 9.9.9\n---\n')).toBeNull()
   })
 })

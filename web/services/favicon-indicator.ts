@@ -16,7 +16,7 @@
 export type FaviconState = 'idle' | 'running' | 'pending'
 
 const FAVICON_SIZE = 64
-const DOT_RADIUS_RATIO = 0.24  // ~15px on a 64px canvas
+const DOT_RADIUS_RATIO = 0.24 // ~15px on a 64px canvas
 
 // Module-level cache of the original favicon
 let originalHref: string | null = null

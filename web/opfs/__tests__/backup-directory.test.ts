@@ -52,7 +52,7 @@ function makeDirHandle() {
 
 async function loadFn() {
   // dynamic import so the mocks above are in place
-  const mod = await import("../backup");
+  const mod = await import('../backup')
   return mod.writeOPFSBackupToDirectory
 }
 
@@ -68,7 +68,7 @@ beforeEach(() => {
       write: vi.fn(),
       close: vi.fn(),
       abort: vi.fn(),
-    }),
+    })
   )
   // navigator.storage.getDirectory for the spill cleanup
   // OPFS root with one tiny file so the real exportOPFSBackup pipeline runs
@@ -145,4 +145,3 @@ describe('writeOPFSBackupToDirectory', () => {
     expect(initializeMock).toHaveBeenCalled()
   })
 })
-

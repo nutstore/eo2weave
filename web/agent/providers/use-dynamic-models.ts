@@ -76,7 +76,9 @@ export function useDynamicModels(
 
   useEffect(() => {
     mountedRef.current = true
-    return () => { mountedRef.current = false }
+    return () => {
+      mountedRef.current = false
+    }
   }, [])
 
   const doFetch = useCallback(

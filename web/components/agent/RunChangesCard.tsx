@@ -53,19 +53,27 @@ const FOCUS_RING =
 
 function getOpBadgeCls(opType: string): string {
   switch (opType) {
-    case 'create': return 'bg-emerald-50 text-emerald-600 dark:bg-emerald-900/20 dark:text-emerald-400'
-    case 'modify': return 'bg-blue-50 text-blue-600 dark:bg-blue-900/20 dark:text-blue-400'
-    case 'delete': return 'bg-red-50 text-red-600 dark:bg-red-900/20 dark:text-red-400'
-    default: return 'bg-muted text-secondary'
+    case 'create':
+      return 'bg-emerald-50 text-emerald-600 dark:bg-emerald-900/20 dark:text-emerald-400'
+    case 'modify':
+      return 'bg-blue-50 text-blue-600 dark:bg-blue-900/20 dark:text-blue-400'
+    case 'delete':
+      return 'bg-red-50 text-red-600 dark:bg-red-900/20 dark:text-red-400'
+    default:
+      return 'bg-muted text-secondary'
   }
 }
 
 function getOpIcon(opType: string) {
   switch (opType) {
-    case 'create': return <Plus className="h-3 w-3 text-emerald-500" />
-    case 'modify': return <ArrowRightLeft className="h-3 w-3 text-blue-500" />
-    case 'delete': return <Trash2 className="h-3 w-3 text-red-500" />
-    default: return null
+    case 'create':
+      return <Plus className="h-3 w-3 text-emerald-500" />
+    case 'modify':
+      return <ArrowRightLeft className="h-3 w-3 text-blue-500" />
+    case 'delete':
+      return <Trash2 className="h-3 w-3 text-red-500" />
+    default:
+      return null
   }
 }
 
@@ -80,12 +88,20 @@ interface RunChangesCardProps {
   defaultExpanded?: boolean
 }
 
-export const RunChangesCard: React.FC<RunChangesCardProps> = ({ snapshotId, syncedPaths, defaultExpanded = false }) => {
+export const RunChangesCard: React.FC<RunChangesCardProps> = ({
+  snapshotId,
+  syncedPaths,
+  defaultExpanded = false,
+}) => {
   const t = useT()
   const [snapshotFiles, setFiles] = useState<SnapshotFileMetaRecord[] | null>(null)
-  const files = useMemo(() => syncedPaths
-    ? snapshotFiles?.filter(file => syncedPaths.includes(file.path)) ?? null
-    : snapshotFiles, [snapshotFiles, syncedPaths])
+  const files = useMemo(
+    () =>
+      syncedPaths
+        ? (snapshotFiles?.filter((file) => syncedPaths.includes(file.path)) ?? null)
+        : snapshotFiles,
+    [snapshotFiles, syncedPaths]
+  )
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // Multiple files can be expanded at once. Contents are cached per path so
@@ -159,56 +175,65 @@ export const RunChangesCard: React.FC<RunChangesCardProps> = ({ snapshotId, sync
     }
   }, [files, loading, error, defaultExpanded])
 
-  const loadFile = useCallback(async (path: string) => {
-    const repo = getFSOverlayRepository()
-    setLoadingPaths((prev) => {
-      const next = new Set(prev)
-      next.add(path)
-      return next
-    })
-    try {
-      const content = await repo.getSnapshotFileContent(snapshotId, path)
-      if (!content) return
-      setContents((prev) => {
-        if (prev[path]) return prev
-        return { ...prev, [path]: content }
-      })
-    } catch {
-      // Leave content missing so the row shows "no diff" rather than crashing.
-    } finally {
+  const loadFile = useCallback(
+    async (path: string) => {
+      const repo = getFSOverlayRepository()
       setLoadingPaths((prev) => {
         const next = new Set(prev)
-        next.delete(path)
+        next.add(path)
         return next
       })
-    }
-  }, [snapshotId])
+      try {
+        const content = await repo.getSnapshotFileContent(snapshotId, path)
+        if (!content) return
+        setContents((prev) => {
+          if (prev[path]) return prev
+          return { ...prev, [path]: content }
+        })
+      } catch {
+        // Leave content missing so the row shows "no diff" rather than crashing.
+      } finally {
+        setLoadingPaths((prev) => {
+          const next = new Set(prev)
+          next.delete(path)
+          return next
+        })
+      }
+    },
+    [snapshotId]
+  )
 
   // Load contents through a small concurrency pool so "expand all" never fires
   // N simultaneous DB reads / blocks the main thread on a large batch.
-  const loadFiles = useCallback((paths: string[]) => {
-    if (paths.length === 0) return
-    let nextIndex = 0
-    const worker = async () => {
-      while (nextIndex < paths.length) {
-        const path = paths[nextIndex++]
-        await loadFile(path)
+  const loadFiles = useCallback(
+    (paths: string[]) => {
+      if (paths.length === 0) return
+      let nextIndex = 0
+      const worker = async () => {
+        while (nextIndex < paths.length) {
+          const path = paths[nextIndex++]
+          await loadFile(path)
+        }
       }
-    }
-    const workers = Math.min(LOAD_CONCURRENCY, paths.length)
-    void Promise.all(Array.from({ length: workers }, () => worker()))
-  }, [loadFile])
+      const workers = Math.min(LOAD_CONCURRENCY, paths.length)
+      void Promise.all(Array.from({ length: workers }, () => worker()))
+    },
+    [loadFile]
+  )
 
-  const handleToggleFile = useCallback((path: string) => {
-    setExpandedPaths((prev) => {
-      const next = new Set(prev)
-      if (next.has(path)) next.delete(path)
-      else next.add(path)
-      return next
-    })
-    // Eagerly load this file's content so the diff is ready when expanded.
-    void loadFile(path)
-  }, [loadFile])
+  const handleToggleFile = useCallback(
+    (path: string) => {
+      setExpandedPaths((prev) => {
+        const next = new Set(prev)
+        if (next.has(path)) next.delete(path)
+        else next.add(path)
+        return next
+      })
+      // Eagerly load this file's content so the diff is ready when expanded.
+      void loadFile(path)
+    },
+    [loadFile]
+  )
 
   const handleExpandAll = useCallback(() => {
     if (!files) return
@@ -242,13 +267,16 @@ export const RunChangesCard: React.FC<RunChangesCardProps> = ({ snapshotId, sync
     return content.beforeContentKind === 'binary' || content.afterContentKind === 'binary'
   }, [])
 
-  const fileOpLabel = useCallback((opType: string) => {
-    return opType === 'create'
-      ? t('runChanges.fileOpCreate')
-      : opType === 'modify'
-        ? t('runChanges.fileOpModify')
-        : t('runChanges.fileOpDelete')
-  }, [t])
+  const fileOpLabel = useCallback(
+    (opType: string) => {
+      return opType === 'create'
+        ? t('runChanges.fileOpCreate')
+        : opType === 'modify'
+          ? t('runChanges.fileOpModify')
+          : t('runChanges.fileOpDelete')
+    },
+    [t]
+  )
 
   const visibleFiles = useMemo(() => {
     if (!files) return []
@@ -282,16 +310,28 @@ export const RunChangesCard: React.FC<RunChangesCardProps> = ({ snapshotId, sync
           onClick={() => setCollapsed((v) => !v)}
           aria-expanded={!collapsed}
         >
-          <span className="shrink-0 text-primary-500" aria-hidden="true">{collapsed ? <ChevronRight className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}</span>
+          <span className="shrink-0 text-primary-500" aria-hidden="true">
+            {collapsed ? (
+              <ChevronRight className="h-3.5 w-3.5" />
+            ) : (
+              <ChevronDown className="h-3.5 w-3.5" />
+            )}
+          </span>
           <Files className="h-3.5 w-3.5 shrink-0 text-primary-500" aria-hidden="true" />
           <span className="min-w-0 flex-1 truncate text-xs font-medium text-primary-700 dark:text-primary-400">
             {t('runChanges.title')}
           </span>
         </button>
         <span className="flex shrink-0 items-center gap-1.5 text-[11px] text-secondary">
-          {stats.create > 0 && <span className="text-emerald-600 dark:text-emerald-400">+{stats.create}</span>}
-          {stats.modify > 0 && <span className="text-blue-600 dark:text-blue-400">~{stats.modify}</span>}
-          {stats.delete > 0 && <span className="text-red-600 dark:text-red-400">-{stats.delete}</span>}
+          {stats.create > 0 && (
+            <span className="text-emerald-600 dark:text-emerald-400">+{stats.create}</span>
+          )}
+          {stats.modify > 0 && (
+            <span className="text-blue-600 dark:text-blue-400">~{stats.modify}</span>
+          )}
+          {stats.delete > 0 && (
+            <span className="text-red-600 dark:text-red-400">-{stats.delete}</span>
+          )}
           <span className="inline-flex items-center gap-0.5 text-primary-600 dark:text-primary-400">
             <Check className="h-3 w-3" aria-hidden="true" />
             {stats.total}
@@ -303,10 +343,14 @@ export const RunChangesCard: React.FC<RunChangesCardProps> = ({ snapshotId, sync
       {!collapsed && (
         <div className="border-t border-primary-500/10">
           {loading && (
-            <p className="px-3 py-2 text-[11px] text-secondary" role="status">{t('runChanges.loading')}</p>
+            <p className="px-3 py-2 text-[11px] text-secondary" role="status">
+              {t('runChanges.loading')}
+            </p>
           )}
           {!loading && error && (
-            <p className="px-3 py-2 text-[11px] text-destructive" role="alert">{error}</p>
+            <p className="px-3 py-2 text-[11px] text-destructive" role="alert">
+              {error}
+            </p>
           )}
           {!loading && !error && files && files.length === 0 && (
             <p className="px-3 py-2 text-[11px] text-secondary">{t('runChanges.noFiles')}</p>
@@ -359,30 +403,46 @@ export const RunChangesCard: React.FC<RunChangesCardProps> = ({ snapshotId, sync
                         aria-expanded={isExpanded}
                         aria-controls={diffId}
                       >
-                        <span className="shrink-0 text-tertiary" aria-hidden="true">
-                          {isExpanded ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
+                        <span className="text-tertiary shrink-0" aria-hidden="true">
+                          {isExpanded ? (
+                            <ChevronDown className="h-3 w-3" />
+                          ) : (
+                            <ChevronRight className="h-3 w-3" />
+                          )}
                         </span>
                         {getOpIcon(file.opType)}
-                        <span className="min-w-0 flex-1 truncate font-mono text-secondary" title={file.path}>
+                        <span
+                          className="min-w-0 flex-1 truncate font-mono text-secondary"
+                          title={file.path}
+                        >
                           {file.path}
                         </span>
-                        <span className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] font-medium ${getOpBadgeCls(file.opType)}`}>
+                        <span
+                          className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] font-medium ${getOpBadgeCls(file.opType)}`}
+                        >
                           {fileOpLabel(file.opType)}
                         </span>
-                        <span className="shrink-0 text-tertiary">
+                        <span className="text-tertiary shrink-0">
                           {/* Side PRESENCE (contentKind !== 'none'), not byte size,
                               decides whether a side's label renders: a real
                               zero-byte file is 'text' with size 0 and must show
                               its "0 B" label, not be treated as absent (#124). */}
                           {file.beforeContentKind !== 'none' && formatBytes(file.beforeContentSize)}
-                          {file.beforeContentKind !== 'none' && file.afterContentKind !== 'none' ? ' → ' : ''}
+                          {file.beforeContentKind !== 'none' && file.afterContentKind !== 'none'
+                            ? ' → '
+                            : ''}
                           {file.afterContentKind !== 'none' && formatBytes(file.afterContentSize)}
                         </span>
                       </button>
                       {isExpanded && (
-                        <div id={diffId} className="border-t border-neutral-100/70 px-3 py-2 dark:border-neutral-800/70">
+                        <div
+                          id={diffId}
+                          className="border-t border-neutral-100/70 px-3 py-2 dark:border-neutral-800/70"
+                        >
                           {isContentLoading && (
-                            <p className="text-[11px] text-secondary" role="status">{t('runChanges.loadingFile')}</p>
+                            <p className="text-[11px] text-secondary" role="status">
+                              {t('runChanges.loadingFile')}
+                            </p>
                           )}
                           {!isContentLoading && diffContent && (
                             <LazyDiffViewer
@@ -393,11 +453,19 @@ export const RunChangesCard: React.FC<RunChangesCardProps> = ({ snapshotId, sync
                             />
                           )}
                           {!isContentLoading && content && isBinary(content) && (
-                            <p className="text-[11px] text-secondary">{t('runChanges.binaryFileHint')}</p>
+                            <p className="text-[11px] text-secondary">
+                              {t('runChanges.binaryFileHint')}
+                            </p>
                           )}
-                          {!isContentLoading && content && !isTextDiff(content) && !isBinary(content) && file.opType === 'delete' && (
-                            <p className="text-[11px] text-secondary">{t('runChanges.fileDeletedHint')}</p>
-                          )}
+                          {!isContentLoading &&
+                            content &&
+                            !isTextDiff(content) &&
+                            !isBinary(content) &&
+                            file.opType === 'delete' && (
+                              <p className="text-[11px] text-secondary">
+                                {t('runChanges.fileDeletedHint')}
+                              </p>
+                            )}
                           {!isContentLoading && !content && (
                             <p className="text-[11px] text-secondary">{t('runChanges.noDiff')}</p>
                           )}

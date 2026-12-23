@@ -2,7 +2,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ToolContext } from '../tool-types'
 import { isProtectedAgentCoreFile, resolveVfsTarget } from '../vfs-resolver'
 
-const { getProjectMock, getWorkspaceMock, createProjectManagerMock, getWorkspaceManagerMock, activeAgentState } = vi.hoisted(() => {
+const {
+  getProjectMock,
+  getWorkspaceMock,
+  createProjectManagerMock,
+  getWorkspaceManagerMock,
+  activeAgentState,
+} = vi.hoisted(() => {
   const getProjectMockInner = vi.fn()
   const getWorkspaceMockInner = vi.fn()
   const createProjectManagerMockInner = vi.fn(async () => ({
@@ -73,17 +79,24 @@ describe('vfs-resolver', () => {
   })
 
   it('resolves the WebMCP namespace without a workspace', async () => {
-    const result = await resolveVfsTarget('vfs://external/webmcp/reports/result.txt', makeContext({ workspaceId: null }), 'write')
+    const result = await resolveVfsTarget(
+      'vfs://external/webmcp/reports/result.txt',
+      makeContext({ workspaceId: null }),
+      'write'
+    )
     expect(result.kind).toBe('external')
     expect(result.path).toBe('reports/result.txt')
     expect(result.backend.label).toBe('provider')
 
-    const root = await resolveVfsTarget('vfs://external/webmcp/', makeContext(), 'list', { allowEmptyPath: true })
+    const root = await resolveVfsTarget('vfs://external/webmcp/', makeContext(), 'list', {
+      allowEmptyPath: true,
+    })
     expect(root.kind).toBe('external')
     expect(root.path).toBe('')
 
-    await expect(resolveVfsTarget('vfs://external/webmcp/../agents/default/SOUL.md', makeContext(), 'read'))
-      .rejects.toThrow('Path cannot include')
+    await expect(
+      resolveVfsTarget('vfs://external/webmcp/../agents/default/SOUL.md', makeContext(), 'read')
+    ).rejects.toThrow('Path cannot include')
   })
 
   it('resolves vfs agent write with default agent permissions', async () => {
@@ -179,11 +192,7 @@ describe('vfs-resolver', () => {
 
   it('requires active project for agent namespace path', async () => {
     await expect(
-      resolveVfsTarget(
-        'vfs://agents/default/SOUL.md',
-        makeContext({ projectId: null }),
-        'read'
-      )
+      resolveVfsTarget('vfs://agents/default/SOUL.md', makeContext({ projectId: null }), 'read')
     ).rejects.toThrow('No active project')
   })
 
@@ -212,7 +221,14 @@ describe('vfs-resolver', () => {
   })
 
   it('detects protected core files', () => {
-    for (const path of ['SOUL.md', 'IDENTITY.md', 'AGENTS.md', 'USER.md', 'MEMORY.md', 'HEARTBEAT.md']) {
+    for (const path of [
+      'SOUL.md',
+      'IDENTITY.md',
+      'AGENTS.md',
+      'USER.md',
+      'MEMORY.md',
+      'HEARTBEAT.md',
+    ]) {
       expect(isProtectedAgentCoreFile(path)).toBe(true)
     }
     expect(isProtectedAgentCoreFile('skills/debug.md')).toBe(false)
@@ -223,7 +239,14 @@ describe('vfs-resolver', () => {
     getProjectMock.mockResolvedValue({ agentManager })
     const subagentContext = makeContext({ isSubagent: true } as any)
 
-    for (const path of ['SOUL.md', 'IDENTITY.md', 'AGENTS.md', 'USER.md', 'MEMORY.md', 'HEARTBEAT.md']) {
+    for (const path of [
+      'SOUL.md',
+      'IDENTITY.md',
+      'AGENTS.md',
+      'USER.md',
+      'MEMORY.md',
+      'HEARTBEAT.md',
+    ]) {
       await expect(
         resolveVfsTarget(`vfs://agents/default/${path}`, subagentContext, 'read')
       ).rejects.toThrow('PERMISSION_DENIED')
@@ -263,14 +286,22 @@ describe('vfs-resolver team namespace', () => {
 
   it('resolves the board from the executing conversation workspace', async () => {
     makeTeamProject()
-    await resolveVfsTarget(`vfs://team/${runKey}/manifest.json`, makeContext({ teamRunKey: runKey }), 'read')
+    await resolveVfsTarget(
+      `vfs://team/${runKey}/manifest.json`,
+      makeContext({ teamRunKey: runKey }),
+      'read'
+    )
     expect(getWorkspaceMock).toHaveBeenCalledWith('conv-1')
   })
 
   it('reports the board missing when the conversation has no workspace', async () => {
     getWorkspaceMock.mockResolvedValue(null)
     await expect(
-      resolveVfsTarget(`vfs://team/${runKey}/manifest.json`, makeContext({ teamRunKey: runKey }), 'read')
+      resolveVfsTarget(
+        `vfs://team/${runKey}/manifest.json`,
+        makeContext({ teamRunKey: runKey }),
+        'read'
+      )
     ).rejects.toThrow('Team board not found')
   })
 
@@ -335,7 +366,11 @@ describe('vfs-resolver team namespace', () => {
 
   it('never creates the board on read', async () => {
     const getTeamDir = makeTeamProject()
-    await resolveVfsTarget(`vfs://team/${runKey}/by/member-a/notes.md`, makeContext({ teamRunKey: runKey }), 'read')
+    await resolveVfsTarget(
+      `vfs://team/${runKey}/by/member-a/notes.md`,
+      makeContext({ teamRunKey: runKey }),
+      'read'
+    )
     expect(getTeamDir).toHaveBeenCalledWith({ create: false })
   })
 })

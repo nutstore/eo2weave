@@ -36,12 +36,22 @@ const zhUserIndex: DocIndex = {
 
 const enUserIndex: DocIndex = {
   title: 'User Documentation',
-  pages: [{ slug: 'getting-started', title: 'Getting Started', file: 'getting-started.md', order: 1 }],
+  pages: [
+    { slug: 'getting-started', title: 'Getting Started', file: 'getting-started.md', order: 1 },
+  ],
 }
 
 const zhDeveloperIndex: DocIndex = {
   title: '开发者文档',
-  pages: [{ slug: 'guides-quick-start', title: '快速入门', file: 'guides/quick-start.md', category: 'guides', order: 101 }],
+  pages: [
+    {
+      slug: 'guides-quick-start',
+      title: '快速入门',
+      file: 'guides/quick-start.md',
+      category: 'guides',
+      order: 101,
+    },
+  ],
 }
 
 const enDeveloperIndex: DocIndex = {
@@ -114,7 +124,7 @@ describe('DocsPage (server-provided props)', () => {
         page="getting-started"
         indexes={indexes}
         pageContent={pageContentFor(zhUserIndex, 'getting-started', '\n# 快速入门正文')}
-      />,
+      />
     )
 
     await screen.findByText('快速入门正文')
@@ -130,7 +140,7 @@ describe('DocsPage (server-provided props)', () => {
         page="getting-started"
         indexes={indexes}
         pageContent={null}
-      />,
+      />
     )
 
     expect(screen.getByText('文档未找到')).toBeInTheDocument()
@@ -144,7 +154,7 @@ describe('DocsPage (server-provided props)', () => {
         page="getting-started"
         indexes={indexes}
         pageContent={pageContentFor(zhUserIndex, 'getting-started', '\n# 快速入门正文')}
-      />,
+      />
     )
 
     await screen.findByText('快速入门正文')
@@ -162,7 +172,7 @@ describe('DocsPage (server-provided props)', () => {
         page="guides-quick-start"
         indexes={indexes}
         pageContent={pageContentFor(zhDeveloperIndex, 'guides-quick-start', '\n# 开发者快速入门')}
-      />,
+      />
     )
 
     await screen.findByText('开发者快速入门')

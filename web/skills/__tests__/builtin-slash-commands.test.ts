@@ -70,7 +70,7 @@ describe('builtin slash command pack', () => {
         pageTitle: 'T',
         pageUrl: null,
       },
-      tr,
+      tr
     )
     expect(pageOnly).toContain('页面正文')
     expect(pageOnly).toContain('页面内容')
@@ -81,7 +81,7 @@ describe('builtin slash command pack', () => {
         pageTitle: 'T',
         pageUrl: null,
       },
-      tr,
+      tr
     )
     expect(selectionWins).toContain('选中的')
     expect(selectionWins).not.toContain('页面正文')
@@ -96,7 +96,7 @@ describe('builtin slash command pack', () => {
         pageTitle: null,
         pageUrl: null,
       },
-      tr,
+      tr
     )
     expect(prompt).toContain('【输入的文字】')
     expect(prompt).toContain('我的文字')

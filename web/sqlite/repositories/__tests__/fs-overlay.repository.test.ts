@@ -6,9 +6,8 @@ const hoisted = vi.hoisted(() => ({
 }))
 
 vi.mock('../../sqlite-database', async () => {
-  const actual = await vi.importActual<typeof import('../../sqlite-database')>(
-    '../../sqlite-database'
-  )
+  const actual =
+    await vi.importActual<typeof import('../../sqlite-database')>('../../sqlite-database')
   return {
     ...actual,
     getSQLiteDB: () => ({ execute: hoisted.execute }),
@@ -27,7 +26,7 @@ describe('FSOverlayRepository', () => {
 
     expect(hoisted.execute).toHaveBeenCalledWith(
       expect.stringContaining("SET status = 'pending', review_status = 'pending'"),
-      [expect.any(Number), 'disk write failed', 'op-auto-apply'],
+      [expect.any(Number), 'disk write failed', 'op-auto-apply']
     )
   })
 })

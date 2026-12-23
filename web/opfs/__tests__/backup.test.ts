@@ -75,7 +75,12 @@ function makeFakeDir(map: Map<string, unknown>) {
       if (child instanceof Map) {
         return makeFakeDir(child)
       }
-      if (child && typeof child === 'object' && 'kind' in child && (child as { kind?: string }).kind === 'directory') {
+      if (
+        child &&
+        typeof child === 'object' &&
+        'kind' in child &&
+        (child as { kind?: string }).kind === 'directory'
+      ) {
         return child
       }
       if (!opts?.create) {
@@ -110,7 +115,9 @@ function makeFakeDir(map: Map<string, unknown>) {
           return {
             write: async (data: Uint8Array) => {
               chunks.push(
-                data instanceof Uint8Array ? new Uint8Array(data) : new Uint8Array(data as ArrayBuffer)
+                data instanceof Uint8Array
+                  ? new Uint8Array(data)
+                  : new Uint8Array(data as ArrayBuffer)
               )
             },
             close: async () => {
@@ -145,7 +152,12 @@ function installFakeOpfs(initialEntries: Record<string, unknown> = {}) {
       getDirectory: async () => root,
     },
   })
-  return { root, map, restore: () => Object.defineProperty(navigator, 'storage', { configurable: true, value: original }) }
+  return {
+    root,
+    map,
+    restore: () =>
+      Object.defineProperty(navigator, 'storage', { configurable: true, value: original }),
+  }
 }
 
 /** Minimal File stand-in (vitest env may lack a real File ctor). */
@@ -177,7 +189,9 @@ class FakeFile {
    * sharing one buffer across tests would fail with DataCloneError after
    * the first transfer.
    */
-  stream(): { getReader(): { read(): Promise<{ done: boolean; value?: Uint8Array }>; releaseLock(): void } } {
+  stream(): {
+    getReader(): { read(): Promise<{ done: boolean; value?: Uint8Array }>; releaseLock(): void }
+  } {
     const bytes = new Uint8Array(this.bytes) // fresh, exclusive buffer
     return {
       getReader() {
@@ -349,9 +363,7 @@ describe('importOPFSBackup', () => {
     const zipped = streamingZipOf({ 'bfosa-unified.sqlite': db })
     const { map, restore } = installFakeOpfs()
     try {
-      const result = await importOPFSBackup(
-        new FakeFile('backup.zip', zipped) as unknown as File
-      )
+      const result = await importOPFSBackup(new FakeFile('backup.zip', zipped) as unknown as File)
       expect(result.fileCount).toBe(1)
       const restored = map.get('bfosa-unified.sqlite') as { bytes: Uint8Array }
       expect(restored.bytes).toEqual(db)
@@ -441,9 +453,7 @@ describe('importOPFSBackup', () => {
     // Pre-existing data that the restore must wipe.
     const { map, restore } = installFakeOpfs({ 'old-file.txt': { kind: 'file' } })
     try {
-      const result = await importOPFSBackup(
-        new FakeFile('backup.zip', zipped) as unknown as File
-      )
+      const result = await importOPFSBackup(new FakeFile('backup.zip', zipped) as unknown as File)
       expect(result.fileCount).toBe(2)
       expect(mocks.close).toHaveBeenCalledTimes(1)
       // Old data gone, new db + file present
@@ -466,9 +476,7 @@ describe('importOPFSBackup', () => {
     })
     const { map, restore } = installFakeOpfs()
     try {
-      const result = await importOPFSBackup(
-        new FakeFile('backup.zip', zipped) as unknown as File
-      )
+      const result = await importOPFSBackup(new FakeFile('backup.zip', zipped) as unknown as File)
       // The key file is NOT written into OPFS
       expect(map.has('bfosa-device-key.bin')).toBe(false)
       expect(result.fileCount).toBe(1)
@@ -537,9 +545,7 @@ describe('importOPFSBackup', () => {
     try {
       // The OPFS restore itself must still succeed; the corrupt local-
       // storage payload only logs.
-      const result = await importOPFSBackup(
-        new FakeFile('backup.zip', zipped) as unknown as File
-      )
+      const result = await importOPFSBackup(new FakeFile('backup.zip', zipped) as unknown as File)
       expect(result.fileCount).toBe(1)
     } finally {
       restore()
@@ -770,9 +776,7 @@ describe('exportOPFSBackup', () => {
       const { blob, includesLocalStorage } = await exportOPFSBackup()
       expect(includesLocalStorage).toBe(true)
       const entries = unzipSync(new Uint8Array(await blob.arrayBuffer()))
-      const lsJson = JSON.parse(
-        new TextDecoder().decode(entries['bfosa-localstorage.json'])
-      )
+      const lsJson = JSON.parse(new TextDecoder().decode(entries['bfosa-localstorage.json']))
       expect(lsJson['bfosa-theme']).toBe('dark')
     } finally {
       restore()
@@ -817,7 +821,6 @@ describe('downloadOPFSBackup', () => {
       restore()
     }
   })
-
 
   it('re-initializes the worker even when the export itself fails', async () => {
     mocks.exportDeviceEncryptionKey.mockResolvedValue(null)

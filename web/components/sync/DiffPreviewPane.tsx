@@ -54,7 +54,7 @@ const LIST_MAX_HEIGHT = 'max-h-[38%]'
  */
 function reviewErrorMessage(
   error: unknown,
-  t: { (key: string, params?: Record<string, string | number>): string },
+  t: { (key: string, params?: Record<string, string | number>): string }
 ): string {
   const message = error instanceof Error ? error.message : ''
   const key = Object.values(ReviewErrorKey).find((k) => k === message)
@@ -65,7 +65,10 @@ function reviewErrorMessage(
 function opBadge(type: ChangeType): { label: string; cls: string } {
   switch (type) {
     case 'add':
-      return { label: 'A', cls: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-900/20 dark:text-emerald-400' }
+      return {
+        label: 'A',
+        cls: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-900/20 dark:text-emerald-400',
+      }
     case 'delete':
       return { label: 'D', cls: 'bg-red-50 text-red-600 dark:bg-red-900/20 dark:text-red-400' }
     default:
@@ -86,15 +89,17 @@ function RowActions({ path }: { path: string }) {
         type="button"
         onClick={() => void discard.trigger()}
         disabled={discard.busy}
-        title={discard.armed
-          ? t('conversation.pendingChanges.discardConfirmOne')
-          : t('conversation.pendingChanges.discardOne')}
+        title={
+          discard.armed
+            ? t('conversation.pendingChanges.discardConfirmOne')
+            : t('conversation.pendingChanges.discardOne')
+        }
         aria-label={t('conversation.pendingChanges.discardOne')}
         className={cn(
           'inline-flex h-5 w-5 items-center justify-center rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 disabled:opacity-50',
           discard.armed
             ? 'bg-danger text-white'
-            : 'text-neutral-400 hover:bg-danger/10 hover:text-danger',
+            : 'text-neutral-400 hover:bg-danger/10 hover:text-danger'
         )}
       >
         <X className="h-3 w-3" aria-hidden="true" />
@@ -103,15 +108,17 @@ function RowActions({ path }: { path: string }) {
         type="button"
         onClick={() => void apply.trigger()}
         disabled={apply.busy}
-        title={apply.armed
-          ? t('conversation.pendingChanges.applyConfirmOne')
-          : t('conversation.pendingChanges.applyOne')}
+        title={
+          apply.armed
+            ? t('conversation.pendingChanges.applyConfirmOne')
+            : t('conversation.pendingChanges.applyOne')
+        }
         aria-label={t('conversation.pendingChanges.applyOne')}
         className={cn(
           'inline-flex h-5 w-5 items-center justify-center rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 disabled:opacity-50',
           apply.armed
             ? 'bg-neutral-900 text-white ring-2 ring-primary-400 dark:bg-neutral-100 dark:text-neutral-900'
-            : 'text-neutral-400 hover:bg-neutral-100 hover:text-neutral-900 dark:hover:bg-neutral-800',
+            : 'text-neutral-400 hover:bg-neutral-100 hover:text-neutral-900 dark:hover:bg-neutral-800'
         )}
       >
         <Check className="h-3 w-3" aria-hidden="true" />
@@ -134,10 +141,7 @@ export function DiffPreviewPane() {
   // pane header needs the total (to offer "send N comments to the agent") and
   // the selection decides WHAT gets reviewed — one owner for both.
   const [commentsByPath, setCommentsByPath] = useState<Record<string, LineComment[]>>({})
-  const comments = useMemo(
-    () => Object.values(commentsByPath).flat(),
-    [commentsByPath],
-  )
+  const comments = useMemo(() => Object.values(commentsByPath).flat(), [commentsByPath])
   const [reviewing, setReviewing] = useState(false)
 
   const sendComments = useCallback(async () => {
@@ -153,7 +157,7 @@ export function DiffPreviewPane() {
       toast.error(reviewErrorMessage(error, t))
     }
   }, [comments, t])
-  const current = diffPreviewPath ? changes.find((c) => c.path === diffPreviewPath) ?? null : null
+  const current = diffPreviewPath ? (changes.find((c) => c.path === diffPreviewPath) ?? null) : null
 
   // Selection is local: it is a transient intent about the list in front of you,
   // not conversation state worth persisting or sharing with other surfaces.
@@ -218,7 +222,7 @@ export function DiffPreviewPane() {
         else void requestReview()
       }
     },
-    [toggleAll, selected.length, batchApply, requestReview],
+    [toggleAll, selected.length, batchApply, requestReview]
   )
 
   const isBatch = selected.length > 0
@@ -233,7 +237,10 @@ export function DiffPreviewPane() {
       <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border px-3">
         {isBatch ? (
           <>
-            <span className="shrink-0 text-xs font-medium text-secondary" data-testid="diff-pane-selection">
+            <span
+              className="shrink-0 text-xs font-medium text-secondary"
+              data-testid="diff-pane-selection"
+            >
               {t('conversation.pendingChanges.selected', { count: selected.length })}
             </span>
             <span className="min-w-0 flex-1" />
@@ -252,7 +259,7 @@ export function DiffPreviewPane() {
                 'shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 disabled:opacity-50',
                 batchDiscard.armed
                   ? 'bg-danger text-white'
-                  : 'text-neutral-500 hover:bg-danger/10 hover:text-danger',
+                  : 'text-neutral-500 hover:bg-danger/10 hover:text-danger'
               )}
             >
               {batchDiscard.armed
@@ -267,7 +274,7 @@ export function DiffPreviewPane() {
                 'shrink-0 rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 disabled:opacity-50',
                 batchApply.armed
                   ? 'bg-neutral-900 text-white ring-2 ring-primary-400 dark:bg-neutral-100 dark:text-neutral-900'
-                  : 'bg-neutral-900 text-white hover:bg-neutral-800 dark:bg-neutral-100 dark:text-neutral-900',
+                  : 'bg-neutral-900 text-white hover:bg-neutral-800 dark:bg-neutral-100 dark:text-neutral-900'
               )}
             >
               {batchApply.armed
@@ -293,7 +300,10 @@ export function DiffPreviewPane() {
                 <Check className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             )}
-            <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-tertiary" title={current?.path}>
+            <span
+              className="text-tertiary min-w-0 flex-1 truncate font-mono text-[11px]"
+              title={current?.path}
+            >
               {current?.path ?? ''}
             </span>
             {comments.length > 0 && (
@@ -332,10 +342,7 @@ export function DiffPreviewPane() {
              the decision surface (per-row + multi-select). */}
       <ul
         data-testid="diff-pane-file-list"
-        className={cn(
-          'shrink-0 overflow-y-auto border-b border-border py-0.5',
-          LIST_MAX_HEIGHT,
-        )}
+        className={cn('shrink-0 overflow-y-auto border-b border-border py-0.5', LIST_MAX_HEIGHT)}
       >
         {changes.map((change) => {
           const active = change.path === diffPreviewPath
@@ -352,7 +359,7 @@ export function DiffPreviewPane() {
                   'h-3 w-3 shrink-0 cursor-pointer accent-neutral-900 transition-opacity focus-visible:opacity-100 dark:accent-neutral-100',
                   checked || selectedSet.size > 0
                     ? 'opacity-100'
-                    : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100',
+                    : 'opacity-0 group-focus-within:opacity-100 group-hover:opacity-100'
                 )}
               />
               <button
@@ -363,17 +370,24 @@ export function DiffPreviewPane() {
                   'flex min-w-0 flex-1 items-center gap-2 px-1 py-1 text-left text-[11px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400',
                   active
                     ? 'bg-primary-50 text-primary-700 dark:bg-primary-900/20 dark:text-primary-300'
-                    : 'text-neutral-600 hover:bg-neutral-50 dark:text-neutral-300 dark:hover:bg-neutral-800/60',
+                    : 'text-neutral-600 hover:bg-neutral-50 dark:text-neutral-300 dark:hover:bg-neutral-800/60'
                 )}
               >
-                <span className={cn('shrink-0 rounded px-1 py-0.5 text-[9px] font-semibold leading-none', badge.cls)}>
+                <span
+                  className={cn(
+                    'shrink-0 rounded px-1 py-0.5 text-[9px] font-semibold leading-none',
+                    badge.cls
+                  )}
+                >
                   {badge.label}
                 </span>
                 <FileIcon filename={change.path} className="h-3.5 w-3.5 shrink-0" />
                 <span className="min-w-0 flex-1 truncate font-mono" title={change.path}>
                   {change.path}
                 </span>
-                <span className="shrink-0 tabular-nums text-tertiary">{formatBytes(change.size ?? 0)}</span>
+                <span className="text-tertiary shrink-0 tabular-nums">
+                  {formatBytes(change.size ?? 0)}
+                </span>
               </button>
               {/* The row being reviewed always shows its actions (the pane's
                   whole point is deciding about THIS file); the others reveal
@@ -382,7 +396,7 @@ export function DiffPreviewPane() {
               <div
                 className={cn(
                   'shrink-0',
-                  active ? 'flex' : 'hidden group-hover:flex group-focus-within:flex',
+                  active ? 'flex' : 'hidden group-focus-within:flex group-hover:flex'
                 )}
               >
                 <RowActions path={change.path} />
@@ -401,7 +415,9 @@ export function DiffPreviewPane() {
             onCommentsChange={setCommentsByPath}
           />
         ) : (
-          <p className="px-3 py-4 text-xs text-tertiary">{t('conversation.pendingChanges.paneEmpty')}</p>
+          <p className="text-tertiary px-3 py-4 text-xs">
+            {t('conversation.pendingChanges.paneEmpty')}
+          </p>
         )}
       </div>
     </div>

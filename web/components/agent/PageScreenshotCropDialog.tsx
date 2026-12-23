@@ -48,7 +48,7 @@ async function cropImage(image: HTMLImageElement, crop: CropRect): Promise<File>
     0,
     0,
     width,
-    height,
+    height
   )
 
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
@@ -56,7 +56,11 @@ async function cropImage(image: HTMLImageElement, crop: CropRect): Promise<File>
   return new File([blob], `page-screenshot-${Date.now()}.png`, { type: 'image/png' })
 }
 
-export function PageScreenshotCropDialog({ imageDataUrl, onConfirm, onCancel }: PageScreenshotCropDialogProps) {
+export function PageScreenshotCropDialog({
+  imageDataUrl,
+  onConfirm,
+  onCancel,
+}: PageScreenshotCropDialogProps) {
   const t = useT()
   const imageRef = useRef<HTMLImageElement>(null)
   const dragStartRef = useRef<{ x: number; y: number } | null>(null)
@@ -131,10 +135,18 @@ export function PageScreenshotCropDialog({ imageDataUrl, onConfirm, onCancel }: 
             <Crop className="h-4 w-4 text-primary-700" />
             <div>
               <h2 className="text-sm font-semibold">{t('agent.pageScreenshot.title')}</h2>
-              <p className="mt-0.5 text-xs text-muted-foreground">{t('agent.pageScreenshot.description')}</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                {t('agent.pageScreenshot.description')}
+              </p>
             </div>
           </div>
-          <button type="button" onClick={onCancel} disabled={isSaving} className="rounded-md p-1.5 text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:opacity-40" aria-label={t('agent.pageScreenshot.cancelAria')}>
+          <button
+            type="button"
+            onClick={onCancel}
+            disabled={isSaving}
+            className="rounded-md p-1.5 text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:opacity-40"
+            aria-label={t('agent.pageScreenshot.cancelAria')}
+          >
             <X className="h-4 w-4" />
           </button>
         </header>
@@ -146,19 +158,38 @@ export function PageScreenshotCropDialog({ imageDataUrl, onConfirm, onCancel }: 
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
           >
-            <img ref={imageRef} src={imageDataUrl} alt="当前页面截图" draggable={false} className="block max-h-[60vh] max-w-full" />
+            <img
+              ref={imageRef}
+              src={imageDataUrl}
+              alt="当前页面截图"
+              draggable={false}
+              className="block max-h-[60vh] max-w-full"
+            />
             {hasUserCrop && (
-              <div className="pointer-events-none absolute border-2 border-primary-100 shadow-[0_0_0_9999px_rgba(0,0,0,0.52)]" style={cropStyle} />
+              <div
+                className="pointer-events-none absolute border-2 border-primary-100 shadow-[0_0_0_9999px_rgba(0,0,0,0.52)]"
+                style={cropStyle}
+              />
             )}
           </div>
         </div>
 
         <footer className="flex items-center justify-end gap-2 border-t border-border px-5 py-3.5">
           {error && <p className="mr-auto text-xs text-destructive">{error}</p>}
-          <button type="button" onClick={onCancel} disabled={isSaving} className="rounded-lg px-3.5 py-2 text-sm font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:opacity-40">
+          <button
+            type="button"
+            onClick={onCancel}
+            disabled={isSaving}
+            className="rounded-lg px-3.5 py-2 text-sm font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:opacity-40"
+          >
             {t('common.cancel')}
           </button>
-          <button type="button" onClick={() => void handleConfirm()} disabled={isSaving} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-sm font-semibold text-primary-foreground transition hover:bg-primary-700 disabled:opacity-50">
+          <button
+            type="button"
+            onClick={() => void handleConfirm()}
+            disabled={isSaving}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-sm font-semibold text-primary-foreground transition hover:bg-primary-700 disabled:opacity-50"
+          >
             {isSaving && <Loader2 className="h-4 w-4 animate-spin" />}
             {t('agent.pageScreenshot.insert')}
           </button>

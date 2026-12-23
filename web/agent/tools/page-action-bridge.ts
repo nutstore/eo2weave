@@ -52,7 +52,13 @@ export type PageAction =
   | { type: 'click'; locator: Locator }
   | { type: 'fill'; locator: Locator; value: string; clearFirst?: boolean }
   | { type: 'type'; locator: Locator; text: string }
-  | { type: 'scroll'; locator?: Locator; x?: number; y?: number; behavior?: 'auto' | 'smooth' | 'instant' }
+  | {
+      type: 'scroll'
+      locator?: Locator
+      x?: number
+      y?: number
+      behavior?: 'auto' | 'smooth' | 'instant'
+    }
   | { type: 'evaluate'; expression: string }
 
 export interface SynthesizedLocator {
@@ -103,8 +109,15 @@ export interface PageActionResult {
 
 interface AgentWebWithPageAction {
   ready: boolean
-  runBoundPageAction: (binding: string, action: Record<string, unknown>) => Promise<PageActionResult>
-  captureBoundTab?: (binding: string, format?: 'png' | 'jpeg', quality?: number) => Promise<CaptureTabResult>
+  runBoundPageAction: (
+    binding: string,
+    action: Record<string, unknown>
+  ) => Promise<PageActionResult>
+  captureBoundTab?: (
+    binding: string,
+    format?: 'png' | 'jpeg',
+    quality?: number
+  ) => Promise<CaptureTabResult>
 }
 
 function getAgentWebWithPageAction(): AgentWebWithPageAction | null {
@@ -149,7 +162,11 @@ export async function runPageAction(action: PageAction): Promise<PageActionResul
   }
   const binding = getSidePanelBindingId()
   if (!binding) {
-    return { ok: false, errorCode: 'MISSING_PANEL_BINDING', error: 'Side-panel binding is unavailable. Reopen the side panel.' }
+    return {
+      ok: false,
+      errorCode: 'MISSING_PANEL_BINDING',
+      error: 'Side-panel binding is unavailable. Reopen the side panel.',
+    }
   }
   return bridge.runBoundPageAction(binding, action as unknown as Record<string, unknown>)
 }
@@ -187,7 +204,7 @@ export async function captureDataUrlAsFile(dataUrl: string, name: string): Promi
  */
 export async function captureTab(
   format: 'png' | 'jpeg' = 'png',
-  quality?: number,
+  quality?: number
 ): Promise<CaptureTabResult> {
   const bridge = getAgentWebWithPageAction()
   if (!bridge) {
@@ -208,12 +225,17 @@ export async function captureTab(
     return {
       ok: false,
       errorCode: 'CAPTURE_NOT_SUPPORTED',
-      error: 'The extension version does not support bound screenshots. Please rebuild and reload the extension.',
+      error:
+        'The extension version does not support bound screenshots. Please rebuild and reload the extension.',
     }
   }
   const binding = getSidePanelBindingId()
   if (!binding) {
-    return { ok: false, errorCode: 'MISSING_PANEL_BINDING', error: 'Side-panel binding is unavailable. Reopen the side panel.' }
+    return {
+      ok: false,
+      errorCode: 'MISSING_PANEL_BINDING',
+      error: 'Side-panel binding is unavailable. Reopen the side panel.',
+    }
   }
   return bridge.captureBoundTab(binding, format, quality)
 }

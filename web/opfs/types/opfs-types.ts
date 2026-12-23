@@ -355,9 +355,9 @@ export enum ErrorCode {
 export interface ErrorDetail {
   code: ErrorCode
   message: string
-  context?: Record<string, unknown>  // Additional context information
-  recoverable: boolean            // Whether error is recoverable
-  suggestion?: string            // Suggestion for user
+  context?: Record<string, unknown> // Additional context information
+  recoverable: boolean // Whether error is recoverable
+  suggestion?: string // Suggestion for user
 }
 
 /**

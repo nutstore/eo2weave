@@ -97,7 +97,9 @@ describe('git tool', () => {
   })
 
   it('rejects a folder that is mounted from local disk', async () => {
-    const parsed = JSON.parse(await gitExecutor({ command: 'status', dir: 'mounted-folder' }, context))
+    const parsed = JSON.parse(
+      await gitExecutor({ command: 'status', dir: 'mounted-folder' }, context)
+    )
 
     expect(parsed.ok).toBe(false)
     expect(parsed.error.code).toBe('MOUNTED_ROOT')
@@ -162,7 +164,10 @@ describe('git tool', () => {
     cloneRepoMock.mockRejectedValue(new Errors.HttpError(401, 'Unauthorized', ''))
 
     const parsed = JSON.parse(
-      await gitExecutor({ command: 'clone', dir: 'repo', url: 'https://proxy.example/r.git' }, context)
+      await gitExecutor(
+        { command: 'clone', dir: 'repo', url: 'https://proxy.example/r.git' },
+        context
+      )
     )
 
     expect(parsed.ok).toBe(false)
@@ -177,7 +182,10 @@ describe('git tool', () => {
     checkoutRepoMock.mockResolvedValue({ dir: 'repo', branch: 'feature', previous: 'main' })
 
     const ok = JSON.parse(
-      await gitExecutor({ command: 'checkout', dir: 'repo', branch: 'feature', create: true }, context)
+      await gitExecutor(
+        { command: 'checkout', dir: 'repo', branch: 'feature', create: true },
+        context
+      )
     )
     expect(ok.ok).toBe(true)
     expect(checkoutRepoMock).toHaveBeenCalledWith(
@@ -193,7 +201,9 @@ describe('git tool', () => {
     expect(conflict.error.hint).toContain('ask_user_question')
 
     checkoutRepoMock.mockRejectedValue(
-      new Error('Branch "nope" does not exist — pass create: true to create it at the current commit')
+      new Error(
+        'Branch "nope" does not exist — pass create: true to create it at the current commit'
+      )
     )
     const missing = JSON.parse(
       await gitExecutor({ command: 'checkout', dir: 'repo', branch: 'nope' }, context)
@@ -248,10 +258,15 @@ describe('git tool', () => {
   })
 
   it('maps a non-empty clone target to TARGET_NOT_EMPTY with delete-then-clone guidance', async () => {
-    cloneRepoMock.mockRejectedValue(new Error('Target directory "repo" already exists and is not empty'))
+    cloneRepoMock.mockRejectedValue(
+      new Error('Target directory "repo" already exists and is not empty')
+    )
 
     const parsed = JSON.parse(
-      await gitExecutor({ command: 'clone', dir: 'repo', url: 'https://proxy.example/r.git' }, context)
+      await gitExecutor(
+        { command: 'clone', dir: 'repo', url: 'https://proxy.example/r.git' },
+        context
+      )
     )
 
     expect(parsed.ok).toBe(false)
@@ -271,7 +286,9 @@ describe('git tool', () => {
   it('refuses a merge over uncommitted edits as DIRTY_WORKTREE with the paths', async () => {
     mergeRepoMock.mockRejectedValue(new DirtyWorktreeErrorMock(['a.txt', 'notes.txt']))
 
-    const parsed = JSON.parse(await gitExecutor({ command: 'merge', dir: 'repo', branch: 'feature' }, context))
+    const parsed = JSON.parse(
+      await gitExecutor({ command: 'merge', dir: 'repo', branch: 'feature' }, context)
+    )
 
     expect(parsed.ok).toBe(false)
     expect(parsed.error.code).toBe('DIRTY_WORKTREE')
@@ -283,7 +300,9 @@ describe('git tool', () => {
   it('reports a conflicting merge as MERGE_CONFLICT, not as success', async () => {
     mergeRepoMock.mockRejectedValue(new Errors.MergeConflictError(['a.txt'], ['a.txt'], [], []))
 
-    const parsed = JSON.parse(await gitExecutor({ command: 'merge', dir: 'repo', branch: 'feature' }, context))
+    const parsed = JSON.parse(
+      await gitExecutor({ command: 'merge', dir: 'repo', branch: 'feature' }, context)
+    )
 
     expect(parsed.ok).toBe(false)
     expect(parsed.error.code).toBe('MERGE_CONFLICT')

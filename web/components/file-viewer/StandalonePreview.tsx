@@ -293,7 +293,7 @@ export function StandalonePreview({ content, filePath }: StandalonePreviewProps)
         if (currentPath && event.data.path && event.data.path !== currentPath) {
           return
         }
-        setIframeKey(k => k + 1)
+        setIframeKey((k) => k + 1)
       }
     }
 
@@ -331,10 +331,7 @@ export function StandalonePreview({ content, filePath }: StandalonePreviewProps)
   // Send inspector state to iframe
   const sendInspectorCommand = useCallback((command: 'enable' | 'disable') => {
     if (iframeRef.current?.contentWindow) {
-      iframeRef.current.contentWindow.postMessage(
-        { type: 'element-inspector-' + command },
-        '*'
-      )
+      iframeRef.current.contentWindow.postMessage({ type: 'element-inspector-' + command }, '*')
     }
   }, [])
 
@@ -364,7 +361,7 @@ export function StandalonePreview({ content, filePath }: StandalonePreviewProps)
 
   // Refresh iframe
   const handleRefresh = useCallback(() => {
-    setIframeKey(k => k + 1)
+    setIframeKey((k) => k + 1)
   }, [])
 
   // Loading state
@@ -412,7 +409,10 @@ export function StandalonePreview({ content, filePath }: StandalonePreviewProps)
         {/* Refresh button */}
         <button
           type="button"
-          onClick={() => { handleRefresh(); showToast(t('standalonePreview.refreshed')) }}
+          onClick={() => {
+            handleRefresh()
+            showToast(t('standalonePreview.refreshed'))
+          }}
           className="group flex h-10 w-10 items-center justify-center text-neutral-500 transition-colors hover:bg-white/10 hover:text-neutral-200 active:bg-white/5"
           title={t('standalonePreview.refresh')}
           aria-label={t('standalonePreview.refresh')}
@@ -429,7 +429,11 @@ export function StandalonePreview({ content, filePath }: StandalonePreviewProps)
           onClick={() => {
             const newState = !inspectorActive
             setInspectorActive(newState)
-            showToast(newState ? t('standalonePreview.inspectorEnabled') : t('standalonePreview.inspectorDisabled'))
+            showToast(
+              newState
+                ? t('standalonePreview.inspectorEnabled')
+                : t('standalonePreview.inspectorDisabled')
+            )
           }}
           className={`flex h-10 w-10 items-center justify-center transition-colors ${
             inspectorActive
@@ -437,7 +441,9 @@ export function StandalonePreview({ content, filePath }: StandalonePreviewProps)
               : 'text-neutral-500 hover:bg-white/10 hover:text-neutral-300'
           }`}
           title={t('standalonePreview.inspect')}
-          aria-label={inspectorActive ? t('standalonePreview.inspecting') : t('standalonePreview.inspect')}
+          aria-label={
+            inspectorActive ? t('standalonePreview.inspecting') : t('standalonePreview.inspect')
+          }
         >
           <MousePointerSquareIcon className="h-4 w-4" />
         </button>
@@ -445,13 +451,12 @@ export function StandalonePreview({ content, filePath }: StandalonePreviewProps)
 
       {/* Toast notification */}
       {toast && (
-        <div className="absolute bottom-20 left-1/2 z-50 -translate-x-1/2 animate-in fade-in slide-in-from-bottom-2 duration-200">
+        <div className="absolute bottom-20 left-1/2 z-50 -translate-x-1/2 duration-200 animate-in fade-in slide-in-from-bottom-2">
           <div className="rounded-xl border border-white/10 bg-neutral-800/95 px-4 py-2.5 shadow-2xl backdrop-blur-md">
             <p className="text-sm text-neutral-200">{toast}</p>
           </div>
         </div>
       )}
-
     </div>
   )
 }

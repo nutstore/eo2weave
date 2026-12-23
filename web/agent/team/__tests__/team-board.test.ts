@@ -22,7 +22,12 @@ import { parseTeamManifest, serializeTeamManifest, emptyTeamManifest } from '../
 const RUN_KEY = 'conv-1-run-1'
 
 function context(overrides: Partial<ToolContext> = {}): ToolContext {
-  return { workspaceId: 'ws-1', projectId: 'proj-1', teamRunKey: RUN_KEY, ...overrides } as ToolContext
+  return {
+    workspaceId: 'ws-1',
+    projectId: 'proj-1',
+    teamRunKey: RUN_KEY,
+    ...overrides,
+  } as ToolContext
 }
 
 /**
@@ -75,7 +80,9 @@ describe('team board paths', () => {
 })
 
 describe('team board reads', () => {
-  beforeEach(() => { resolveVfsTargetMock.mockReset() })
+  beforeEach(() => {
+    resolveVfsTargetMock.mockReset()
+  })
 
   it('returns null when the context has no run key (board disabled)', async () => {
     expect(await readTeamManifest(context({ teamRunKey: undefined }))).toBeNull()
@@ -89,7 +96,12 @@ describe('team board reads', () => {
   })
 
   it('parses an existing manifest', async () => {
-    const store = { content: serializeTeamManifest({ ...emptyTeamManifest('Ship it'), tasks: [{ id: 't1', goal: 'x', status: 'pending' as const }] }) }
+    const store = {
+      content: serializeTeamManifest({
+        ...emptyTeamManifest('Ship it'),
+        tasks: [{ id: 't1', goal: 'x', status: 'pending' as const }],
+      }),
+    }
     resolveVfsTargetMock.mockResolvedValue(backendWith(store))
     const manifest = await readTeamManifest(context())
     expect(manifest?.goal).toBe('Ship it')
@@ -99,7 +111,11 @@ describe('team board reads', () => {
   it('asks the resolver for read access, never resolves paths itself', async () => {
     resolveVfsTargetMock.mockResolvedValue(backendWith({}))
     await readTeamManifest(context())
-    expect(resolveVfsTargetMock).toHaveBeenCalledWith(`vfs://team/${RUN_KEY}/manifest.json`, expect.anything(), 'read')
+    expect(resolveVfsTargetMock).toHaveBeenCalledWith(
+      `vfs://team/${RUN_KEY}/manifest.json`,
+      expect.anything(),
+      'read'
+    )
   })
 
   it('throws on a corrupt manifest instead of reporting an empty board', async () => {
@@ -128,7 +144,9 @@ describe('team board reads', () => {
 })
 
 describe('team board re-read on resume', () => {
-  beforeEach(() => { resolveVfsTargetMock.mockReset() })
+  beforeEach(() => {
+    resolveVfsTargetMock.mockReset()
+  })
 
   it("renders a member's own task and the run goal", async () => {
     const manifest = serializeTeamManifest({
@@ -166,7 +184,9 @@ describe('team board re-read on resume', () => {
 })
 
 describe('team board writes', () => {
-  beforeEach(() => { resolveVfsTargetMock.mockReset() })
+  beforeEach(() => {
+    resolveVfsTargetMock.mockReset()
+  })
 
   it('refuses to overwrite a board it could not parse', async () => {
     // One malformed manifest must fail the spawn: degrading to an empty board
@@ -178,7 +198,9 @@ describe('team board writes', () => {
   })
 
   it('refuses to write without a run key', async () => {
-    await expect(writeTeamManifest(context({ teamRunKey: undefined }), emptyTeamManifest())).rejects.toThrow(/run key/)
+    await expect(
+      writeTeamManifest(context({ teamRunKey: undefined }), emptyTeamManifest())
+    ).rejects.toThrow(/run key/)
   })
 
   it('rejects a write path that the member could never use', async () => {
@@ -195,7 +217,11 @@ describe('team board writes', () => {
 
   it('accepts a write path inside the anonymous slot, and inside the actor slot', async () => {
     boardStore()
-    const anon = await assignTeamTask(context(), { taskId: 't1', goal: 'x', handoff: { writes: ['by/t1/out.md'] } })
+    const anon = await assignTeamTask(context(), {
+      taskId: 't1',
+      goal: 'x',
+      handoff: { writes: ['by/t1/out.md'] },
+    })
     expect(anon.error).toBeUndefined()
     // A named actor keeps its own directory, whatever the task id is.
     const named = await assignTeamTask(context(), {
@@ -208,7 +234,10 @@ describe('team board writes', () => {
   })
 
   it('refuses a task id that cannot become a directory name', async () => {
-    const { error, fatal } = await assignTeamTask(context(), { taskId: 'has spaces/../etc', goal: 'x' })
+    const { error, fatal } = await assignTeamTask(context(), {
+      taskId: 'has spaces/../etc',
+      goal: 'x',
+    })
     expect(fatal).toBe(true)
     expect(error).toMatch(/cannot derive a write area/)
   })
@@ -236,10 +265,16 @@ describe('team board writes', () => {
       assignTeamTask(context({ workspaceId: 'ws-2' }), { taskId: 't2', goal: 'Second task' }),
     ])
 
-    expect(outcomes.map(outcome => outcome.error)).toEqual([undefined, undefined])
-    expect(parseTeamManifest(store.content ?? '').tasks.map(task => task.id)).toEqual(['t1', 't2'])
-    const entries = (store.ledger ?? '').trim().split('\n').map(line => JSON.parse(line))
-    expect(entries.map(entry => entry.taskId)).toEqual(['t1', 't2'])
+    expect(outcomes.map((outcome) => outcome.error)).toEqual([undefined, undefined])
+    expect(parseTeamManifest(store.content ?? '').tasks.map((task) => task.id)).toEqual([
+      't1',
+      't2',
+    ])
+    const entries = (store.ledger ?? '')
+      .trim()
+      .split('\n')
+      .map((line) => JSON.parse(line))
+    expect(entries.map((entry) => entry.taskId)).toEqual(['t1', 't2'])
   })
 
   it('fails loudly instead of hanging when a board write never settles', async () => {
@@ -254,7 +289,10 @@ describe('team board writes', () => {
     try {
       const stuck = assignTeamTask(context(), { taskId: 't1', goal: 'stuck' })
       void stuck.catch(() => {})
-      const queued = await assignTeamTask(context({ workspaceId: 'ws-2' }), { taskId: 't2', goal: 'queued' })
+      const queued = await assignTeamTask(context({ workspaceId: 'ws-2' }), {
+        taskId: 't2',
+        goal: 'queued',
+      })
       expect(queued.error).toMatch(/write queue is stuck/)
     } finally {
       teamBoardQueuePolicy.waitTimeoutMs = previousTimeout
@@ -262,15 +300,36 @@ describe('team board writes', () => {
   })
 
   it('keeps the goal the lead already wrote and appends new handoff fields', async () => {
-    boardStore(serializeTeamManifest({ ...emptyTeamManifest('Run goal'), tasks: [{ id: 't1', goal: 'Original goal', status: 'pending' as const, handoff: { expects: 'a list' } }] }))
-    const { result } = await assignTeamTask(context(), { taskId: 't1', goal: 'Different wording', handoff: { writes: ['by/t1/out.md'] } })
+    boardStore(
+      serializeTeamManifest({
+        ...emptyTeamManifest('Run goal'),
+        tasks: [
+          {
+            id: 't1',
+            goal: 'Original goal',
+            status: 'pending' as const,
+            handoff: { expects: 'a list' },
+          },
+        ],
+      })
+    )
+    const { result } = await assignTeamTask(context(), {
+      taskId: 't1',
+      goal: 'Different wording',
+      handoff: { writes: ['by/t1/out.md'] },
+    })
     expect(result?.task.goal).toBe('Original goal')
     expect(result?.task.handoff).toEqual({ expects: 'a list', writes: ['by/t1/out.md'] })
     expect(result?.task.status).toBe('running')
   })
 
   it('preserves artifacts recorded by an earlier attempt', async () => {
-    boardStore(serializeTeamManifest({ ...emptyTeamManifest('g'), tasks: [{ id: 't1', goal: 'x', status: 'done' as const, artifacts: ['by/x/out.md'] }] }))
+    boardStore(
+      serializeTeamManifest({
+        ...emptyTeamManifest('g'),
+        tasks: [{ id: 't1', goal: 'x', status: 'done' as const, artifacts: ['by/x/out.md'] }],
+      })
+    )
     const { result } = await assignTeamTask(context(), { taskId: 't1' })
     expect(result?.task.artifacts).toEqual(['by/x/out.md'])
   })
@@ -304,8 +363,9 @@ describe('team board writes', () => {
 })
 
 describe('team board terminal states', () => {
-  beforeEach(() => { resolveVfsTargetMock.mockReset() })
-
+  beforeEach(() => {
+    resolveVfsTargetMock.mockReset()
+  })
 
   const running = serializeTeamManifest({
     ...emptyTeamManifest('g'),
@@ -314,7 +374,11 @@ describe('team board terminal states', () => {
 
   it('flips a task to done and records what it left behind', async () => {
     const store = boardStore(running)
-    await recordTeamTaskOutcome(context(), { taskId: 't1', status: 'done', artifacts: ['by/t1/out.md'] })
+    await recordTeamTaskOutcome(context(), {
+      taskId: 't1',
+      status: 'done',
+      artifacts: ['by/t1/out.md'],
+    })
     const written = parseTeamManifest(store.content ?? '')
     expect(written.tasks[0]).toMatchObject({ status: 'done', artifacts: ['by/t1/out.md'] })
   })
@@ -326,16 +390,22 @@ describe('team board terminal states', () => {
   })
 
   it('preserves both terminal states when tasks finish in parallel', async () => {
-    const store = boardStore(serializeTeamManifest({
-      ...emptyTeamManifest('g'),
-      tasks: [
-        { id: 't1', goal: 'First task', status: 'running' },
-        { id: 't2', goal: 'Second task', status: 'running' },
-      ],
-    }))
+    const store = boardStore(
+      serializeTeamManifest({
+        ...emptyTeamManifest('g'),
+        tasks: [
+          { id: 't1', goal: 'First task', status: 'running' },
+          { id: 't2', goal: 'Second task', status: 'running' },
+        ],
+      })
+    )
 
     await Promise.all([
-      recordTeamTaskOutcome(context(), { taskId: 't1', status: 'done', artifacts: ['by/t1/out.md'] }),
+      recordTeamTaskOutcome(context(), {
+        taskId: 't1',
+        status: 'done',
+        artifacts: ['by/t1/out.md'],
+      }),
       recordTeamTaskOutcome(context(), { taskId: 't2', status: 'blocked', error: 'boom' }),
     ])
 
@@ -347,14 +417,19 @@ describe('team board terminal states', () => {
 
   it('refuses to finish a task that is not on the board', async () => {
     boardStore(running)
-    await expect(recordTeamTaskOutcome(context(), { taskId: 'ghost', status: 'done' })).rejects.toThrow(/no task "ghost"/)
+    await expect(
+      recordTeamTaskOutcome(context(), { taskId: 'ghost', status: 'done' })
+    ).rejects.toThrow(/no task "ghost"/)
   })
 
   it('creates the ledger on the first event and appends after that', async () => {
     const store = boardStore(running)
     await appendTeamLedger(context(), { at: 1, taskId: 't1', event: 'spawned', status: 'running' })
     await appendTeamLedger(context(), { at: 2, taskId: 't1', event: 'done', status: 'done' })
-    const lines = (store.ledger ?? '').trim().split('\n').map(line => JSON.parse(line))
+    const lines = (store.ledger ?? '')
+      .trim()
+      .split('\n')
+      .map((line) => JSON.parse(line))
     expect(lines).toHaveLength(2)
     expect(lines[0]).toMatchObject({ event: 'spawned', status: 'running' })
     expect(lines[1]).toMatchObject({ event: 'done', status: 'done' })
@@ -375,8 +450,11 @@ describe('team board terminal states', () => {
       appendTeamLedger(context(), { at: 2, taskId: 't2', event: 'blocked', status: 'blocked' }),
     ])
 
-    const entries = (store.ledger ?? '').trim().split('\n').map(line => JSON.parse(line))
-    expect(entries.map(entry => entry.taskId)).toEqual(['t1', 't2'])
+    const entries = (store.ledger ?? '')
+      .trim()
+      .split('\n')
+      .map((line) => JSON.parse(line))
+    expect(entries.map((entry) => entry.taskId)).toEqual(['t1', 't2'])
   })
 
   it('lists only files in the member slot, as board-relative paths', async () => {
@@ -422,18 +500,33 @@ describe('member prompt section', () => {
   })
 
   it('falls back to the task id for an anonymous member (never a made-up name)', () => {
-    const section = buildTeamTaskSection({ runKey: RUN_KEY, brief: null, actorId: null, taskId: 't1' })
+    const section = buildTeamTaskSection({
+      runKey: RUN_KEY,
+      brief: null,
+      actorId: null,
+      taskId: 't1',
+    })
     expect(section).toContain('write only under by/t1/')
     expect(section).not.toContain('anonymous')
   })
 
   it('says the member has no write area instead of inventing one', () => {
-    const section = buildTeamTaskSection({ runKey: RUN_KEY, brief: null, actorId: null, taskId: null })
+    const section = buildTeamTaskSection({
+      runKey: RUN_KEY,
+      brief: null,
+      actorId: null,
+      taskId: null,
+    })
     expect(section).toContain('no write area')
   })
 
   it('says the lead recorded no task instead of printing an empty heading', () => {
-    const section = buildTeamTaskSection({ runKey: RUN_KEY, brief: null, actorId: 'gatekeeper', taskId: 't1' })
+    const section = buildTeamTaskSection({
+      runKey: RUN_KEY,
+      brief: null,
+      actorId: 'gatekeeper',
+      taskId: 't1',
+    })
     expect(section).toContain('did not record a task')
   })
 
@@ -462,7 +555,12 @@ describe('member prompt section', () => {
   })
 
   it('omits the goal line entirely when no brief was written', () => {
-    const section = buildTeamTaskSection({ runKey: RUN_KEY, brief: '- [x] t1: do it', actorId: null, taskId: 't1' })
+    const section = buildTeamTaskSection({
+      runKey: RUN_KEY,
+      brief: '- [x] t1: do it',
+      actorId: null,
+      taskId: 't1',
+    })
     expect(section).not.toContain('Run goal')
   })
 })

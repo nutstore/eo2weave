@@ -25,22 +25,30 @@ vi.mock('@/store/conversation.store', () => ({
 // ── Side stores the Sidebar reads reactively ────────────────────────────
 const mockScheduleState = { workspaceScheduleCount: new Map() }
 vi.mock('@/store/schedule.store', () => ({
-  useScheduleStore: (selector: (s: typeof mockScheduleState) => unknown) => selector(mockScheduleState),
+  useScheduleStore: (selector: (s: typeof mockScheduleState) => unknown) =>
+    selector(mockScheduleState),
 }))
 
 const mockRuntimeState = { runtimes: new Map() }
 vi.mock('@/store/conversation-runtime.store', () => ({
-  useConversationRuntimeStore: (selector: (s: typeof mockRuntimeState) => unknown) => selector(mockRuntimeState),
+  useConversationRuntimeStore: (selector: (s: typeof mockRuntimeState) => unknown) =>
+    selector(mockRuntimeState),
 }))
 
 const mockContextState = {
   activeWorkspaceId: null as string | null,
-  workspaces: [] as Array<{ id: string; status?: string; pendingCount?: number; lastAccessedAt?: number }>,
+  workspaces: [] as Array<{
+    id: string
+    status?: string
+    pendingCount?: number
+    lastAccessedAt?: number
+  }>,
   workspaceStats: [] as Array<{ id: string; status?: string; pendingCount?: number }>,
   currentPendingCount: 0,
 }
 vi.mock('@/store/conversation-context.store', () => ({
-  useConversationContextStore: (selector: (s: typeof mockContextState) => unknown) => selector(mockContextState),
+  useConversationContextStore: (selector: (s: typeof mockContextState) => unknown) =>
+    selector(mockContextState),
 }))
 
 const mockWorkspaceState = {
@@ -49,12 +57,14 @@ const mockWorkspaceState = {
   workspaceScheduleCount: {} as Record<string, number>,
 }
 vi.mock('@/store/workspace.store', () => ({
-  useWorkspaceStore: (selector: (s: typeof mockWorkspaceState) => unknown) => selector(mockWorkspaceState),
+  useWorkspaceStore: (selector: (s: typeof mockWorkspaceState) => unknown) =>
+    selector(mockWorkspaceState),
 }))
 
 const mockProjectState = { activeProjectId: 'p1' }
 vi.mock('@/store/project.store', () => ({
-  useProjectStore: (selector: (s: typeof mockProjectState) => unknown) => selector(mockProjectState),
+  useProjectStore: (selector: (s: typeof mockProjectState) => unknown) =>
+    selector(mockProjectState),
 }))
 
 const mockOpfsState = {
@@ -70,7 +80,8 @@ vi.mock('@/store/opfs.store', () => ({
 
 const mockFolderAccessState = { roots: [] as Array<{ id: string; name: string }> }
 vi.mock('@/store/folder-access.store', () => ({
-  useFolderAccessStore: (selector: (s: typeof mockFolderAccessState) => unknown) => selector(mockFolderAccessState),
+  useFolderAccessStore: (selector: (s: typeof mockFolderAccessState) => unknown) =>
+    selector(mockFolderAccessState),
 }))
 
 const mockPrefsState = {
@@ -81,7 +92,8 @@ const mockPrefsState = {
   setSidebarCollapsed: vi.fn(),
 }
 vi.mock('@/store/workspace-preferences.store', () => ({
-  useWorkspacePreferencesStore: (selector: (s: typeof mockPrefsState) => unknown) => selector(mockPrefsState),
+  useWorkspacePreferencesStore: (selector: (s: typeof mockPrefsState) => unknown) =>
+    selector(mockPrefsState),
 }))
 
 // ── Framework / heavy children ──────────────────────────────────────────
@@ -95,10 +107,18 @@ vi.mock('next/navigation', () => ({
 vi.mock('next/link', () => ({
   default: (props: Record<string, unknown>) => <a {...props} />,
 }))
-vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn(), info: vi.fn(), warning: vi.fn(), loading: vi.fn() }) }))
+vi.mock('sonner', () => ({
+  toast: Object.assign(vi.fn(), {
+    error: vi.fn(),
+    success: vi.fn(),
+    info: vi.fn(),
+    warning: vi.fn(),
+    loading: vi.fn(),
+  }),
+}))
 
 vi.mock('@/components/file-viewer/FileTreePanel', () => ({
-  FileTreePanel: () => <div data-testid='file-tree-panel' />,
+  FileTreePanel: () => <div data-testid="file-tree-panel" />,
 }))
 vi.mock('@/components/sync/SnapshotList', () => ({
   SnapshotList: () => <div />,
@@ -157,7 +177,7 @@ describe('Sidebar — conversation loadError banner (issue #147)', () => {
         onInspect={() => {}}
         selectedFilePath={null}
         onSelectWorkspace={() => {}}
-      />,
+      />
     )
 
     const banner = screen.getByTestId('conversation-load-error')
@@ -197,14 +217,12 @@ describe('Sidebar — conversation loadError banner (issue #147)', () => {
         onInspect={() => {}}
         selectedFilePath={null}
         onSelectWorkspace={() => {}}
-      />,
+      />
     )
 
     // The failure is still surfaced…
     expect(screen.getByTestId('conversation-load-error')).toBeTruthy()
-    expect(
-      screen.getByText('Failed to load messages for active conversation'),
-    ).toBeTruthy()
+    expect(screen.getByText('Failed to load messages for active conversation')).toBeTruthy()
     // …but the loaded rows stay usable so the user can pick another chat.
     expect(screen.getByRole('link', { name: 'Chat: Failing chat' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Chat: Other chat' })).toBeTruthy()
@@ -217,7 +235,14 @@ describe('Sidebar — conversation loadError banner (issue #147)', () => {
     mockContextState.activeWorkspaceId = 'c1'
     seedWorkspaces(['c1'])
 
-    render(<Sidebar onFileSelect={() => {}} onInspect={() => {}} selectedFilePath={null} onSelectWorkspace={() => {}} />)
+    render(
+      <Sidebar
+        onFileSelect={() => {}}
+        onInspect={() => {}}
+        selectedFilePath={null}
+        onSelectWorkspace={() => {}}
+      />
+    )
 
     expect(screen.getByText('Failed to open active workspace')).toBeTruthy()
     expect(screen.getByText('OPFS workspace unavailable')).toBeTruthy()
@@ -242,7 +267,7 @@ describe('Sidebar — conversation loadError banner (issue #147)', () => {
       () =>
         new Promise<void>((resolve) => {
           resolveRetry = resolve
-        }),
+        })
     )
 
     render(
@@ -251,7 +276,7 @@ describe('Sidebar — conversation loadError banner (issue #147)', () => {
         onInspect={() => {}}
         selectedFilePath={null}
         onSelectWorkspace={() => {}}
-      />,
+      />
     )
 
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
@@ -288,7 +313,7 @@ describe('Sidebar — conversation loadError banner (issue #147)', () => {
         onInspect={() => {}}
         selectedFilePath={null}
         onSelectWorkspace={() => {}}
-      />,
+      />
     )
 
     // `loadError !== null` — not truthiness — must gate the banner, or an
@@ -300,9 +325,7 @@ describe('Sidebar — conversation loadError banner (issue #147)', () => {
     // unnoticed"): the reason line must actually render the generic
     // unknown-error text — a banner with a blank reason line would pass
     // without these assertions.
-    expect(
-      screen.getByText('Unknown error while loading conversation history'),
-    ).toBeTruthy()
+    expect(screen.getByText('Unknown error while loading conversation history')).toBeTruthy()
   })
 
   it('renders the normal list when loadError is null', () => {
@@ -315,7 +338,7 @@ describe('Sidebar — conversation loadError banner (issue #147)', () => {
         onInspect={() => {}}
         selectedFilePath={null}
         onSelectWorkspace={() => {}}
-      />,
+      />
     )
 
     expect(screen.queryByTestId('conversation-load-error')).toBeNull()

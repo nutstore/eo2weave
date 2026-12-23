@@ -145,9 +145,9 @@ function SkillResultCard({ skill }: SkillResultCardProps) {
   const bumpScanVersion = useSkillsStore((s) => s.bumpSkillsScanVersion)
   const loadSkills = useSkillsStore((s) => s.loadSkills)
   const bundleConsent = useBundleUpdateConsent()
-  const [installState, setInstallState] = useState<
-    'idle' | 'installing' | 'installed' | 'error'
-  >(skill.installed ? 'installed' : 'idle')
+  const [installState, setInstallState] = useState<'idle' | 'installing' | 'installed' | 'error'>(
+    skill.installed ? 'installed' : 'idle'
+  )
   const [progress, setProgress] = useState<InstallProgress | null>(null)
   // Omission / declined-update notice. Kept OUT of `progress` so the
   // `finally` cleanup below cannot clear it (#197).
@@ -189,7 +189,7 @@ function SkillResultCard({ skill }: SkillResultCardProps) {
         messages.push(
           t('skills.discover.bundleUpdatesSkipped', {
             names: result.bundleUpdates!.skipped.join(', '),
-          }),
+          })
         )
       }
       setNotice(messages.length > 0 ? messages.join(' ') : null)
@@ -199,24 +199,32 @@ function SkillResultCard({ skill }: SkillResultCardProps) {
     } finally {
       setProgress(null)
     }
-  }, [installState, skill.zipUrl, skill.dirName, loadSkills, bumpScanVersion, t, bundleConsent.confirm])
+  }, [
+    installState,
+    skill.zipUrl,
+    skill.dirName,
+    loadSkills,
+    bumpScanVersion,
+    t,
+    bundleConsent.confirm,
+  ])
 
   const buttonLabel =
     installState === 'installing'
-      ? progress?.message ?? t('skills.discover.installing')
-      // An installed-and-updateable result must say "Update", not "Installed" —
-      // the click runs the version-aware install flow (#154), so the action is
-      // a potential update even though a copy is already on disk. Checking
-      // skill.installed FIRST keeps that label visible; a result that was
-      // installed during this session (no longer updateable-marked) still
-      // reports "Installed".
-      : skill.installed && !targetDropped && installState !== 'error'
-      ? t('skills.discover.update') || 'Update'
-      : installState === 'installed'
-      ? t('skills.discover.installedBadge') || 'Installed'
-      : installState === 'error'
-      ? t('skills.discover.progressInstallFailed')
-      : t('skills.discover.install') || 'Install'
+      ? (progress?.message ?? t('skills.discover.installing'))
+      : // An installed-and-updateable result must say "Update", not "Installed" —
+        // the click runs the version-aware install flow (#154), so the action is
+        // a potential update even though a copy is already on disk. Checking
+        // skill.installed FIRST keeps that label visible; a result that was
+        // installed during this session (no longer updateable-marked) still
+        // reports "Installed".
+        skill.installed && !targetDropped && installState !== 'error'
+        ? t('skills.discover.update') || 'Update'
+        : installState === 'installed'
+          ? t('skills.discover.installedBadge') || 'Installed'
+          : installState === 'error'
+            ? t('skills.discover.progressInstallFailed')
+            : t('skills.discover.install') || 'Install'
 
   return (
     <div>
@@ -272,15 +280,9 @@ function SkillResultCard({ skill }: SkillResultCardProps) {
         {installState === 'installing' && (
           <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
         )}
-        {installState === 'installed' && (
-          <Check className="h-3 w-3" aria-hidden="true" />
-        )}
-        {installState === 'idle' && (
-          <Download className="h-3 w-3" aria-hidden="true" />
-        )}
-        {installState === 'error' && (
-          <AlertCircle className="h-3 w-3" aria-hidden="true" />
-        )}
+        {installState === 'installed' && <Check className="h-3 w-3" aria-hidden="true" />}
+        {installState === 'idle' && <Download className="h-3 w-3" aria-hidden="true" />}
+        {installState === 'error' && <AlertCircle className="h-3 w-3" aria-hidden="true" />}
         {buttonLabel}
       </button>
 

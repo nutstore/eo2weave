@@ -380,7 +380,10 @@ function scoreWindow(
   const charOk = Math.abs(la - lb) / Math.max(la, lb, 1) <= LENGTH_PREFILTER
   return {
     char: charOk ? charRatio(searchBlock, block) : null,
-    line: lineRatio(searchTrimmed, slice.map((l) => l.trimmed)),
+    line: lineRatio(
+      searchTrimmed,
+      slice.map((l) => l.trimmed)
+    ),
   }
 }
 
@@ -493,7 +496,12 @@ function matchFuzzyWindows(
         accepted.push({ start, score: display })
       } else if (display >= CANDIDATE_FLOOR) {
         pushCandidate(
-          candidateAt(fileContent, fileLines[start]!.start, fileLines[start + k - 1]!.contentEnd, display)
+          candidateAt(
+            fileContent,
+            fileLines[start]!.start,
+            fileLines[start + k - 1]!.contentEnd,
+            display
+          )
         )
       }
     }
@@ -680,7 +688,9 @@ export function findEditMatch(fileContent: string, searchText: string): MatchOut
     return {
       kind: 'ambiguous',
       tier: 'exact',
-      occurrences: exact.indices.map((idx) => candidateAt(fileContent, idx, idx + searchText.length, 1)),
+      occurrences: exact.indices.map((idx) =>
+        candidateAt(fileContent, idx, idx + searchText.length, 1)
+      ),
     }
   }
 
@@ -694,7 +704,10 @@ export function findEditMatch(fileContent: string, searchText: string): MatchOut
       match: {
         start: quoted.indices[0]!,
         end: quoted.indices[0]! + normSearch.length,
-        actualOldText: fileContent.slice(quoted.indices[0]!, quoted.indices[0]! + normSearch.length),
+        actualOldText: fileContent.slice(
+          quoted.indices[0]!,
+          quoted.indices[0]! + normSearch.length
+        ),
         tier: 'quotes',
         similarity: 1,
         lineAligned: true,
@@ -773,11 +786,7 @@ export function reindentNewText(
   return newText
     .split('\n')
     .map((line, i) =>
-      i === 0 && skipFirstLine
-        ? line
-        : line.trim().length > 0
-          ? indentDelta + line
-          : line
+      i === 0 && skipFirstLine ? line : line.trim().length > 0 ? indentDelta + line : line
     )
     .join('\n')
 }

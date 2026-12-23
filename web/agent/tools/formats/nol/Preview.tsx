@@ -139,7 +139,11 @@ function Lightbox({ src, onClose }: { src: string; onClose: () => void }) {
         className="flex flex-1 items-center justify-center p-6"
         onClick={(e) => e.stopPropagation()}
       >
-        <img src={src} alt="Preview" className="max-h-full max-w-full rounded-md object-contain shadow-2xl" />
+        <img
+          src={src}
+          alt="Preview"
+          className="max-h-full max-w-full rounded-md object-contain shadow-2xl"
+        />
       </div>
     </div>
   )
@@ -157,7 +161,15 @@ interface TreeNodeProps {
   onImageClick?: (url: string) => void
 }
 
-function TreeNode({ node, allNodes, depth, defaultExpanded, imageUrls, isRoot, onImageClick }: TreeNodeProps) {
+function TreeNode({
+  node,
+  allNodes,
+  depth,
+  defaultExpanded,
+  imageUrls,
+  isRoot,
+  onImageClick,
+}: TreeNodeProps) {
   const [collapsed, setCollapsed] = useState(!defaultExpanded)
   const hasChildren = node.childrenIds && node.childrenIds.length > 0
   const isCompleted = node.completed === 1
@@ -192,7 +204,11 @@ function TreeNode({ node, allNodes, depth, defaultExpanded, imageUrls, isRoot, o
                 onClick={toggle}
                 className="rounded p-0.5 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600 dark:hover:bg-neutral-800 dark:hover:text-neutral-300"
               >
-                {collapsed ? <ChevronRight className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+                {collapsed ? (
+                  <ChevronRight className="h-3.5 w-3.5" />
+                ) : (
+                  <ChevronDown className="h-3.5 w-3.5" />
+                )}
               </button>
             )}
           </div>
@@ -241,12 +257,7 @@ function TreeNode({ node, allNodes, depth, defaultExpanded, imageUrls, isRoot, o
   return (
     <li className="select-none">
       <div
-        className={`
-          group flex items-start gap-1.5 rounded-md px-2 py-1
-          transition-colors duration-75
-          hover:bg-neutral-50 dark:hover:bg-neutral-800/50
-          ${isParent ? 'cursor-default' : ''}
-        `}
+        className={`group flex items-start gap-1.5 rounded-md px-2 py-1 transition-colors duration-75 hover:bg-neutral-50 dark:hover:bg-neutral-800/50 ${isParent ? 'cursor-default' : ''} `}
       >
         {/* Indent guides */}
         <IndentGuides depth={depth} />
@@ -254,19 +265,20 @@ function TreeNode({ node, allNodes, depth, defaultExpanded, imageUrls, isRoot, o
         {/* Toggle button */}
         <button
           type="button"
-          className={`
-            mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded
-            transition-colors duration-75
-            ${hasChildren
-              ? 'text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600 text-neutral-500 text-neutral-500 dark:text-neutral-500 dark:hover:bg-neutral-800 dark:hover:text-neutral-300'
+          className={`mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded transition-colors duration-75 ${
+            hasChildren
+              ? 'text-neutral-400 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-600 dark:text-neutral-500 dark:hover:bg-neutral-800 dark:hover:text-neutral-300'
               : 'text-transparent'
-            }
-          `}
+          } `}
           onClick={toggle}
           tabIndex={hasChildren ? 0 : -1}
         >
           {hasChildren ? (
-            collapsed ? <ChevronRight className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />
+            collapsed ? (
+              <ChevronRight className="h-3 w-3" />
+            ) : (
+              <ChevronDown className="h-3 w-3" />
+            )
           ) : (
             <span className="h-3 w-3" />
           )}
@@ -279,7 +291,7 @@ function TreeNode({ node, allNodes, depth, defaultExpanded, imageUrls, isRoot, o
           </span>
         ) : isParent ? (
           <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center">
-            <Minus className="h-3 w-3 text-neutral-300 text-neutral-600 text-neutral-600 dark:text-neutral-600" />
+            <Minus className="h-3 w-3 text-neutral-300 text-neutral-600 dark:text-neutral-600" />
           </span>
         ) : (
           <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center">
@@ -289,14 +301,13 @@ function TreeNode({ node, allNodes, depth, defaultExpanded, imageUrls, isRoot, o
 
         {/* Content */}
         <div className="min-w-0 flex-1">
-          <div className={`
-            text-[13px] leading-relaxed
-            ${isParent
-              ? 'font-medium text-foreground'
-              : 'text-neutral-700 text-neutral-300 text-neutral-300 dark:text-neutral-300'
-            }
-            ${isCompleted ? 'text-neutral-400 line-through text-neutral-500 text-neutral-500 dark:text-neutral-500' : ''}
-          `}>
+          <div
+            className={`text-[13px] leading-relaxed ${
+              isParent
+                ? 'font-medium text-foreground'
+                : 'text-neutral-300 text-neutral-700 dark:text-neutral-300'
+            } ${isCompleted ? 'text-neutral-400 text-neutral-500 line-through dark:text-neutral-500' : ''} `}
+          >
             {renderHtmlContent(node.content || '')}
           </div>
           {nodeImages.length > 0 && (
@@ -368,9 +379,14 @@ export function NolPreview({ blob, fileSize }: { blob: Blob; fileName: string; f
         for (const [path, content] of Object.entries(result.mediaData)) {
           const ext = path.split('.').pop()?.toLowerCase() ?? ''
           const mimes: Record<string, string> = {
-            jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png',
-            gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml',
-            bmp: 'image/bmp', ico: 'image/x-icon',
+            jpg: 'image/jpeg',
+            jpeg: 'image/jpeg',
+            png: 'image/png',
+            gif: 'image/gif',
+            webp: 'image/webp',
+            svg: 'image/svg+xml',
+            bmp: 'image/bmp',
+            ico: 'image/x-icon',
           }
           const mime = mimes[ext] ?? 'application/octet-stream'
           const blobUrl = URL.createObjectURL(new Blob([content], { type: mime }))
@@ -413,7 +429,9 @@ export function NolPreview({ blob, fileSize }: { blob: Blob; fileName: string; f
           <FileText className="h-5 w-5 text-red-400" />
         </div>
         <div className="text-center">
-          <p className="text-xs font-medium text-red-600 dark:text-red-400">Failed to load outline</p>
+          <p className="text-xs font-medium text-red-600 dark:text-red-400">
+            Failed to load outline
+          </p>
           <p className="mt-0.5 text-[11px] text-neutral-400">{error}</p>
         </div>
       </div>
@@ -430,10 +448,14 @@ export function NolPreview({ blob, fileSize }: { blob: Blob; fileName: string; f
       <div className="flex items-center gap-3 border-b border-neutral-100 px-4 py-2 dark:border-neutral-800">
         <div className="flex items-center gap-1.5">
           <List className="h-3.5 w-3.5 text-neutral-400" />
-          <span className="text-[11px] font-medium text-neutral-500 text-neutral-400 text-neutral-400 dark:text-neutral-400">Outline</span>
+          <span className="text-[11px] font-medium text-neutral-400 text-neutral-500 dark:text-neutral-400">
+            Outline
+          </span>
         </div>
 
-        <span className="text-[10px] text-neutral-300 text-neutral-700 text-neutral-700 dark:text-neutral-700">|</span>
+        <span className="text-[10px] text-neutral-300 text-neutral-700 dark:text-neutral-700">
+          |
+        </span>
 
         <span className="text-[10px] tabular-nums text-neutral-400">
           {nodeCount} nodes · {formatBytes(fileSize)}
@@ -441,7 +463,9 @@ export function NolPreview({ blob, fileSize }: { blob: Blob; fileName: string; f
 
         {mediaFiles.length > 0 && (
           <>
-            <span className="text-[10px] text-neutral-300 text-neutral-700 text-neutral-700 dark:text-neutral-700">·</span>
+            <span className="text-[10px] text-neutral-300 text-neutral-700 dark:text-neutral-700">
+              ·
+            </span>
             <span className="flex items-center gap-0.5 text-[10px] text-neutral-400">
               <Image className="h-2.5 w-2.5" />
               {mediaFiles.length}
@@ -454,14 +478,11 @@ export function NolPreview({ blob, fileSize }: { blob: Blob; fileName: string; f
         <button
           type="button"
           onClick={() => setExpandAll(!expandAll)}
-          className={`
-            rounded-md px-2 py-1 text-[10px] font-medium
-            transition-colors duration-75
-            ${expandAll
-              ? 'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 text-neutral-300 text-neutral-300 dark:text-neutral-300'
-              : 'text-neutral-400 hover:bg-neutral-50 hover:text-neutral-600 text-neutral-500 text-neutral-500 dark:text-neutral-500 dark:hover:bg-neutral-800/50 dark:hover:text-neutral-300'
-            }
-          `}
+          className={`rounded-md px-2 py-1 text-[10px] font-medium transition-colors duration-75 ${
+            expandAll
+              ? 'bg-neutral-100 text-neutral-300 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300'
+              : 'text-neutral-400 text-neutral-500 hover:bg-neutral-50 hover:text-neutral-600 dark:text-neutral-500 dark:hover:bg-neutral-800/50 dark:hover:text-neutral-300'
+          } `}
         >
           {expandAll ? 'Collapse' : 'Expand All'}
         </button>
@@ -479,7 +500,7 @@ export function NolPreview({ blob, fileSize }: { blob: Blob; fileName: string; f
                 node={node}
                 allNodes={data.nodes}
                 depth={0}
-                defaultExpanded={expandAll ? true : (node.expanded === 1)}
+                defaultExpanded={expandAll ? true : node.expanded === 1}
                 imageUrls={imageUrls}
                 isRoot={true}
                 onImageClick={handleImageClick}
@@ -490,9 +511,7 @@ export function NolPreview({ blob, fileSize }: { blob: Blob; fileName: string; f
       </div>
 
       {/* Image lightbox */}
-      {lightboxSrc && (
-        <Lightbox src={lightboxSrc} onClose={() => setLightboxSrc(null)} />
-      )}
+      {lightboxSrc && <Lightbox src={lightboxSrc} onClose={() => setLightboxSrc(null)} />}
     </div>
   )
 }

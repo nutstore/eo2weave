@@ -11,13 +11,16 @@ vi.mock('@/store/workspace-preferences.store', () => ({
 
 function input(execute: (name: string, args: unknown, context: ToolContext) => Promise<string>) {
   return {
-    mode: 'act', toolExecutionTimeout: 1000, toolTimeoutExemptions: new Set(),
+    mode: 'act',
+    toolExecutionTimeout: 1000,
+    toolTimeoutExemptions: new Set(),
     getAbortSignal: () => undefined,
     toolRegistry: {
       getToolDefinitionsForMode: () => [
         { function: { name: 'read' } },
         { function: { name: 'call_tool', parameters: { type: 'object', properties: {} } } },
-      ], execute,
+      ],
+      execute,
     },
   } as unknown as ToolInvocationInput
 }
@@ -28,22 +31,35 @@ describe('shared tool invocation', () => {
     const execute = vi.fn(async () => '{}')
     const config = input(execute)
     config.toolRegistry.getToolDefinitionsForMode = () => [
-      { type: 'function', function: { name: 'write', description: '', parameters: { type: 'object', properties: {} } } },
+      {
+        type: 'function',
+        function: {
+          name: 'write',
+          description: '',
+          parameters: { type: 'object', properties: {} },
+        },
+      },
     ]
 
     // Run owned by conv-a (Act): writes execute even though conv-b sits in Plan.
     await invokeTool(config, {
-      toolName: 'write', toolCallId: 'w1', args: {},
+      toolName: 'write',
+      toolCallId: 'w1',
+      args: {},
       context: { directoryHandle: null, workspaceId: 'conv-a' },
     })
     expect(execute).toHaveBeenCalledTimes(1)
 
     // Same loop mode, but the owning conversation is in Plan (e.g. the user just
     // switched it): the write must be refused.
-    await expect(invokeTool(config, {
-      toolName: 'write', toolCallId: 'w2', args: {},
-      context: { directoryHandle: null, workspaceId: 'conv-b' },
-    })).rejects.toThrow(/not available in plan mode/)
+    await expect(
+      invokeTool(config, {
+        toolName: 'write',
+        toolCallId: 'w2',
+        args: {},
+        context: { directoryHandle: null, workspaceId: 'conv-b' },
+      })
+    ).rejects.toThrow(/not available in plan mode/)
     expect(execute).toHaveBeenCalledTimes(1)
   })
 
@@ -52,37 +68,74 @@ describe('shared tool invocation', () => {
     const config = input(async (_name, _args, context) => {
       contexts.push(context)
       await Promise.resolve()
-      return JSON.stringify({ ok: true, version: 2, tool: 'read', data: { text: 'x'.repeat(100000) } })
+      return JSON.stringify({
+        ok: true,
+        version: 2,
+        tool: 'read',
+        data: { text: 'x'.repeat(100000) },
+      })
     })
     const context = { directoryHandle: null }
-    const results = await Promise.all(['a', 'b'].map(toolCallId => invokeTool(config, {
-      toolName: 'read', toolCallId, args: {}, context,
-    })))
+    const results = await Promise.all(
+      ['a', 'b'].map((toolCallId) =>
+        invokeTool(config, {
+          toolName: 'read',
+          toolCallId,
+          args: {},
+          context,
+        })
+      )
+    )
     expect(contexts[0]).not.toBe(contexts[1])
     expect(context).toEqual({ directoryHandle: null })
-    expect(contexts.map(c=>c.currentToolCallId)).toEqual(['a','b'])
-    expect(contexts.every(c=>!Object.hasOwn(c,'deferContext'))).toBe(true)
+    expect(contexts.map((c) => c.currentToolCallId)).toEqual(['a', 'b'])
+    expect(contexts.every((c) => !Object.hasOwn(c, 'deferContext'))).toBe(true)
     expect(results[0].value).toEqual({ text: 'x'.repeat(100000) })
   })
 
   it('reports ordinary tool failures without fabricating context output', async () => {
-    const config = input(async () => { throw new Error('failed') })
-    await expect(invokeTool(config, {toolName:'read',toolCallId:'a',args:{},context:{directoryHandle:null}})).rejects.toThrow('failed')
+    const config = input(async () => {
+      throw new Error('failed')
+    })
+    await expect(
+      invokeTool(config, {
+        toolName: 'read',
+        toolCallId: 'a',
+        args: {},
+        context: { directoryHandle: null },
+      })
+    ).rejects.toThrow('failed')
   })
   it('rechecks caller capabilities for nested invocation', async () => {
-    let names = ['run_code','read']
+    let names = ['run_code', 'read']
     const execute = vi.fn(async (name, _args, context: ToolContext) => {
-      if(name === 'run_code') {
+      if (name === 'run_code') {
         expect(context.codeTools!.names).toEqual(['read'])
         names = ['run_code']
-        await context.codeTools!.invoke({toolName:'read',toolCallId:'nested',args:{},signal:new AbortController().signal})
+        await context.codeTools!.invoke({
+          toolName: 'read',
+          toolCallId: 'nested',
+          args: {},
+          signal: new AbortController().signal,
+        })
       }
       return '{}'
     })
     const config = input(execute)
-    config.toolRegistry.getToolDefinitionsForMode = () => ['read','run_code','ask_user_question'].map(name=>({type:'function',function:{name,description:'',parameters:{type:'object',properties:{}}}}))
+    config.toolRegistry.getToolDefinitionsForMode = () =>
+      ['read', 'run_code', 'ask_user_question'].map((name) => ({
+        type: 'function',
+        function: { name, description: '', parameters: { type: 'object', properties: {} } },
+      }))
     config.allowedToolNames = () => names
-    await expect(invokeTool(config, {toolName:'run_code',toolCallId:'a',args:{},context:{directoryHandle:null}})).rejects.toThrow('Tool unavailable: read')
+    await expect(
+      invokeTool(config, {
+        toolName: 'run_code',
+        toolCallId: 'a',
+        args: {},
+        context: { directoryHandle: null },
+      })
+    ).rejects.toThrow('Tool unavailable: read')
     expect(execute).toHaveBeenCalledTimes(1)
   })
 
@@ -91,19 +144,22 @@ describe('shared tool invocation', () => {
     // surface the abort error immediately, not wait out a 2s envelope grace
     // window for an envelope MCP calls never produce.
     const controller = new AbortController()
-    const config = input(() =>
-      new Promise<string>(() => {
-        setTimeout(() => controller.abort(), 20)
-      }),
+    const config = input(
+      () =>
+        new Promise<string>(() => {
+          setTimeout(() => controller.abort(), 20)
+        })
     )
     config.getAbortSignal = () => controller.signal
     const started = Date.now()
-    await expect(invokeTool(config, {
-      toolName: 'call_tool',
-      toolCallId: 'mcp1',
-      args: { full_tool_name: 'my-server:slow_tool' },
-      context: { directoryHandle: null },
-    })).rejects.toThrow(/was aborted/)
+    await expect(
+      invokeTool(config, {
+        toolName: 'call_tool',
+        toolCallId: 'mcp1',
+        args: { full_tool_name: 'my-server:slow_tool' },
+        context: { directoryHandle: null },
+      })
+    ).rejects.toThrow(/was aborted/)
     expect(Date.now() - started).toBeLessThan(1500)
   })
 

@@ -4,126 +4,131 @@ import { ConversationView } from '../ConversationView'
 
 vi.mock('@/hooks/useProjectAgentsInit', () => ({ useProjectAgentsInit: vi.fn() }))
 
-const {
-  useConversationStoreMock,
-  useConversationRuntimeStoreMock,
-  conversationState,
-} = vi.hoisted(() => {
-  const conversationState = {
-    activeConversationId: 'conv-1',
-    conversations: [
-      {
-        id: 'conv-1',
-        messages: [
-          {
-            id: 'user-1',
-            role: 'user',
-            content: 'hi',
-            timestamp: 1,
-            type: 'message',
-          },
-          {
-            id: 'assistant-1',
-            role: 'assistant',
-            content: 'done',
-            timestamp: 2,
-            type: 'message',
-            toolCalls: [],
-            usage: {
-              promptTokens: 27,
-              completionTokens: 163,
-              totalTokens: 190,
-            },
-          },
-        ],
-        status: 'idle',
-        draftAssistant: null,
-        streamingContent: '',
-        streamingReasoning: '',
-        isReasoningStreaming: false,
-        isContentStreaming: false,
-        currentToolCall: null,
-        activeToolCalls: [],
-        streamingToolArgs: '',
-        streamingToolArgsByCallId: {},
-        error: null,
-        contextWindowUsage: {
-          usedTokens: 4200,
-          maxTokens: 198000,
-          reserveTokens: 2000,
-          usagePercent: 2.1,
-          modelMaxTokens: 200000,
-        },
-        lastContextWindowUsage: {
-          usedTokens: 4200,
-          maxTokens: 198000,
-          reserveTokens: 2000,
-          usagePercent: 2.1,
-          modelMaxTokens: 200000,
-        },
-      },
-    ],
-    createNew: vi.fn(),
-    updateMessages: vi.fn(),
-    deleteAgentLoop: vi.fn(() => true),
-    setActive: vi.fn(),
-    runAgent: vi.fn(),
-    cancelAgent: vi.fn(),
-    regenerateUserMessage: vi.fn(),
-    editAndResendUserMessage: vi.fn(),
-  }
-
-  const runtimeState = {
-    runtimes: new Map([
-      [
-        'conv-1',
+const { useConversationStoreMock, useConversationRuntimeStoreMock, conversationState } = vi.hoisted(
+  () => {
+    const conversationState = {
+      activeConversationId: 'conv-1',
+      conversations: [
         {
+          id: 'conv-1',
+          messages: [
+            {
+              id: 'user-1',
+              role: 'user',
+              content: 'hi',
+              timestamp: 1,
+              type: 'message',
+            },
+            {
+              id: 'assistant-1',
+              role: 'assistant',
+              content: 'done',
+              timestamp: 2,
+              type: 'message',
+              toolCalls: [],
+              usage: {
+                promptTokens: 27,
+                completionTokens: 163,
+                totalTokens: 190,
+              },
+            },
+          ],
           status: 'idle',
+          draftAssistant: null,
+          streamingContent: '',
+          streamingReasoning: '',
+          isReasoningStreaming: false,
+          isContentStreaming: false,
+          currentToolCall: null,
+          activeToolCalls: [],
+          streamingToolArgs: '',
+          streamingToolArgsByCallId: {},
           error: null,
           contextWindowUsage: {
-            usedTokens: 832,
+            usedTokens: 4200,
             maxTokens: 198000,
             reserveTokens: 2000,
-            usagePercent: 0.42,
+            usagePercent: 2.1,
+            modelMaxTokens: 200000,
+          },
+          lastContextWindowUsage: {
+            usedTokens: 4200,
+            maxTokens: 198000,
+            reserveTokens: 2000,
+            usagePercent: 2.1,
             modelMaxTokens: 200000,
           },
         },
       ],
-    ]),
-    pendingMessageQueues: new Map(),
-    isConversationRunning: vi.fn(() => false),
-    suggestedFollowUps: new Map(),
-    clearSuggestedFollowUp: vi.fn(),
-    mountConversation: vi.fn(),
-    unmountConversation: vi.fn(),
-    getQueueDepth: vi.fn(() => 0),
-    getRunningConversations: vi.fn(() => [] as string[]),
-    removeQueuedMessage: vi.fn(),
-    updateQueuedMessage: vi.fn(),
-    moveQueuedMessage: vi.fn(),
-    getQueuedMessage: vi.fn(() => undefined),
-    resetConversationState: vi.fn(),
+      createNew: vi.fn(),
+      updateMessages: vi.fn(),
+      deleteAgentLoop: vi.fn(() => true),
+      setActive: vi.fn(),
+      runAgent: vi.fn(),
+      cancelAgent: vi.fn(),
+      regenerateUserMessage: vi.fn(),
+      editAndResendUserMessage: vi.fn(),
+    }
+
+    const runtimeState = {
+      runtimes: new Map([
+        [
+          'conv-1',
+          {
+            status: 'idle',
+            error: null,
+            contextWindowUsage: {
+              usedTokens: 832,
+              maxTokens: 198000,
+              reserveTokens: 2000,
+              usagePercent: 0.42,
+              modelMaxTokens: 200000,
+            },
+          },
+        ],
+      ]),
+      pendingMessageQueues: new Map(),
+      isConversationRunning: vi.fn(() => false),
+      suggestedFollowUps: new Map(),
+      clearSuggestedFollowUp: vi.fn(),
+      mountConversation: vi.fn(),
+      unmountConversation: vi.fn(),
+      getQueueDepth: vi.fn(() => 0),
+      getRunningConversations: vi.fn(() => [] as string[]),
+      removeQueuedMessage: vi.fn(),
+      updateQueuedMessage: vi.fn(),
+      moveQueuedMessage: vi.fn(),
+      getQueuedMessage: vi.fn(() => undefined),
+      resetConversationState: vi.fn(),
+    }
+
+    const useConversationStoreMock = ((selector: (state: typeof conversationState) => unknown) =>
+      selector(
+        conversationState
+      )) as unknown as typeof import('@/store/conversation.store').useConversationStore
+    ;(
+      useConversationStoreMock as unknown as { getState: () => typeof conversationState }
+    ).getState = () => conversationState
+
+    const useConversationRuntimeStoreMock = ((selector: (state: typeof runtimeState) => unknown) =>
+      selector(
+        runtimeState
+      )) as unknown as typeof import('@/store/conversation-runtime.store').useConversationRuntimeStore
+    ;(
+      useConversationRuntimeStoreMock as unknown as { getState: () => typeof runtimeState }
+    ).getState = () => runtimeState
+    // conversation.store.sqlite.ts subscribes to mount-count changes at import time
+    ;(
+      useConversationRuntimeStoreMock as unknown as { subscribe: ReturnType<typeof vi.fn> }
+    ).subscribe = vi.fn()
+
+    return {
+      useConversationStoreMock,
+      useConversationRuntimeStoreMock,
+      conversationState,
+    }
   }
-
-  const useConversationStoreMock = ((selector: (state: typeof conversationState) => unknown) =>
-    selector(conversationState)) as unknown as typeof import('@/store/conversation.store').useConversationStore
-  ;(useConversationStoreMock as unknown as { getState: () => typeof conversationState }).getState =
-    () => conversationState
-
-  const useConversationRuntimeStoreMock = ((selector: (state: typeof runtimeState) => unknown) =>
-    selector(runtimeState)) as unknown as typeof import('@/store/conversation-runtime.store').useConversationRuntimeStore
-  ;(useConversationRuntimeStoreMock as unknown as { getState: () => typeof runtimeState }).getState =
-    () => runtimeState
-  // conversation.store.sqlite.ts subscribes to mount-count changes at import time
-  ;(useConversationRuntimeStoreMock as unknown as { subscribe: ReturnType<typeof vi.fn> }).subscribe =
-    vi.fn()
-
-  return {
-    useConversationStoreMock,
-    useConversationRuntimeStoreMock,
-    conversationState,
-  }
-})
+)
 
 vi.mock('@/store/conversation.store', () => ({
   useConversationStore: useConversationStoreMock,
@@ -265,7 +270,9 @@ describe('ConversationView context usage source', () => {
    * from there instead of from an inline text node.
    */
   const ringLabel = () =>
-    screen.getByRole('button', { name: /conversation\.usage\.contextUsage/ }).getAttribute('aria-label')
+    screen
+      .getByRole('button', { name: /conversation\.usage\.contextUsage/ })
+      .getAttribute('aria-label')
 
   it('prefers latest assistant prompt usage after the run is idle instead of stale runtime usage', () => {
     render(<ConversationView />)
@@ -285,8 +292,11 @@ describe('ConversationView context usage source', () => {
         type: 'message',
       },
     ]
-    ;(conversationState.conversations[0] as { lastContextWindowUsage: unknown }).lastContextWindowUsage = null
-    ;(conversationState.conversations[0] as { contextWindowUsage: unknown }).contextWindowUsage = null
+    ;(
+      conversationState.conversations[0] as { lastContextWindowUsage: unknown }
+    ).lastContextWindowUsage = null
+    ;(conversationState.conversations[0] as { contextWindowUsage: unknown }).contextWindowUsage =
+      null
 
     render(<ConversationView />)
 

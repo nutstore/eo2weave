@@ -2,22 +2,24 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ToolContext } from '../tool-types'
 import { deleteExecutor } from '../delete.tool'
 
-const deleteFileMock = vi.fn<
-  (
-    path: string,
-    directoryHandle: FileSystemDirectoryHandle | null,
-    workspaceId?: string | null,
-    projectId?: string | null
-  ) => Promise<void>
->()
-const readFileMock = vi.fn<
-  (
-    path: string,
-    directoryHandle: FileSystemDirectoryHandle | null,
-    workspaceId?: string | null,
-    projectId?: string | null
-  ) => Promise<{ content: string | ArrayBuffer; metadata: { size: number; contentType: string } }>
->()
+const deleteFileMock =
+  vi.fn<
+    (
+      path: string,
+      directoryHandle: FileSystemDirectoryHandle | null,
+      workspaceId?: string | null,
+      projectId?: string | null
+    ) => Promise<void>
+  >()
+const readFileMock =
+  vi.fn<
+    (
+      path: string,
+      directoryHandle: FileSystemDirectoryHandle | null,
+      workspaceId?: string | null,
+      projectId?: string | null
+    ) => Promise<{ content: string | ArrayBuffer; metadata: { size: number; contentType: string } }>
+  >()
 const getPendingChangesMock = vi.fn<() => Array<{ id: string }>>()
 
 vi.mock('@/store/opfs.store', () => ({
@@ -126,10 +128,7 @@ describe('delete tool — directory support', () => {
   })
 
   it('deletes a directory with recursive=true', async () => {
-    const result = await deleteExecutor(
-      { path: 'src/mydir', recursive: true },
-      context
-    )
+    const result = await deleteExecutor({ path: 'src/mydir', recursive: true }, context)
     const parsed = JSON.parse(result)
 
     // Falls through to file delete since listDir not mocked to return entries

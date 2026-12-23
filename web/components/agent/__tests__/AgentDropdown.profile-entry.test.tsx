@@ -22,7 +22,7 @@ describe('AgentDropdown', () => {
         activeAgentId="default"
         setActiveAgent={vi.fn()}
         deleteAgent={vi.fn()}
-      />,
+      />
     )
 
     await user.click(screen.getByRole('button'))

@@ -121,7 +121,10 @@ describe('durable completion delivery', () => {
     f.add('bad', {
       taskStatus: 'failed',
       result: '',
-      error: { code: 'SUBAGENT_FAILED', message: 'Subagent finished without a non-empty assistant response.' },
+      error: {
+        code: 'SUBAGENT_FAILED',
+        message: 'Subagent finished without a non-empty assistant response.',
+      },
       executionTail: 'Execution tail (last 1 step, newest first):\n- tool ls: src',
     })
     await f.coordinator.flush('conv')
@@ -157,7 +160,8 @@ describe('durable completion delivery', () => {
     await f.coordinator.flush('conv')
     expect(f.rows.get('one')!.status).toBe('blocked')
     expect(f.onPhase).toHaveBeenLastCalledWith(
-      expect.objectContaining({ deliveryError: 'No receipt could be claimed' }), 'blocked'
+      expect.objectContaining({ deliveryError: 'No receipt could be claimed' }),
+      'blocked'
     )
     await f.coordinator.flush('conv')
     expect(f.dispatch).toHaveBeenCalledTimes(1)
@@ -171,7 +175,8 @@ describe('durable completion delivery', () => {
     expect(f.history).toHaveLength(2)
   })
   it.each(['processing', 'handled', 'consumed', 'suppressed'] as const)(
-    'leaves an already %s receipt unchanged when a dispatch claims nothing', async status => {
+    'leaves an already %s receipt unchanged when a dispatch claims nothing',
+    async (status) => {
       const f = fixture()
       const row = f.add('one')
       f.dispatch.mockImplementationOnce(async () => {

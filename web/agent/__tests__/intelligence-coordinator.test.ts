@@ -1,19 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { IntelligenceCoordinator } from '../intelligence-coordinator'
 
-const {
-  recommendMock,
-  getToolRecommendationsForPromptMock,
-  getProjectMock,
-  buildAgentPromptMock,
-} = vi.hoisted(() => {
-  return {
-    recommendMock: vi.fn(() => []),
-    getToolRecommendationsForPromptMock: vi.fn(() => ''),
-    getProjectMock: vi.fn(),
-    buildAgentPromptMock: vi.fn(() => 'AGENT_PROMPT'),
-  }
-})
+const { recommendMock, getToolRecommendationsForPromptMock, getProjectMock, buildAgentPromptMock } =
+  vi.hoisted(() => {
+    return {
+      recommendMock: vi.fn(() => []),
+      getToolRecommendationsForPromptMock: vi.fn(() => ''),
+      getProjectMock: vi.fn(),
+      buildAgentPromptMock: vi.fn(() => 'AGENT_PROMPT'),
+    }
+  })
 
 vi.mock('../tools/tool-recommendation', () => ({
   getRecommendationEngine: () => ({

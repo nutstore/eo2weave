@@ -27,7 +27,9 @@ export function SiteFooter({ copy }: { copy: FooterCopy }) {
           <div className="top">
             <div className="brand">
               <img src="/marketing/logo.svg" alt="" />
-              <span><BrandName name={copy.brand} /></span>
+              <span>
+                <BrandName name={copy.brand} />
+              </span>
             </div>
           </div>
           <div className="links">
@@ -37,13 +39,23 @@ export function SiteFooter({ copy }: { copy: FooterCopy }) {
                 <a href={copy.filings.icpHref} target="_blank" rel="noopener noreferrer">
                   {copy.filings.icp}
                 </a>
-                <a className="filing" href={copy.filings.policeHref} target="_blank" rel="noopener noreferrer">
+                <a
+                  className="filing"
+                  href={copy.filings.policeHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
                   <img src={copy.filings.policeIcon} alt="" />
                   <span>{copy.filings.police}</span>
                 </a>
               </span>
             )}
-            <a className="privacy" href={copy.privacyHref} target="_blank" rel="noopener noreferrer">
+            <a
+              className="privacy"
+              href={copy.privacyHref}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               {copy.privacy}
             </a>
             <a className="help" href={copy.helpHref} target="_blank" rel="noopener noreferrer">

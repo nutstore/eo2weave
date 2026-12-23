@@ -238,7 +238,10 @@ export class FSOverlayRepository {
     }))
   }
 
-  async getProjectSnapshotById(projectId: string, snapshotId: string): Promise<SnapshotRecord | null> {
+  async getProjectSnapshotById(
+    projectId: string,
+    snapshotId: string
+  ): Promise<SnapshotRecord | null> {
     const db = getSQLiteDB()
     const row = await db.queryFirst<{
       id: string
@@ -435,10 +438,9 @@ export class FSOverlayRepository {
    */
   async snapshotExists(snapshotId: string): Promise<boolean> {
     const db = getSQLiteDB()
-    const row = await db.queryFirst<{ id: string }>(
-      `SELECT id FROM fs_changesets WHERE id = ?`,
-      [snapshotId]
-    )
+    const row = await db.queryFirst<{ id: string }>(`SELECT id FROM fs_changesets WHERE id = ?`, [
+      snapshotId,
+    ])
     return row != null
   }
 
@@ -610,7 +612,9 @@ export class FSOverlayRepository {
       const baselineFsMtime =
         options?.forceUpdateMtime && requestedFsMtime > 0
           ? requestedFsMtime
-          : (existing.fs_mtime > 0 ? existing.fs_mtime : requestedFsMtime)
+          : existing.fs_mtime > 0
+            ? existing.fs_mtime
+            : requestedFsMtime
       await db.execute(
         `UPDATE fs_ops
          SET changeset_id = ?, op_type = ?, delete_mode = ?, fs_mtime = ?, updated_at = ?, error_message = NULL, review_status = 'pending'
@@ -635,7 +639,17 @@ export class FSOverlayRepository {
       `INSERT INTO fs_ops
        (id, workspace_id, changeset_id, path, op_type, delete_mode, status, review_status, fs_mtime, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?, ?, 'pending', 'pending', ?, ?, ?)`,
-      [id, workspaceId, changesetId, path, type, options?.deleteMode ?? null, requestedFsMtime, now, now]
+      [
+        id,
+        workspaceId,
+        changesetId,
+        path,
+        type,
+        options?.deleteMode ?? null,
+        requestedFsMtime,
+        now,
+        now,
+      ]
     )
     return {
       id,
@@ -733,10 +747,7 @@ export class FSOverlayRepository {
   async markSnapshotAsSynced(snapshotId: string): Promise<void> {
     const db = getSQLiteDB()
     const now = Date.now()
-    await db.execute(
-      `UPDATE fs_changesets SET synced_at = ? WHERE id = ?`,
-      [now, snapshotId]
-    )
+    await db.execute(`UPDATE fs_changesets SET synced_at = ? WHERE id = ?`, [now, snapshotId])
   }
 
   /**
@@ -752,14 +763,12 @@ export class FSOverlayRepository {
     }>
   > {
     const db = getSQLiteDB()
-    const rows = await db.queryAll<
-      {
-        snapshot_id: string
-        summary: string | null
-        created_at: number
-        op_count: number
-      }
-    >(
+    const rows = await db.queryAll<{
+      snapshot_id: string
+      summary: string | null
+      created_at: number
+      op_count: number
+    }>(
       `SELECT c.id AS snapshot_id, c.summary, c.created_at, COUNT(o.id) AS op_count
        FROM fs_changesets c
        LEFT JOIN fs_ops o ON o.changeset_id = c.id
@@ -1006,9 +1015,7 @@ export class FSOverlayRepository {
     await db.execute(`DELETE FROM fs_changesets WHERE id IN (${placeholders})`, ids)
 
     // Also purge the orphaned fs_ops rows (ON DELETE SET NULL leaves them).
-    await db.execute(
-      `DELETE FROM fs_ops WHERE changeset_id IS NULL AND status != 'pending'`
-    )
+    await db.execute(`DELETE FROM fs_ops WHERE changeset_id IS NULL AND status != 'pending'`)
 
     const workspaceIds = Array.from(new Set(rows.map((r) => r.workspace_id)))
     for (const workspaceId of workspaceIds) {
@@ -1175,10 +1182,7 @@ export class FSOverlayRepository {
     const rows = await db.queryAll<{ key: string; value: string }>(
       `SELECT key, value FROM app_settings
        WHERE key IN (?, ?)`,
-      [
-        FSOverlayRepository.SETTING_KEY_SNAPSHOT_HIGH,
-        FSOverlayRepository.SETTING_KEY_SNAPSHOT_LOW,
-      ]
+      [FSOverlayRepository.SETTING_KEY_SNAPSHOT_HIGH, FSOverlayRepository.SETTING_KEY_SNAPSHOT_LOW]
     )
 
     const defaults = {
@@ -1270,8 +1274,7 @@ export class FSOverlayRepository {
     lowWatermark?: number
   ): Promise<{ deleted: number; kept: number }> {
     const db = getSQLiteDB()
-    const { high: defaultHigh, low: defaultLow } =
-      await this.getSnapshotWatermarks()
+    const { high: defaultHigh, low: defaultLow } = await this.getSnapshotWatermarks()
     const high = highWatermark ?? defaultHigh
     const low = lowWatermark ?? defaultLow
 
@@ -1322,10 +1325,7 @@ export class FSOverlayRepository {
     // fs_snapshot_files uses ON DELETE CASCADE, so it's cleaned up
     // automatically when the changeset row is deleted (as long as
     // PRAGMA foreign_keys = ON, which the schema enforces).
-    await db.execute(
-      `DELETE FROM fs_changesets WHERE id IN (${placeholders})`,
-      snapshotIds
-    )
+    await db.execute(`DELETE FROM fs_changesets WHERE id IN (${placeholders})`, snapshotIds)
 
     return { deleted: snapshotIds.length, kept: total - snapshotIds.length }
   }

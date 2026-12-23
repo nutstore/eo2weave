@@ -41,7 +41,11 @@ vi.mock('@creatorweave/ui', () => ({
     iconButton: _iconButton,
     variant: _variant,
     ...rest
-  }: { children: ReactNode; iconButton?: boolean; variant?: string }) => (
+  }: {
+    children: ReactNode
+    iconButton?: boolean
+    variant?: string
+  }) => (
     <button type="button" {...rest}>
       {children}
     </button>

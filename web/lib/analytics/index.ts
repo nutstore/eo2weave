@@ -228,10 +228,7 @@ export function toReportableDomain(raw: string | null | undefined): string | nul
  * Call sites should treat this as fire-and-forget: it is not awaited, it has
  * no return value, and a failure here must never affect the user's action.
  */
-export function track<E extends AnalyticsEventName>(
-  event: E,
-  props?: AnalyticsEventMap[E],
-): void {
+export function track<E extends AnalyticsEventName>(event: E, props?: AnalyticsEventMap[E]): void {
   if (typeof window === 'undefined') return
   ensureInitialised()
   const collectEvent = getCollectEvent()
@@ -277,7 +274,7 @@ export function setCommonProps(props: Record<string, string | number | boolean>)
  */
 export function trackBeforeUnload<E extends AnalyticsEventName>(
   event: E,
-  props?: AnalyticsEventMap[E],
+  props?: AnalyticsEventMap[E]
 ): void {
   if (typeof window === 'undefined') return
   ensureInitialised()
@@ -317,7 +314,7 @@ export function __resetAnalyticsForTests(): void {
  */
 export function trackOnce<E extends AnalyticsEventName>(
   event: E,
-  props?: AnalyticsEventMap[E],
+  props?: AnalyticsEventMap[E]
 ): void {
   if (!analyticsActive()) return
   const key = `cw-analytics-once:${event}`
@@ -338,7 +335,7 @@ export function trackOnce<E extends AnalyticsEventName>(
  */
 export function trackOncePerDay<E extends AnalyticsEventName>(
   event: E,
-  props?: AnalyticsEventMap[E],
+  props?: AnalyticsEventMap[E]
 ): void {
   if (!analyticsActive()) return
   const key = `cw-analytics-day:${event}`

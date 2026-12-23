@@ -190,15 +190,19 @@ export interface SettingsState {
   setProviderType: (type: LLMProviderType) => void
   setModelName: (name: string) => void
   setCustomBaseUrl: (url: string) => void
-  createCustomProvider: (input: { name: string; baseUrl: string; apiMode?: CustomApiMode }) => boolean
-  updateCustomProvider: (
-    providerId: string,
-    patch: { name?: string; baseUrl?: string }
-  ) => boolean
+  createCustomProvider: (input: {
+    name: string
+    baseUrl: string
+    apiMode?: CustomApiMode
+  }) => boolean
+  updateCustomProvider: (providerId: string, patch: { name?: string; baseUrl?: string }) => boolean
   removeCustomProvider: (providerId: string) => void
   addCustomProviderModel: (providerId: string, model: string) => boolean
   removeCustomProviderModel: (providerId: string, model: string) => void
-  setCustomProviderApiMode: (providerId: string, apiMode: import('@/store/settings.store').CustomApiMode) => void
+  setCustomProviderApiMode: (
+    providerId: string,
+    apiMode: import('@/store/settings.store').CustomApiMode
+  ) => void
   setTemperature: (temp: number) => void
   setContextBudgetRatio: (ratio: number | null) => void
   setMaxIterations: (iterations: number) => void
@@ -245,38 +249,40 @@ export interface SettingsState {
   switchProviderAndModel: (providerType: LLMProviderType, modelName: string) => void
   ensureValidModelSelection: (
     providers: ReadonlyArray<AvailableProviderLike>,
-    options?: { preserveExpiredCredential?: boolean },
+    options?: { preserveExpiredCredential?: boolean }
   ) => ModelSelectionResolution
 
   /**
    * Get all providers that have a saved API key
    */
-  getAvailableProviders: () => Promise<Array<{
-    providerType: LLMProviderType
-    displayName: string
-    models: Array<{ id: string; name: string }>
-    providerKey: string
-    catalogStatus?: 'loading' | 'ready' | 'empty' | 'failed'
-    /** Authoritative model ids for this provider (registry / static list),
-     *  NOT the pinned-derived display list. Pins missing from here are stale. */
-    authoritativeIds: string[]
-    /**
-     * Whether the state snapshot this result was built from is still current.
-     * False when a newer discovery starts or provider state changes while
-     * this run is awaiting, even if no replacement run has started yet.
-     * Callers must not reconcile selection from a superseded snapshot.
-     */
-    current: boolean
-    /**
-     * Whether the RUN is current, independent of the entries (Sourcery:
-     * "Empty stale snapshots erase providers"). A superseded run that found
-     * ZERO providers maps to `[]` whose per-entry `current` flags carry no
-     * information (`[].every(...)` is true) — the UI snapshot gate must read
-     * THIS field, or an empty superseded result replaces a non-empty
-     * accepted snapshot and blanks the switcher.
-     */
-    runCurrent: boolean
-  }> & { runCurrent?: boolean }>
+  getAvailableProviders: () => Promise<
+    Array<{
+      providerType: LLMProviderType
+      displayName: string
+      models: Array<{ id: string; name: string }>
+      providerKey: string
+      catalogStatus?: 'loading' | 'ready' | 'empty' | 'failed'
+      /** Authoritative model ids for this provider (registry / static list),
+       *  NOT the pinned-derived display list. Pins missing from here are stale. */
+      authoritativeIds: string[]
+      /**
+       * Whether the state snapshot this result was built from is still current.
+       * False when a newer discovery starts or provider state changes while
+       * this run is awaiting, even if no replacement run has started yet.
+       * Callers must not reconcile selection from a superseded snapshot.
+       */
+      current: boolean
+      /**
+       * Whether the RUN is current, independent of the entries (Sourcery:
+       * "Empty stale snapshots erase providers"). A superseded run that found
+       * ZERO providers maps to `[]` whose per-entry `current` flags carry no
+       * information (`[].every(...)` is true) — the UI snapshot gate must read
+       * THIS field, or an empty superseded result replaces a non-empty
+       * accepted snapshot and blanks the switcher.
+       */
+      runCurrent: boolean
+    }> & { runCurrent?: boolean }
+  >
 
   /**
    * Restore dynamic providers from persisted customProviders on app load
@@ -310,7 +316,7 @@ export interface SettingsState {
   getStalePinnedModels: (
     providerType: string,
     availableIds: string[],
-    catalogStatus?: 'loading' | 'ready' | 'empty' | 'failed',
+    catalogStatus?: 'loading' | 'ready' | 'empty' | 'failed'
   ) => string[]
   /**
    * Remove the given ids from a provider's pinned list (and its seen
@@ -336,14 +342,9 @@ export interface SettingsState {
  * never imports settings.store today, but keeping the import lazy also
  * shortens the initial bundle).
  */
-async function persistSnapshotWatermarksToDb(
-  high: number,
-  low: number,
-): Promise<void> {
+async function persistSnapshotWatermarksToDb(high: number, low: number): Promise<void> {
   try {
-    const { getFSOverlayRepository } = await import(
-      '@/sqlite/repositories/fs-overlay.repository'
-    )
+    const { getFSOverlayRepository } = await import('@/sqlite/repositories/fs-overlay.repository')
     await getFSOverlayRepository().setSnapshotWatermarks(high, low)
   } catch (err) {
     // Don't surface to UI — the user already saw their input reflected in
@@ -351,7 +352,7 @@ async function persistSnapshotWatermarksToDb(
     // with onRehydrateStorage hydration) will reconcile.
     console.warn(
       '[SettingsStore] Failed to persist snapshot watermarks to app_settings; will retry on next set:',
-      err,
+      err
     )
   }
 }
@@ -366,9 +367,7 @@ async function persistSnapshotWatermarksToDb(
  */
 export async function hydrateSnapshotWatermarksFromDb(): Promise<void> {
   try {
-    const { getFSOverlayRepository } = await import(
-      '@/sqlite/repositories/fs-overlay.repository'
-    )
+    const { getFSOverlayRepository } = await import('@/sqlite/repositories/fs-overlay.repository')
     const wm = await getFSOverlayRepository().getSnapshotWatermarks()
     const defaults = { high: 100, low: 50 }
     // Only override when DB values differ from the localStorage defaults —
@@ -382,7 +381,7 @@ export async function hydrateSnapshotWatermarksFromDb(): Promise<void> {
   } catch (err) {
     console.warn(
       '[SettingsStore] hydrateSnapshotWatermarksFromDb failed; using Zustand defaults:',
-      err,
+      err
     )
   }
 }
@@ -391,7 +390,12 @@ export async function hydrateSnapshotWatermarksFromDb(): Promise<void> {
 function registerCustomAsDynamic(cp: CustomProviderConfig) {
   registerDynamicProvider(
     cp.id,
-    { baseURL: cp.baseUrl, modelName: cp.models[0] || '', headers: {}, apiMode: cp.apiMode || 'chat-completions' },
+    {
+      baseURL: cp.baseUrl,
+      modelName: cp.models[0] || '',
+      headers: {},
+      apiMode: cp.apiMode || 'chat-completions',
+    },
     {
       category: 'custom',
       displayName: cp.name,
@@ -404,7 +408,7 @@ function registerCustomAsDynamic(cp: CustomProviderConfig) {
         // instead of a flat 128K default.
         contextWindow: getModelContextWindow(cp.id, m),
       })),
-    },
+    }
   )
 }
 
@@ -446,7 +450,10 @@ function recordLocalWrite(): { revision: number; writerId: string } {
 }
 
 /** True when an incoming snapshot must NOT be applied over what we have. */
-function isStaleIncomingSnapshot(incomingRevision: number, incomingWriterId: string | null): boolean {
+function isStaleIncomingSnapshot(
+  incomingRevision: number,
+  incomingWriterId: string | null
+): boolean {
   if (incomingRevision !== lastSeenRevision) return incomingRevision < lastSeenRevision
   // Clock tie: the higher writer id wins. A legacy peer (older deploy)
   // carries no id — the tiebreak is impossible, so treat it as stale
@@ -489,7 +496,7 @@ const peerBaseSnapshots = new Map<string, Record<string, unknown>>()
 function mergeSnapshotOverCurrent(
   base: Record<string, unknown>,
   incoming: Record<string, unknown>,
-  current: Record<string, unknown>,
+  current: Record<string, unknown>
 ): Record<string, unknown> {
   const merged: Record<string, unknown> = { ...current }
   // A field present in the base but gone from the incoming snapshot was
@@ -541,7 +548,9 @@ function persistWritesSuppressed(): boolean {
 /** Attach run currency even when the provider list is empty. */
 function discoveryResult<T extends object>(results: T[], current: boolean) {
   const entries = results.map((result) => ({ ...result, current, runCurrent: current }))
-  return Object.defineProperty(entries, 'runCurrent', { value: current }) as typeof entries & { runCurrent: boolean }
+  return Object.defineProperty(entries, 'runCurrent', { value: current }) as typeof entries & {
+    runCurrent: boolean
+  }
 }
 
 // Invalidating a discovery also retires any pending run.
@@ -553,7 +562,9 @@ let getAvailableProvidersGeneration = 0
  * and seen-bookkeeping all read live state through it. The generation
  * gate inside keeps this safe even when a caller somehow races a new run.
  */
-async function runProviderDiscovery(get: () => SettingsState): Promise<Awaited<ReturnType<SettingsState["getAvailableProviders"]>>> {
+async function runProviderDiscovery(
+  get: () => SettingsState
+): Promise<Awaited<ReturnType<SettingsState['getAvailableProviders']>>> {
   // Generation token: concurrent discovery runs must not apply each
   // other's reconciliation. This function awaits many async steps
   // (API-key reads, dynamic imports, gateway lookups); an OLDER run
@@ -568,14 +579,17 @@ async function runProviderDiscovery(get: () => SettingsState): Promise<Awaited<R
   const { PROVIDER_META, getModelsForProvider } = await import('@/agent/providers/types')
   const { getCachedModels, getCachedModelsResult } = await import('@/agent/providers/model-store')
   const { getProviderCatalogStatus: getDynCatalogStatus } = await import('@/agent/providers/types')
-  const { canFetchModels, hasAuthoritativeStaticRegistry } = await import('@/agent/providers/model-fetcher')
+  const { canFetchModels, hasAuthoritativeStaticRegistry } =
+    await import('@/agent/providers/model-fetcher')
   let llmGatewayProviderKey: string | undefined
   try {
     const mod = await import('@/agent/providers/llm-gateway-provider')
     if (mod.isLLMGatewayConfigured()) {
       llmGatewayProviderKey = mod.LLM_GATEWAY_PROVIDER_TYPE
     }
-  } catch { /* ignore */ }
+  } catch {
+    /* ignore */
+  }
   const state = get()
   // Whether this run is still the newest one. Latched at the same two
   // gates as the sweep/reconciliation below: every provider-collection
@@ -613,13 +627,13 @@ async function runProviderDiscovery(get: () => SettingsState): Promise<Awaited<R
       // Use pinned models if available, otherwise fallback to all models
       const pinned = state.pinnedModelsByProvider[providerType]
       const allModels = getModelsForProvider(providerType)
-      const models = pinned && pinned.length > 0
-        ? pinned
-            .map((id) => {
+      const models =
+        pinned && pinned.length > 0
+          ? pinned.map((id) => {
               const found = allModels.find((m) => m.id === id)
               return found ? { id: found.id, name: found.name } : { id, name: id }
             })
-        : allModels.map((m) => ({ id: m.id, name: m.name }))
+          : allModels.map((m) => ({ id: m.id, name: m.name }))
 
       // Authoritative list = static registry + dynamic /models cache,
       // merged the same way ProviderManager's allModels does. A
@@ -637,9 +651,7 @@ async function runProviderDiscovery(get: () => SettingsState): Promise<Awaited<R
       const staticIds = new Set(allModels.map((m) => m.id.toLowerCase()))
       const authoritativeIds = [
         ...allModels.map((m) => m.id),
-        ...dynamic
-          .map((m) => m.id)
-          .filter((id) => !staticIds.has(id.toLowerCase())),
+        ...dynamic.map((m) => m.id).filter((id) => !staticIds.has(id.toLowerCase())),
       ]
 
       // Merged list is authoritative for seen bookkeeping (a pinned id
@@ -679,10 +691,8 @@ async function runProviderDiscovery(get: () => SettingsState): Promise<Awaited<R
         getCachedModelsResult(providerType, providerType),
         getCachedModelsResult(providerType),
       ]
-      const dynamicRefreshFailed =
-        cachedResults.some((r) => r?.error != null)
-      const dynamicRefreshObserved =
-        cachedResults.some((r) => r != null)
+      const dynamicRefreshFailed = cachedResults.some((r) => r?.error != null)
+      const dynamicRefreshObserved = cachedResults.some((r) => r != null)
       const refreshInformsCatalog = canFetchModels(providerType)
       // STATIC-ONLY vs EXTENSION-FED distinction (Sourcery round 8,
       // 🟠 "Extension catalog treated as empty"): `canFetchModels()` is
@@ -711,22 +721,21 @@ async function runProviderDiscovery(get: () => SettingsState): Promise<Awaited<R
       // 'failed' is missing information: the resolver defers, the
       // sweep skips, and the static floor stays visible in the UI.
       // A never-observed catalog is likewise 'failed' (unknown).
-      const catalogStatus: ModelCatalogStatus =
-        !refreshInformsCatalog
-          ? authoritativeIds.length > 0
-            ? 'ready'
-            : staticRegistryAuthoritative
-              // Static-only provider: the empty registry is the
+      const catalogStatus: ModelCatalogStatus = !refreshInformsCatalog
+        ? authoritativeIds.length > 0
+          ? 'ready'
+          : staticRegistryAuthoritative
+            ? // Static-only provider: the empty registry is the
               // authoritative answer.
-              ? 'empty'
-              // Extension-fed provider: the catalog has not been
+              'empty'
+            : // Extension-fed provider: the catalog has not been
               // reported yet — unknown, NOT authoritative-empty.
-              : 'failed'
-          : (dynamicRefreshFailed || !dynamicRefreshObserved)
-            ? 'failed'
-            : authoritativeIds.length > 0
-              ? 'ready'
-              : 'empty'
+              'failed'
+        : dynamicRefreshFailed || !dynamicRefreshObserved
+          ? 'failed'
+          : authoritativeIds.length > 0
+            ? 'ready'
+            : 'empty'
 
       results.push({
         providerType,
@@ -747,9 +756,10 @@ async function runProviderDiscovery(get: () => SettingsState): Promise<Awaited<R
     if (key) {
       // Use pinned models if available, otherwise fallback to custom provider models
       const pinned = state.pinnedModelsByProvider[cp.id]
-      const models = pinned && pinned.length > 0
-        ? pinned.map((id) => ({ id, name: id }))
-        : cp.models.map((m) => ({ id: m, name: m }))
+      const models =
+        pinned && pinned.length > 0
+          ? pinned.map((id) => ({ id, name: id }))
+          : cp.models.map((m) => ({ id: m, name: m }))
 
       // A custom provider's model list is USER-CONFIGURED, not fetched:
       // it is authoritative by construction, and an empty list means the
@@ -766,7 +776,8 @@ async function runProviderDiscovery(get: () => SettingsState): Promise<Awaited<R
   }
 
   // Check dynamically registered providers (parallel)
-  const { getDynamicProviderIds, getProviderMeta: getDynamicMeta } = await import('@/agent/providers/types')
+  const { getDynamicProviderIds, getProviderMeta: getDynamicMeta } =
+    await import('@/agent/providers/types')
   const dynamicIds = getDynamicProviderIds().filter(
     (id) => !results.some((r) => r.providerType === id) && id !== llmGatewayProviderKey
   )
@@ -778,12 +789,13 @@ async function runProviderDiscovery(get: () => SettingsState): Promise<Awaited<R
       const meta = getDynamicMeta(id)
       const pinned = state.pinnedModelsByProvider[id]
       const allModels = getModelsForProvider(id)
-      const models = pinned && pinned.length > 0
-        ? pinned.map((pid) => {
-            const found = allModels.find((m) => m.id === pid)
-            return found ? { id: found.id, name: found.name } : { id: pid, name: pid }
-          })
-        : allModels.map((m) => ({ id: m.id, name: m.name }))
+      const models =
+        pinned && pinned.length > 0
+          ? pinned.map((pid) => {
+              const found = allModels.find((m) => m.id === pid)
+              return found ? { id: found.id, name: found.name } : { id: pid, name: pid }
+            })
+          : allModels.map((m) => ({ id: m.id, name: m.name }))
 
       // Dynamic registry list is authoritative (e.g. codex-oauth models
       // registered from the extension response). Seen-bookkeeping is
@@ -819,7 +831,8 @@ async function runProviderDiscovery(get: () => SettingsState): Promise<Awaited<R
       // 'unknown' = nothing resolved in this tab yet — keep the provider
       // visible (with its registry status) instead of dropping the user's
       // persisted gateway selection.
-      const { getGatewayCredentialStatus: gwStatusFn } = await import('@/agent/providers/llm-gateway-auth')
+      const { getGatewayCredentialStatus: gwStatusFn } =
+        await import('@/agent/providers/llm-gateway-auth')
       const gwStatus = gwStatusFn()
       const gwKey = gwStatus === 'valid' || gwStatus === 'expired' || gwStatus === 'unknown'
       // A registered gateway WITHOUT its saved access-token shadow yet
@@ -836,7 +849,10 @@ async function runProviderDiscovery(get: () => SettingsState): Promise<Awaited<R
       if (!gwKey && gwRegistered) {
         results.push({
           providerType: llmGatewayProviderKey,
-          displayName: localizedProviderDisplayName(llmGatewayProviderKey, gwMeta?.displayName || 'Nutstore AI'),
+          displayName: localizedProviderDisplayName(
+            llmGatewayProviderKey,
+            gwMeta?.displayName || 'Nutstore AI'
+          ),
           models: [],
           providerKey: llmGatewayProviderKey,
           catalogStatus: getDynCatalogStatus(llmGatewayProviderKey) ?? 'failed',
@@ -846,18 +862,22 @@ async function runProviderDiscovery(get: () => SettingsState): Promise<Awaited<R
       if (gwKey) {
         const pinned = state.pinnedModelsByProvider[llmGatewayProviderKey]
         const allModels = getModelsForProvider(llmGatewayProviderKey)
-        const models = pinned && pinned.length > 0
-          ? pinned.map((pid) => {
-              const found = allModels.find((m) => m.id === pid)
-              return found ? { id: found.id, name: found.name } : { id: pid, name: pid }
-            })
-          : allModels.map((m) => ({ id: m.id, name: m.name }))
+        const models =
+          pinned && pinned.length > 0
+            ? pinned.map((pid) => {
+                const found = allModels.find((m) => m.id === pid)
+                return found ? { id: found.id, name: found.name } : { id: pid, name: pid }
+              })
+            : allModels.map((m) => ({ id: m.id, name: m.name }))
         // Seen-bookkeeping goes through a Zustand set() whose persist
         // middleware writes to localStorage. The mark itself is
         // deferred to the superseded gate below (see the built-in
         // branch), so a superseded run can no longer confirm pins
         // against a stale gateway catalog.
-        pendingSeenMarks.push({ providerType: llmGatewayProviderKey, ids: allModels.map((m) => m.id) })
+        pendingSeenMarks.push({
+          providerType: llmGatewayProviderKey,
+          ids: allModels.map((m) => m.id),
+        })
         // The registry records HOW the gateway's catalog was obtained:
         // 'ready' (fetched, non-empty), 'empty' (the gateway answered
         // and positively reports it serves no models) or 'failed' (the
@@ -869,14 +889,19 @@ async function runProviderDiscovery(get: () => SettingsState): Promise<Awaited<R
           providerType: llmGatewayProviderKey,
           // Locale-aware provider name (zh uses the Chinese product name, others: Nutstore AI);
           // helper covers the llm-gateway -> settings.gateway.name mapping.
-          displayName: localizedProviderDisplayName(llmGatewayProviderKey, gwMeta?.displayName || 'Nutstore AI'),
+          displayName: localizedProviderDisplayName(
+            llmGatewayProviderKey,
+            gwMeta?.displayName || 'Nutstore AI'
+          ),
           models,
           providerKey: llmGatewayProviderKey,
           catalogStatus,
           authoritativeIds: allModels.map((m) => m.id),
         })
       }
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
   }
 
   // Auto-remove stale pins (pinned + previously confirmed available +
@@ -918,14 +943,19 @@ async function runProviderDiscovery(get: () => SettingsState): Promise<Awaited<R
     if (r.catalogStatus === 'failed') continue
     // getStalePinnedModels guards empty lists as unknown, even when
     // an upstream provider marked its empty response successful.
-    const staleIds = current.getStalePinnedModels(r.providerType, r.authoritativeIds, r.catalogStatus)
+    const staleIds = current.getStalePinnedModels(
+      r.providerType,
+      r.authoritativeIds,
+      r.catalogStatus
+    )
     if (staleIds.length === 0) continue
-    const keep = r.providerType === current.providerType ? new Set([current.modelName]) : new Set<string>()
+    const keep =
+      r.providerType === current.providerType ? new Set([current.modelName]) : new Set<string>()
     const toRemove = staleIds.filter((id) => !keep.has(id))
     if (toRemove.length === 0) continue
     get().removePinnedModels(r.providerType, toRemove, false)
     console.info(
-      `[settings] auto-removed delisted pinned models (${r.providerType}): ${toRemove.join(', ')}`,
+      `[settings] auto-removed delisted pinned models (${r.providerType}): ${toRemove.join(', ')}`
     )
     // Hide them from this response too, so the UI never renders a pin
     // that was just auto-removed (no flash between refreshes).
@@ -972,7 +1002,9 @@ async function runProviderDiscovery(get: () => SettingsState): Promise<Awaited<R
  * correctness gate for any run that does start, and the in-flight slot is
  * cleared in `finally` so a later call always gets a fresh generation.
  */
-let providerDiscoveryInFlight: Promise<Awaited<ReturnType<SettingsState['getAvailableProviders']>>> | null = null
+let providerDiscoveryInFlight: Promise<
+  Awaited<ReturnType<SettingsState['getAvailableProviders']>>
+> | null = null
 
 /**
  * Break the single-flight slot so the NEXT `getAvailableProviders` call
@@ -1209,9 +1241,7 @@ export const useSettingsStore = create<SettingsState, [['zustand/persist', unkno
       setCustomProviderApiMode: (providerId, apiMode) => {
         set((state) => ({
           customProviders: state.customProviders.map((provider) =>
-            provider.id === providerId
-              ? { ...provider, apiMode, updatedAt: Date.now() }
-              : provider
+            provider.id === providerId ? { ...provider, apiMode, updatedAt: Date.now() } : provider
           ),
         }))
 
@@ -1228,9 +1258,7 @@ export const useSettingsStore = create<SettingsState, [['zustand/persist', unkno
       setMaxIterations: (maxIterations) =>
         set({
           maxIterations:
-            maxIterations === 0
-              ? 0
-              : Math.max(1, Math.min(100, Math.round(maxIterations))),
+            maxIterations === 0 ? 0 : Math.max(1, Math.min(100, Math.round(maxIterations))),
         }),
       setEnableThinking: (enableThinking) => set({ enableThinking }),
       setThinkingLevel: (thinkingLevel) => set({ thinkingLevel }),
@@ -1285,16 +1313,15 @@ export const useSettingsStore = create<SettingsState, [['zustand/persist', unkno
         // hand it to `resolveDispatchApiKey`, which resolves the shared session
         // instead of reading the store.
         const apiKeyProviderKey =
-          providerType === 'llm-gateway'
-            ? getGatewayDispatchCredentialKey()
-            : providerType
+          providerType === 'llm-gateway' ? getGatewayDispatchCredentialKey() : providerType
 
         return {
           apiKeyProviderKey,
           baseUrl: config.baseURL,
-          modelName: providerType === state.providerType
-            ? state.modelName || config.modelName
-            : config.modelName,
+          modelName:
+            providerType === state.providerType
+              ? state.modelName || config.modelName
+              : config.modelName,
         }
       },
 
@@ -1314,7 +1341,11 @@ export const useSettingsStore = create<SettingsState, [['zustand/persist', unkno
           return false
         }
 
-        if (isCustomProviderType(state.providerType) && state.providerType !== 'llm-gateway' && effective.baseUrl) {
+        if (
+          isCustomProviderType(state.providerType) &&
+          state.providerType !== 'llm-gateway' &&
+          effective.baseUrl
+        ) {
           credentialRegistry.commit(providerKey, { kind: 'valid' })
           return true
         }
@@ -1329,11 +1360,15 @@ export const useSettingsStore = create<SettingsState, [['zustand/persist', unkno
         const current = credentialRegistry.getState(providerKey)
         if (current.kind === 'valid' || current.kind === 'missing') return current.kind === 'valid'
         if (!credentialRegistry.hasResolver(providerKey)) {
-          credentialRegistry.registerResolver(providerKey, async () => {
-            const { loadApiKey } = await import('@/security/api-key-store')
-            const key = await loadApiKey(providerKey)
-            return { kind: key ? 'valid' : 'missing' }
-          }, { restartable: true })
+          credentialRegistry.registerResolver(
+            providerKey,
+            async () => {
+              const { loadApiKey } = await import('@/security/api-key-store')
+              const key = await loadApiKey(providerKey)
+              return { kind: key ? 'valid' : 'missing' }
+            },
+            { restartable: true }
+          )
         }
         return (await credentialRegistry.resolve(providerKey)).kind === 'valid'
       },
@@ -1374,7 +1409,8 @@ export const useSettingsStore = create<SettingsState, [['zustand/persist', unkno
           // credential verdict has to be dropped here too — the same stale
           // "no key" replay described in switchProviderAndModel below (#277).
           if (!credentialStillApplies) {
-            if (override.providerType !== 'llm-gateway') credentialRegistry.commit(override.providerType, { kind: 'unknown' })
+            if (override.providerType !== 'llm-gateway')
+              credentialRegistry.commit(override.providerType, { kind: 'unknown' })
             void get().checkHasApiKey()
           }
         }
@@ -1412,7 +1448,7 @@ export const useSettingsStore = create<SettingsState, [['zustand/persist', unkno
           credentialRegistry.commit(newProviderType, { kind: 'unknown' })
         }
         void get().checkHasApiKey(
-          newProviderType === 'llm-gateway' && !credentialStillApplies ? { flush: true } : undefined,
+          newProviderType === 'llm-gateway' && !credentialStillApplies ? { flush: true } : undefined
         )
       },
 
@@ -1445,7 +1481,10 @@ export const useSettingsStore = create<SettingsState, [['zustand/persist', unkno
           },
           ...(isCustomProviderType(resolution.providerType)
             ? {
-                customBaseUrl: current.customProviders.find((provider) => provider.id === resolution.providerType)?.baseUrl ?? current.customBaseUrl,
+                customBaseUrl:
+                  current.customProviders.find(
+                    (provider) => provider.id === resolution.providerType
+                  )?.baseUrl ?? current.customBaseUrl,
               }
             : {}),
         })
@@ -1546,16 +1585,22 @@ export const useSettingsStore = create<SettingsState, [['zustand/persist', unkno
         // Even a successful empty response is insufficient evidence that
         // every previously seen pin was removed. A non-empty list can prove
         // that a particular previously seen ID is absent.
-        if (catalogStatus === 'failed' || catalogStatus === 'loading' ||
-            (providerType === 'llm-gateway' && catalogStatus === 'empty')) return []
+        if (
+          catalogStatus === 'failed' ||
+          catalogStatus === 'loading' ||
+          (providerType === 'llm-gateway' && catalogStatus === 'empty')
+        )
+          return []
         if (availableIds.length === 0) return []
         const state = get()
         const pinned = state.pinnedModelsByProvider[providerType] || []
         const seen = new Set(state.pinnedSeenByProvider[providerType] || [])
         const available = new Set(availableIds)
-        return pinned.filter((id) =>
-          seen.has(id) && !available.has(id) &&
-          !(providerType === state.providerType && id === state.modelName)
+        return pinned.filter(
+          (id) =>
+            seen.has(id) &&
+            !available.has(id) &&
+            !(providerType === state.providerType && id === state.modelName)
         )
       },
 
@@ -1623,7 +1668,12 @@ export const useSettingsStore = create<SettingsState, [['zustand/persist', unkno
             try {
               const raw = typeof value === 'string' ? value : JSON.stringify(value)
               const parsed = JSON.parse(raw) as { state?: Record<string, unknown> } | null
-              if (parsed && typeof parsed === 'object' && parsed.state && typeof parsed.state === 'object') {
+              if (
+                parsed &&
+                typeof parsed === 'object' &&
+                parsed.state &&
+                typeof parsed.state === 'object'
+              ) {
                 const stamp = recordLocalWrite()
                 parsed.state.__settingsWriteRevision = stamp.revision
                 parsed.state.__settingsWriterId = stamp.writerId
@@ -1651,7 +1701,7 @@ export const useSettingsStore = create<SettingsState, [['zustand/persist', unkno
         if (!persistedState || typeof persistedState !== 'object') {
           return {} as PersistedSettingsState
         }
-        let next = { ...persistedState as Record<string, unknown> }
+        let next = { ...(persistedState as Record<string, unknown>) }
         // Older snapshots may contain runtime-only verdicts. Rehydrate only
         // durable configuration; credential state is reconstructed locally.
         delete next.hasApiKey
@@ -1748,20 +1798,29 @@ function bindSelectedCredential(): void {
     const current = useSettingsStore.getState()
     if (current.providerType !== selectedKey) return
     const verdict = credentialRegistry.getState(selectedKey)
-    const modelCredentialStatus = current.providerType === 'llm-gateway'
-      ? verdict.kind === 'valid' || verdict.kind === 'missing' || verdict.kind === 'expired'
-        ? verdict.kind : 'unknown'
-      : 'unknown'
+    const modelCredentialStatus =
+      current.providerType === 'llm-gateway'
+        ? verdict.kind === 'valid' || verdict.kind === 'missing' || verdict.kind === 'expired'
+          ? verdict.kind
+          : 'unknown'
+        : 'unknown'
     const projection = {
       hasApiKey: verdict.kind === 'valid',
       hasApiKeyLoaded: verdict.kind !== 'unknown',
       modelCredentialStatus,
     } as const
-    if (current.hasApiKey === projection.hasApiKey &&
-        current.hasApiKeyLoaded === projection.hasApiKeyLoaded &&
-        current.modelCredentialStatus === projection.modelCredentialStatus) return
+    if (
+      current.hasApiKey === projection.hasApiKey &&
+      current.hasApiKeyLoaded === projection.hasApiKeyLoaded &&
+      current.modelCredentialStatus === projection.modelCredentialStatus
+    )
+      return
     suppressPersistWrites++
-    try { useSettingsStore.setState(projection) } finally { suppressPersistWrites-- }
+    try {
+      useSettingsStore.setState(projection)
+    } finally {
+      suppressPersistWrites--
+    }
   }
   const bind = (providerType: string) => {
     const key = providerType
@@ -1875,7 +1934,10 @@ function isSyncMetadataKey(key: string): boolean {
  * Only remove providers from the previous customProviders list; session
  * providers such as llm-gateway and codex-oauth have separate lifecycle owners.
  */
-function syncDynamicRegistryWithSnapshot(incoming: CustomProviderConfig[], previous: CustomProviderConfig[]): void {
+function syncDynamicRegistryWithSnapshot(
+  incoming: CustomProviderConfig[],
+  previous: CustomProviderConfig[]
+): void {
   const incomingIds = new Set(incoming.map((cp) => cp.id))
   for (const cp of incoming) {
     registerCustomAsDynamic(cp)
@@ -1915,13 +1977,18 @@ function restoreCurrentSnapshotToStorage(): void {
       enableWebMCP: current.enableWebMCP as boolean,
       snapshotHighWatermark: current.snapshotHighWatermark as number,
       snapshotLowWatermark: current.snapshotLowWatermark as number,
-      modelOverridesByWorkspace: current.modelOverridesByWorkspace as PersistedSettingsState['modelOverridesByWorkspace'],
-      lastUsedModelByProvider: current.lastUsedModelByProvider as PersistedSettingsState['lastUsedModelByProvider'],
+      modelOverridesByWorkspace:
+        current.modelOverridesByWorkspace as PersistedSettingsState['modelOverridesByWorkspace'],
+      lastUsedModelByProvider:
+        current.lastUsedModelByProvider as PersistedSettingsState['lastUsedModelByProvider'],
       imageGenModel: current.imageGenModel as string,
       imageGenAspectRatio: current.imageGenAspectRatio as string,
-      pinnedModelsByProvider: current.pinnedModelsByProvider as PersistedSettingsState['pinnedModelsByProvider'],
-      pinnedSeenByProvider: current.pinnedSeenByProvider as PersistedSettingsState['pinnedSeenByProvider'],
-      agentLoopNotifications: current.agentLoopNotifications as PersistedSettingsState['agentLoopNotifications'],
+      pinnedModelsByProvider:
+        current.pinnedModelsByProvider as PersistedSettingsState['pinnedModelsByProvider'],
+      pinnedSeenByProvider:
+        current.pinnedSeenByProvider as PersistedSettingsState['pinnedSeenByProvider'],
+      agentLoopNotifications:
+        current.agentLoopNotifications as PersistedSettingsState['agentLoopNotifications'],
     }
     Object.assign(snapshot, persistedShape)
     // Route through the same storage wrapper the persist middleware uses so
@@ -1932,9 +1999,13 @@ function restoreCurrentSnapshotToStorage(): void {
       window.localStorage.setItem(
         'bfosa-settings',
         JSON.stringify({
-          state: { ...snapshot, __settingsWriteRevision: stamp.revision, __settingsWriterId: stamp.writerId },
+          state: {
+            ...snapshot,
+            __settingsWriteRevision: stamp.revision,
+            __settingsWriterId: stamp.writerId,
+          },
           version: SETTINGS_PERSIST_VERSION,
-        }),
+        })
       )
     }
   } catch {
@@ -1951,8 +2022,11 @@ function setupCrossTabSettingsSync(): void {
         const { provider } = JSON.parse(e.newValue) as { provider?: unknown }
         if (typeof provider !== 'string' || !isApiKeyProviderIdentity(provider)) return
         credentialRegistry.commit(provider, { kind: 'unknown' })
-        if (useSettingsStore.getState().providerType === provider) void useSettingsStore.getState().checkHasApiKey()
-      } catch { /* Ignore malformed notifications. */ }
+        if (useSettingsStore.getState().providerType === provider)
+          void useSettingsStore.getState().checkHasApiKey()
+      } catch {
+        /* Ignore malformed notifications. */
+      }
       return
     }
     if (e.key !== 'bfosa-settings' || e.newValue == null) return
@@ -1960,7 +2034,10 @@ function setupCrossTabSettingsSync(): void {
     // all read the same envelope.
     let parsed: { state?: Record<string, unknown>; version?: unknown } | null = null
     try {
-      parsed = JSON.parse(e.newValue) as { state?: Record<string, unknown>; version?: unknown } | null
+      parsed = JSON.parse(e.newValue) as {
+        state?: Record<string, unknown>
+        version?: unknown
+      } | null
     } catch {
       // Malformed snapshot from an older version mid-migration — ignore; the
       // next legitimate write re-triggers this handler.
@@ -1976,10 +2053,7 @@ function setupCrossTabSettingsSync(): void {
     // silently resurrect old settings. So alongside skipping the event we
     // REPAIR storage: re-serialize our current (newer) state over the stale
     // snapshot the old tab just wrote.
-    if (
-      typeof parsed.version === 'number' &&
-      parsed.version < SETTINGS_PERSIST_VERSION
-    ) {
+    if (typeof parsed.version === 'number' && parsed.version < SETTINGS_PERSIST_VERSION) {
       restoreCurrentSnapshotToStorage()
       return
     }
@@ -2058,8 +2132,10 @@ function setupCrossTabSettingsSync(): void {
         providerType: useSettingsStore.getState().providerType,
         modelName: useSettingsStore.getState().modelName,
       }
-      const pinsChanged = applied.pinnedModelsByProvider !== undefined &&
-        JSON.stringify(applied.pinnedModelsByProvider) !== JSON.stringify(current.pinnedModelsByProvider)
+      const pinsChanged =
+        applied.pinnedModelsByProvider !== undefined &&
+        JSON.stringify(applied.pinnedModelsByProvider) !==
+          JSON.stringify(current.pinnedModelsByProvider)
       if (pinsChanged) invalidateProviderDiscovery()
       suppressPersistWrites++
       try {
@@ -2078,11 +2154,13 @@ function setupCrossTabSettingsSync(): void {
       // Keep the dynamic provider registry in step with the APPLIED snapshot
       // (a merge may have dropped peer provider fields this writer never
       // touched) so cross-tab custom-provider edits are usable here.
-      if (Array.isArray(applied.customProviders) &&
-          JSON.stringify(applied.customProviders) !== JSON.stringify(current.customProviders)) {
+      if (
+        Array.isArray(applied.customProviders) &&
+        JSON.stringify(applied.customProviders) !== JSON.stringify(current.customProviders)
+      ) {
         syncDynamicRegistryWithSnapshot(
           applied.customProviders as CustomProviderConfig[],
-          current.customProviders as CustomProviderConfig[],
+          current.customProviders as CustomProviderConfig[]
         )
       }
       // Runtime-only credential state is NOT part of the persisted snapshot,

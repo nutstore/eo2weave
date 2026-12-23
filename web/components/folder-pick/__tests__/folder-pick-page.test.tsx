@@ -39,10 +39,13 @@ describe('folder-pick page handoff', () => {
     mocks.projectId = 'project-folder-test'
     mocks.save.mockResolvedValue(undefined)
     mocks.park.mockResolvedValue('pick-photos')
-    vi.stubGlobal('BroadcastChannel', class {
-      postMessage = mocks.postMessage
-      close = mocks.closeChannel
-    })
+    vi.stubGlobal(
+      'BroadcastChannel',
+      class {
+        postMessage = mocks.postMessage
+        close = mocks.closeChannel
+      }
+    )
     vi.spyOn(window, 'close').mockImplementation(() => {})
     vi.spyOn(console, 'error').mockImplementation(() => {})
   })
@@ -63,14 +66,21 @@ describe('folder-pick page handoff', () => {
     expect(await screen.findByText('folderPick.done')).toBeInTheDocument()
     expect(mocks.park).toHaveBeenCalledWith(handle, 'project-folder-test')
     expect(mocks.save).not.toHaveBeenCalled()
-    expect(mocks.postMessage).toHaveBeenCalledWith({ type: 'folder-picked', name: 'photos', pickId: 'pick-photos', projectId: 'project-folder-test' })
+    expect(mocks.postMessage).toHaveBeenCalledWith({
+      type: 'folder-picked',
+      name: 'photos',
+      pickId: 'pick-photos',
+      projectId: 'project-folder-test',
+    })
     expect(mocks.closeChannel).toHaveBeenCalledOnce()
     expect(window.close).not.toHaveBeenCalled()
     expect(timeout.mock.calls.some(([, delay]) => delay === 300)).toBe(false)
   })
 
   it('does not persist or broadcast an unreadable picked directory', async () => {
-    mocks.pick.mockResolvedValue(directory(new DOMException('Directory access denied', 'NotAllowedError')))
+    mocks.pick.mockResolvedValue(
+      directory(new DOMException('Directory access denied', 'NotAllowedError'))
+    )
     render(<FolderPickPage />)
     await userEvent.setup().click(screen.getByText('folderPick.choose'))
 
@@ -96,7 +106,9 @@ describe('folder-pick page handoff', () => {
 
   it('reports broadcast failure rather than displaying completion', async () => {
     mocks.pick.mockResolvedValue(directory())
-    mocks.postMessage.mockImplementation(() => { throw new Error('Channel unavailable') })
+    mocks.postMessage.mockImplementation(() => {
+      throw new Error('Channel unavailable')
+    })
     render(<FolderPickPage />)
     await userEvent.setup().click(screen.getByText('folderPick.choose'))
 

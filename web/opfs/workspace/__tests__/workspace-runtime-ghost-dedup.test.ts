@@ -218,12 +218,16 @@ describe('areFileContentsEqual', () => {
 
   it('handles mixed string and ArrayBuffer (same byte content)', async () => {
     const runtime = new WorkspaceRuntime('w1', {} as FileSystemDirectoryHandle, '/tmp') as any
-    expect(await runtime.areFileContentsEqual('hello', new TextEncoder().encode('hello').buffer)).toBe(true)
+    expect(
+      await runtime.areFileContentsEqual('hello', new TextEncoder().encode('hello').buffer)
+    ).toBe(true)
   })
 
   it('handles mixed string and ArrayBuffer (different content)', async () => {
     const runtime = new WorkspaceRuntime('w1', {} as FileSystemDirectoryHandle, '/tmp') as any
-    expect(await runtime.areFileContentsEqual('hello', new TextEncoder().encode('world').buffer)).toBe(false)
+    expect(
+      await runtime.areFileContentsEqual('hello', new TextEncoder().encode('world').buffer)
+    ).toBe(false)
   })
 
   it('handles empty content', async () => {

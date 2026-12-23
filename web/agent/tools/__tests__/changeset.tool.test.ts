@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ToolContext } from '../tool-types'
-import { createCheckpointExecutor, detectConflictsExecutor, rollbackCheckpointExecutor } from '../changeset.tool'
+import {
+  createCheckpointExecutor,
+  detectConflictsExecutor,
+  rollbackCheckpointExecutor,
+} from '../changeset.tool'
 
 /**
  * Mock boundary: changeset tools resolve their workspace via
@@ -47,7 +51,8 @@ vi.mock('../tool-utils', async (importOriginal) => {
   }
 })
 
-let resolveNativeDirectoryHandleForPathMock: ((...args: unknown[]) => Promise<unknown>) | null = null
+let resolveNativeDirectoryHandleForPathMock: ((...args: unknown[]) => Promise<unknown>) | null =
+  null
 
 const context: ToolContext = {
   directoryHandle: null,

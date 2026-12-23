@@ -41,19 +41,19 @@ export function SnapshotApprovalDialog({
         <BrandDialogBody>
           <p
             className="text-sm text-secondary"
-            dangerouslySetInnerHTML={{ __html: t('sidebar.snapshotApproval.description', { count: pendingCount }) }}
+            dangerouslySetInnerHTML={{
+              __html: t('sidebar.snapshotApproval.description', { count: pendingCount }),
+            }}
           />
         </BrandDialogBody>
         <BrandDialogFooter>
           <BrandButton variant="ghost" disabled={isSyncing} onClick={() => onOpenChange(false)}>
             {t('sidebar.snapshotApproval.cancel')}
           </BrandButton>
-          <BrandButton
-            variant="primary"
-            disabled={isSyncing}
-            onClick={onConfirm}
-          >
-            {isSyncing ? t('sidebar.snapshotApproval.processing') : t('sidebar.snapshotApproval.confirm')}
+          <BrandButton variant="primary" disabled={isSyncing} onClick={onConfirm}>
+            {isSyncing
+              ? t('sidebar.snapshotApproval.processing')
+              : t('sidebar.snapshotApproval.confirm')}
           </BrandButton>
         </BrandDialogFooter>
       </BrandDialogContent>

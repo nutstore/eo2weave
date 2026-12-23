@@ -52,7 +52,11 @@ export function groupMessagesIntoTurns(messages: Message[]): Turn[] {
     if (isConversationUserMessage(msg)) {
       flushAssistant()
       turns.push({ type: 'user', message: msg })
-    } else if (type === 'assistant_output' || type === 'run_changes' || type === 'context_summary') {
+    } else if (
+      type === 'assistant_output' ||
+      type === 'run_changes' ||
+      type === 'context_summary'
+    ) {
       if (!currentAssistant) {
         currentAssistant = []
       }
@@ -68,9 +72,9 @@ function aggregateUsage(messages: Message[]): MessageUsage | null {
   // Find the last assistant message with usage (for per-message display + cache)
   let lastUsage: MessageUsage | null = null
   // Accumulate three independent counters across all LLM calls in this turn
-  let accInput = 0       // non-cache input (promptTokens, the "fresh" portion)
-  let accCache = 0       // cache-read input (cacheReadTokens, the discounted portion)
-  let accCompletion = 0  // output (completionTokens)
+  let accInput = 0 // non-cache input (promptTokens, the "fresh" portion)
+  let accCache = 0 // cache-read input (cacheReadTokens, the discounted portion)
+  let accCompletion = 0 // output (completionTokens)
 
   for (let i = messages.length - 1; i >= 0; i--) {
     const usage = messages[i].usage

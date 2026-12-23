@@ -102,10 +102,17 @@ describe('ToolCallDisplay — pending question card', () => {
     // "the agent asked and I answered" for a question that was never asked.
     render(
       <ToolCallDisplay
-        toolCall={toolCall('ask_user_question', { question: 'Apply migrations?', type: 'yes_no', options: [{ label: 'x' }] })}
+        toolCall={toolCall('ask_user_question', {
+          question: 'Apply migrations?',
+          type: 'yes_no',
+          options: [{ label: 'x' }],
+        })}
         result={JSON.stringify({
           ok: false,
-          error: { code: 'INVALID_INPUT', message: 'Parameter "options" is not allowed when type is "yes_no".' },
+          error: {
+            code: 'INVALID_INPUT',
+            message: 'Parameter "options" is not allowed when type is "yes_no".',
+          },
         })}
         conversationId="conv-a"
       />

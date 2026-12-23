@@ -34,7 +34,9 @@ describe('useOPFSStore refresh race', () => {
 
   it('ignores stale refresh result from previous workspace after switch', async () => {
     const workspaceA = {
-      getPendingChanges: vi.fn(() => [{ id: 'a1', path: 'a.txt', type: 'modify', fsMtime: 1, timestamp: 1 }]),
+      getPendingChanges: vi.fn(() => [
+        { id: 'a1', path: 'a.txt', type: 'modify', fsMtime: 1, timestamp: 1 },
+      ]),
       getCachedPaths: vi.fn(() => ['a.txt']),
       getApprovedNotSyncedPaths: vi.fn(async () => {
         await sleep(80)
@@ -43,7 +45,9 @@ describe('useOPFSStore refresh race', () => {
     }
 
     const workspaceB = {
-      getPendingChanges: vi.fn(() => [{ id: 'b1', path: 'b.txt', type: 'modify', fsMtime: 1, timestamp: 1 }]),
+      getPendingChanges: vi.fn(() => [
+        { id: 'b1', path: 'b.txt', type: 'modify', fsMtime: 1, timestamp: 1 },
+      ]),
       getCachedPaths: vi.fn(() => ['b.txt']),
       getApprovedNotSyncedPaths: vi.fn(async () => new Set<string>(['b.txt'])),
     }

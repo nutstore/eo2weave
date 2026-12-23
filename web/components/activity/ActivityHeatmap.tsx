@@ -26,10 +26,7 @@ type ActivityRange = '1m' | '3m' | '6m' | '1y'
 
 const RANGE_STORAGE_KEY = 'creatorweave:activity-heatmap:range'
 
-const RANGE_CONFIG: Record<
-  ActivityRange,
-  { weeks: number; days: number; i18nKey: string }
-> = {
+const RANGE_CONFIG: Record<ActivityRange, { weeks: number; days: number; i18nKey: string }> = {
   '1m': { weeks: 5, days: 30, i18nKey: '1m' },
   '3m': { weeks: 13, days: 90, i18nKey: '3m' },
   '6m': { weeks: 26, days: 180, i18nKey: '6m' },
@@ -126,7 +123,11 @@ async function fetchActivityData(range: ActivityRange): Promise<Map<string, RawD
   const map = new Map<string, RawDayRow>()
 
   const emptyRow = (day: string): RawDayRow => ({
-    day, docs: 0, docRecords: '', chats: 0, chatRecords: '',
+    day,
+    docs: 0,
+    docRecords: '',
+    chats: 0,
+    chatRecords: '',
   })
 
   try {
@@ -152,7 +153,8 @@ async function fetchActivityData(range: ActivityRange): Promise<Map<string, RawD
       [since]
     )
     for (const r of docRows) {
-      if (r.day) map.set(r.day, { ...emptyRow(r.day), docs: r.docs, docRecords: r.docRecords || '' })
+      if (r.day)
+        map.set(r.day, { ...emptyRow(r.day), docs: r.docs, docRecords: r.docRecords || '' })
     }
   } catch (e) {
     if (process.env.NODE_ENV !== 'production') console.warn('[activity] docs query failed', e)
@@ -466,7 +468,9 @@ export function ActivityHeatmap() {
   const [data, setData] = useState<Map<string, RawDayRow>>(new Map())
   const [loaded, setLoaded] = useState(false)
   const [hoveredCell, setHoveredCell] = useState<DayCell | null>(null)
-  const [tooltipPos, setTooltipPos] = useState<{ x: number; y: number; flipped: boolean } | null>(null)
+  const [tooltipPos, setTooltipPos] = useState<{ x: number; y: number; flipped: boolean } | null>(
+    null
+  )
   const [selectedDate, setSelectedDate] = useState<string | null>(null)
   const [loadError, setLoadError] = useState(false)
   const [retryKey, setRetryKey] = useState(0)
@@ -514,12 +518,15 @@ export function ActivityHeatmap() {
     setRetryKey((k) => k + 1)
   }, [])
 
-  const handleRangeChange = useCallback((next: ActivityRange) => {
-    if (next === range) return
-    setRange(next)
-    setSelectedDate(null)
-    persistRange(next)
-  }, [range])
+  const handleRangeChange = useCallback(
+    (next: ActivityRange) => {
+      if (next === range) return
+      setRange(next)
+      setSelectedDate(null)
+      persistRange(next)
+    },
+    [range]
+  )
 
   const { weeks, totalDocs, totalChats, activeDays } = useMemo(
     () => buildGrid(data, RANGE_CONFIG[range].weeks),
@@ -565,9 +572,7 @@ export function ActivityHeatmap() {
           ? `hsl(${h}, ${Math.max(5, s * 0.2)}%, 14%)`
           : `hsl(${h}, ${Math.max(5, s * 0.2)}%, 94%)`
       }
-      const lightnessShift = isDark
-        ? [0, 12, 8, 4, -2][level]
-        : [0, -8, -14, -22, -32][level]
+      const lightnessShift = isDark ? [0, 12, 8, 4, -2][level] : [0, -8, -14, -22, -32][level]
       return `hsl(${h}, ${Math.min(80, s * 1.2)}%, ${l + lightnessShift}%)`
     },
     [isDark]
@@ -600,22 +605,19 @@ export function ActivityHeatmap() {
     return labels
   }, [weeks, t])
 
-  const handleCellHover = useCallback(
-    (cell: DayCell, el: HTMLElement) => {
-      setHoveredCell(cell)
-      const rect = el.getBoundingClientRect()
-      const vw = typeof window !== 'undefined' ? window.innerWidth : 9999
-      // Center horizontally but clamp so the tooltip (est. ~140px wide) doesn't
-      // overflow off-screen on the rightmost cells.
-      const centerX = rect.left + rect.width / 2
-      const clampedX = Math.max(80, Math.min(vw - 80, centerX))
-      // Flip below the cell if there isn't room above
-      const flipped = rect.top < TOOLTIP_OFFSET_Y + 40
-      const y = flipped ? rect.bottom + 8 : rect.top - TOOLTIP_OFFSET_Y
-      setTooltipPos({ x: clampedX, y, flipped })
-    },
-    []
-  )
+  const handleCellHover = useCallback((cell: DayCell, el: HTMLElement) => {
+    setHoveredCell(cell)
+    const rect = el.getBoundingClientRect()
+    const vw = typeof window !== 'undefined' ? window.innerWidth : 9999
+    // Center horizontally but clamp so the tooltip (est. ~140px wide) doesn't
+    // overflow off-screen on the rightmost cells.
+    const centerX = rect.left + rect.width / 2
+    const clampedX = Math.max(80, Math.min(vw - 80, centerX))
+    // Flip below the cell if there isn't room above
+    const flipped = rect.top < TOOLTIP_OFFSET_Y + 40
+    const y = flipped ? rect.bottom + 8 : rect.top - TOOLTIP_OFFSET_Y
+    setTooltipPos({ x: clampedX, y, flipped })
+  }, [])
 
   const handleCellLeave = useCallback(() => {
     setHoveredCell(null)
@@ -703,7 +705,7 @@ export function ActivityHeatmap() {
           {t('projectHome.activity.retry')}
         </button>
       </div>,
-      true,
+      true
     )
   }
 
@@ -713,7 +715,7 @@ export function ActivityHeatmap() {
         <div className="h-3 w-3 animate-spin rounded-full border-2 border-primary/30 border-t-primary" />
         <span className="text-[11px] text-muted-foreground">{t('common.loading')}</span>
       </div>,
-      true,
+      true
     )
   }
 
@@ -802,9 +804,7 @@ export function ActivityHeatmap() {
 
             {/* Footer: hint (empty range) + legend */}
             <div className="activity-heat-footer">
-              {isEmpty && (
-                <p className="activity-hint">{t('projectHome.activity.hint')}</p>
-              )}
+              {isEmpty && <p className="activity-hint">{t('projectHome.activity.hint')}</p>}
               <div className="heat-legend">
                 <span>{t('projectHome.activity.less')}</span>
                 {levelColors.map((c, i) => (
@@ -815,7 +815,14 @@ export function ActivityHeatmap() {
             </div>
 
             {/* Mobile bar chart (recent 14 days) */}
-            <MobileBarChart weeks={weeks} colors={levelColors} selectedDate={selectedDate} onSelect={handleCellClick} dayLabels={dayLabels} t={t} />
+            <MobileBarChart
+              weeks={weeks}
+              colors={levelColors}
+              selectedDate={selectedDate}
+              onSelect={handleCellClick}
+              dayLabels={dayLabels}
+              t={t}
+            />
 
             {/* Day detail expansion panel */}
             {selectedCell && (
@@ -826,13 +833,13 @@ export function ActivityHeatmap() {
               />
             )}
           </div>
-        </>,
+        </>
       )}
 
       {/* Tooltip rendered outside the card to avoid overflow clipping */}
       {hoveredCell && tooltipPos && (
         <div
-          className="fixed pointer-events-none"
+          className="pointer-events-none fixed"
           style={{
             left: tooltipPos.x,
             top: tooltipPos.y,
@@ -841,7 +848,7 @@ export function ActivityHeatmap() {
           }}
         >
           <div
-            className="rounded-lg px-3 py-2 text-xs whitespace-nowrap"
+            className="whitespace-nowrap rounded-lg px-3 py-2 text-xs"
             style={{
               backgroundColor: isDark ? 'rgba(28, 28, 30, 0.95)' : 'rgba(255, 255, 255, 0.95)',
               color: isDark ? 'rgba(255,255,255,0.9)' : 'rgba(0,0,0,0.85)',
@@ -852,29 +859,35 @@ export function ActivityHeatmap() {
               WebkitBackdropFilter: 'blur(8px)',
             }}
           >
-            <div className="font-medium" style={{ marginBottom: hoveredCell.docs > 0 || hoveredCell.chats > 0 ? 4 : 0 }}>
+            <div
+              className="font-medium"
+              style={{ marginBottom: hoveredCell.docs > 0 || hoveredCell.chats > 0 ? 4 : 0 }}
+            >
               {hoveredCell.date}
             </div>
             {hoveredCell.docs > 0 || hoveredCell.chats > 0 ? (
               <>
                 {hoveredCell.docs > 0 && (
                   <div className="flex items-center gap-1.5 opacity-85">
-                    <FileText className="w-2.5 h-2.5" />
+                    <FileText className="h-2.5 w-2.5" />
                     {hoveredCell.docs} {t('projectHome.activity.docsLabel')}
                   </div>
                 )}
                 {hoveredCell.chats > 0 && (
                   <div className="flex items-center gap-1.5 opacity-85">
-                    <MessageSquare className="w-2.5 h-2.5" />
+                    <MessageSquare className="h-2.5 w-2.5" />
                     {hoveredCell.chats} {t('projectHome.activity.chatsLabel')}
                   </div>
                 )}
-                <div className="opacity-50 mt-1 pt-1" style={{ borderTop: '1px solid currentColor', fontSize: 10 }}>
+                <div
+                  className="mt-1 pt-1 opacity-50"
+                  style={{ borderTop: '1px solid currentColor', fontSize: 10 }}
+                >
                   {t('projectHome.activity.clickToView')}
                 </div>
               </>
             ) : (
-              <div className="opacity-60 italic">{t('projectHome.activity.noActivity')}</div>
+              <div className="italic opacity-60">{t('projectHome.activity.noActivity')}</div>
             )}
           </div>
           {/* Arrow — points up when tooltip is above cell, down when flipped below */}
@@ -921,20 +934,20 @@ function DayDetailPanel({ cell, onClose, onJump }: DayDetailPanelProps) {
 
   if (docItems.length === 0 && chatItems.length === 0) {
     return (
-      <div className="mt-4 pt-4 border-t border-border/60 heat-panel-slide">
-        <div className="flex items-center justify-between mb-4">
+      <div className="heat-panel-slide mt-4 border-t border-border/60 pt-4">
+        <div className="mb-4 flex items-center justify-between">
           <span className="home-body text-sm font-medium text-secondary dark:text-foreground">
             {cell.date}
           </span>
           <button
             onClick={onClose}
-            className="text-tertiary hover:text-foreground p-1 rounded"
+            className="text-tertiary rounded p-1 hover:text-foreground"
             aria-label={t('common.close')}
           >
-            <X className="w-3.5 h-3.5" />
+            <X className="h-3.5 w-3.5" />
           </button>
         </div>
-        <div className="py-4 text-center text-sm text-tertiary dark:text-muted">
+        <div className="text-tertiary py-4 text-center text-sm dark:text-muted">
           {t('projectHome.activity.noActivity')}
         </div>
       </div>
@@ -950,7 +963,7 @@ function DayDetailPanel({ cell, onClose, onJump }: DayDetailPanelProps) {
     if (items.length === 0) return null
     return (
       <div className="mb-3 last:mb-0">
-        <div className="home-mono text-[10px] uppercase tracking-wider text-tertiary dark:text-muted mb-2 flex items-center gap-1">
+        <div className="home-mono text-tertiary mb-2 flex items-center gap-1 text-[10px] uppercase tracking-wider dark:text-muted">
           {icon}
           {sectionLabel}（{count}）
         </div>
@@ -958,28 +971,28 @@ function DayDetailPanel({ cell, onClose, onJump }: DayDetailPanelProps) {
           <button
             key={`${item.workspaceId}-${item.name}-${idx}`}
             onClick={() => onJump(item)}
-            className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-muted/50 dark:hover:bg-muted/30 transition-colors text-left group"
+            className="group flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-muted/50 dark:hover:bg-muted/30"
           >
-            <div className="w-7 h-7 rounded-md bg-primary/10 flex items-center justify-center shrink-0">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary/10">
               {icon}
             </div>
             <div className="min-w-0 flex-1">
-              <div className="home-body text-sm text-foreground truncate group-hover:text-primary transition-colors">
+              <div className="home-body truncate text-sm text-foreground transition-colors group-hover:text-primary">
                 {item.name}
               </div>
-              <div className="text-[11px] text-tertiary dark:text-muted truncate">
+              <div className="text-tertiary truncate text-[11px] dark:text-muted">
                 {item.projectName}
               </div>
             </div>
             {item.badge && (
-              <span className="text-[10px] px-1.5 py-0.5 rounded bg-primary/10 text-secondary dark:text-foreground shrink-0">
+              <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-[10px] text-secondary dark:text-foreground">
                 {item.badge}
               </span>
             )}
           </button>
         ))}
         {items.length > 8 && (
-          <div className="text-[11px] text-tertiary dark:text-muted px-2.5 py-1">
+          <div className="text-tertiary px-2.5 py-1 text-[11px] dark:text-muted">
             +{items.length - 8} {t('projectHome.activity.moreItems')}
           </div>
         )}
@@ -988,34 +1001,34 @@ function DayDetailPanel({ cell, onClose, onJump }: DayDetailPanelProps) {
   }
 
   return (
-    <div className="mt-4 pt-4 border-t border-border/60 heat-panel-slide">
-      <div className="flex items-center justify-between mb-4">
+    <div className="heat-panel-slide mt-4 border-t border-border/60 pt-4">
+      <div className="mb-4 flex items-center justify-between">
         <span className="home-body text-sm font-medium text-secondary dark:text-foreground">
           {t('projectHome.activity.dayWork', { date: cell.date })}
         </span>
         <button
           onClick={onClose}
-          className="text-tertiary hover:text-foreground p-1 rounded"
+          className="text-tertiary rounded p-1 hover:text-foreground"
           aria-label={t('common.close')}
         >
-          <X className="w-3.5 h-3.5" />
+          <X className="h-3.5 w-3.5" />
         </button>
       </div>
       <div>
         {renderItems(
           docItems,
-          <FileText className="w-3.5 h-3.5 text-primary" />,
+          <FileText className="h-3.5 w-3.5 text-primary" />,
           cell.docs,
           t('projectHome.activity.docsLabel')
         )}
         {renderItems(
           chatItems,
-          <MessageSquare className="w-3.5 h-3.5 text-primary" />,
+          <MessageSquare className="h-3.5 w-3.5 text-primary" />,
           cell.chats,
           t('projectHome.activity.chatsLabel')
         )}
       </div>
-      </div>
+    </div>
   )
 }
 
@@ -1032,7 +1045,14 @@ interface MobileBarChartProps {
   t: (key: string, params?: Record<string, string | number>) => string
 }
 
-function MobileBarChart({ weeks, colors, selectedDate, onSelect, dayLabels, t }: MobileBarChartProps) {
+function MobileBarChart({
+  weeks,
+  colors,
+  selectedDate,
+  onSelect,
+  dayLabels,
+  t,
+}: MobileBarChartProps) {
   // Flatten and take last 14 days
   const allDays = weeks.flat().filter((c) => c.date)
   const recent = allDays.slice(-14)
@@ -1064,18 +1084,16 @@ function MobileBarChart({ weeks, colors, selectedDate, onSelect, dayLabels, t }:
     const dow = new Date(cell.date + 'T00:00:00').getDay()
     const dayShort = fullDayLabels[dow] || String(dow)
 
-
-
     return (
       <button
         key={cell.date}
         type="button"
         disabled={!hasActivity}
         onClick={() => hasActivity && onSelect(cell)}
-        className={`flex flex-col items-center gap-1 flex-1 min-w-0 ${hasActivity ? 'cursor-pointer' : 'cursor-default'} ${isSelected ? 'opacity-100' : 'opacity-80'}`}
+        className={`flex min-w-0 flex-1 flex-col items-center gap-1 ${hasActivity ? 'cursor-pointer' : 'cursor-default'} ${isSelected ? 'opacity-100' : 'opacity-80'}`}
         aria-label={`${cell.date}, ${cell.docs} ${t('projectHome.activity.docsLabel')}, ${cell.chats} ${t('projectHome.activity.chatsLabel')}`}
       >
-        <div className="w-full flex items-end justify-center gap-0.5" style={{ height: 36 }}>
+        <div className="flex w-full items-end justify-center gap-0.5" style={{ height: 36 }}>
           {cell.docs > 0 && (
             <div
               className={`w-[5px] rounded-sm transition-all ${isSelected ? 'ring-1 ring-primary ring-offset-1 ring-offset-background' : ''}`}
@@ -1111,36 +1129,47 @@ function MobileBarChart({ weeks, colors, selectedDate, onSelect, dayLabels, t }:
 
   return (
     <div className="sm:hidden">
-      <div className="flex items-center gap-1 mb-2">
+      <div className="mb-2 flex items-center gap-1">
         {[row1, row2].map((row, ri) => (
-          <div key={ri} className="flex items-end gap-0.5 flex-1">
+          <div key={ri} className="flex flex-1 items-end gap-0.5">
             {row.map(renderBar)}
             {/* Pad if row has fewer than 7 */}
             {Array.from({ length: Math.max(0, 7 - row.length) }).map((_, i) => (
-              <div key={`pad-${ri}-${i}`} className="flex-1 min-w-0" style={{ height: 50 }} />
+              <div key={`pad-${ri}-${i}`} className="min-w-0 flex-1" style={{ height: 50 }} />
             ))}
           </div>
         ))}
       </div>
       {/* Mini legend */}
-      <div className="flex items-center justify-center gap-1.5 mt-2 flex-wrap">
+      <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5">
         <span className="home-mono text-[9px] text-muted-foreground">
           {t('projectHome.activity.less')}
         </span>
         {colors.map((c, i) => (
-          <div key={i} className="rounded-[2px]" style={{ width: 8, height: 8, backgroundColor: c }} />
+          <div
+            key={i}
+            className="rounded-[2px]"
+            style={{ width: 8, height: 8, backgroundColor: c }}
+          />
         ))}
         <span className="home-mono text-[9px] text-muted-foreground">
           {t('projectHome.activity.more')}
         </span>
-        <div className="w-px h-3 bg-border mx-0.5" />
+        <div className="mx-0.5 h-3 w-px bg-border" />
         <div className="flex items-center gap-1">
-          <div className="w-[5px] h-2 rounded-sm" style={{ backgroundColor: colors[3] }} />
-          <span className="home-mono text-[9px] text-muted-foreground">{t('projectHome.activity.docsLabel')}</span>
+          <div className="h-2 w-[5px] rounded-sm" style={{ backgroundColor: colors[3] }} />
+          <span className="home-mono text-[9px] text-muted-foreground">
+            {t('projectHome.activity.docsLabel')}
+          </span>
         </div>
         <div className="flex items-center gap-1">
-          <div className="w-[5px] h-2 rounded-sm" style={{ backgroundColor: colors[3], opacity: 0.55 }} />
-          <span className="home-mono text-[9px] text-muted-foreground">{t('projectHome.activity.chatsLabel')}</span>
+          <div
+            className="h-2 w-[5px] rounded-sm"
+            style={{ backgroundColor: colors[3], opacity: 0.55 }}
+          />
+          <span className="home-mono text-[9px] text-muted-foreground">
+            {t('projectHome.activity.chatsLabel')}
+          </span>
         </div>
       </div>
     </div>

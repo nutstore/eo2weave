@@ -46,7 +46,11 @@ export const syncToOPFSDefinition: ToolDefinition = {
 export const syncToOPFSExecutor: ToolExecutor = async (args, context) => {
   const { paths } = args
   if (!Array.isArray(paths) || paths.length === 0) {
-    return toolErrorJson('sync-to-opfs', 'invalid_args', 'paths must be a non-empty array of file paths or glob patterns')
+    return toolErrorJson(
+      'sync-to-opfs',
+      'invalid_args',
+      'paths must be a non-empty array of file paths or glob patterns'
+    )
   }
   const vfsPaths = paths
     .map((p) => String(p ?? '').trim())
@@ -75,7 +79,12 @@ export const syncToOPFSExecutor: ToolExecutor = async (args, context) => {
   // Native Host roots have no FileSystemDirectoryHandle. Handle an
   // all-Native-Host request through WorkspaceRuntime's executor-backed APIs
   // before entering the legacy handle-based implementation below.
-  const nativeHostResult = await syncNativeHostFilesToOPFS(runtime, filesDir, paths as string[], projectId)
+  const nativeHostResult = await syncNativeHostFilesToOPFS(
+    runtime,
+    filesDir,
+    paths as string[],
+    projectId
+  )
   if (nativeHostResult) return nativeHostResult
 
   // Collect all native handles: multi-root aware
@@ -86,9 +95,13 @@ export const syncToOPFSExecutor: ToolExecutor = async (args, context) => {
   if (nativeHandleMap.size === 0) {
     // Do not fall back to OPFS files/: that directory is the destination cache,
     // not a disk source. Only an explicitly supplied or FS Access handle is valid.
-    const fallbackHandle = context.directoryHandle ?? await runtime.getNativeDirectoryHandle()
+    const fallbackHandle = context.directoryHandle ?? (await runtime.getNativeDirectoryHandle())
     if (!fallbackHandle) {
-      return toolErrorJson('sync-to-opfs', 'no_native_fs', 'No File System Access root is available. Native Host roots are handled through the executor-backed sync path.')
+      return toolErrorJson(
+        'sync-to-opfs',
+        'no_native_fs',
+        'No File System Access root is available. Native Host roots are handled through the executor-backed sync path.'
+      )
     }
     nativeHandleMap = new Map([['', fallbackHandle]])
   }
@@ -100,7 +113,10 @@ export const syncToOPFSExecutor: ToolExecutor = async (args, context) => {
   // Build a rootName → rootHandle map and resolve paths per root
   // For multi-root, paths may have root prefix (e.g. "creatorweave/src/App.tsx")
   // We need to strip the root prefix before globbing within the root's handle
-  const resolvedByRoot = new Map<string, { handle: FileSystemDirectoryHandle; patterns: string[] }>()
+  const resolvedByRoot = new Map<
+    string,
+    { handle: FileSystemDirectoryHandle; patterns: string[] }
+  >()
 
   for (const rawPath of paths as string[]) {
     const normalized = rawPath.replace(/^(\.\/)+/, '')
@@ -191,9 +207,7 @@ export const syncToOPFSExecutor: ToolExecutor = async (args, context) => {
           skipped++
         }
       } catch (e) {
-        errors.push(
-          `${filePath}: ${e instanceof Error ? e.message : String(e)}`
-        )
+        errors.push(`${filePath}: ${e instanceof Error ? e.message : String(e)}`)
       }
     }
 
@@ -212,7 +226,10 @@ export const syncToOPFSExecutor: ToolExecutor = async (args, context) => {
   return toolOkJson('sync-to-opfs', {
     synced,
     skipped,
-    skippedReason: skipped > 0 ? 'File already exists in OPFS (preserved to avoid overwriting agent edits)' : undefined,
+    skippedReason:
+      skipped > 0
+        ? 'File already exists in OPFS (preserved to avoid overwriting agent edits)'
+        : undefined,
     totalBytes,
     errors: errors.length > 0 ? errors : undefined,
   })
@@ -227,7 +244,7 @@ async function syncNativeHostFilesToOPFS(
   runtime: WorkspaceRuntime,
   filesDir: FileSystemDirectoryHandle,
   paths: string[],
-  projectId: string | null,
+  projectId: string | null
 ) {
   const requests: Array<{ rootName: string; pattern: string }> = []
 
@@ -267,8 +284,9 @@ async function syncNativeHostFilesToOPFS(
       continue
     }
 
-    const files = tree.filter((entry) =>
-      entry.type === 'file' && patterns.some((pattern) => matchesSyncPattern(entry.path, pattern))
+    const files = tree.filter(
+      (entry) =>
+        entry.type === 'file' && patterns.some((pattern) => matchesSyncPattern(entry.path, pattern))
     )
 
     for (const entry of files) {
@@ -281,7 +299,9 @@ async function syncNativeHostFilesToOPFS(
         break
       }
       if (entry.size > MAX_FILE_SIZE) {
-        errors.push(`${entry.path}: File too large (${(entry.size / 1024 / 1024).toFixed(1)}MB, max ${MAX_FILE_SIZE / 1024 / 1024}MB)`)
+        errors.push(
+          `${entry.path}: File too large (${(entry.size / 1024 / 1024).toFixed(1)}MB, max ${MAX_FILE_SIZE / 1024 / 1024}MB)`
+        )
         continue
       }
 
@@ -308,16 +328,24 @@ async function syncNativeHostFilesToOPFS(
   if (synced > 0) await runtime.rebuildFilesIndex()
 
   if (synced === 0 && skipped === 0 && errors.length === 0) {
-    return toolErrorJson('sync-to-opfs', 'no_files', 'No files found on Native Host disk matching the given paths', {
-      hint: 'Paths are resolved relative to the authorized project root.',
-      details: { requested_paths: paths },
-    })
+    return toolErrorJson(
+      'sync-to-opfs',
+      'no_files',
+      'No files found on Native Host disk matching the given paths',
+      {
+        hint: 'Paths are resolved relative to the authorized project root.',
+        details: { requested_paths: paths },
+      }
+    )
   }
 
   return toolOkJson('sync-to-opfs', {
     synced,
     skipped,
-    skippedReason: skipped > 0 ? 'File already exists in OPFS (preserved to avoid overwriting agent edits)' : undefined,
+    skippedReason:
+      skipped > 0
+        ? 'File already exists in OPFS (preserved to avoid overwriting agent edits)'
+        : undefined,
     totalBytes,
     errors: errors.length > 0 ? errors : undefined,
   })
@@ -583,7 +611,9 @@ async function syncSingleFile(
   const file = await fileHandle.getFile()
 
   if (file.size > MAX_FILE_SIZE) {
-    throw new Error(`File too large (${(file.size / 1024 / 1024).toFixed(1)}MB, max ${MAX_FILE_SIZE / 1024 / 1024}MB)`)
+    throw new Error(
+      `File too large (${(file.size / 1024 / 1024).toFixed(1)}MB, max ${MAX_FILE_SIZE / 1024 / 1024}MB)`
+    )
   }
 
   // Write to OPFS files/ dir (using destination path)
@@ -592,7 +622,9 @@ async function syncSingleFile(
     opfsDir = await opfsDir.getDirectoryHandle(destParts[i], { create: true })
   }
 
-  const opfsFileHandle = await opfsDir.getFileHandle(destParts[destParts.length - 1], { create: true })
+  const opfsFileHandle = await opfsDir.getFileHandle(destParts[destParts.length - 1], {
+    create: true,
+  })
   const writable = await opfsFileHandle.createWritable()
   await writable.write(file)
   await writable.close()
@@ -604,9 +636,7 @@ async function syncSingleFile(
  * Get the WorkspaceRuntime for the given workspace.
  * workspaceId is always provided by the agent loop. If missing, returns null.
  */
-async function getWorkspaceRuntime(
-  workspaceId?: string | null
-): Promise<WorkspaceRuntime | null> {
+async function getWorkspaceRuntime(workspaceId?: string | null): Promise<WorkspaceRuntime | null> {
   try {
     if (!workspaceId) return null
     const { getWorkspaceManager } = await import('@/opfs')

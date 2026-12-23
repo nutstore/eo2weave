@@ -8,16 +8,26 @@ const { state, refreshModels, getToken } = vi.hoisted(() => ({
     modelName: 'glm-5.2',
     modelCredentialStatus: 'valid',
     _providerRefreshVersion: 0,
-    getAvailableProviders: vi.fn(async () => [{
-      providerType: 'llm-gateway',
-      displayName: 'Nutstore AI',
-      providerKey: 'llm-gateway',
-      current: true,
-      models: [{ id: 'glm-5.2', name: 'GLM' }, { id: 'other-model', name: 'Other' }],
-      authoritativeIds: ['glm-5.2'],
-      catalogStatus: 'failed',
-    }]),
-    getStalePinnedModels: vi.fn<(...args: [string, string[], 'loading' | 'ready' | 'empty' | 'failed' | undefined]) => string[]>(),
+    getAvailableProviders: vi.fn(async () => [
+      {
+        providerType: 'llm-gateway',
+        displayName: 'Nutstore AI',
+        providerKey: 'llm-gateway',
+        current: true,
+        models: [
+          { id: 'glm-5.2', name: 'GLM' },
+          { id: 'other-model', name: 'Other' },
+        ],
+        authoritativeIds: ['glm-5.2'],
+        catalogStatus: 'failed',
+      },
+    ]),
+    getStalePinnedModels:
+      vi.fn<
+        (
+          ...args: [string, string[], 'loading' | 'ready' | 'empty' | 'failed' | undefined]
+        ) => string[]
+      >(),
     switchProviderAndModel: vi.fn(),
     triggerProviderRefresh: vi.fn(),
   },
@@ -34,9 +44,12 @@ vi.mock('@/store/settings.store', async (importOriginal) => {
     pinnedSeenByProvider: { 'llm-gateway': ['glm-5.2', 'other-model'] },
   })
   state.getStalePinnedModels.mockImplementation((...args) =>
-    actual.useSettingsStore.getState().getStalePinnedModels(...args))
+    actual.useSettingsStore.getState().getStalePinnedModels(...args)
+  )
   const useSettingsStore = ((selector?: (s: typeof state) => unknown) =>
-    selector ? selector(state) : state) as unknown as typeof import('@/store/settings.store').useSettingsStore
+    selector
+      ? selector(state)
+      : state) as unknown as typeof import('@/store/settings.store').useSettingsStore
   ;(useSettingsStore as unknown as { getState: () => typeof state }).getState = () => state
   return { useSettingsStore }
 })
@@ -52,21 +65,25 @@ vi.mock('@/agent/providers/llm-gateway-provider', () => ({
   getGatewayAuthSessionGeneration: () => 0,
   updateGatewayModels: refreshModels,
 }))
-vi.mock('@/i18n', () => ({ useT: () => (key: string, params?: Record<string, string>) => {
-  const messages: Record<string, string> = {
-    'topbar.modelSwitcher.catalogUnavailableFor': "{provider} model list can't be refreshed",
-    'topbar.modelSwitcher.retryCatalog': 'Retry model list',
-    'topbar.modelSwitcher.delisted': 'Delisted',
-    'topbar.modelSwitcher.loading': 'Loading models…',
-  }
-  const template = messages[key] ?? key
-  return template.replace(/\{(\w+)\}/g, (_, name) => params?.[name] ?? `{${name}}`)
-} }))
+vi.mock('@/i18n', () => ({
+  useT: () => (key: string, params?: Record<string, string>) => {
+    const messages: Record<string, string> = {
+      'topbar.modelSwitcher.catalogUnavailableFor': "{provider} model list can't be refreshed",
+      'topbar.modelSwitcher.retryCatalog': 'Retry model list',
+      'topbar.modelSwitcher.delisted': 'Delisted',
+      'topbar.modelSwitcher.loading': 'Loading models…',
+    }
+    const template = messages[key] ?? key
+    return template.replace(/\{(\w+)\}/g, (_, name) => params?.[name] ?? `{${name}}`)
+  },
+}))
 vi.mock('@creatorweave/ui', () => ({
   Popover: ({ children }: { children: ReactNode }) => <>{children}</>,
   PopoverTrigger: ({ children }: { children: ReactNode }) => <>{children}</>,
   PopoverContent: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-  BrandButton: ({ children, ...props }: { children: ReactNode } & Record<string, unknown>) => <button {...props}>{children}</button>,
+  BrandButton: ({ children, ...props }: { children: ReactNode } & Record<string, unknown>) => (
+    <button {...props}>{children}</button>
+  ),
   BrandSwitch: () => <button>switch</button>,
 }))
 
@@ -76,9 +93,15 @@ import { registerDynamicProvider, unregisterDynamicProvider } from '@/agent/prov
 describe('ModelQuickSwitch gateway catalog failure', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    registerDynamicProvider('llm-gateway',
+    registerDynamicProvider(
+      'llm-gateway',
       { baseURL: 'https://gateway.example/v1', modelName: 'glm-5.2', headers: {} },
-      { category: 'chinese', displayName: 'Nutstore AI', models: [{ id: 'glm-5.2', name: 'GLM', capabilities: ['code'] }], catalogStatus: 'failed' },
+      {
+        category: 'chinese',
+        displayName: 'Nutstore AI',
+        models: [{ id: 'glm-5.2', name: 'GLM', capabilities: ['code'] }],
+        catalogStatus: 'failed',
+      }
     )
   })
   afterEach(() => unregisterDynamicProvider('llm-gateway'))
@@ -101,7 +124,9 @@ describe('ModelQuickSwitch gateway catalog failure', () => {
     const { rerender } = render(<ModelQuickSwitch />)
     const chipLabel = (await screen.findAllByTitle('GLM'))[0]
     let finish!: (result: typeof snapshot) => void
-    const pending = new Promise<typeof snapshot>((resolve) => { finish = resolve })
+    const pending = new Promise<typeof snapshot>((resolve) => {
+      finish = resolve
+    })
     state.getAvailableProviders.mockReturnValueOnce(pending)
     state._providerRefreshVersion += 1
 
@@ -111,20 +136,28 @@ describe('ModelQuickSwitch gateway catalog failure', () => {
       expect(await screen.findByText('topbar.modelSwitcher.refreshing')).toBeInTheDocument()
       expect(chipLabel).toHaveTextContent('GLM')
     } finally {
-      await act(async () => { finish(snapshot); await pending })
+      await act(async () => {
+        finish(snapshot)
+        await pending
+      })
     }
   })
 
   it('shows the same retry state for a successful empty gateway response', async () => {
-    state.getAvailableProviders.mockResolvedValueOnce([{
-      providerType: 'llm-gateway',
-      displayName: 'Nutstore AI',
-      providerKey: 'llm-gateway',
-      current: true,
-      models: [{ id: 'glm-5.2', name: 'GLM' }, { id: 'other-model', name: 'Other' }],
-      authoritativeIds: ['glm-5.2'],
-      catalogStatus: 'empty',
-    }])
+    state.getAvailableProviders.mockResolvedValueOnce([
+      {
+        providerType: 'llm-gateway',
+        displayName: 'Nutstore AI',
+        providerKey: 'llm-gateway',
+        current: true,
+        models: [
+          { id: 'glm-5.2', name: 'GLM' },
+          { id: 'other-model', name: 'Other' },
+        ],
+        authoritativeIds: ['glm-5.2'],
+        catalogStatus: 'empty',
+      },
+    ])
     render(<ModelQuickSwitch />)
 
     expect(await screen.findByText("Nutstore AI model list can't be refreshed")).toBeInTheDocument()
@@ -137,15 +170,20 @@ describe('ModelQuickSwitch gateway catalog failure', () => {
   })
 
   it('does NOT show the unavailable banner while the gateway catalog is loading (#188: loading is restoring, not an outage)', async () => {
-    state.getAvailableProviders.mockResolvedValueOnce([{
-      providerType: 'llm-gateway',
-      displayName: 'Nutstore AI',
-      providerKey: 'llm-gateway',
-      current: true,
-      models: [{ id: 'glm-5.2', name: 'GLM' }, { id: 'other-model', name: 'Other' }],
-      authoritativeIds: ['glm-5.2'],
-      catalogStatus: 'loading',
-    }])
+    state.getAvailableProviders.mockResolvedValueOnce([
+      {
+        providerType: 'llm-gateway',
+        displayName: 'Nutstore AI',
+        providerKey: 'llm-gateway',
+        current: true,
+        models: [
+          { id: 'glm-5.2', name: 'GLM' },
+          { id: 'other-model', name: 'Other' },
+        ],
+        authoritativeIds: ['glm-5.2'],
+        catalogStatus: 'loading',
+      },
+    ])
     render(<ModelQuickSwitch />)
 
     // Loading = discovery still in flight: no outage banner, no retry action,
@@ -158,15 +196,17 @@ describe('ModelQuickSwitch gateway catalog failure', () => {
   })
 
   it('still renders the notice and Retry when an empty catalog leaves the provider with ZERO models', async () => {
-    state.getAvailableProviders.mockResolvedValueOnce([{
-      providerType: 'llm-gateway',
-      displayName: 'Nutstore AI',
-      providerKey: 'llm-gateway',
-      current: true,
-      models: [],
-      authoritativeIds: [],
-      catalogStatus: 'empty',
-    }])
+    state.getAvailableProviders.mockResolvedValueOnce([
+      {
+        providerType: 'llm-gateway',
+        displayName: 'Nutstore AI',
+        providerKey: 'llm-gateway',
+        current: true,
+        models: [],
+        authoritativeIds: [],
+        catalogStatus: 'empty',
+      },
+    ])
     render(<ModelQuickSwitch />)
 
     expect(await screen.findByText("Nutstore AI model list can't be refreshed")).toBeInTheDocument()

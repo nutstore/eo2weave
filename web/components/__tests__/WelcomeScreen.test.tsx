@@ -5,8 +5,26 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 // test exercises the actual "+" menu wiring instead of a synthesized button.
 import { ComposerAddMenu } from '@/components/agent/ComposerAddMenu'
 
-const { captureTabMock, addFilesMock, addNativeHostRootMock, toastWarningMock, toastErrorMock, conversationState, pageActionAvailable, folderAccessState, settingsState, inputDraftState, projectState, workspacePreferencesState, agentsState, gatewayLoginState } = vi.hoisted(() => ({
-  captureTabMock: vi.fn(async () => ({ ok: true, dataUrl: 'data:image/png;base64,c2NyZWVuc2hvdA==' })),
+const {
+  captureTabMock,
+  addFilesMock,
+  addNativeHostRootMock,
+  toastWarningMock,
+  toastErrorMock,
+  conversationState,
+  pageActionAvailable,
+  folderAccessState,
+  settingsState,
+  inputDraftState,
+  projectState,
+  workspacePreferencesState,
+  agentsState,
+  gatewayLoginState,
+} = vi.hoisted(() => ({
+  captureTabMock: vi.fn(async () => ({
+    ok: true,
+    dataUrl: 'data:image/png;base64,c2NyZWVuc2hvdA==',
+  })),
   addFilesMock: vi.fn(),
   addNativeHostRootMock: vi.fn(async () => true),
   toastWarningMock: vi.fn(),
@@ -27,7 +45,13 @@ const { captureTabMock, addFilesMock, addNativeHostRootMock, toastWarningMock, t
     checkHasApiKey: async () => {},
     providerType: 'openai',
     modelName: 'vision-model',
-        modelCredentialStatus: 'unknown' as 'unknown' | 'valid' | 'expired' | 'unauthorized' | 'missing', enableThinking: false,
+    modelCredentialStatus: 'unknown' as
+      | 'unknown'
+      | 'valid'
+      | 'expired'
+      | 'unauthorized'
+      | 'missing',
+    enableThinking: false,
     thinkingLevel: 'medium',
     setEnableThinking: vi.fn(),
     setThinkingLevel: vi.fn(),
@@ -52,7 +76,10 @@ const { captureTabMock, addFilesMock, addNativeHostRootMock, toastWarningMock, t
   // In-memory draft store mock mirroring useInputDraftStore's contract
   // (saveDraft drops empty drafts, peekDraft is non-destructive).
   inputDraftState: {
-    drafts: new Map<string, { text: string; mentionedAgentIds: string[]; selectedFiles: string[] }>(),
+    drafts: new Map<
+      string,
+      { text: string; mentionedAgentIds: string[]; selectedFiles: string[] }
+    >(),
   },
   // Mutable so the empty-string fallback test can simulate pre-hydration.
   projectState: { activeProjectId: 'proj-1' },
@@ -75,40 +102,47 @@ const { captureTabMock, addFilesMock, addNativeHostRootMock, toastWarningMock, t
 }))
 
 vi.mock('@/store/settings.store', () => ({
-  useSettingsStore: (selector: (state: {
-    hasApiKey: boolean
-    hasApiKeyLoaded: boolean
-    checkHasApiKey: () => Promise<void>
-    providerType: string
-    modelName: string
-    modelCredentialStatus: 'unknown' | 'valid' | 'expired' | 'unauthorized' | 'missing'
-    enableThinking: boolean
-    thinkingLevel: string
-    setEnableThinking: (v: boolean) => void
-    setThinkingLevel: (v: string) => void
-  }) => unknown) => selector(settingsState),
+  useSettingsStore: (
+    selector: (state: {
+      hasApiKey: boolean
+      hasApiKeyLoaded: boolean
+      checkHasApiKey: () => Promise<void>
+      providerType: string
+      modelName: string
+      modelCredentialStatus: 'unknown' | 'valid' | 'expired' | 'unauthorized' | 'missing'
+      enableThinking: boolean
+      thinkingLevel: string
+      setEnableThinking: (v: boolean) => void
+      setThinkingLevel: (v: string) => void
+    }) => unknown
+  ) => selector(settingsState),
 }))
 
 vi.mock('@/store/workspace-preferences.store', () => ({
-  useWorkspacePreferencesStore: (selector: (state: {
-    agentMode: 'plan' | 'act'
-    setAgentMode: (m: 'plan' | 'act') => void
-    diskWritePolicy: 'confirm' | 'direct'
-    setDiskWritePolicy: (p: 'confirm' | 'direct') => void
-  }) => unknown) => selector(workspacePreferencesState),
+  useWorkspacePreferencesStore: (
+    selector: (state: {
+      agentMode: 'plan' | 'act'
+      setAgentMode: (m: 'plan' | 'act') => void
+      diskWritePolicy: 'confirm' | 'direct'
+      setDiskWritePolicy: (p: 'confirm' | 'direct') => void
+    }) => unknown
+  ) => selector(workspacePreferencesState),
 }))
 
 vi.mock('@/store/agents.store', () => ({
-  useAgentsStore: (selector: (state: {
-    agents: unknown[]
-    activeAgentId: string | null
-    setActiveAgent: (id: string) => Promise<void>
-    deleteAgent: (id: string) => Promise<boolean>
-  }) => unknown) => selector(agentsState),
+  useAgentsStore: (
+    selector: (state: {
+      agents: unknown[]
+      activeAgentId: string | null
+      setActiveAgent: (id: string) => Promise<void>
+      deleteAgent: (id: string) => Promise<boolean>
+    }) => unknown
+  ) => selector(agentsState),
 }))
 
 vi.mock('@/store/conversation.store', () => ({
-  useConversationStore: (selector: (state: { conversations: unknown[] }) => unknown) => selector(conversationState),
+  useConversationStore: (selector: (state: { conversations: unknown[] }) => unknown) =>
+    selector(conversationState),
 }))
 
 vi.mock('@/store/folder-access.store', () => ({
@@ -126,10 +160,14 @@ vi.mock('@/store/project.store', () => ({
 vi.mock('@/store/input-draft.store', () => ({
   useInputDraftStore: {
     getState: () => ({
-      saveDraft: (convId: string, draft: { text: string; mentionedAgentIds: string[]; selectedFiles: string[] }) => {
-        const hasContent = draft.text
-          || (draft.mentionedAgentIds?.length ?? 0) > 0
-          || (draft.selectedFiles?.length ?? 0) > 0
+      saveDraft: (
+        convId: string,
+        draft: { text: string; mentionedAgentIds: string[]; selectedFiles: string[] }
+      ) => {
+        const hasContent =
+          draft.text ||
+          (draft.mentionedAgentIds?.length ?? 0) > 0 ||
+          (draft.selectedFiles?.length ?? 0) > 0
         if (!hasContent) {
           inputDraftState.drafts.delete(convId)
           return
@@ -206,17 +244,20 @@ vi.mock('@/store/asset.store', () => {
 })
 
 vi.mock('@/i18n', () => ({
-  useT: () => (key: string) => ({
-    'agent.vision.capture': 'Capture screenshot',
-    'agent.vision.supported': 'Current model supports image input',
-    'agent.vision.unsupported': 'Vision unavailable',
-    'agent.vision.screenshotUnavailable': 'Screenshot unavailable',
-    'agent.pageScreenshot.captureFailed': 'Could not capture screenshot',
-    'welcome.skipButton': 'Skip for now',
-    'welcome.placeholder': 'Type a message to start...',
-    'conversation.input.placeholderNoModel': 'Pick a usable model in the model selector below first',
-    'conversation.toast.providerReauthRequired': 'The selected provider is unavailable — sign in again to use it.',
-  })[key] ?? key,
+  useT: () => (key: string) =>
+    ({
+      'agent.vision.capture': 'Capture screenshot',
+      'agent.vision.supported': 'Current model supports image input',
+      'agent.vision.unsupported': 'Vision unavailable',
+      'agent.vision.screenshotUnavailable': 'Screenshot unavailable',
+      'agent.pageScreenshot.captureFailed': 'Could not capture screenshot',
+      'welcome.skipButton': 'Skip for now',
+      'welcome.placeholder': 'Type a message to start...',
+      'conversation.input.placeholderNoModel':
+        'Pick a usable model in the model selector below first',
+      'conversation.toast.providerReauthRequired':
+        'The selected provider is unavailable — sign in again to use it.',
+    })[key] ?? key,
 }))
 
 // SetupGuideLink uses next/navigation's useRouter; jsdom/happy-dom has no
@@ -227,7 +268,9 @@ vi.mock('next/navigation', () => ({
 
 vi.mock('@/hooks/useNativeHostPing', () => ({
   useNativeHostPing: () => {
-    const w = window as unknown as { __agentWeb?: { nativeHostCall?: (p: { action: string }) => Promise<{ ok?: boolean }> } }
+    const w = window as unknown as {
+      __agentWeb?: { nativeHostCall?: (p: { action: string }) => Promise<{ ok?: boolean }> }
+    }
     const fn = w.__agentWeb?.nativeHostCall
     if (typeof fn !== 'function') return 'unavailable'
     // The test's fake bridge answers ping with { ok: true } synchronously
@@ -283,9 +326,7 @@ vi.mock('../agent/AgentRichInput', async () => {
         data-typing-accepted={typingAccepted == null ? undefined : String(typingAccepted)}
       >
         {consumedText ? <div data-testid="draft-restored">{consumedText}</div> : null}
-        {placeholder != null && (
-          <div data-testid="mock-placeholder">{placeholder}</div>
-        )}
+        {placeholder != null && <div data-testid="mock-placeholder">{placeholder}</div>}
         <button
           type="button"
           data-testid="mock-input-type"
@@ -373,7 +414,12 @@ vi.mock('../agent/DiskWritePolicySelect', () => ({
 
 vi.mock('../agent/PageScreenshotCropDialog', () => ({
   PageScreenshotCropDialog: ({ onConfirm }: { onConfirm: (file: File) => void }) => (
-    <button type="button" onClick={() => onConfirm(new File(['screenshot'], 'page-screenshot.png', { type: 'image/png' }))}>
+    <button
+      type="button"
+      onClick={() =>
+        onConfirm(new File(['screenshot'], 'page-screenshot.png', { type: 'image/png' }))
+      }
+    >
       Insert screenshot
     </button>
   ),
@@ -441,7 +487,9 @@ describe('WelcomeScreen', () => {
 
     expect(screen.getByTestId('agent-rich-input')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Choose a folder' })).not.toBeInTheDocument()
-    expect(screen.queryByText('Choose a folder and AI can read and edit its files.')).not.toBeInTheDocument()
+    expect(
+      screen.queryByText('Choose a folder and AI can read and edit its files.')
+    ).not.toBeInTheDocument()
   })
 
   it('still lands on ready when no folder is mounted and the skip flag was never set', () => {
@@ -461,11 +509,9 @@ describe('WelcomeScreen', () => {
     // Open the real menu and click its capture item, so this test fails if the
     // item stops being rendered or wired. The accessible names come through
     // unresolved here: this suite mocks `useT` to return the raw key.
+    fireEvent.click(screen.getByRole('button', { name: 'conversation.input.addMenu.trigger' }))
     fireEvent.click(
-      screen.getByRole('button', { name: 'conversation.input.addMenu.trigger' }),
-    )
-    fireEvent.click(
-      await screen.findByRole('menuitem', { name: 'conversation.input.addMenu.capturePage' }),
+      await screen.findByRole('menuitem', { name: 'conversation.input.addMenu.capturePage' })
     )
 
     await waitFor(() => expect(captureTabMock).toHaveBeenCalledWith('png'))
@@ -492,7 +538,7 @@ describe('WelcomeScreen', () => {
     // test would still pass on the bare marker.
     expect(screen.getByTestId('inline-thinking-controls')).toHaveAttribute(
       'data-show-vision-badge',
-      'true',
+      'true'
     )
     expect(screen.queryByRole('button', { name: 'Screenshot unavailable' })).not.toBeInTheDocument()
   })
@@ -709,8 +755,13 @@ describe('WelcomeScreen', () => {
   })
 
   it('lets an unknown gateway session retry from the welcome screen without setup guidance', async () => {
-    const { registerDynamicProvider, unregisterDynamicProvider } = await import('@/agent/providers/types')
-    registerDynamicProvider('llm-gateway', { baseURL: 'https://gateway.test/v1', modelName: 'model' }, { category: 'custom', displayName: 'Gateway', models: [] })
+    const { registerDynamicProvider, unregisterDynamicProvider } =
+      await import('@/agent/providers/types')
+    registerDynamicProvider(
+      'llm-gateway',
+      { baseURL: 'https://gateway.test/v1', modelName: 'model' },
+      { category: 'custom', displayName: 'Gateway', models: [] }
+    )
     settingsState.providerType = 'llm-gateway'
     settingsState.modelName = 'model'
     settingsState.modelCredentialStatus = 'unknown'
@@ -947,7 +998,7 @@ describe('WelcomeScreen', () => {
     fireEvent.click(screen.getByTestId('mock-send'))
     expect(onStart).not.toHaveBeenCalled()
     expect(toastErrorMock).toHaveBeenCalledWith(
-      'The selected provider is unavailable — sign in again to use it.',
+      'The selected provider is unavailable — sign in again to use it.'
     )
     // The persisted selection was NOT cleared.
     expect(settingsState.providerType).toBe('codex-oauth')
@@ -983,7 +1034,8 @@ describe('WelcomeScreen', () => {
   // without any selection change, and unregistering must re-block it. ──
   it('unblocks sending once a previously-unregistered provider registers mid-session', async () => {
     const onStart = vi.fn()
-    const { registerDynamicProvider, unregisterDynamicProvider } = await import('@/agent/providers/types')
+    const { registerDynamicProvider, unregisterDynamicProvider } =
+      await import('@/agent/providers/types')
 
     // Start unregistered (empty registry → #87 state).
     settingsState.hasApiKey = true
@@ -995,7 +1047,7 @@ describe('WelcomeScreen', () => {
     fireEvent.click(screen.getByTestId('mock-send'))
     expect(onStart).not.toHaveBeenCalled()
     expect(toastErrorMock).toHaveBeenCalledWith(
-      'The selected provider is unavailable — sign in again to use it.',
+      'The selected provider is unavailable — sign in again to use it.'
     )
 
     // The extension registers codex-oauth while the screen stays mounted.
@@ -1010,7 +1062,7 @@ describe('WelcomeScreen', () => {
           category: 'custom',
           displayName: 'Codex (Browser OAuth)',
           models: [{ id: 'gpt-6-luna', name: 'GPT-6 Luna', capabilities: ['code', 'reasoning'] }],
-        },
+        }
       )
     })
     try {
@@ -1046,7 +1098,7 @@ describe('WelcomeScreen', () => {
         category: 'custom',
         displayName: 'Codex (Browser OAuth)',
         models: [{ id: 'gpt-6-luna', name: 'GPT-6 Luna', capabilities: ['code', 'reasoning'] }],
-      },
+      }
     )
     render(<WelcomeScreen onStartConversation={onStart} />)
 
@@ -1073,7 +1125,7 @@ describe('WelcomeScreen', () => {
 
     expect(onStart).toHaveBeenCalledTimes(1) // no new conversation started
     expect(toastErrorMock).toHaveBeenCalledWith(
-      'The selected provider is unavailable — sign in again to use it.',
+      'The selected provider is unavailable — sign in again to use it.'
     )
     // Selection preserved for recovery.
     expect(settingsState.providerType).toBe('codex-oauth')
@@ -1099,7 +1151,7 @@ describe('WelcomeScreen', () => {
     // Provider-specific toast wins; the generic warning / settings redirect
     // from the not-ready branch must NOT fire.
     expect(toastErrorMock).toHaveBeenCalledWith(
-      'The selected provider is unavailable — sign in again to use it.',
+      'The selected provider is unavailable — sign in again to use it.'
     )
     expect(toastWarningMock).not.toHaveBeenCalled()
     expect(onOpenSettings).not.toHaveBeenCalled()

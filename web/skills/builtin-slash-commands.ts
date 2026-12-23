@@ -83,7 +83,9 @@ export const BUILTIN_SLASH_COMMANDS: BuiltinSlashCommandDef[] = [
       const subject = resolveSubject(ctx, tr)
       if (!subject) return ''
       const lang = normalizeLang(ctx.langArg)
-      return [tr('translate').replace('{lang}', lang), '', subjectHeader(ctx, tr), subject].join('\n')
+      return [tr('translate').replace('{lang}', lang), '', subjectHeader(ctx, tr), subject].join(
+        '\n'
+      )
     },
   },
   {
@@ -94,12 +96,7 @@ export const BUILTIN_SLASH_COMMANDS: BuiltinSlashCommandDef[] = [
     buildPrompt: (ctx, tr) => {
       const subject = resolveSubject(ctx, tr)
       if (!subject) return ''
-      return [
-        tr('explain'),
-        '',
-        subjectHeader(ctx, tr),
-        subject,
-      ].join('\n')
+      return [tr('explain'), '', subjectHeader(ctx, tr), subject].join('\n')
     },
   },
   {
@@ -154,10 +151,7 @@ function subjectHeader(ctx: SlashPromptContext, tr: (i18nKey: string) => string)
 }
 
 /** Hard-truncate page text with an explicit marker so the model knows. */
-export function truncatePageText(
-  text: string,
-  truncatedMark = '[...内容过长已截断]',
-): string {
+export function truncatePageText(text: string, truncatedMark = '[...内容过长已截断]'): string {
   const t = text.trim()
   if (t.length <= PAGE_TEXT_MAX_CHARS) return t
   return `${t.slice(0, PAGE_TEXT_MAX_CHARS)}\n\n${truncatedMark}`
@@ -202,6 +196,6 @@ export function registerBuiltinCommandPack(): void {
       description: def.i18nKey,
       source: 'builtin' as const,
       takesArg: def.takesLangArg ?? false,
-    })),
+    }))
   )
 }

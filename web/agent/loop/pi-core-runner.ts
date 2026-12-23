@@ -6,7 +6,11 @@ import { useSettingsStore } from '@/store/settings.store'
 import type { AgentMode } from '../agent-mode'
 import type { ContextManager } from '../context-manager'
 import type { PiAIProvider } from '../llm/pi-ai-provider'
-import { applyMaxThinkingOverride, stripDeveloperRoleForDynamicProviders, type ExtendedThinkingLevel } from '../llm/pi-ai-custom-openai-fetch'
+import {
+  applyMaxThinkingOverride,
+  stripDeveloperRoleForDynamicProviders,
+  type ExtendedThinkingLevel,
+} from '../llm/pi-ai-custom-openai-fetch'
 import { opencodeGoSessionHeaders } from '../llm/opencode-go-session'
 import { generateId, type Message } from '../message-types'
 import type { ToolRegistry } from '../tool-registry'
@@ -178,7 +182,8 @@ export async function executePiCoreLoop(
   let shouldStopForElicitation = false
   let yielded = false
   let reachedMaxIterations = false
-  let compressionBaseline: CompressionBaselineState | null = input.initialCompressionBaseline ?? null
+  let compressionBaseline: CompressionBaselineState | null =
+    input.initialCompressionBaseline ?? null
   let convertCallCount = input.convertCallCount
   let lastSummaryConvertCall = input.lastSummaryConvertCall
 
@@ -186,25 +191,26 @@ export async function executePiCoreLoop(
   const apiKey = input.provider.getApiKey()
 
   await bashCommandRegistry.refresh()
-  const buildToolsForMode = (mode: AgentMode) => buildAgentTools({
-    stableDescriptions: !!input.collectContext,
-    toolRegistry: input.toolRegistry,
-    mode,
-    callbacks: input.callbacks,
-    beforeToolCall: input.beforeToolCall,
-    afterToolCall: input.afterToolCall,
-    getAllMessages: () => allMessages,
-    getAbortSignal: () => input.signal,
-    getToolContext: input.getToolContext,
-    provider: input.provider,
-    contextManager: input.contextManager,
-    toolExecutionTimeout: input.toolExecutionTimeout,
-    toolTimeoutExemptions: input.toolTimeoutExemptions,
-    onElicitationDetected: () => {
-      shouldStopForElicitation = true
-      input.onAbortRequested?.()
-    },
-  })
+  const buildToolsForMode = (mode: AgentMode) =>
+    buildAgentTools({
+      stableDescriptions: !!input.collectContext,
+      toolRegistry: input.toolRegistry,
+      mode,
+      callbacks: input.callbacks,
+      beforeToolCall: input.beforeToolCall,
+      afterToolCall: input.afterToolCall,
+      getAllMessages: () => allMessages,
+      getAbortSignal: () => input.signal,
+      getToolContext: input.getToolContext,
+      provider: input.provider,
+      contextManager: input.contextManager,
+      toolExecutionTimeout: input.toolExecutionTimeout,
+      toolTimeoutExemptions: input.toolTimeoutExemptions,
+      onElicitationDetected: () => {
+        shouldStopForElicitation = true
+        input.onAbortRequested?.()
+      },
+    })
 
   let appliedMode = input.mode
   let agentTools = buildToolsForMode(appliedMode)
@@ -230,16 +236,16 @@ export async function executePiCoreLoop(
     // thinking off entirely when the user picks max. Detect the requested
     // level from the stream options and, for max, rewrite the payload after
     // the built-in handler built it (see applyMaxThinkingOverride).
-    const requestedReasoning = (streamOptions as
-      | (Record<string, unknown> & { reasoning?: ExtendedThinkingLevel })
-      | undefined)?.reasoning
+    const requestedReasoning = (
+      streamOptions as (Record<string, unknown> & { reasoning?: ExtendedThinkingLevel }) | undefined
+    )?.reasoning
 
     // OpenCode Go rejects requests without a session header; the conversation
     // id is stable across every turn of the same conversation.
     const goSessionHeaders = opencodeGoSessionHeaders(
       model.provider,
       input.sessionId,
-      streamOptions?.headers as Record<string, string> | undefined,
+      streamOptions?.headers as Record<string, string> | undefined
     )
 
     const mergedOptions: Record<string, unknown> = {
@@ -248,7 +254,11 @@ export async function executePiCoreLoop(
       onPayload: (payload: Record<string, unknown>) => {
         normalizeResponsesInputPayload(payload)
         // Responses API may omit tool_choice on some paths; default to "auto" when tools exist.
-        if (Array.isArray(payload.tools) && payload.tools.length > 0 && payload.tool_choice == null) {
+        if (
+          Array.isArray(payload.tools) &&
+          payload.tools.length > 0 &&
+          payload.tool_choice == null
+        ) {
           payload.tool_choice = 'auto'
         }
         // openai-responses API: 'instructions' is required
@@ -301,7 +311,7 @@ export async function executePiCoreLoop(
     return piAiStreamSimple(
       streamModel as Parameters<typeof piAiStreamSimple>[0],
       streamContext as Parameters<typeof piAiStreamSimple>[1],
-      mergedOptions as Parameters<typeof piAiStreamSimple>[2],
+      mergedOptions as Parameters<typeof piAiStreamSimple>[2]
     )
   }) as unknown as StreamFn
 
@@ -350,10 +360,11 @@ export async function executePiCoreLoop(
         // blocks on the assistant message (not expressible in AssistantMessage's
         // static type, hence the cast). An image is visible output: the
         // empty-turn recovery must neither retry nor flag the turn as empty.
-        const hasOutput = message.content.some(item =>
-          item.type === 'toolCall' ||
-          (item as { type?: string }).type === 'image' ||
-          (item.type === 'text' && item.text.trim().length > 0)
+        const hasOutput = message.content.some(
+          (item) =>
+            item.type === 'toolCall' ||
+            (item as { type?: string }).type === 'image' ||
+            (item.type === 'text' && item.text.trim().length > 0)
         )
         if (hasOutput) {
           emptyTurnRetried = false
@@ -365,7 +376,8 @@ export async function executePiCoreLoop(
           emptyTurnRetried ||
           input.signal?.aborted ||
           input.shouldYieldForQueue?.()
-        ) return nextTurn()
+        )
+          return nextTurn()
         emptyTurnRetried = true
         emptyTurnRetryPending = true
         return {
@@ -383,22 +395,40 @@ export async function executePiCoreLoop(
           return []
         }
         emptyTurnRetryPending = false
-        return [{ role: 'user', content: 'Your previous response was empty. Please respond or call a tool.', timestamp: Date.now() }]
+        return [
+          {
+            role: 'user',
+            content: 'Your previous response was empty. Please respond or call a tool.',
+            timestamp: Date.now(),
+          },
+        ]
       },
       convertToLlm: async (agentMessages) => {
         await bashCommandRegistry.refresh()
         const contextConfig = input.contextManager.getConfig()
-        const summaryTools: ToolDefinition[] = agentTools.map(tool => ({ type: 'function', function: {
-          name: tool.name, description: tool.description, parameters: tool.parameters as never,
-        } }))
+        const summaryTools: ToolDefinition[] = agentTools.map((tool) => ({
+          type: 'function',
+          function: {
+            name: tool.name,
+            description: tool.description,
+            parameters: tool.parameters as never,
+          },
+        }))
         const observations = await input.collectContext?.()
         input.signal?.throwIfAborted()
         const history = messageState.allMessages
-        const summaryIndex = history.map(message => message.kind).lastIndexOf('context_summary')
-        const contextIndex = history.map(message => message.kind).lastIndexOf('context_update')
+        const summaryIndex = history.map((message) => message.kind).lastIndexOf('context_summary')
+        const contextIndex = history.map((message) => message.kind).lastIndexOf('context_update')
         const envelope = requestEnvelope({
-          provider: model.provider, model: model.id, api: model.api, baseUrl: model.baseUrl,
-          tools: agentTools.map(({ name, description, parameters }) => ({ name, description, parameters })),
+          provider: model.provider,
+          model: model.id,
+          api: model.api,
+          baseUrl: model.baseUrl,
+          tools: agentTools.map(({ name, description, parameters }) => ({
+            name,
+            description,
+            parameters,
+          })),
         })
         let pendingSummary: Message | undefined
         const converted = await convertAgentMessagesToLlm({
@@ -406,12 +436,21 @@ export async function executePiCoreLoop(
           signal: input.signal,
           systemPrompt: context.systemPrompt,
           tools: summaryTools,
-          getContextUpdate: observations ? (visibleMessages, afterCompression) => {
-            const latestCommit = history[contextIndex]
-            const latestCommitVisible = !latestCommit || visibleMessages.some(message => message.id === latestCommit.id)
-            return reconcileContext(history, observations, envelope,
-              afterCompression || summaryIndex > contextIndex || !latestCommitVisible) ?? null
-          } : undefined,
+          getContextUpdate: observations
+            ? (visibleMessages, afterCompression) => {
+                const latestCommit = history[contextIndex]
+                const latestCommitVisible =
+                  !latestCommit || visibleMessages.some((message) => message.id === latestCommit.id)
+                return (
+                  reconcileContext(
+                    history,
+                    observations,
+                    envelope,
+                    afterCompression || summaryIndex > contextIndex || !latestCommitVisible
+                  ) ?? null
+                )
+              }
+            : undefined,
           agentMessages,
           model,
           provider: input.provider,
@@ -424,25 +463,42 @@ export async function executePiCoreLoop(
           reserveTokens: contextConfig.reserveTokens ?? 0,
           compressionEnabled: contextConfig.enableSummarization,
           contextBudgetRatio: contextConfig.contextBudgetRatio,
-          generateContextSummaryWithLLM: (content, budget, messages) => input.generateContextSummaryWithLLM(
-            content, budget, messages, { systemPrompt: context.systemPrompt, tools: summaryTools }),
+          generateContextSummaryWithLLM: (content, budget, messages) =>
+            input.generateContextSummaryWithLLM(content, budget, messages, {
+              systemPrompt: context.systemPrompt,
+              tools: summaryTools,
+            }),
           onSummaryInjected: (summary, cutoffTimestamp, throughMessageId, preservedMessageIds) => {
             pendingSummary = {
-              id: generateId(), role: 'user', content: summary, kind: 'context_summary',
-              ...(throughMessageId ? { compressionBoundary: { throughMessageId, cutoffTimestamp, preservedMessageIds } } : {}),
+              id: generateId(),
+              role: 'user',
+              content: summary,
+              kind: 'context_summary',
+              ...(throughMessageId
+                ? {
+                    compressionBoundary: { throughMessageId, cutoffTimestamp, preservedMessageIds },
+                  }
+                : {}),
               timestamp: Math.max(0, cutoffTimestamp - 1),
             }
           },
         })
         const update = converted.contextUpdate
         if (pendingSummary || update) {
-          const nextMessages = [...messageState.allMessages, ...(pendingSummary ? [pendingSummary] : []), ...(update ? [update] : [])]
+          const nextMessages = [
+            ...messageState.allMessages,
+            ...(pendingSummary ? [pendingSummary] : []),
+            ...(update ? [update] : []),
+          ]
           await input.callbacks?.onContextCommit?.(nextMessages)
           input.signal?.throwIfAborted()
           messageState.allMessages = nextMessages
           allMessages = nextMessages
           input.callbacks?.onMessagesUpdated?.(nextMessages)
-          if (update) agentMessages.push(...internalToPiMessages([update], model, input.compressedMemoryPrefix))
+          if (update)
+            agentMessages.push(
+              ...internalToPiMessages([update], model, input.compressedMemoryPrefix)
+            )
         }
 
         convertCallCount = converted.convertCallCount

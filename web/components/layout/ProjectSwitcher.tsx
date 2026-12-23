@@ -113,10 +113,7 @@ export function ProjectSwitcher({
                   e.preventDefault()
                   void handleSelect(project.id)
                 }}
-                className={cn(
-                  'flex items-center gap-2 px-2 py-1.5',
-                  isActive && 'bg-accent/50'
-                )}
+                className={cn('flex items-center gap-2 px-2 py-1.5', isActive && 'bg-accent/50')}
               >
                 <Circle
                   className={cn(
@@ -127,15 +124,13 @@ export function ProjectSwitcher({
                 <div className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate text-sm">{project.name}</span>
                   <span className="truncate text-[10px] text-muted-foreground">
-                    {t('topbar.projectSwitcher.workspaceCount', { count: String(stats?.workspaceCount ?? 0) })}
+                    {t('topbar.projectSwitcher.workspaceCount', {
+                      count: String(stats?.workspaceCount ?? 0),
+                    })}
                   </span>
                 </div>
-                <span className="shrink-0 text-[10px] text-muted-foreground">
-                  {relativeTime}
-                </span>
-                {isLoading && isActive && (
-                  <Loader2 className="h-3 w-3 animate-spin text-primary" />
-                )}
+                <span className="shrink-0 text-[10px] text-muted-foreground">{relativeTime}</span>
+                {isLoading && isActive && <Loader2 className="h-3 w-3 animate-spin text-primary" />}
               </DropdownMenuItem>
             )
           })
@@ -143,12 +138,22 @@ export function ProjectSwitcher({
 
         <DropdownMenuSeparator />
 
-        <DropdownMenuItem onSelect={(e) => { e.preventDefault(); onCreateProject() }}>
+        <DropdownMenuItem
+          onSelect={(e) => {
+            e.preventDefault()
+            onCreateProject()
+          }}
+        >
           <Plus className="h-4 w-4" />
           <span>{t('topbar.projectSwitcher.createProject')}</span>
         </DropdownMenuItem>
 
-        <DropdownMenuItem onSelect={(e) => { e.preventDefault(); onManageProjects() }}>
+        <DropdownMenuItem
+          onSelect={(e) => {
+            e.preventDefault()
+            onManageProjects()
+          }}
+        >
           <FolderOpen className="h-4 w-4" />
           <span>{t('topbar.projectSwitcher.manageProjects')}</span>
         </DropdownMenuItem>

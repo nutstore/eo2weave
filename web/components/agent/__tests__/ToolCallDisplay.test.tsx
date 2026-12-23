@@ -10,7 +10,11 @@ vi.mock('@/i18n', () => ({
 
 vi.mock('../RunChangesCard', () => ({
   RunChangesCard: ({ snapshotId, syncedPaths }: { snapshotId: string; syncedPaths?: string[] }) => (
-    <div data-testid="run-changes-card" data-snapshot={snapshotId} data-paths={syncedPaths?.join(',')} />
+    <div
+      data-testid="run-changes-card"
+      data-snapshot={snapshotId}
+      data-paths={syncedPaths?.join(',')}
+    />
   ),
 }))
 
@@ -22,8 +26,16 @@ vi.mock('@/store/workspace.store', () => ({
 }))
 
 vi.mock('../SubagentDetailPanel', () => ({
-  SubagentDetailPanel: ({ agentId, conversationId }: { agentId: string; conversationId?: string }) => (
-    <div data-testid="subagent-detail">{agentId}:{conversationId}</div>
+  SubagentDetailPanel: ({
+    agentId,
+    conversationId,
+  }: {
+    agentId: string
+    conversationId?: string
+  }) => (
+    <div data-testid="subagent-detail">
+      {agentId}:{conversationId}
+    </div>
   ),
 }))
 
@@ -31,43 +43,116 @@ beforeEach(() => useSubagentTaskStore.setState({ tasks: {} }))
 
 describe('ToolCallDisplay', () => {
   it('renders explicit run_code output images and retains text on script failure', () => {
-    const toolCall: ToolCall = {id:'code',type:'function',function:{name:'run_code',arguments:JSON.stringify({purpose:'Inspect image',code:'image(...); throw new Error("failed")'})}}
-    const result = JSON.stringify({ok:true,tool:'run_code',version:2,data:{ok:false,error:{code:'FAILED',message:'failed'},output:[{type:'text',text:'before failure'},{type:'image',data:'iVBORw0KGgo=',mimeType:'image/png'}]}})
-    const {container} = render(<ToolCallDisplay toolCall={toolCall} result={result} />)
+    const toolCall: ToolCall = {
+      id: 'code',
+      type: 'function',
+      function: {
+        name: 'run_code',
+        arguments: JSON.stringify({
+          purpose: 'Inspect image',
+          code: 'image(...); throw new Error("failed")',
+        }),
+      },
+    }
+    const result = JSON.stringify({
+      ok: true,
+      tool: 'run_code',
+      version: 2,
+      data: {
+        ok: false,
+        error: { code: 'FAILED', message: 'failed' },
+        output: [
+          { type: 'text', text: 'before failure' },
+          { type: 'image', data: 'iVBORw0KGgo=', mimeType: 'image/png' },
+        ],
+      },
+    })
+    const { container } = render(<ToolCallDisplay toolCall={toolCall} result={result} />)
     fireEvent.click(screen.getByRole('button'))
-    expect(screen.getByRole('img',{name:'Inspect image'})).toHaveAttribute('src','data:image/png;base64,iVBORw0KGgo=')
+    expect(screen.getByRole('img', { name: 'Inspect image' })).toHaveAttribute(
+      'src',
+      'data:image/png;base64,iVBORw0KGgo='
+    )
     expect(screen.getByText('before failure')).toBeInTheDocument()
     expect(container.textContent).not.toContain('iVBORw0KGgo=')
     expect(container.querySelector('.lucide-circle-x')).not.toBeNull()
   })
   it('previews direct read_image JSON without displaying image bytes as text', () => {
-    const toolCall: ToolCall = {id:'image',type:'function',function:{name:'read_image',arguments:JSON.stringify({path:'chart.png'})}}
-    const result = JSON.stringify({ok:true,tool:'read_image',version:2,data:{type:'image',data:'iVBORw0KGgo=',mimeType:'image/png',width:1,height:1}})
-    const {container} = render(<ToolCallDisplay toolCall={toolCall} result={result} />)
-    expect(screen.getByRole('img',{name:'chart.png'})).toBeInTheDocument()
+    const toolCall: ToolCall = {
+      id: 'image',
+      type: 'function',
+      function: { name: 'read_image', arguments: JSON.stringify({ path: 'chart.png' }) },
+    }
+    const result = JSON.stringify({
+      ok: true,
+      tool: 'read_image',
+      version: 2,
+      data: { type: 'image', data: 'iVBORw0KGgo=', mimeType: 'image/png', width: 1, height: 1 },
+    })
+    const { container } = render(<ToolCallDisplay toolCall={toolCall} result={result} />)
+    expect(screen.getByRole('img', { name: 'chart.png' })).toBeInTheDocument()
     expect(container.textContent).not.toContain('iVBORw0KGgo=')
   })
   it('opens a fullscreen Lightbox when the read_image preview is clicked', () => {
-    const toolCall: ToolCall = {id:'image',type:'function',function:{name:'read_image',arguments:JSON.stringify({path:'chart.png'})}}
-    const result = JSON.stringify({ok:true,tool:'read_image',version:2,data:{type:'image',data:'iVBORw0KGgo=',mimeType:'image/png',width:1,height:1}})
+    const toolCall: ToolCall = {
+      id: 'image',
+      type: 'function',
+      function: { name: 'read_image', arguments: JSON.stringify({ path: 'chart.png' }) },
+    }
+    const result = JSON.stringify({
+      ok: true,
+      tool: 'read_image',
+      version: 2,
+      data: { type: 'image', data: 'iVBORw0KGgo=', mimeType: 'image/png', width: 1, height: 1 },
+    })
     render(<ToolCallDisplay toolCall={toolCall} result={result} />)
     expect(screen.queryByText('ESC 或点击空白处关闭')).toBeNull()
-    fireEvent.click(screen.getByRole('img',{name:'chart.png'}))
+    fireEvent.click(screen.getByRole('img', { name: 'chart.png' }))
     // The overlay hosts a second copy of the same image at full size.
-    expect(screen.getAllByRole('img',{name:'chart.png'})).toHaveLength(2)
+    expect(screen.getAllByRole('img', { name: 'chart.png' })).toHaveLength(2)
     expect(screen.getByText('ESC 或点击空白处关闭')).toBeInTheDocument()
   })
   it('expands the generate_image card by default so the image is visible without a click', () => {
-    const toolCall: ToolCall = {id:'gen',type:'function',function:{name:'generate_image',arguments:JSON.stringify({prompt:'a red apple'})}}
-    const result = JSON.stringify({ok:true,tool:'generate_image',version:2,data:{path:'assets/images/x.png',mimeType:'image/png',description:'a red apple',count:1,paths:['assets/images/x.png'],message:'done'}})
+    const toolCall: ToolCall = {
+      id: 'gen',
+      type: 'function',
+      function: { name: 'generate_image', arguments: JSON.stringify({ prompt: 'a red apple' }) },
+    }
+    const result = JSON.stringify({
+      ok: true,
+      tool: 'generate_image',
+      version: 2,
+      data: {
+        path: 'assets/images/x.png',
+        mimeType: 'image/png',
+        description: 'a red apple',
+        count: 1,
+        paths: ['assets/images/x.png'],
+        message: 'done',
+      },
+    })
     render(<ToolCallDisplay toolCall={toolCall} result={result} />)
     // Detail content (the per-image download affordance) shows without expanding.
     expect(screen.getByTitle('Download')).toBeInTheDocument()
   })
   it('shows run_code success when a failed child was handled by the program', () => {
-    const toolCall: ToolCall = {id:'code',type:'function',function:{name:'run_code',arguments:JSON.stringify({purpose:'Recover'})}}
-    const result = JSON.stringify({ok:true,tool:'run_code',version:2,data:{ok:true,value:1,output:[]},meta:{calls:[{id:'child',name:'read',status:'failed',args:{},result:'{"error":"handled"}'}]}})
-    const {container} = render(<ToolCallDisplay toolCall={toolCall} result={result} />)
+    const toolCall: ToolCall = {
+      id: 'code',
+      type: 'function',
+      function: { name: 'run_code', arguments: JSON.stringify({ purpose: 'Recover' }) },
+    }
+    const result = JSON.stringify({
+      ok: true,
+      tool: 'run_code',
+      version: 2,
+      data: { ok: true, value: 1, output: [] },
+      meta: {
+        calls: [
+          { id: 'child', name: 'read', status: 'failed', args: {}, result: '{"error":"handled"}' },
+        ],
+      },
+    })
+    const { container } = render(<ToolCallDisplay toolCall={toolCall} result={result} />)
     expect(container.querySelector('.lucide-circle-x')).toBeNull()
     expect(container.querySelector('svg.text-green-500')).not.toBeNull()
   })
@@ -148,7 +233,9 @@ describe('ToolCallDisplay', () => {
 
     expect(screen.queryByTestId('subagent-detail')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: /conversation.backgroundTasks.details/ }))
-    expect(await screen.findByTestId('subagent-detail')).toHaveTextContent('subagent-1:conversation-1')
+    expect(await screen.findByTestId('subagent-detail')).toHaveTextContent(
+      'subagent-1:conversation-1'
+    )
   })
 
   it('replays failed batch task panels from the committed result', async () => {
@@ -175,9 +262,21 @@ describe('ToolCallDisplay', () => {
   })
 
   it('shows accepted async work as submitted and keeps every trace closed initially', async () => {
-    const toolCall: ToolCall = { id: 'accepted', type: 'function', function: { name: 'batch_spawn', arguments: '{}' } }
-    const result = JSON.stringify({ ok: true, data: { accepted: [{ agentId: 'new-child', description: 'Inspect docs', status: 'pending' }], rejected: [] } })
-    const { container } = render(<ToolCallDisplay toolCall={toolCall} result={result} conversationId="original" />)
+    const toolCall: ToolCall = {
+      id: 'accepted',
+      type: 'function',
+      function: { name: 'batch_spawn', arguments: '{}' },
+    }
+    const result = JSON.stringify({
+      ok: true,
+      data: {
+        accepted: [{ agentId: 'new-child', description: 'Inspect docs', status: 'pending' }],
+        rejected: [],
+      },
+    })
+    const { container } = render(
+      <ToolCallDisplay toolCall={toolCall} result={result} conversationId="original" />
+    )
     expect(container.querySelector('svg.text-green-500')).toBeNull()
     expect(screen.getByText('conversation.backgroundTasks.submitted')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button'))
@@ -187,16 +286,46 @@ describe('ToolCallDisplay', () => {
   })
 
   it('updates accepted receipts from the independent task projection after the parent stops', () => {
-    const toolCall: ToolCall = { id: 'async-card', type: 'function', function: { name: 'spawn_subagent', arguments: '{}' } }
-    render(<ToolCallDisplay toolCall={toolCall} result={JSON.stringify({ data: { agentId: 'async-child', status: 'pending' } })} conversationId="original" />)
+    const toolCall: ToolCall = {
+      id: 'async-card',
+      type: 'function',
+      function: { name: 'spawn_subagent', arguments: '{}' },
+    }
+    render(
+      <ToolCallDisplay
+        toolCall={toolCall}
+        result={JSON.stringify({ data: { agentId: 'async-child', status: 'pending' } })}
+        conversationId="original"
+      />
+    )
     expect(screen.getByText('conversation.backgroundTasks.submitted')).toBeInTheDocument()
-    const task = { agentId: 'async-child', conversationId: 'original', description: 'Inspect documents', role: 'worker' as const, status: 'running' as const, createdAt: 1, updatedAt: 2, lastActivity: 2, isAsync: true, executionId: 'one', messages: [] }
+    const task = {
+      agentId: 'async-child',
+      conversationId: 'original',
+      description: 'Inspect documents',
+      role: 'worker' as const,
+      status: 'running' as const,
+      createdAt: 1,
+      updatedAt: 2,
+      lastActivity: 2,
+      isAsync: true,
+      executionId: 'one',
+      messages: [],
+    }
     act(() => useSubagentTaskStore.getState().publish(task))
     expect(screen.getByText('conversation.backgroundTasks.running')).toBeInTheDocument()
-    act(() => useSubagentTaskStore.getState().publish({ ...task, status: 'completed', deliveryPhase: 'handled' }))
+    act(() =>
+      useSubagentTaskStore
+        .getState()
+        .publish({ ...task, status: 'completed', deliveryPhase: 'handled' })
+    )
     expect(screen.getByText('conversation.backgroundTasks.completed')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button'))
-    expect(screen.getByRole('button', { name: /conversation.backgroundTasks.details: Inspect documents/ })).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', {
+        name: /conversation.backgroundTasks.details: Inspect documents/,
+      })
+    ).toBeInTheDocument()
     expect(screen.queryByTestId('subagent-detail')).toBeNull()
   })
 
@@ -223,47 +352,74 @@ describe('ToolCallDisplay', () => {
   }
 
   it('shows SUCCESS when a v2 ok envelope embeds the literal "error" in nested data', () => {
-    const { container } = renderTool('web_fetch', JSON.stringify({
-      ok: true, tool: 'web_fetch', version: 2,
-      data: { status: 200, body: '{"error": "not_found"}' },
-    }))
+    const { container } = renderTool(
+      'web_fetch',
+      JSON.stringify({
+        ok: true,
+        tool: 'web_fetch',
+        version: 2,
+        data: { status: 200, body: '{"error": "not_found"}' },
+      })
+    )
     expect(queryStatusIcon(container).succeeded).toBe(true)
     expect(queryStatusIcon(container).failed).toBe(false)
   })
 
   it('shows SUCCESS when ok envelope carries error:null (legacy schedule payload shape)', () => {
-    const { container } = renderTool('get_schedule', JSON.stringify({
-      ok: true, tool: 'get_schedule', version: 2,
-      data: { id: 's1', error: null },
-    }))
+    const { container } = renderTool(
+      'get_schedule',
+      JSON.stringify({
+        ok: true,
+        tool: 'get_schedule',
+        version: 2,
+        data: { id: 's1', error: null },
+      })
+    )
     expect(queryStatusIcon(container).succeeded).toBe(true)
     expect(queryStatusIcon(container).failed).toBe(false)
   })
 
   it('shows SUCCESS for run_code whose inner tool trace failed (meta.calls embeds error)', () => {
-    const { container } = renderTool('run_code', JSON.stringify({
-      ok: true, tool: 'run_code', version: 2,
-      data: { value: 42 },
-      meta: { calls: [{ id: 't1', name: 'read', status: 'failed', result: '{"error":"no such file"}' }] },
-    }))
+    const { container } = renderTool(
+      'run_code',
+      JSON.stringify({
+        ok: true,
+        tool: 'run_code',
+        version: 2,
+        data: { value: 42 },
+        meta: {
+          calls: [{ id: 't1', name: 'read', status: 'failed', result: '{"error":"no such file"}' }],
+        },
+      })
+    )
     expect(queryStatusIcon(container).succeeded).toBe(true)
     expect(queryStatusIcon(container).failed).toBe(false)
   })
 
   it('shows SUCCESS when Python stdout mentions "error" (execute tool)', () => {
-    const { container } = renderTool('execute', JSON.stringify({
-      ok: true, tool: 'execute', version: 2,
-      data: { stdout: 'print: {"error": "handled gracefully"}', executionTime: 12 },
-    }))
+    const { container } = renderTool(
+      'execute',
+      JSON.stringify({
+        ok: true,
+        tool: 'execute',
+        version: 2,
+        data: { stdout: 'print: {"error": "handled gracefully"}', executionTime: 12 },
+      })
+    )
     expect(queryStatusIcon(container).succeeded).toBe(true)
     expect(queryStatusIcon(container).failed).toBe(false)
   })
 
   it('still shows FAILURE for ok:false envelope', () => {
-    const { container } = renderTool('read', JSON.stringify({
-      ok: false, tool: 'read', version: 2,
-      error: { code: 'NOT_FOUND', message: 'no such file', retryable: false },
-    }))
+    const { container } = renderTool(
+      'read',
+      JSON.stringify({
+        ok: false,
+        tool: 'read',
+        version: 2,
+        error: { code: 'NOT_FOUND', message: 'no such file', retryable: false },
+      })
+    )
     expect(queryStatusIcon(container).failed).toBe(true)
   })
 
@@ -273,10 +429,16 @@ describe('ToolCallDisplay', () => {
   })
 
   it('still shows FAILURE for success:false payloads', () => {
-    const { container } = renderTool('delete', JSON.stringify({
-      success: false, total: 2, deleted: ['a'], deletedDirs: [],
-      failed: [{ path: 'b', reason: 'locked' }],
-    }))
+    const { container } = renderTool(
+      'delete',
+      JSON.stringify({
+        success: false,
+        total: 2,
+        deleted: ['a'],
+        deletedDirs: [],
+        failed: [{ path: 'b', reason: 'locked' }],
+      })
+    )
     expect(queryStatusIcon(container).failed).toBe(true)
   })
 })
@@ -367,21 +529,36 @@ describe('bare mode across every render branch', () => {
 
   it('drops the border and background on the generic fallback card', () => {
     // `delete` has no registered renderer — it is the reported case.
-    const bordered = render(<ToolCallDisplay toolCall={call('delete', { path: 'a.ts' })} result='{"ok":true}' />)
+    const bordered = render(
+      <ToolCallDisplay toolCall={call('delete', { path: 'a.ts' })} result='{"ok":true}' />
+    )
     expect(rootOf(bordered.container).className).toContain('border')
     bordered.unmount()
 
-    const bare = render(<ToolCallDisplay toolCall={call('delete', { path: 'a.ts' })} result='{"ok":true}' bare />)
+    const bare = render(
+      <ToolCallDisplay toolCall={call('delete', { path: 'a.ts' })} result='{"ok":true}' bare />
+    )
     expect(rootOf(bare.container).className).not.toContain('border')
     expectNoBackground(rootOf(bare.container))
   })
 
   it('drops the border and background on the subagent card', () => {
-    const bordered = render(<ToolCallDisplay toolCall={call('spawn_subagent', { description: 'run task' })} result='{"data":{}}' />)
+    const bordered = render(
+      <ToolCallDisplay
+        toolCall={call('spawn_subagent', { description: 'run task' })}
+        result='{"data":{}}'
+      />
+    )
     expect(rootOf(bordered.container).className).toContain('border')
     bordered.unmount()
 
-    const bare = render(<ToolCallDisplay toolCall={call('spawn_subagent', { description: 'run task' })} result='{"data":{}}' bare />)
+    const bare = render(
+      <ToolCallDisplay
+        toolCall={call('spawn_subagent', { description: 'run task' })}
+        result='{"data":{}}'
+        bare
+      />
+    )
     expect(rootOf(bare.container).className).not.toContain('border')
     expectNoBackground(rootOf(bare.container))
   })
@@ -389,7 +566,9 @@ describe('bare mode across every render branch', () => {
   it('keeps the bordered card when bare is not passed', () => {
     // Every call site outside the process log (MessageBubble, SubagentDetailPanel,
     // the answer flow) relies on the default staying a card.
-    const { container } = render(<ToolCallDisplay toolCall={call('delete', { path: 'a.ts' })} result='{"ok":true}' />)
+    const { container } = render(
+      <ToolCallDisplay toolCall={call('delete', { path: 'a.ts' })} result='{"ok":true}' />
+    )
     expect(rootOf(container).className).toContain('rounded')
     expect(rootOf(container).className).toContain('bg-neutral-50')
   })

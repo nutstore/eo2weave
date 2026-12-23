@@ -60,7 +60,10 @@ interface AssetStore {
   getPreviewUrl: (id: string) => string | undefined
 
   /** Update OCR result for a specific asset (internal) */
-  _updateOcrResult: (id: string, result: { status: OcrStatus; text?: string; base64?: string; error?: string }) => void
+  _updateOcrResult: (
+    id: string,
+    result: { status: OcrStatus; text?: string; base64?: string; error?: string }
+  ) => void
 
   /** Set base64 data for an image asset immediately (internal) */
   _setBase64: (id: string, base64: string) => void
@@ -95,18 +98,27 @@ export const useAssetStore = create<AssetStore>((set, get) => ({
       })
       deferred[previousId] = [...(deferred[previousId] ?? []), ...stashed]
     }
-    const incoming = conversationId ? deferred[conversationId] ?? [] : []
+    const incoming = conversationId ? (deferred[conversationId] ?? []) : []
     if (conversationId) delete deferred[conversationId]
     const restored = incoming.map((asset) => ({
       ...asset,
       previewUrl: isImageMime(asset.mimeType) ? URL.createObjectURL(asset.file) : undefined,
     }))
-    set({ activeConversationId: conversationId, deferredAssets: deferred, pendingAssets: [...(adoptUnassigned ? state.pendingAssets : []), ...restored] })
+    set({
+      activeConversationId: conversationId,
+      deferredAssets: deferred,
+      pendingAssets: [...(adoptUnassigned ? state.pendingAssets : []), ...restored],
+    })
   },
 
   restoreAssets: (assets, conversationId) => {
     if (conversationId) {
-      set((state) => ({ deferredAssets: { ...state.deferredAssets, [conversationId]: [...(state.deferredAssets[conversationId] ?? []), ...assets] } }))
+      set((state) => ({
+        deferredAssets: {
+          ...state.deferredAssets,
+          [conversationId]: [...(state.deferredAssets[conversationId] ?? []), ...assets],
+        },
+      }))
       return
     }
     const restored = assets.map((asset) => ({
@@ -116,17 +128,18 @@ export const useAssetStore = create<AssetStore>((set, get) => ({
     set((state) => ({ pendingAssets: [...state.pendingAssets, ...restored] }))
   },
 
-  discardDeferredAssets: (conversationId) => set((state) => {
-    const deferredAssets = { ...state.deferredAssets }
-    delete deferredAssets[conversationId]
-    if (state.activeConversationId === conversationId) {
-      for (const asset of state.pendingAssets) {
-        if (asset.previewUrl) URL.revokeObjectURL(asset.previewUrl)
+  discardDeferredAssets: (conversationId) =>
+    set((state) => {
+      const deferredAssets = { ...state.deferredAssets }
+      delete deferredAssets[conversationId]
+      if (state.activeConversationId === conversationId) {
+        for (const asset of state.pendingAssets) {
+          if (asset.previewUrl) URL.revokeObjectURL(asset.previewUrl)
+        }
+        return { deferredAssets, pendingAssets: [], activeConversationId: null }
       }
-      return { deferredAssets, pendingAssets: [], activeConversationId: null }
-    }
-    return { deferredAssets }
-  }),
+      return { deferredAssets }
+    }),
 
   restoreDeferredAssets: (conversationId) => {
     const assets = get().deferredAssets[conversationId]
@@ -168,8 +181,12 @@ export const useAssetStore = create<AssetStore>((set, get) => ({
       // is available even if user sends before OCR finishes.
       if (isImageMime(asset.mimeType)) {
         fileToBase64(asset.file)
-          .then((base64) => { get()._setBase64(asset.id, base64) })
-          .catch(() => { /* best effort */ })
+          .then((base64) => {
+            get()._setBase64(asset.id, base64)
+          })
+          .catch(() => {
+            /* best effort */
+          })
       }
       // OCR text recognition is intentionally NOT triggered here.
       //
@@ -216,7 +233,10 @@ export const useAssetStore = create<AssetStore>((set, get) => ({
     return get().pendingAssets.find((a) => a.id === id)?.previewUrl
   },
 
-  _updateOcrResult: (id: string, result: { status: OcrStatus; text?: string; base64?: string; error?: string }) => {
+  _updateOcrResult: (
+    id: string,
+    result: { status: OcrStatus; text?: string; base64?: string; error?: string }
+  ) => {
     set((state) => ({
       pendingAssets: state.pendingAssets.map((a) =>
         a.id === id

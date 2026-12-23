@@ -6,11 +6,25 @@
  */
 
 import { useState, useCallback, useEffect } from 'react'
-import { Loader2, CheckCircle2, XCircle, X, Brain, Wrench, ArrowRight, ChevronDown } from 'lucide-react'
+import {
+  Loader2,
+  CheckCircle2,
+  XCircle,
+  X,
+  Brain,
+  Wrench,
+  ArrowRight,
+  ChevronDown,
+} from 'lucide-react'
 import { cn } from '@creatorweave/ui'
 import { runFlow } from '@/agent/flow/engine'
 import { useSettingsStore } from '@/store/settings.store'
-import type { FlowInstance, FlowNodeRunResult, FlowRunResult, FlowNodeTraceStep } from '@/agent/flow/types'
+import type {
+  FlowInstance,
+  FlowNodeRunResult,
+  FlowRunResult,
+  FlowNodeTraceStep,
+} from '@/agent/flow/types'
 import type { ToolContext } from '@/agent/tools/tool-types'
 import {
   useFlowStore,
@@ -25,7 +39,13 @@ export interface FlowRunHandle {
   runWithConfig: (config: {
     flow: FlowInstance
     context: ToolContext
-    llm: { apiKey: string; providerType: string; baseUrl: string; model: string; apiMode?: 'chat-completions' | 'responses' }
+    llm: {
+      apiKey: string
+      providerType: string
+      baseUrl: string
+      model: string
+      apiMode?: 'chat-completions' | 'responses'
+    }
     userInput?: string
   }) => Promise<void>
   cancel: () => void
@@ -43,7 +63,9 @@ interface UseFlowRunOptions {
     apiMode?: 'chat-completions' | 'responses'
   } | null
   /** Callback when node status changes (for highlighting canvas nodes) */
-  onNodeStatusChange?: (statuses: Record<string, 'pending' | 'running' | 'completed' | 'failed'>) => void
+  onNodeStatusChange?: (
+    statuses: Record<string, 'pending' | 'running' | 'completed' | 'failed'>
+  ) => void
 }
 
 /** Hook to run a flow and track progress.
@@ -160,18 +182,26 @@ export function FlowRunResultPanel({ result, onClose }: FlowRunResultPanelProps)
         ) : (
           <XCircle className="h-4 w-4 text-danger-500" />
         )}
-        <span className={cn('text-[12px] font-semibold', isSuccess ? 'text-success' : 'text-danger-600 dark:text-danger-500')}>
+        <span
+          className={cn(
+            'text-[12px] font-semibold',
+            isSuccess ? 'text-success' : 'text-danger-600 dark:text-danger-500'
+          )}
+        >
           {isSuccess ? '运行完成' : '运行失败'}
         </span>
         <span className="text-[10px] text-neutral-400">耗时 {duration}s</span>
-        <button onClick={onClose} className="ml-auto text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300">
+        <button
+          onClick={onClose}
+          className="ml-auto text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300"
+        >
           <X className="h-3.5 w-3.5" />
         </button>
       </div>
 
       {/* Error message */}
       {!isSuccess && result.error && (
-        <div className="mb-2 rounded-md bg-danger-50 px-2 py-1.5 text-[10px] text-danger-600 dark:bg-danger-950/30 dark:text-danger-500">
+        <div className="dark:bg-danger-950/30 mb-2 rounded-md bg-danger-50 px-2 py-1.5 text-[10px] text-danger-600 dark:text-danger-500">
           {result.error}
         </div>
       )}
@@ -196,7 +226,9 @@ function NodeResultRow({ result }: { result: FlowNodeRunResult }) {
     completed: <CheckCircle2 className="h-3 w-3 shrink-0 text-success" />,
     failed: <XCircle className="h-3 w-3 shrink-0 text-danger-500" />,
     running: <Loader2 className="h-3 w-3 shrink-0 animate-spin text-primary-500" />,
-    pending: <div className="h-3 w-3 shrink-0 rounded-full border border-neutral-300 dark:border-neutral-600" />,
+    pending: (
+      <div className="h-3 w-3 shrink-0 rounded-full border border-neutral-300 dark:border-neutral-600" />
+    ),
     skipped: <div className="h-3 w-3 shrink-0 rounded-full bg-neutral-300 dark:bg-neutral-600" />,
   }
 
@@ -215,14 +247,12 @@ function NodeResultRow({ result }: { result: FlowNodeRunResult }) {
         onClick={() => canExpand && setExpanded(!expanded)}
         className={cn(
           'flex w-full items-center gap-2 px-1 py-1 text-[10px]',
-          canExpand && 'cursor-pointer hover:bg-neutral-100 dark:hover:bg-neutral-800',
+          canExpand && 'cursor-pointer hover:bg-neutral-100 dark:hover:bg-neutral-800'
         )}
       >
         {statusIcon[result.status]}
         <span className="font-medium text-neutral-600 dark:text-neutral-300">{label}</span>
-        {result.nodeKind && (
-          <span className="text-[9px] text-neutral-400">{result.nodeKind}</span>
-        )}
+        {result.nodeKind && <span className="text-[9px] text-neutral-400">{result.nodeKind}</span>}
         {/* Trace badges */}
         {!expanded && toolCallCount > 0 && (
           <span className="flex items-center gap-0.5 text-neutral-500" title="工具调用次数">
@@ -263,7 +293,7 @@ function NodeResultRow({ result }: { result: FlowNodeRunResult }) {
           )}
           {/* Error */}
           {result.error && (
-            <div className="whitespace-pre-wrap break-words rounded bg-danger-50 px-2 py-1.5 text-[10px] text-danger-600 dark:bg-danger-950/30 dark:text-danger-500">
+            <div className="dark:bg-danger-950/30 whitespace-pre-wrap break-words rounded bg-danger-50 px-2 py-1.5 text-[10px] text-danger-600 dark:text-danger-500">
               {result.error}
             </div>
           )}
@@ -295,12 +325,13 @@ function TraceStepRow({ step }: { step: FlowNodeTraceStep }) {
       return (
         <div className="flex items-start gap-1.5 py-0.5">
           <Brain className="mt-0.5 h-2.5 w-2.5 shrink-0 text-primary-400" />
-          <button
-            onClick={() => setOpen(!open)}
-            className="min-w-0 flex-1 text-left"
-          >
-            <span className="text-[10px] font-medium text-primary-500 dark:text-primary-400">思考</span>
-            <ChevronDown className={cn('ml-0.5 inline h-2 w-2 transition-transform', open && 'rotate-180')} />
+          <button onClick={() => setOpen(!open)} className="min-w-0 flex-1 text-left">
+            <span className="text-[10px] font-medium text-primary-500 dark:text-primary-400">
+              思考
+            </span>
+            <ChevronDown
+              className={cn('ml-0.5 inline h-2 w-2 transition-transform', open && 'rotate-180')}
+            />
             {!open && (
               <span className="ml-1 line-clamp-1 text-[10px] text-neutral-400 dark:text-neutral-500">
                 {step.thinking}
@@ -320,17 +351,14 @@ function TraceStepRow({ step }: { step: FlowNodeTraceStep }) {
         <div className="flex items-start gap-1.5 py-0.5">
           <Wrench className="mt-0.5 h-2.5 w-2.5 shrink-0 text-cyan-500" />
           <div className="min-w-0 flex-1">
-            <button
-              onClick={() => setOpen(!open)}
-              className="flex items-center gap-1 text-left"
-            >
+            <button onClick={() => setOpen(!open)} className="flex items-center gap-1 text-left">
               <span className="text-[10px] font-medium text-neutral-600 dark:text-neutral-400">
                 {step.toolName}
               </span>
               <ChevronDown className={cn('h-2 w-2 transition-transform', open && 'rotate-180')} />
             </button>
             {open && step.toolArgs && Object.keys(step.toolArgs).length > 0 && (
-              <pre className="mt-0.5 overflow-x-auto rounded bg-neutral-50 dark:bg-neutral-800/50 px-2 py-1 text-[9px] leading-relaxed text-neutral-600 dark:bg-neutral-800/50 dark:text-neutral-400">
+              <pre className="mt-0.5 overflow-x-auto rounded bg-neutral-50 px-2 py-1 text-[9px] leading-relaxed text-neutral-600 dark:bg-neutral-800/50 dark:text-neutral-400">
                 {JSON.stringify(step.toolArgs, null, 2)}
               </pre>
             )}
@@ -343,14 +371,13 @@ function TraceStepRow({ step }: { step: FlowNodeTraceStep }) {
         <div className="flex items-start gap-1.5 py-0.5 pl-4">
           <ArrowRight className="mt-0.5 h-2.5 w-2.5 shrink-0 text-neutral-400" />
           <div className="min-w-0 flex-1">
-            <button
-              onClick={() => setOpen(!open)}
-              className="flex items-center gap-1 text-left"
-            >
-              <span className={cn(
-                'text-[10px] font-medium',
-                step.isError ? 'text-danger-500' : 'text-neutral-400 dark:text-neutral-500'
-              )}>
+            <button onClick={() => setOpen(!open)} className="flex items-center gap-1 text-left">
+              <span
+                className={cn(
+                  'text-[10px] font-medium',
+                  step.isError ? 'text-danger-500' : 'text-neutral-400 dark:text-neutral-500'
+                )}
+              >
                 结果{step.isError ? '（错误）' : ''}
               </span>
               <ChevronDown className={cn('h-2 w-2 transition-transform', open && 'rotate-180')} />

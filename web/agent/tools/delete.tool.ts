@@ -107,7 +107,7 @@ function mightBeDirectory(path: string): boolean {
 async function deleteTarget(
   target: string,
   context: Parameters<typeof resolveVfsTarget>[1],
-  recursive: boolean,
+  recursive: boolean
 ): Promise<{ deletedFiles: string[]; deletedDirs: string[] }> {
   const resolved = await resolveVfsTarget(target, context, 'delete')
 
@@ -137,9 +137,7 @@ async function deleteTarget(
 
   // Directory deletion (non-recursive guard)
   if (!recursive) {
-    throw new Error(
-      `"${target}" is a directory. Use recursive: true to delete directories.`,
-    )
+    throw new Error(`"${target}" is a directory. Use recursive: true to delete directories.`)
   }
 
   // Recursive directory deletion
@@ -156,8 +154,11 @@ async function deleteTarget(
  * Lists all files recursively and deletes them individually.
  */
 async function manualDirDelete(
-  backend: { deleteFile: (p: string) => Promise<void>; listDir: (p: string, opts?: any) => Promise<Array<{ name: string; path: string; kind: string }>> },
-  dirPath: string,
+  backend: {
+    deleteFile: (p: string) => Promise<void>
+    listDir: (p: string, opts?: any) => Promise<Array<{ name: string; path: string; kind: string }>>
+  },
+  dirPath: string
 ): Promise<{ deletedFiles: string[]; deletedDirs: string[] }> {
   const deletedFiles: string[] = []
   const deletedDirs: string[] = []
@@ -192,7 +193,8 @@ export const deleteExecutor: ToolExecutor = async (args, context) => {
   const recursive = args.recursive === true
   const timeoutMs = typeof args.timeout === 'number' && args.timeout > 0 ? args.timeout : 60_000
 
-  const requestedTargets = paths && Array.isArray(paths) && paths.length > 0 ? paths : path ? [path] : []
+  const requestedTargets =
+    paths && Array.isArray(paths) && paths.length > 0 ? paths : path ? [path] : []
 
   if (requestedTargets.length === 0) {
     return JSON.stringify({ error: 'Either path or paths must be provided' })
@@ -226,7 +228,10 @@ export const deleteExecutor: ToolExecutor = async (args, context) => {
         try {
           const resolved = await resolveVfsTarget(target, context, 'list')
           // listDir will throw if path is not a directory — if it succeeds, it's a directory
-          const allEntries = await resolved.backend.listDir(resolved.path, { recursive: true, maxDepth: 100 })
+          const allEntries = await resolved.backend.listDir(resolved.path, {
+            recursive: true,
+            maxDepth: 100,
+          })
           // It's a directory — expand
           const files = allEntries.filter((e) => e.kind === 'file').map((e) => e.path)
           const dirs = allEntries.filter((e) => e.kind === 'directory').map((e) => e.path)
@@ -278,7 +283,7 @@ export const deleteExecutor: ToolExecutor = async (args, context) => {
         }
       })(),
       timeoutMs,
-      'delete',
+      'delete'
     )
   } catch (error) {
     if (isToolTimeoutError(error)) {
@@ -302,12 +307,16 @@ export const deleteExecutor: ToolExecutor = async (args, context) => {
   const pendingChanges = useOPFSStore.getState().getPendingChanges()
 
   // If any target was in the skills namespace, refresh user skills cache
-  const hasSkillsTarget = targets.some((t) => t.startsWith('vfs://skills/') || t.startsWith('vfs://skill/'))
+  const hasSkillsTarget = targets.some(
+    (t) => t.startsWith('vfs://skills/') || t.startsWith('vfs://skill/')
+  )
   if (hasSkillsTarget && deleted.length + deletedDirs.length > 0) {
     try {
       const { getSkillManager } = await import('@/skills/skill-manager')
       await getSkillManager().refreshUserSkills()
-    } catch { /* non-fatal */ }
+    } catch {
+      /* non-fatal */
+    }
   }
 
   return JSON.stringify({

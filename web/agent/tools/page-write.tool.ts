@@ -39,7 +39,10 @@ const PAGE_WRITE_MEMORY_KEY = 'page-action-write'
 // When decision === 'prompt', shows a standalone modal (NOT the LLM's
 // ask_user_question) that blocks until the user approves/denies.
 // This modal has no timeout — it waits indefinitely for user action.
-async function authorizeWriteOrError(toolName: string, context: ToolContext): Promise<string | null> {
+async function authorizeWriteOrError(
+  toolName: string,
+  context: ToolContext
+): Promise<string | null> {
   const auth = resolveWriteAuthorization(toolName)
 
   if (auth.decision === 'allow') return null
@@ -125,7 +128,11 @@ export const pageClickDefinition: ToolDefinition = {
 
 export const pageClickExecutor: ToolExecutor = async (args, context) => {
   if (!isPageActionAvailable()) {
-    return toolErrorJson('page_click', 'PAGE_ACTION_UNAVAILABLE', 'Page tools require the Browser Extension and side-panel mode.')
+    return toolErrorJson(
+      'page_click',
+      'PAGE_ACTION_UNAVAILABLE',
+      'Page tools require the Browser Extension and side-panel mode.'
+    )
   }
   const denied = await authorizeWriteOrError('page_click', context)
   if (denied) return denied
@@ -135,10 +142,16 @@ export const pageClickExecutor: ToolExecutor = async (args, context) => {
   }
   const result = await runPageAction({ type: 'click', locator })
   if (!result.ok) {
-    return toolErrorJson('page_click', result.errorCode || 'CLICK_FAILED', result.error || 'Click failed', {
-      retryable: result.errorCode === 'ELEMENT_NOT_FOUND' || result.errorCode === 'EXECUTE_SCRIPT_FAILED',
-      details: result.candidates ? { candidates: result.candidates } : undefined,
-    })
+    return toolErrorJson(
+      'page_click',
+      result.errorCode || 'CLICK_FAILED',
+      result.error || 'Click failed',
+      {
+        retryable:
+          result.errorCode === 'ELEMENT_NOT_FOUND' || result.errorCode === 'EXECUTE_SCRIPT_FAILED',
+        details: result.candidates ? { candidates: result.candidates } : undefined,
+      }
+    )
   }
   return toolOkJson('page_click', { element: result.element })
 }
@@ -164,8 +177,14 @@ export const pageFillDefinition: ToolDefinition = {
       type: 'object',
       properties: {
         locator: locatorSchema,
-        value: { type: 'string', description: 'Value to set. Replaces the current content (clearFirst=true by default).' },
-        clearFirst: { type: 'boolean', description: 'Clear the field before setting (default true).' },
+        value: {
+          type: 'string',
+          description: 'Value to set. Replaces the current content (clearFirst=true by default).',
+        },
+        clearFirst: {
+          type: 'boolean',
+          description: 'Clear the field before setting (default true).',
+        },
       },
       required: ['locator', 'value'],
     },
@@ -174,7 +193,11 @@ export const pageFillDefinition: ToolDefinition = {
 
 export const pageFillExecutor: ToolExecutor = async (args, context) => {
   if (!isPageActionAvailable()) {
-    return toolErrorJson('page_fill', 'PAGE_ACTION_UNAVAILABLE', 'Page tools require the Browser Extension and side-panel mode.')
+    return toolErrorJson(
+      'page_fill',
+      'PAGE_ACTION_UNAVAILABLE',
+      'Page tools require the Browser Extension and side-panel mode.'
+    )
   }
   const denied = await authorizeWriteOrError('page_fill', context)
   if (denied) return denied
@@ -193,10 +216,16 @@ export const pageFillExecutor: ToolExecutor = async (args, context) => {
     clearFirst: typeof args.clearFirst === 'boolean' ? args.clearFirst : undefined,
   })
   if (!result.ok) {
-    return toolErrorJson('page_fill', result.errorCode || 'FILL_FAILED', result.error || 'Fill failed', {
-      retryable: result.errorCode === 'ELEMENT_NOT_FOUND' || result.errorCode === 'EXECUTE_SCRIPT_FAILED',
-      details: result.candidates ? { candidates: result.candidates } : undefined,
-    })
+    return toolErrorJson(
+      'page_fill',
+      result.errorCode || 'FILL_FAILED',
+      result.error || 'Fill failed',
+      {
+        retryable:
+          result.errorCode === 'ELEMENT_NOT_FOUND' || result.errorCode === 'EXECUTE_SCRIPT_FAILED',
+        details: result.candidates ? { candidates: result.candidates } : undefined,
+      }
+    )
   }
   return toolOkJson('page_fill', { element: result.element })
 }
@@ -231,7 +260,11 @@ export const pageTypeDefinition: ToolDefinition = {
 
 export const pageTypeExecutor: ToolExecutor = async (args, context) => {
   if (!isPageActionAvailable()) {
-    return toolErrorJson('page_type', 'PAGE_ACTION_UNAVAILABLE', 'Page tools require the Browser Extension and side-panel mode.')
+    return toolErrorJson(
+      'page_type',
+      'PAGE_ACTION_UNAVAILABLE',
+      'Page tools require the Browser Extension and side-panel mode.'
+    )
   }
   const denied = await authorizeWriteOrError('page_type', context)
   if (denied) return denied
@@ -245,10 +278,16 @@ export const pageTypeExecutor: ToolExecutor = async (args, context) => {
   }
   const result = await runPageAction({ type: 'type', locator, text })
   if (!result.ok) {
-    return toolErrorJson('page_type', result.errorCode || 'TYPE_FAILED', result.error || 'Type failed', {
-      retryable: result.errorCode === 'ELEMENT_NOT_FOUND' || result.errorCode === 'EXECUTE_SCRIPT_FAILED',
-      details: result.candidates ? { candidates: result.candidates } : undefined,
-    })
+    return toolErrorJson(
+      'page_type',
+      result.errorCode || 'TYPE_FAILED',
+      result.error || 'Type failed',
+      {
+        retryable:
+          result.errorCode === 'ELEMENT_NOT_FOUND' || result.errorCode === 'EXECUTE_SCRIPT_FAILED',
+        details: result.candidates ? { candidates: result.candidates } : undefined,
+      }
+    )
   }
   return toolOkJson('page_type', { element: result.element })
 }
@@ -273,10 +312,23 @@ export const pageScrollDefinition: ToolDefinition = {
     parameters: {
       type: 'object',
       properties: {
-        locator: { ...locatorSchema, description: 'Optional element to scroll into view. Omit for window scroll.' },
-        x: { type: 'number', description: 'Window scroll target x (only when no locator). Default 0.' },
-        y: { type: 'number', description: 'Window scroll target y (only when no locator). Default 0.' },
-        behavior: { type: 'string', enum: ['auto', 'smooth', 'instant'], description: 'Scroll behavior. Default smooth.' },
+        locator: {
+          ...locatorSchema,
+          description: 'Optional element to scroll into view. Omit for window scroll.',
+        },
+        x: {
+          type: 'number',
+          description: 'Window scroll target x (only when no locator). Default 0.',
+        },
+        y: {
+          type: 'number',
+          description: 'Window scroll target y (only when no locator). Default 0.',
+        },
+        behavior: {
+          type: 'string',
+          enum: ['auto', 'smooth', 'instant'],
+          description: 'Scroll behavior. Default smooth.',
+        },
       },
     },
   },
@@ -284,7 +336,11 @@ export const pageScrollDefinition: ToolDefinition = {
 
 export const pageScrollExecutor: ToolExecutor = async (args, context) => {
   if (!isPageActionAvailable()) {
-    return toolErrorJson('page_scroll', 'PAGE_ACTION_UNAVAILABLE', 'Page tools require the Browser Extension and side-panel mode.')
+    return toolErrorJson(
+      'page_scroll',
+      'PAGE_ACTION_UNAVAILABLE',
+      'Page tools require the Browser Extension and side-panel mode.'
+    )
   }
   const denied = await authorizeWriteOrError('page_scroll', context)
   if (denied) return denied
@@ -294,10 +350,18 @@ export const pageScrollExecutor: ToolExecutor = async (args, context) => {
     locator,
     x: typeof args.x === 'number' ? args.x : undefined,
     y: typeof args.y === 'number' ? args.y : undefined,
-    behavior: typeof args.behavior === 'string' ? (args.behavior as 'auto' | 'smooth' | 'instant') : undefined,
+    behavior:
+      typeof args.behavior === 'string'
+        ? (args.behavior as 'auto' | 'smooth' | 'instant')
+        : undefined,
   })
   if (!result.ok) {
-    return toolErrorJson('page_scroll', result.errorCode || 'SCROLL_FAILED', result.error || 'Scroll failed', { retryable: result.errorCode === 'EXECUTE_SCRIPT_FAILED' })
+    return toolErrorJson(
+      'page_scroll',
+      result.errorCode || 'SCROLL_FAILED',
+      result.error || 'Scroll failed',
+      { retryable: result.errorCode === 'EXECUTE_SCRIPT_FAILED' }
+    )
   }
   return toolOkJson('page_scroll', { ok: true })
 }
@@ -324,7 +388,10 @@ export const pageEvaluateDefinition: ToolDefinition = {
     parameters: {
       type: 'object',
       properties: {
-        expression: { type: 'string', description: 'JavaScript expression to evaluate (async function body).' },
+        expression: {
+          type: 'string',
+          description: 'JavaScript expression to evaluate (async function body).',
+        },
       },
       required: ['expression'],
     },
@@ -333,17 +400,30 @@ export const pageEvaluateDefinition: ToolDefinition = {
 
 export const pageEvaluateExecutor: ToolExecutor = async (args, context) => {
   if (!isPageActionAvailable()) {
-    return toolErrorJson('page_evaluate', 'PAGE_ACTION_UNAVAILABLE', 'Page tools require the Browser Extension and side-panel mode.')
+    return toolErrorJson(
+      'page_evaluate',
+      'PAGE_ACTION_UNAVAILABLE',
+      'Page tools require the Browser Extension and side-panel mode.'
+    )
   }
   const denied = await authorizeWriteOrError('page_evaluate', context)
   if (denied) return denied
   const expression = args.expression
   if (typeof expression !== 'string' || !expression.trim()) {
-    return toolErrorJson('page_evaluate', 'INVALID_INPUT', 'expression is required and must be a non-empty string')
+    return toolErrorJson(
+      'page_evaluate',
+      'INVALID_INPUT',
+      'expression is required and must be a non-empty string'
+    )
   }
   const result = await runPageAction({ type: 'evaluate', expression })
   if (!result.ok) {
-    return toolErrorJson('page_evaluate', result.errorCode || 'EVALUATE_FAILED', result.error || 'Evaluation failed', { retryable: result.errorCode === 'EXECUTE_SCRIPT_FAILED' })
+    return toolErrorJson(
+      'page_evaluate',
+      result.errorCode || 'EVALUATE_FAILED',
+      result.error || 'Evaluation failed',
+      { retryable: result.errorCode === 'EXECUTE_SCRIPT_FAILED' }
+    )
   }
   return toolOkJson('page_evaluate', { result: result.result })
 }

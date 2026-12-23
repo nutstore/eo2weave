@@ -14,11 +14,12 @@ export function SidebarPanelHeader({ title, leftExtra, right }: SidebarPanelHead
   return (
     <div className="border-subtle flex h-9 items-center justify-between gap-2 border-b bg-transparent px-2">
       <div className="flex min-w-0 items-center gap-2">
-        <span className="truncate text-xs font-semibold uppercase tracking-wider text-secondary">{title}</span>
+        <span className="truncate text-xs font-semibold uppercase tracking-wider text-secondary">
+          {title}
+        </span>
         {leftExtra}
       </div>
       {right}
     </div>
   )
 }
-

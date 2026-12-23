@@ -38,8 +38,7 @@ const makeResource = (skillId: string): SkillResource =>
     path: `${skillId}/reference.md`,
   }) as unknown as SkillResource
 
-const ids = (manager: SkillManager): string[] =>
-  manager.getSkillMetadata().map((skill) => skill.id)
+const ids = (manager: SkillManager): string[] => manager.getSkillMetadata().map((skill) => skill.id)
 
 describe('SkillManager.refreshUserSkills cache retention (#185 review, #197)', () => {
   let manager: SkillManager
@@ -88,7 +87,7 @@ describe('SkillManager.refreshUserSkills cache retention (#185 review, #197)', (
     scanUserSkillsMock.mockReturnValue(
       new Promise((resolve) => {
         releaseScan = resolve
-      }),
+      })
     )
     const refresh = manager.refreshUserSkills()
     manager.forgetUserSkill('alpha')

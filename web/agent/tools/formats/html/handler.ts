@@ -20,12 +20,14 @@ export const htmlHandler: FormatHandler = {
   label: 'HTML Document',
   binaryMode: false,
   formatHint:
-    'This is an HTML file. read() returns the raw HTML source code. '
-    + 'Write/edit is supported — provide valid HTML content. '
-    + 'For self-contained HTML (inline CSS/JS), the file can be previewed directly in the browser.',
+    'This is an HTML file. read() returns the raw HTML source code. ' +
+    'Write/edit is supported — provide valid HTML content. ' +
+    'For self-contained HTML (inline CSS/JS), the file can be previewed directly in the browser.',
 
   async read(data: ArrayBuffer | Uint8Array, _path: string): Promise<FormatReadResult> {
-    const text = new TextDecoder('utf-8').decode(data instanceof ArrayBuffer ? new Uint8Array(data) : data)
+    const text = new TextDecoder('utf-8').decode(
+      data instanceof ArrayBuffer ? new Uint8Array(data) : data
+    )
 
     // IMPORTANT: never prefix content with a header like `[HTML] ${fileName}`.
     // The tool envelope already carries path/kind metadata. A content-side header

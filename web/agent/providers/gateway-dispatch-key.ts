@@ -18,18 +18,16 @@ export type DispatchApiKey =
  */
 export async function resolveDispatchApiKey(
   providerKey: string | null | undefined,
-  loadKey: () => Promise<string | null>,
+  loadKey: () => Promise<string | null>
 ): Promise<DispatchApiKey> {
   if (!isGatewayCredentialKey(providerKey)) {
     const loadedKey = await loadKey()
-    return loadedKey
-      ? { ok: true, apiKey: loadedKey }
-      : { ok: false, kind: 'missing' }
+    return loadedKey ? { ok: true, apiKey: loadedKey } : { ok: false, kind: 'missing' }
   }
 
   const resolved = await resolveGatewayDispatchCredential(
     getLLMGatewayBaseURL(),
-    getLLMGatewayClientId(),
+    getLLMGatewayClientId()
   )
   if (!resolved.ok) {
     return { ok: false, kind: resolved.kind, error: resolved.error as Error | undefined }

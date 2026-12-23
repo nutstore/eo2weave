@@ -110,13 +110,9 @@ describe('UnsupportedBrowser recovery guidance', () => {
     )
     render(<UnsupportedBrowser />)
 
-    expect(
-      screen.getByText(/does not enable site isolation/)
-    ).toBeInTheDocument()
+    expect(screen.getByText(/does not enable site isolation/)).toBeInTheDocument()
     expect(screen.getByText(/Install Google Chrome or Microsoft Edge/)).toBeInTheDocument()
-    expect(
-      screen.getByText('Current browser: Google Chrome 146.0.7680.178')
-    ).toBeInTheDocument()
+    expect(screen.getByText('Current browser: Google Chrome 146.0.7680.178')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Download Google Chrome' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Download Microsoft Edge' })).toBeInTheDocument()
     const details = screen.getByText('Technical details').closest('details')!

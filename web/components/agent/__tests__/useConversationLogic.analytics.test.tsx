@@ -70,7 +70,13 @@ vi.mock('@/agent/llm/pi-ai-model-resolver', () => ({
 }))
 
 vi.mock('@/agent/message-types', () => ({
-  createUserMessage: vi.fn((content, assets) => ({ id: 'm', role: 'user', content, assets, timestamp: 0 })),
+  createUserMessage: vi.fn((content, assets) => ({
+    id: 'm',
+    role: 'user',
+    content,
+    assets,
+    timestamp: 0,
+  })),
 }))
 
 vi.mock('@/store/conversation.store', () => {
@@ -110,7 +116,8 @@ vi.mock('@/store/conversation-runtime.store', () => {
   }
   const useConversationRuntimeStore = (selector?: (s: typeof state) => unknown) =>
     selector ? selector(state) : state
-  ;(useConversationRuntimeStore as unknown as { getState: () => typeof state }).getState = () => state
+  ;(useConversationRuntimeStore as unknown as { getState: () => typeof state }).getState = () =>
+    state
   return { useConversationRuntimeStore }
 })
 
@@ -129,14 +136,14 @@ const { settingsState } = vi.hoisted(() => ({
 }))
 
 vi.mock('@/agent/providers/llm-gateway-auth', async (importOriginal) => ({
-  ...await importOriginal<typeof import('@/agent/providers/llm-gateway-auth')>(),
+  ...(await importOriginal<typeof import('@/agent/providers/llm-gateway-auth')>()),
   getGatewayCredentialStatus: () => 'unknown',
 }))
 
 vi.mock('@/store/settings.store', () => ({
   useSettingsStore: Object.assign(
     (selector?: (s: typeof settingsState) => unknown) => selector?.(settingsState) ?? {},
-    { getState: () => settingsState, subscribe: vi.fn() },
+    { getState: () => settingsState, subscribe: vi.fn() }
   ),
 }))
 
@@ -144,7 +151,7 @@ vi.mock('@/store/workspace-preferences.store', () => ({
   useWorkspacePreferencesStore: Object.assign(
     (selector?: (s: Record<string, unknown>) => unknown) =>
       selector?.({ agentMode: 'act', setAgentMode: vi.fn() }) ?? {},
-    { getState: () => ({ agentMode: 'act', setAgentMode: vi.fn() }) },
+    { getState: () => ({ agentMode: 'act', setAgentMode: vi.fn() }) }
   ),
 }))
 
@@ -198,7 +205,9 @@ describe('ai_request reporting from sendMessage', () => {
     const { result } = renderHook(() => useConversationLogic())
     // Bypasses handleSend entirely — exactly what useInitialMessage,
     // handlePickFollowUp and handleSummarizePage do.
-    await act(async () => { await result.current.sendMessage('hello') })
+    await act(async () => {
+      await result.current.sendMessage('hello')
+    })
     expect(analytics.trackOnce).toHaveBeenCalledWith('eo2weave_ai_first_request')
     expect(analytics.trackOncePerDay).toHaveBeenCalledWith('eo2weave_ai_request')
   })
@@ -206,7 +215,9 @@ describe('ai_request reporting from sendMessage', () => {
   it('reports for the composer path too', async () => {
     const { result } = renderHook(() => useConversationLogic())
     act(() => result.current.setInput('hello'))
-    await act(async () => { await result.current.handleSend() })
+    await act(async () => {
+      await result.current.handleSend()
+    })
     expect(analytics.trackOnce).toHaveBeenCalledWith('eo2weave_ai_first_request')
     expect(analytics.trackOncePerDay).toHaveBeenCalledWith('eo2weave_ai_request')
   })
@@ -226,7 +237,9 @@ describe('ai_request reporting from sendMessage', () => {
     Object.assign(settingsState, { hasApiKey: false, modelCredentialStatus: 'unknown' })
     try {
       const { result } = renderHook(() => useConversationLogic())
-      await act(async () => { await result.current.sendMessage('hello') })
+      await act(async () => {
+        await result.current.sendMessage('hello')
+      })
       expect(analytics.trackOnce).not.toHaveBeenCalled()
       expect(analytics.trackOncePerDay).not.toHaveBeenCalled()
     } finally {
@@ -237,11 +250,16 @@ describe('ai_request reporting from sendMessage', () => {
   it('reports when the message is queued behind a running conversation', async () => {
     const runtime = await import('@/store/conversation-runtime.store')
     vi.mocked(
-      (runtime.useConversationRuntimeStore as unknown as { getState: () => { isConversationRunning: () => boolean } })
-        .getState().isConversationRunning,
+      (
+        runtime.useConversationRuntimeStore as unknown as {
+          getState: () => { isConversationRunning: () => boolean }
+        }
+      ).getState().isConversationRunning
     ).mockReturnValue(true)
     const { result } = renderHook(() => useConversationLogic())
-    await act(async () => { await result.current.sendMessage('hello') })
+    await act(async () => {
+      await result.current.sendMessage('hello')
+    })
     expect(analytics.trackOncePerDay).toHaveBeenCalledWith('eo2weave_ai_request')
   })
 })

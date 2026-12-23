@@ -20,7 +20,17 @@ const DECISION_COLORS: Record<ExecDecision, string> = {
 }
 
 function ExecPolicyPanel() {
-  const { policy, loading, saving, error, loadPolicy, savePolicy, updateRuleDecision, addRule, removeRule } = useExecPolicyStore()
+  const {
+    policy,
+    loading,
+    saving,
+    error,
+    loadPolicy,
+    savePolicy,
+    updateRuleDecision,
+    addRule,
+    removeRule,
+  } = useExecPolicyStore()
   const t = useT()
   const [search, setSearch] = useState('')
   const [newCmd, setNewCmd] = useState('')
@@ -31,9 +41,10 @@ function ExecPolicyPanel() {
     loadPolicy()
   }, [loadPolicy])
 
-  const filteredRules = policy?.rules.filter(
-    (r) => !search || r.command.toLowerCase().includes(search.toLowerCase())
-  ) ?? []
+  const filteredRules =
+    policy?.rules.filter(
+      (r) => !search || r.command.toLowerCase().includes(search.toLowerCase())
+    ) ?? []
 
   const grouped = {
     auto: filteredRules.filter((r) => r.decision === 'auto'),
@@ -63,9 +74,7 @@ function ExecPolicyPanel() {
 
   const handleDecisionChange = (index: number, decision: ExecDecision) => {
     // Map filtered index back to original rules index
-    const originalIndex = policy!.rules.findIndex(
-      (r) => r === filteredRules[index]
-    )
+    const originalIndex = policy!.rules.findIndex((r) => r === filteredRules[index])
     if (originalIndex >= 0) {
       updateRuleDecision(originalIndex, decision)
       setDirty(true)
@@ -73,9 +82,7 @@ function ExecPolicyPanel() {
   }
 
   const handleRemove = (index: number) => {
-    const originalIndex = policy!.rules.findIndex(
-      (r) => r === filteredRules[index]
-    )
+    const originalIndex = policy!.rules.findIndex((r) => r === filteredRules[index])
     if (originalIndex >= 0) {
       removeRule(originalIndex)
       setDirty(true)
@@ -107,9 +114,7 @@ function ExecPolicyPanel() {
   return (
     <div className="space-y-4">
       {/* Description */}
-      <p className="text-xs leading-relaxed text-muted-foreground">
-        {t('execPolicy.description')}
-      </p>
+      <p className="text-xs leading-relaxed text-muted-foreground">{t('execPolicy.description')}</p>
 
       {/* Search */}
       <input
@@ -154,7 +159,9 @@ function ExecPolicyPanel() {
         if (rules.length === 0) return null
         return (
           <div key={decision} className="space-y-1.5">
-            <h4 className={`text-xs font-semibold uppercase tracking-wide ${DECISION_COLORS[decision]}`}>
+            <h4
+              className={`text-xs font-semibold uppercase tracking-wide ${DECISION_COLORS[decision]}`}
+            >
               {t(`execPolicy.${decision}`)} ({rules.length})
             </h4>
             {rules.map((rule) => {
@@ -172,7 +179,9 @@ function ExecPolicyPanel() {
                   </code>
                   <select
                     value={rule.decision}
-                    onChange={(e) => handleDecisionChange(filteredIdx, e.target.value as ExecDecision)}
+                    onChange={(e) =>
+                      handleDecisionChange(filteredIdx, e.target.value as ExecDecision)
+                    }
                     className="rounded border border-border bg-background px-1.5 py-1 text-xs outline-none"
                   >
                     <option value="auto">{t('execPolicy.auto')}</option>
@@ -216,13 +225,17 @@ function ExecPolicyPanel() {
       {/* Sticky save bar — sticks to bottom of the scrolling tab panel */}
       {dirty && (
         <div className="sticky bottom-0 -mx-4 -mb-4 mt-4 flex items-center justify-between gap-2 border-t-2 border-primary/30 bg-card/95 px-4 py-3 backdrop-blur">
-          {error
-            ? <span className="text-xs text-destructive">{error}</span>
-            : <span className="text-xs text-muted-foreground">{t('execPolicy.saveHint')}</span>
-          }
+          {error ? (
+            <span className="text-xs text-destructive">{error}</span>
+          ) : (
+            <span className="text-xs text-muted-foreground">{t('execPolicy.saveHint')}</span>
+          )}
           <div className="flex gap-2">
             <button
-              onClick={() => { loadPolicy(); setDirty(false) }}
+              onClick={() => {
+                loadPolicy()
+                setDirty(false)
+              }}
               className="rounded-lg border border-border px-4 py-2 text-sm hover:bg-muted"
             >
               {t('execPolicy.cancel')}

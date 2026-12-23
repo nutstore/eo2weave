@@ -36,7 +36,10 @@ export function parseTreeIgnoreRules(content: string, basePath = ''): GitIgnoreR
  * holding it, falling back to the nearest loaded ancestor. A directory's own
  * .gitignore never decides its own row.
  */
-export function treeIgnoreRulesFor(path: string, rulesByDirectory: TreeIgnoreRules): GitIgnoreRule[] {
+export function treeIgnoreRulesFor(
+  path: string,
+  rulesByDirectory: TreeIgnoreRules
+): GitIgnoreRule[] {
   const ancestors = path.split('/').slice(0, -1)
   for (let depth = ancestors.length; depth >= 0; depth--) {
     const rules = rulesByDirectory.get(ancestors.slice(0, depth).join('/'))

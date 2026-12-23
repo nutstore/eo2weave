@@ -54,7 +54,11 @@ import {
   type PreviewTool,
   type ToolIndex,
 } from '@/webmcp/registry-filter'
-import type { PackageRegistry, RegistryManifest, RegistryManifestPackage } from '@/webmcp/package-registry-client'
+import type {
+  PackageRegistry,
+  RegistryManifest,
+  RegistryManifestPackage,
+} from '@/webmcp/package-registry-client'
 
 interface WebMCPPackageRegistrySectionProps {
   t: (key: string) => string
@@ -117,10 +121,9 @@ function format(message: string, values: Record<string, string | number>): strin
     // Function replacement: `$&`-style sequences in error text (URLs) would
     // otherwise be expanded by String.replace.
     (text, [key, value]) => text.replace(new RegExp(`\\{${key}\\}`, 'g'), () => String(value)),
-    message,
+    message
   )
 }
-
 
 /**
  * Map a thrown error to a LOCALIZED message key (finding: "Error details
@@ -131,12 +134,18 @@ function format(message: string, values: Record<string, string | number>): strin
  */
 function errorKeyFor(message: string): { key: string; values?: Record<string, string> } {
   const m = message.toLowerCase()
-  if (m.includes('timed out') || m.includes('timeout')) return { key: 'settings.webmcpPackages.errorTimeout' }
-  if (m.includes('not found') || m.includes('http 404')) return { key: 'settings.webmcpPackages.errorNotFound' }
-  if (m.includes('size limit') || m.includes('exceeds') || m.includes('too large')) return { key: 'settings.webmcpPackages.errorTooLarge' }
-  if (m.includes('unreachable') || m.includes('network') || m.includes('failed to fetch')) return { key: 'settings.webmcpPackages.errorUnreachable' }
-  if (m.includes('busy') || m.includes('in progress')) return { key: 'settings.webmcpPackages.errorBusy' }
-  if (m.startsWith('cannot install')) return { key: 'settings.webmcpPackages.errorCollision', values: { detail: message } }
+  if (m.includes('timed out') || m.includes('timeout'))
+    return { key: 'settings.webmcpPackages.errorTimeout' }
+  if (m.includes('not found') || m.includes('http 404'))
+    return { key: 'settings.webmcpPackages.errorNotFound' }
+  if (m.includes('size limit') || m.includes('exceeds') || m.includes('too large'))
+    return { key: 'settings.webmcpPackages.errorTooLarge' }
+  if (m.includes('unreachable') || m.includes('network') || m.includes('failed to fetch'))
+    return { key: 'settings.webmcpPackages.errorUnreachable' }
+  if (m.includes('busy') || m.includes('in progress'))
+    return { key: 'settings.webmcpPackages.errorBusy' }
+  if (m.startsWith('cannot install'))
+    return { key: 'settings.webmcpPackages.errorCollision', values: { detail: message } }
   return { key: 'settings.webmcpPackages.errorGeneric', values: { detail: message } }
 }
 
@@ -166,19 +175,42 @@ interface RegistryCardProps {
    * previews overwrite current tools"). `null` removes a stale entry
    * (failed re-preview).
    */
-  onTools: (registryUrl: string, pkgId: string, version: string, generation: number, tools: PreviewTool[] | null) => void
+  onTools: (
+    registryUrl: string,
+    pkgId: string,
+    version: string,
+    generation: number,
+    tools: PreviewTool[] | null
+  ) => void
   /**
    * Report this registry's current catalog (gates the search input and
    * lets the section reconcile its index against packages that were
    * removed or bumped to another version).
    */
   onCatalog: (registryUrl: string, packages: ReadonlyArray<{ id: string; version: string }>) => void
-  onInstall: (registry: PackageRegistry, pkg: RegistryManifestPackage, verifiedToolCount: number) => Promise<boolean>
+  onInstall: (
+    registry: PackageRegistry,
+    pkg: RegistryManifestPackage,
+    verifiedToolCount: number
+  ) => Promise<boolean>
   onUninstall: (pkgId: string) => Promise<boolean>
   onRemoveRegistry: (registry: PackageRegistry) => void
 }
 
-function RegistryCard({ t, registry, installedIds, activations, busyId, toolIndex, filter, onTools, onCatalog, onInstall, onUninstall, onRemoveRegistry }: RegistryCardProps) {
+function RegistryCard({
+  t,
+  registry,
+  installedIds,
+  activations,
+  busyId,
+  toolIndex,
+  filter,
+  onTools,
+  onCatalog,
+  onInstall,
+  onUninstall,
+  onRemoveRegistry,
+}: RegistryCardProps) {
   const [manifest, setManifest] = useState<RegistryManifest | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [refreshing, setRefreshing] = useState(false)
@@ -190,23 +222,28 @@ function RegistryCard({ t, registry, installedIds, activations, busyId, toolInde
    * package contents — the verified count is shown instead so the catalog
    * never misleads.
    */
-  const [verifiedToolCounts, setVerifiedToolCounts] = useState<Map<string, { count: number; version: string }>>(new Map())
+  const [verifiedToolCounts, setVerifiedToolCounts] = useState<
+    Map<string, { count: number; version: string }>
+  >(new Map())
   /** Packages whose preview manifest could not be read (count shown as unverified). */
   const [unverifiedCounts, setUnverifiedCounts] = useState<Set<string>>(new Set())
   void unverifiedCounts
 
-  const load = useCallback(async (force: boolean) => {
-    setRefreshing(true)
-    setError(null)
-    try {
-      setManifest(await loadRegistryCatalog(registry, { force }))
-      catalogGeneration.current += 1
-    } catch (err) {
-      setError(localizedError(t, err))
-    } finally {
-      setRefreshing(false)
-    }
-  }, [registry])
+  const load = useCallback(
+    async (force: boolean) => {
+      setRefreshing(true)
+      setError(null)
+      try {
+        setManifest(await loadRegistryCatalog(registry, { force }))
+        catalogGeneration.current += 1
+      } catch (err) {
+        setError(localizedError(t, err))
+      } finally {
+        setRefreshing(false)
+      }
+    },
+    [registry]
+  )
 
   /**
    * Catalog-load epoch. Every completed `loadRegistryCatalog` bumps it; the
@@ -229,87 +266,96 @@ function RegistryCard({ t, registry, installedIds, activations, busyId, toolInde
   }, [manifest, registry.manifestUrl, onCatalog])
 
   /** Read one package's manifest.json and record its real tool count. */
-  const readToolCount = useCallback(async (pkgId: string, version: string, generation: number) => {
-    try {
-      const { registryFileUrl, MAX_PACKAGE_MANIFEST_PREVIEW_BYTES } = await import('@/webmcp/package-registry-client')
-      const response = await fetch(registryFileUrl(registry, `packages/${pkgId}/manifest.json`), {
-        credentials: 'omit',
-        // Same bound as every other registry request (finding: "Registry
-        // bodies hang or exhaust memory") — a stalled or oversized package
-        // manifest must not hang the settings page.
-        signal: AbortSignal.timeout(REGISTRY_PREVIEW_TIMEOUT_MS),
-      })
-      if (!response.ok) throw new Error(`HTTP ${response.status}`)
-      const data = await readJsonCapped(response, MAX_PACKAGE_MANIFEST_PREVIEW_BYTES) as { id?: unknown; version?: unknown; tools?: unknown }
-      if (!Array.isArray(data.tools)) throw new Error('The package manifest lists no tools')
-      // The count is only VERIFIED for the catalog entry the preview was
-      // requested for (round-5 finding: "Stale preview count appears
-      // verified"): a CDN or proxy serving a manifest of a DIFFERENT id or
-      // version must not have its tool count recorded under the current
-      // catalog version — it would be shown as verified in the card and the
-      // install confirmation for a package the user never previewed.
-      if (data.id !== pkgId || data.version !== version) {
-        throw new Error('The preview manifest does not match the catalog entry')
+  const readToolCount = useCallback(
+    async (pkgId: string, version: string, generation: number) => {
+      try {
+        const { registryFileUrl, MAX_PACKAGE_MANIFEST_PREVIEW_BYTES } =
+          await import('@/webmcp/package-registry-client')
+        const response = await fetch(registryFileUrl(registry, `packages/${pkgId}/manifest.json`), {
+          credentials: 'omit',
+          // Same bound as every other registry request (finding: "Registry
+          // bodies hang or exhaust memory") — a stalled or oversized package
+          // manifest must not hang the settings page.
+          signal: AbortSignal.timeout(REGISTRY_PREVIEW_TIMEOUT_MS),
+        })
+        if (!response.ok) throw new Error(`HTTP ${response.status}`)
+        const data = (await readJsonCapped(response, MAX_PACKAGE_MANIFEST_PREVIEW_BYTES)) as {
+          id?: unknown
+          version?: unknown
+          tools?: unknown
+        }
+        if (!Array.isArray(data.tools)) throw new Error('The package manifest lists no tools')
+        // The count is only VERIFIED for the catalog entry the preview was
+        // requested for (round-5 finding: "Stale preview count appears
+        // verified"): a CDN or proxy serving a manifest of a DIFFERENT id or
+        // version must not have its tool count recorded under the current
+        // catalog version — it would be shown as verified in the card and the
+        // install confirmation for a package the user never previewed.
+        if (data.id !== pkgId || data.version !== version) {
+          throw new Error('The preview manifest does not match the catalog entry')
+        }
+        const tools = (data.tools as unknown[]).filter(isPreviewTool)
+        // Same tool-count bound as the package validator (round-7: "Expanded
+        // previews render unbounded tool rows"): the 512 KiB byte cap bounds
+        // the manifest BODY, not the row count — a catalog carrying thousands
+        // of minimal tool entries is an invalid package, and its extra rows
+        // must not reach the DOM or the search index.
+        if (tools.length > MAX_PREVIEW_TOOLS)
+          throw new Error('The package manifest lists too many tools')
+        const count = tools.length
+        // Cache the tool list for the section-level search (issue #187): the
+        // same manifest pass that verifies the count also feeds the tool-name
+        // filter — the data was fetched and thrown away before. The request's
+        // catalog-generation stamp lets the section drop a manifest read that
+        // raced a refresh, so an older response can never overwrite the tools
+        // the newer catalog recorded (round-6: "Older previews overwrite
+        // current tools").
+        onTools(registry.manifestUrl, pkgId, version, generation, tools)
+        // Record the count TOGETHER with the catalog version it was verified
+        // for (round-3 finding: "Refresh shows stale tool count"): a catalog
+        // refresh that bumps the version drops the stale entry immediately,
+        // so the card and the install confirmation cannot act on a count
+        // read for an older package version.
+        setUnverifiedCounts((previous) => {
+          if (!previous.has(pkgId)) return previous
+          const next = new Set(previous)
+          next.delete(pkgId)
+          return next
+        })
+        setVerifiedToolCounts((previous) => {
+          const next = new Map(previous)
+          next.set(pkgId, { count, version })
+          return next
+        })
+      } catch {
+        // Preview failed (finding: "Failed preview shows claimed count"): the
+        // registry's claim must NOT keep masquerading as a verified count —
+        // record the failure so the UI shows the count as unverified.
+        setUnverifiedCounts((previous) => {
+          if (previous.has(pkgId)) return previous
+          const next = new Set(previous)
+          next.add(pkgId)
+          return next
+        })
+        setVerifiedToolCounts((previous) => {
+          if (!previous.has(pkgId)) return previous
+          const next = new Map(previous)
+          next.delete(pkgId)
+          return next
+        })
+        // Drop any tool-index entry the earlier version recorded (round-6:
+        // "Removed tool lists consume memory") — keeping it would both leak
+        // the array and keep matching searches against stale tools.
+        // A null write only clears a SAME-generation entry (round-7: "Failed
+        // count read deletes tools"): if the expanded card preview already
+        // stored a valid list for this generation, this failure must not
+        // delete it — pass generation - 1 so the staleness gate rejects the
+        // removal while an equal-or-newer write exists.
+        onTools(registry.manifestUrl, pkgId, version, Math.max(0, generation - 1), null)
       }
-      const tools = (data.tools as unknown[]).filter(isPreviewTool)
-      // Same tool-count bound as the package validator (round-7: "Expanded
-      // previews render unbounded tool rows"): the 512 KiB byte cap bounds
-      // the manifest BODY, not the row count — a catalog carrying thousands
-      // of minimal tool entries is an invalid package, and its extra rows
-      // must not reach the DOM or the search index.
-      if (tools.length > MAX_PREVIEW_TOOLS) throw new Error('The package manifest lists too many tools')
-      const count = tools.length
-      // Cache the tool list for the section-level search (issue #187): the
-      // same manifest pass that verifies the count also feeds the tool-name
-      // filter — the data was fetched and thrown away before. The request's
-      // catalog-generation stamp lets the section drop a manifest read that
-      // raced a refresh, so an older response can never overwrite the tools
-      // the newer catalog recorded (round-6: "Older previews overwrite
-      // current tools").
-      onTools(registry.manifestUrl, pkgId, version, generation, tools)
-      // Record the count TOGETHER with the catalog version it was verified
-      // for (round-3 finding: "Refresh shows stale tool count"): a catalog
-      // refresh that bumps the version drops the stale entry immediately,
-      // so the card and the install confirmation cannot act on a count
-      // read for an older package version.
-      setUnverifiedCounts(previous => {
-        if (!previous.has(pkgId)) return previous
-        const next = new Set(previous)
-        next.delete(pkgId)
-        return next
-      })
-      setVerifiedToolCounts(previous => {
-        const next = new Map(previous)
-        next.set(pkgId, { count, version })
-        return next
-      })
-    } catch {
-      // Preview failed (finding: "Failed preview shows claimed count"): the
-      // registry's claim must NOT keep masquerading as a verified count —
-      // record the failure so the UI shows the count as unverified.
-      setUnverifiedCounts(previous => {
-        if (previous.has(pkgId)) return previous
-        const next = new Set(previous)
-        next.add(pkgId)
-        return next
-      })
-      setVerifiedToolCounts(previous => {
-        if (!previous.has(pkgId)) return previous
-        const next = new Map(previous)
-        next.delete(pkgId)
-        return next
-      })
-      // Drop any tool-index entry the earlier version recorded (round-6:
-      // "Removed tool lists consume memory") — keeping it would both leak
-      // the array and keep matching searches against stale tools.
-      // A null write only clears a SAME-generation entry (round-7: "Failed
-      // count read deletes tools"): if the expanded card preview already
-      // stored a valid list for this generation, this failure must not
-      // delete it — pass generation - 1 so the staleness gate rejects the
-      // removal while an equal-or-newer write exists.
-      onTools(registry.manifestUrl, pkgId, version, Math.max(0, generation - 1), null)
-    }
-  }, [registry, onTools])
+    },
+    [registry, onTools]
+  )
 
   useEffect(() => {
     // Bound concurrent preview fetches (finding: "Large catalogs overwhelm
@@ -319,39 +365,44 @@ function RegistryCard({ t, registry, installedIds, activations, busyId, toolInde
     // preview that waited through a refresh keeps its older stamp, so the
     // section rejects its response instead of letting it overwrite the
     // refreshed tools (finding: "Old previews overwrite refreshed results").
-    void runPreviewPass(
-      manifest?.packages ?? [],
-      catalogGeneration.current,
-      (pkg, generation) => readToolCount(pkg.id, pkg.version, generation),
+    void runPreviewPass(manifest?.packages ?? [], catalogGeneration.current, (pkg, generation) =>
+      readToolCount(pkg.id, pkg.version, generation)
     )
   }, [manifest, readToolCount])
 
   /** Verified count for the CURRENT catalog version, else null (unverified). */
-  const verifiedCountOf = useCallback((pkg: RegistryManifestPackage): number | null => {
-    const verified = verifiedToolCounts.get(pkg.id)
-    return verified && verified.version === pkg.version ? verified.count : null
-  }, [verifiedToolCounts])
+  const verifiedCountOf = useCallback(
+    (pkg: RegistryManifestPackage): number | null => {
+      const verified = verifiedToolCounts.get(pkg.id)
+      return verified && verified.version === pkg.version ? verified.count : null
+    },
+    [verifiedToolCounts]
+  )
 
   return (
     <div className="rounded-lg border border-neutral-200 bg-white p-3 dark:border-neutral-700 dark:bg-neutral-800">
       <div className="flex items-center gap-2">
-        <Package className="h-4 w-4 shrink-0 text-tertiary" />
+        <Package className="text-tertiary h-4 w-4 shrink-0" />
         <div className="min-w-0 flex-1">
           <div className="truncate text-sm font-medium">{registry.label}</div>
-          <div className="truncate font-mono text-xs text-tertiary">{registry.manifestUrl}</div>
+          <div className="text-tertiary truncate font-mono text-xs">{registry.manifestUrl}</div>
         </div>
         <button
           type="button"
-          className="rounded p-1.5 text-tertiary hover:bg-neutral-100 disabled:opacity-50 dark:hover:bg-neutral-700"
+          className="text-tertiary rounded p-1.5 hover:bg-neutral-100 disabled:opacity-50 dark:hover:bg-neutral-700"
           disabled={refreshing}
           title={t('settings.webmcpPackages.refresh')}
           onClick={() => void load(true)}
         >
-          {refreshing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
+          {refreshing ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          ) : (
+            <RefreshCw className="h-3.5 w-3.5" />
+          )}
         </button>
         <button
           type="button"
-          className="rounded p-1.5 text-tertiary hover:bg-neutral-100 dark:hover:bg-neutral-700"
+          className="text-tertiary rounded p-1.5 hover:bg-neutral-100 dark:hover:bg-neutral-700"
           title={t('settings.webmcpPackages.removeRegistry')}
           onClick={() => onRemoveRegistry(registry)}
         >
@@ -367,99 +418,139 @@ function RegistryCard({ t, registry, installedIds, activations, busyId, toolInde
       )}
 
       {manifest && manifest.packages.length === 0 && (
-        <div className="mt-2 text-xs text-tertiary">{t('settings.webmcpPackages.noPackages')}</div>
+        <div className="text-tertiary mt-2 text-xs">{t('settings.webmcpPackages.noPackages')}</div>
       )}
 
       <div className="mt-2 space-y-2">
-        {manifest?.packages.filter(pkg => packageMatchesFilter(pkg, toolIndex.get(toolIndexKey(registry.manifestUrl, pkg.id)), filter)).map((pkg) => {
-          const installed = installedIds.has(pkg.id)
-          const busy = busyId === pkg.id
-          const expanded = expandedId === pkg.id
-          // The verified count (from the package manifest) wins over the
-          // registry's claim — but only while it matches the CURRENT catalog
-          // version and the preview actually succeeded (findings: "Failed
-          // preview shows claimed count" / "Refresh shows stale tool
-          // count"). An unverified count falls back to the claim and is
-          // marked as such so the user never confirms an install against a
-          // number presented as verified.
-          const verifiedCount = verifiedCountOf(pkg)
-          const toolCount = verifiedCount ?? pkg.toolCount
-          const countUnverified = verifiedCount === null
-          const active = installed && activations.get(pkg.id) === 'enabled'
-          // "matches N tools" hint (issue #187): shown only when the query
-          // hit this package's TOOLS rather than its id/description.
-          const toolMatches = toolMatchCount(pkg, indexedTools(toolIndex, registry.manifestUrl, pkg), filter)
-          return (
-            <div key={pkg.id} className="rounded-md border border-neutral-200 p-2.5 dark:border-neutral-700">
-              <div className="flex items-start gap-2">
-                <button
-                  type="button"
-                  className="mt-0.5 rounded p-0.5 text-tertiary hover:bg-neutral-100 dark:hover:bg-neutral-700"
-                  aria-expanded={expanded}
-                  onClick={() => setExpandedId(expanded ? null : pkg.id)}
-                >
-                  {expanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
-                </button>
-                <div className="min-w-0 flex-1">
-                  <div className="truncate font-mono text-xs font-medium">{pkg.id}</div>
-                  <div className="mt-0.5 line-clamp-2 text-xs text-tertiary">{pkg.description}</div>
-                  <div className="mt-1 flex items-center gap-2 text-xs text-tertiary">
-                    <span>
-                      {format(t('settings.webmcpPackages.toolsCount'), { count: toolCount })}
-                      {countUnverified ? ` ${t('settings.webmcpPackages.toolsCountUnverified')}` : ''}
-                    </span>
-                    <span>·</span>
-                    <span>{format(t('settings.webmcpPackages.version'), { version: pkg.version })}</span>
-                  </div>
-                  {toolMatches > 0 && (
-                    <div className="mt-0.5 text-xs text-tertiary">
-                      {format(t('settings.webmcpPackages.matchesTools'), { count: toolMatches })}
-                    </div>
-                  )}
-                  {installed && (
-                    <div className="mt-1.5">
-                      <span className="inline-flex items-center gap-1 rounded-full border border-neutral-300 px-2 py-0.5 text-xs text-tertiary dark:border-neutral-600">
-                        <Check className="h-3 w-3 text-green-600 dark:text-green-400" />
-                        {active ? t('settings.webmcpPackages.installedActive') : t('settings.webmcpPackages.installedInactive')}
-                      </span>
-                      {/* The "enable it" hint only makes sense while the
-                          package is still inactive. */}
-                      {!active && (
-                        <div className="mt-1 text-xs text-tertiary">{t('settings.webmcpPackages.installedInactiveHint')}</div>
-                      )}
-                    </div>
-                  )}
-                </div>
-                <div className="shrink-0">
-                  {installed ? (
-                    <button
-                      type="button"
-                      className="rounded-md border border-red-300 px-2.5 py-1 text-xs text-red-600 hover:bg-red-50 disabled:opacity-50 dark:border-red-800 dark:text-red-400 dark:hover:bg-red-950"
-                      disabled={busy}
-                      onClick={() => void onUninstall(pkg.id)}
-                    >
-                      {busy ? t('settings.webmcpPackages.uninstalling') : t('settings.webmcpPackages.uninstall')}
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      className="rounded-md bg-blue-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
-                      disabled={busy}
-                      onClick={() => void onInstall(registry, pkg, verifiedCount ?? Number.NaN)}
-                    >
-                      {busy ? t('settings.webmcpPackages.installing') : t('settings.webmcpPackages.install')}
-                    </button>
-                  )}
-                </div>
-              </div>
-              {expanded && manifest && (
-                <div className="mt-2 border-t border-neutral-200 pt-2 dark:border-neutral-700">
-                  <ToolCatalogPreview registry={registry} pkg={pkg} tools={indexedTools(toolIndex, registry.manifestUrl, pkg) ?? null} onTools={onTools} generation={catalogGeneration.current} t={t} />
-                </div>
-              )}
-            </div>
+        {manifest?.packages
+          .filter((pkg) =>
+            packageMatchesFilter(
+              pkg,
+              toolIndex.get(toolIndexKey(registry.manifestUrl, pkg.id)),
+              filter
+            )
           )
-        })}
+          .map((pkg) => {
+            const installed = installedIds.has(pkg.id)
+            const busy = busyId === pkg.id
+            const expanded = expandedId === pkg.id
+            // The verified count (from the package manifest) wins over the
+            // registry's claim — but only while it matches the CURRENT catalog
+            // version and the preview actually succeeded (findings: "Failed
+            // preview shows claimed count" / "Refresh shows stale tool
+            // count"). An unverified count falls back to the claim and is
+            // marked as such so the user never confirms an install against a
+            // number presented as verified.
+            const verifiedCount = verifiedCountOf(pkg)
+            const toolCount = verifiedCount ?? pkg.toolCount
+            const countUnverified = verifiedCount === null
+            const active = installed && activations.get(pkg.id) === 'enabled'
+            // "matches N tools" hint (issue #187): shown only when the query
+            // hit this package's TOOLS rather than its id/description.
+            const toolMatches = toolMatchCount(
+              pkg,
+              indexedTools(toolIndex, registry.manifestUrl, pkg),
+              filter
+            )
+            return (
+              <div
+                key={pkg.id}
+                className="rounded-md border border-neutral-200 p-2.5 dark:border-neutral-700"
+              >
+                <div className="flex items-start gap-2">
+                  <button
+                    type="button"
+                    className="text-tertiary mt-0.5 rounded p-0.5 hover:bg-neutral-100 dark:hover:bg-neutral-700"
+                    aria-expanded={expanded}
+                    onClick={() => setExpandedId(expanded ? null : pkg.id)}
+                  >
+                    {expanded ? (
+                      <ChevronDown className="h-3.5 w-3.5" />
+                    ) : (
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    )}
+                  </button>
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate font-mono text-xs font-medium">{pkg.id}</div>
+                    <div className="text-tertiary mt-0.5 line-clamp-2 text-xs">
+                      {pkg.description}
+                    </div>
+                    <div className="text-tertiary mt-1 flex items-center gap-2 text-xs">
+                      <span>
+                        {format(t('settings.webmcpPackages.toolsCount'), { count: toolCount })}
+                        {countUnverified
+                          ? ` ${t('settings.webmcpPackages.toolsCountUnverified')}`
+                          : ''}
+                      </span>
+                      <span>·</span>
+                      <span>
+                        {format(t('settings.webmcpPackages.version'), { version: pkg.version })}
+                      </span>
+                    </div>
+                    {toolMatches > 0 && (
+                      <div className="text-tertiary mt-0.5 text-xs">
+                        {format(t('settings.webmcpPackages.matchesTools'), { count: toolMatches })}
+                      </div>
+                    )}
+                    {installed && (
+                      <div className="mt-1.5">
+                        <span className="text-tertiary inline-flex items-center gap-1 rounded-full border border-neutral-300 px-2 py-0.5 text-xs dark:border-neutral-600">
+                          <Check className="h-3 w-3 text-green-600 dark:text-green-400" />
+                          {active
+                            ? t('settings.webmcpPackages.installedActive')
+                            : t('settings.webmcpPackages.installedInactive')}
+                        </span>
+                        {/* The "enable it" hint only makes sense while the
+                          package is still inactive. */}
+                        {!active && (
+                          <div className="text-tertiary mt-1 text-xs">
+                            {t('settings.webmcpPackages.installedInactiveHint')}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                  <div className="shrink-0">
+                    {installed ? (
+                      <button
+                        type="button"
+                        className="rounded-md border border-red-300 px-2.5 py-1 text-xs text-red-600 hover:bg-red-50 disabled:opacity-50 dark:border-red-800 dark:text-red-400 dark:hover:bg-red-950"
+                        disabled={busy}
+                        onClick={() => void onUninstall(pkg.id)}
+                      >
+                        {busy
+                          ? t('settings.webmcpPackages.uninstalling')
+                          : t('settings.webmcpPackages.uninstall')}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="rounded-md bg-blue-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+                        disabled={busy}
+                        onClick={() => void onInstall(registry, pkg, verifiedCount ?? Number.NaN)}
+                      >
+                        {busy
+                          ? t('settings.webmcpPackages.installing')
+                          : t('settings.webmcpPackages.install')}
+                      </button>
+                    )}
+                  </div>
+                </div>
+                {expanded && manifest && (
+                  <div className="mt-2 border-t border-neutral-200 pt-2 dark:border-neutral-700">
+                    <ToolCatalogPreview
+                      registry={registry}
+                      pkg={pkg}
+                      tools={indexedTools(toolIndex, registry.manifestUrl, pkg) ?? null}
+                      onTools={onTools}
+                      generation={catalogGeneration.current}
+                      t={t}
+                    />
+                  </div>
+                )}
+              </div>
+            )
+          })}
       </div>
     </div>
   )
@@ -480,13 +571,35 @@ function RegistryCard({ t, registry, installedIds, activations, busyId, toolInde
 
 function isPreviewTool(value: unknown): value is PreviewTool {
   return (
-    typeof value === 'object' && value !== null &&
-    typeof (value as PreviewTool).name === 'string' && (value as PreviewTool).name !== '' &&
+    typeof value === 'object' &&
+    value !== null &&
+    typeof (value as PreviewTool).name === 'string' &&
+    (value as PreviewTool).name !== '' &&
     typeof (value as PreviewTool).description === 'string'
   )
 }
 
-function ToolCatalogPreview({ registry, pkg, tools, onTools, generation, t }: { registry: PackageRegistry; pkg: RegistryManifestPackage; tools: PreviewTool[] | null; onTools: (registryUrl: string, pkgId: string, version: string, generation: number, tools: PreviewTool[] | null) => void; generation: number; t: (key: string) => string }) {
+function ToolCatalogPreview({
+  registry,
+  pkg,
+  tools,
+  onTools,
+  generation,
+  t,
+}: {
+  registry: PackageRegistry
+  pkg: RegistryManifestPackage
+  tools: PreviewTool[] | null
+  onTools: (
+    registryUrl: string,
+    pkgId: string,
+    version: string,
+    generation: number,
+    tools: PreviewTool[] | null
+  ) => void
+  generation: number
+  t: (key: string) => string
+}) {
   const [expanded, setExpanded] = useState(false)
   const [fetched, setFetched] = useState<PreviewTool[] | null>(null)
 
@@ -500,13 +613,21 @@ function ToolCatalogPreview({ registry, pkg, tools, onTools, generation, t }: { 
     let disposed = false
     void (async () => {
       try {
-        const { registryFileUrl, MAX_PACKAGE_MANIFEST_PREVIEW_BYTES } = await import('@/webmcp/package-registry-client')
-        const response = await fetch(registryFileUrl(registry, `packages/${pkg.id}/manifest.json`), {
-          credentials: 'omit',
-          signal: AbortSignal.timeout(REGISTRY_PREVIEW_TIMEOUT_MS),
-        })
+        const { registryFileUrl, MAX_PACKAGE_MANIFEST_PREVIEW_BYTES } =
+          await import('@/webmcp/package-registry-client')
+        const response = await fetch(
+          registryFileUrl(registry, `packages/${pkg.id}/manifest.json`),
+          {
+            credentials: 'omit',
+            signal: AbortSignal.timeout(REGISTRY_PREVIEW_TIMEOUT_MS),
+          }
+        )
         if (!response.ok) throw new Error(`HTTP ${response.status}`)
-        const data = await readJsonCapped(response, MAX_PACKAGE_MANIFEST_PREVIEW_BYTES) as { id?: unknown; version?: unknown; tools?: unknown }
+        const data = (await readJsonCapped(response, MAX_PACKAGE_MANIFEST_PREVIEW_BYTES)) as {
+          id?: unknown
+          version?: unknown
+          tools?: unknown
+        }
         // Keep only well-formed entries; anything else (null, a number, a
         // nameless object) makes the preview unavailable rather than crash.
         const validated = Array.isArray(data.tools) ? data.tools.filter(isPreviewTool) : []
@@ -514,11 +635,13 @@ function ToolCatalogPreview({ registry, pkg, tools, onTools, generation, t }: { 
         // previews render unbounded tool rows") — the expanded branch
         // renders the whole list, so an oversized array must fail the
         // preview instead of stalling the settings page.
-        if (validated.length > MAX_PREVIEW_TOOLS) throw new Error('The package manifest lists too many tools')
+        if (validated.length > MAX_PREVIEW_TOOLS)
+          throw new Error('The package manifest lists too many tools')
         // The entry is only recorded for the catalog entry the preview was
         // requested for — same identity rule as `readToolCount` (a proxy
         // serving a different package's manifest must not poison the index).
-        if (data.id !== pkg.id || data.version !== pkg.version) throw new Error('The preview manifest does not match the catalog entry')
+        if (data.id !== pkg.id || data.version !== pkg.version)
+          throw new Error('The preview manifest does not match the catalog entry')
         if (!disposed) {
           // A successful fallback fetch feeds the SECTION-level index too
           // (round-6: "Fetched preview remains unsearchable") — a tool the
@@ -533,12 +656,14 @@ function ToolCatalogPreview({ registry, pkg, tools, onTools, generation, t }: { 
         if (!disposed) setFetched([])
       }
     })()
-    return () => { disposed = true }
+    return () => {
+      disposed = true
+    }
   }, [registry, pkg.id, pkg.version, tools, onTools, generation])
 
   const catalog = tools ?? fetched
-  if (catalog === null) return <div className="text-xs text-tertiary">…</div>
-  if (catalog.length === 0) return <div className="text-xs text-tertiary">—</div>
+  if (catalog === null) return <div className="text-tertiary text-xs">…</div>
+  if (catalog.length === 0) return <div className="text-tertiary text-xs">—</div>
   // The window only applies to the COLLAPSED preview (round-6 High:
   // "More tools stay hidden") — once the user expands, they asked for the
   // whole catalog; windowing again behind the "More" button would make the
@@ -549,17 +674,17 @@ function ToolCatalogPreview({ registry, pkg, tools, onTools, generation, t }: { 
   return (
     <div>
       <ul className={`space-y-1 ${expanded ? 'max-h-56 overflow-y-auto' : ''}`}>
-        {visible.map(tool => (
+        {visible.map((tool) => (
           <li key={tool.name} className="flex items-baseline gap-2 text-xs">
-            <span className="shrink-0 font-mono text-tertiary">{tool.name}</span>
-            <span className="truncate text-tertiary">{tool.description}</span>
+            <span className="text-tertiary shrink-0 font-mono">{tool.name}</span>
+            <span className="text-tertiary truncate">{tool.description}</span>
           </li>
         ))}
       </ul>
       {hiddenCount > 0 && (
         <button
           type="button"
-          className="mt-1 text-xs text-tertiary hover:text-primary"
+          className="text-tertiary mt-1 text-xs hover:text-primary"
           onClick={() => setExpanded(true)}
         >
           {format(t('settings.webmcpPackages.moreTools'), { count: catalog.length })}
@@ -634,50 +759,61 @@ export function WebMCPPackageRegistrySection({ t }: WebMCPPackageRegistrySection
    */
   const removedRegistries = useRef<Set<string>>(new Set())
 
-  const handleTools = useCallback((registryUrl: string, pkgId: string, version: string, generation: number, tools: PreviewTool[] | null) => {
-    const key = toolIndexKey(registryUrl, pkgId)
-    // A write for a REMOVED registry is dropped outright (round-7: "Removed
-    // previews repopulate cache"): the manifest read was still in flight
-    // when the registry was removed and must not recreate its entries.
-    if (removedRegistries.current.has(registryUrl)) return
-    const seen = toolGenerations.current.get(key) ?? 0
-    if (generation < seen) return
-    toolGenerations.current.set(key, generation)
-    setToolIndex(previous => {
-      const cached = previous.get(key)
-      if (tools === null) {
-        if (!cached) return previous
-        const next = new Map(previous)
-        next.delete(key)
-        return next
-      }
-      // Same version and same content → same state: keeps the Map identity
-      // stable so the cards' memo/effect chains do not re-run for repeated
-      // previews. Content equality, not length equality — a refresh can
-      // change tool names/descriptions without changing the count (round-6:
-      // "Updated tools stay stale").
-      if (
-        cached &&
-        cached.version === version &&
-        cached.tools.length === tools.length &&
-        cached.tools.every((tool, i) => tool.name === tools[i]!.name && tool.description === tools[i]!.description)
-      ) {
-        return previous
-      }
-      const next = new Map(previous)
-      next.set(key, { version, tools })
-      // Aggregate bound (finding: "Search metadata grows without bound"):
-      // whole registries are evicted oldest-first once the retained tool
-      // metadata exceeds the cap. Their generation marks go with them.
-      const bounded = boundToolIndex(next)
-      if (bounded !== next) {
-        for (const mark of toolGenerations.current.keys()) {
-          if (!bounded.has(mark)) toolGenerations.current.delete(mark)
+  const handleTools = useCallback(
+    (
+      registryUrl: string,
+      pkgId: string,
+      version: string,
+      generation: number,
+      tools: PreviewTool[] | null
+    ) => {
+      const key = toolIndexKey(registryUrl, pkgId)
+      // A write for a REMOVED registry is dropped outright (round-7: "Removed
+      // previews repopulate cache"): the manifest read was still in flight
+      // when the registry was removed and must not recreate its entries.
+      if (removedRegistries.current.has(registryUrl)) return
+      const seen = toolGenerations.current.get(key) ?? 0
+      if (generation < seen) return
+      toolGenerations.current.set(key, generation)
+      setToolIndex((previous) => {
+        const cached = previous.get(key)
+        if (tools === null) {
+          if (!cached) return previous
+          const next = new Map(previous)
+          next.delete(key)
+          return next
         }
-      }
-      return bounded
-    })
-  }, [])
+        // Same version and same content → same state: keeps the Map identity
+        // stable so the cards' memo/effect chains do not re-run for repeated
+        // previews. Content equality, not length equality — a refresh can
+        // change tool names/descriptions without changing the count (round-6:
+        // "Updated tools stay stale").
+        if (
+          cached &&
+          cached.version === version &&
+          cached.tools.length === tools.length &&
+          cached.tools.every(
+            (tool, i) => tool.name === tools[i]!.name && tool.description === tools[i]!.description
+          )
+        ) {
+          return previous
+        }
+        const next = new Map(previous)
+        next.set(key, { version, tools })
+        // Aggregate bound (finding: "Search metadata grows without bound"):
+        // whole registries are evicted oldest-first once the retained tool
+        // metadata exceeds the cap. Their generation marks go with them.
+        const bounded = boundToolIndex(next)
+        if (bounded !== next) {
+          for (const mark of toolGenerations.current.keys()) {
+            if (!bounded.has(mark)) toolGenerations.current.delete(mark)
+          }
+        }
+        return bounded
+      })
+    },
+    []
+  )
 
   /** Total catalog size across registries — gates the search input. */
   const packageCounts = useRef<Map<string, number>>(new Map())
@@ -692,11 +828,14 @@ export function WebMCPPackageRegistrySection({ t }: WebMCPPackageRegistrySection
    * bumped to another version stop matching searches (finding: "Obsolete
    * tools remain searchable").
    */
-  const handleCatalog = useCallback((registryUrl: string, packages: ReadonlyArray<{ id: string; version: string }>) => {
-    packageCounts.current.set(registryUrl, packages.length)
-    recalcTotalPackages()
-    setToolIndex(previous => reconcileToolIndex(previous, registryUrl, packages))
-  }, [])
+  const handleCatalog = useCallback(
+    (registryUrl: string, packages: ReadonlyArray<{ id: string; version: string }>) => {
+      packageCounts.current.set(registryUrl, packages.length)
+      recalcTotalPackages()
+      setToolIndex((previous) => reconcileToolIndex(previous, registryUrl, packages))
+    },
+    []
+  )
 
   /**
    * Forget everything one registry contributed to the search state
@@ -723,7 +862,7 @@ export function WebMCPPackageRegistrySection({ t }: WebMCPPackageRegistrySection
     // the registry was removed must not recreate the deleted entries. The
     // tombstone is dropped as soon as the registry is present again.
     removedRegistries.current.add(registryUrl)
-    setToolIndex(previous => {
+    setToolIndex((previous) => {
       let changed = false
       const next = new Map(previous)
       for (const key of next.keys()) {
@@ -761,7 +900,9 @@ export function WebMCPPackageRegistrySection({ t }: WebMCPPackageRegistrySection
       return
     }
     const states = await Promise.all(
-      [...provenance.installed].map(async id => [id, await readInstalledPackageActivation(id)] as const),
+      [...provenance.installed].map(
+        async (id) => [id, await readInstalledPackageActivation(id)] as const
+      )
     )
     // A stale read (an older generation that resolved last) is dropped.
     if (refreshGeneration.current !== generation) return
@@ -790,7 +931,7 @@ export function WebMCPPackageRegistrySection({ t }: WebMCPPackageRegistrySection
     // writer updates its own state through its action handlers.
     const listener = (event: StorageEvent) => {
       if (event.storageArea === localStorage && event.key === 'webmcp_package_registries') {
-        const previousUrls = new Set(registriesRef.current.map(r => r.manifestUrl))
+        const previousUrls = new Set(registriesRef.current.map((r) => r.manifestUrl))
         const nextRegistries = listRegistries()
         setRegistries(nextRegistries)
         void refreshInstalled()
@@ -800,7 +941,7 @@ export function WebMCPPackageRegistrySection({ t }: WebMCPPackageRegistrySection
         // removed registries' package counts (the search-input gate) and
         // tool-index/generation entries (memory + stale matches), exactly
         // as the local removal handler does.
-        const nextUrls = new Set(nextRegistries.map(r => r.manifestUrl))
+        const nextUrls = new Set(nextRegistries.map((r) => r.manifestUrl))
         for (const url of previousUrls) {
           if (!nextUrls.has(url)) forgetRegistrySearchState(url)
         }
@@ -866,7 +1007,10 @@ export function WebMCPPackageRegistrySection({ t }: WebMCPPackageRegistrySection
     }
   }
 
-  const handleInstall = async (registry: PackageRegistry, pkg: RegistryManifestPackage): Promise<boolean> => {
+  const handleInstall = async (
+    registry: PackageRegistry,
+    pkg: RegistryManifestPackage
+  ): Promise<boolean> => {
     setBusyId(pkg.id)
     try {
       const result = await installRegistryPackage(registry, pkg)
@@ -876,9 +1020,9 @@ export function WebMCPPackageRegistrySection({ t }: WebMCPPackageRegistrySection
       // install: the files are committed, but the extension's tool catalog
       // may lag until the next refresh. Surface it through the same inline
       // error channel (non-fatal for the flow).
-      setActionError(result.catalogRefreshed
-        ? null
-        : t('settings.webmcpPackages.catalogRefreshUnavailable'))
+      setActionError(
+        result.catalogRefreshed ? null : t('settings.webmcpPackages.catalogRefreshUnavailable')
+      )
       setConfirmPkg(null)
       return true
     } catch (error) {
@@ -894,9 +1038,9 @@ export function WebMCPPackageRegistrySection({ t }: WebMCPPackageRegistrySection
     try {
       const result = await uninstallRegistryPackage(pkgId)
       await refreshInstalled()
-      setActionError(result.catalogRefreshed
-        ? null
-        : t('settings.webmcpPackages.catalogRefreshUnavailable'))
+      setActionError(
+        result.catalogRefreshed ? null : t('settings.webmcpPackages.catalogRefreshUnavailable')
+      )
       return true
     } catch (error) {
       setActionError(localizedError(t, error))
@@ -922,7 +1066,9 @@ export function WebMCPPackageRegistrySection({ t }: WebMCPPackageRegistrySection
     <div className="space-y-3">
       <div>
         <div className="text-sm font-semibold">{t('settings.webmcpPackages.title')}</div>
-        <div className="mt-0.5 text-xs text-tertiary">{t('settings.webmcpPackages.description')}</div>
+        <div className="text-tertiary mt-0.5 text-xs">
+          {t('settings.webmcpPackages.description')}
+        </div>
         {actionError && (
           <button
             type="button"
@@ -947,12 +1093,12 @@ export function WebMCPPackageRegistrySection({ t }: WebMCPPackageRegistrySection
       )}
 
       {!hasRegistries && (
-        <div className="rounded-lg border border-dashed border-neutral-300 p-4 text-xs text-tertiary dark:border-neutral-700">
+        <div className="text-tertiary rounded-lg border border-dashed border-neutral-300 p-4 text-xs dark:border-neutral-700">
           {t('settings.webmcpPackages.noRegistries')}
         </div>
       )}
 
-      {registries.map(registry => (
+      {registries.map((registry) => (
         <RegistryCard
           key={registry.manifestUrl}
           t={t}
@@ -985,7 +1131,9 @@ export function WebMCPPackageRegistrySection({ t }: WebMCPPackageRegistrySection
       {inventoryUnavailable && (
         <div className="flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
           <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-          <span className="min-w-0 flex-1">{t('settings.webmcpPackages.inventoryUnavailable')}</span>
+          <span className="min-w-0 flex-1">
+            {t('settings.webmcpPackages.inventoryUnavailable')}
+          </span>
           <button
             type="button"
             className="shrink-0 rounded-md border border-amber-400 px-2 py-0.5 hover:bg-amber-100 dark:border-amber-700 dark:hover:bg-amber-900"
@@ -1009,16 +1157,18 @@ export function WebMCPPackageRegistrySection({ t }: WebMCPPackageRegistrySection
         <div className="rounded-lg border border-neutral-200 bg-white p-3 dark:border-neutral-700 dark:bg-neutral-800">
           <div className="text-xs font-semibold">{t('settings.webmcpPackages.installedTitle')}</div>
           <div className="mt-2 space-y-1.5">
-            {[...installedIds].sort().map(pkgId => {
+            {[...installedIds].sort().map((pkgId) => {
               const busy = busyId === pkgId
               const active = activations.get(pkgId) === 'enabled'
               return (
                 <div key={pkgId} className="flex items-center gap-2">
                   <div className="min-w-0 flex-1">
                     <div className="truncate font-mono text-xs font-medium">{pkgId}</div>
-                    <span className="inline-flex items-center gap-1 rounded-full border border-neutral-300 px-2 py-0.5 text-xs text-tertiary dark:border-neutral-600">
+                    <span className="text-tertiary inline-flex items-center gap-1 rounded-full border border-neutral-300 px-2 py-0.5 text-xs dark:border-neutral-600">
                       <Check className="h-3 w-3 text-green-600 dark:text-green-400" />
-                      {active ? t('settings.webmcpPackages.installedActive') : t('settings.webmcpPackages.installedInactive')}
+                      {active
+                        ? t('settings.webmcpPackages.installedActive')
+                        : t('settings.webmcpPackages.installedInactive')}
                     </span>
                   </div>
                   <button
@@ -1027,26 +1177,29 @@ export function WebMCPPackageRegistrySection({ t }: WebMCPPackageRegistrySection
                     disabled={busy}
                     onClick={() => void handleUninstall(pkgId)}
                   >
-                    {busy ? t('settings.webmcpPackages.uninstalling') : t('settings.webmcpPackages.uninstall')}
+                    {busy
+                      ? t('settings.webmcpPackages.uninstalling')
+                      : t('settings.webmcpPackages.uninstall')}
                   </button>
                 </div>
               )
             })}
-            {indeterminateIds.size > 0 && [...indeterminateIds].sort().map(pkgId => (
-              <div key={pkgId} className="flex items-center gap-2">
-                <div className="min-w-0 flex-1">
-                  <div className="truncate font-mono text-xs font-medium">{pkgId}</div>
-                  {/* No Remove here BY DESIGN (issue #231): the directory
+            {indeterminateIds.size > 0 &&
+              [...indeterminateIds].sort().map((pkgId) => (
+                <div key={pkgId} className="flex items-center gap-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate font-mono text-xs font-medium">{pkgId}</div>
+                    {/* No Remove here BY DESIGN (issue #231): the directory
                       carries an unreadable, malformed or foreign install
                       marker, so it is not proven to be a registry install.
                       Offering Remove could delete an authored package. */}
-                  <span className="inline-flex items-center gap-1 rounded-full border border-neutral-300 px-2 py-0.5 text-xs text-tertiary dark:border-neutral-600">
-                    <AlertTriangle className="h-3 w-3" />
-                    {t('settings.webmcpPackages.provenanceIndeterminate')}
-                  </span>
+                    <span className="text-tertiary inline-flex items-center gap-1 rounded-full border border-neutral-300 px-2 py-0.5 text-xs dark:border-neutral-600">
+                      <AlertTriangle className="h-3 w-3" />
+                      {t('settings.webmcpPackages.provenanceIndeterminate')}
+                    </span>
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))}
           </div>
         </div>
       )}
@@ -1055,11 +1208,15 @@ export function WebMCPPackageRegistrySection({ t }: WebMCPPackageRegistrySection
       <div className="rounded-lg border border-dashed border-neutral-300 dark:border-neutral-700">
         <button
           type="button"
-          className="flex w-full items-center gap-1.5 p-2.5 text-xs text-tertiary"
+          className="text-tertiary flex w-full items-center gap-1.5 p-2.5 text-xs"
           aria-expanded={addOpen}
-          onClick={() => setAddOpen(open => !open)}
+          onClick={() => setAddOpen((open) => !open)}
         >
-          {addOpen ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+          {addOpen ? (
+            <ChevronDown className="h-3.5 w-3.5" />
+          ) : (
+            <ChevronRight className="h-3.5 w-3.5" />
+          )}
           <Plus className="h-3.5 w-3.5" />
           {t('settings.webmcpPackages.addRegistryTitle')}
         </button>
@@ -1071,17 +1228,27 @@ export function WebMCPPackageRegistrySection({ t }: WebMCPPackageRegistrySection
               onChange={(event) => setInput(event.target.value)}
               placeholder={t('settings.webmcpPackages.addRegistryInputPlaceholder')}
               className="w-full rounded-md border border-neutral-300 bg-transparent px-2.5 py-1.5 font-mono text-xs focus:border-blue-500 focus:outline-none dark:border-neutral-600"
-              onKeyDown={(event) => { if (event.key === 'Enter') void handleAdd() }}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') void handleAdd()
+              }}
             />
-            <div className="mt-1.5 text-xs text-tertiary">{t('settings.webmcpPackages.addRegistryHint')}</div>
-            {addError && <div className="mt-1.5 text-xs text-red-600 dark:text-red-400">{format(t('settings.webmcpPackages.addFailed'), { error: addError })}</div>}
+            <div className="text-tertiary mt-1.5 text-xs">
+              {t('settings.webmcpPackages.addRegistryHint')}
+            </div>
+            {addError && (
+              <div className="mt-1.5 text-xs text-red-600 dark:text-red-400">
+                {format(t('settings.webmcpPackages.addFailed'), { error: addError })}
+              </div>
+            )}
             <button
               type="button"
               className="mt-2 rounded-md bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
               disabled={adding || !input.trim()}
               onClick={() => void handleAdd()}
             >
-              {adding ? t('settings.webmcpPackages.adding') : t('settings.webmcpPackages.addRegistryButton')}
+              {adding
+                ? t('settings.webmcpPackages.adding')
+                : t('settings.webmcpPackages.addRegistryButton')}
             </button>
           </div>
         )}
@@ -1094,13 +1261,15 @@ export function WebMCPPackageRegistrySection({ t }: WebMCPPackageRegistrySection
             <div className="text-sm font-semibold">
               {format(t('settings.webmcpPackages.confirmInstallTitle'), { id: confirmPkg.pkg.id })}
             </div>
-            <div className="mt-2 text-xs text-tertiary">
+            <div className="text-tertiary mt-2 text-xs">
               {Number.isNaN(confirmPkg.verifiedToolCount)
-                // The preview manifest could not be read (finding: "Failed
-                // preview shows claimed count") — say so instead of showing
-                // the registry's claim as if it were verified.
-                ? t('settings.webmcpPackages.confirmInstallBodyUnverified')
-                : format(t('settings.webmcpPackages.confirmInstallBody'), { count: confirmPkg.verifiedToolCount })}
+                ? // The preview manifest could not be read (finding: "Failed
+                  // preview shows claimed count") — say so instead of showing
+                  // the registry's claim as if it were verified.
+                  t('settings.webmcpPackages.confirmInstallBodyUnverified')
+                : format(t('settings.webmcpPackages.confirmInstallBody'), {
+                    count: confirmPkg.verifiedToolCount,
+                  })}
             </div>
             {actionError && (
               <div className="mt-2 text-xs text-red-600 dark:text-red-400">
@@ -1110,7 +1279,7 @@ export function WebMCPPackageRegistrySection({ t }: WebMCPPackageRegistrySection
             <div className="mt-4 flex justify-end gap-2">
               <button
                 type="button"
-                className="rounded-md px-3 py-1.5 text-xs text-tertiary hover:bg-neutral-100 dark:hover:bg-neutral-700"
+                className="text-tertiary rounded-md px-3 py-1.5 text-xs hover:bg-neutral-100 dark:hover:bg-neutral-700"
                 onClick={() => setConfirmPkg(null)}
               >
                 {t('settings.webmcpPackages.confirmInstallCancel')}
@@ -1119,9 +1288,13 @@ export function WebMCPPackageRegistrySection({ t }: WebMCPPackageRegistrySection
                 type="button"
                 className="rounded-md bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
                 disabled={busyId !== null}
-                onClick={() => { void handleInstall(confirmPkg.registry, confirmPkg.pkg) }}
+                onClick={() => {
+                  void handleInstall(confirmPkg.registry, confirmPkg.pkg)
+                }}
               >
-                {busyId ? t('settings.webmcpPackages.installing') : t('settings.webmcpPackages.confirmInstallConfirm')}
+                {busyId
+                  ? t('settings.webmcpPackages.installing')
+                  : t('settings.webmcpPackages.confirmInstallConfirm')}
               </button>
             </div>
           </div>

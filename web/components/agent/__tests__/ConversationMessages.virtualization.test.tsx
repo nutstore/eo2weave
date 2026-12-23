@@ -16,19 +16,15 @@ import { ScrollToBottomButton } from '@/components/agent/ScrollToBottomButton'
 import type { VirtualAtBottomHub } from '@/components/agent/ScrollToBottomButton'
 import { useConversationRuntimeStore } from '@/store/conversation-runtime.store'
 
-const {
-  virtuosoSpy,
-  virtuosoScrollToIndexSpy,
-  virtuosoScrollToSpy,
-  atBottomStateChangeHandlers,
-} = vi.hoisted(() => ({
-  virtuosoSpy: vi.fn(),
-  virtuosoScrollToIndexSpy: vi.fn(),
-  virtuosoScrollToSpy: vi.fn(),
-  // Records every atBottomStateChange callback Virtuoso receives, so tests
-  // can fire real transitions (issue #141 scenarios) through OUR wiring.
-  atBottomStateChangeHandlers: [] as Array<(atBottom: boolean) => void>,
-}))
+const { virtuosoSpy, virtuosoScrollToIndexSpy, virtuosoScrollToSpy, atBottomStateChangeHandlers } =
+  vi.hoisted(() => ({
+    virtuosoSpy: vi.fn(),
+    virtuosoScrollToIndexSpy: vi.fn(),
+    virtuosoScrollToSpy: vi.fn(),
+    // Records every atBottomStateChange callback Virtuoso receives, so tests
+    // can fire real transitions (issue #141 scenarios) through OUR wiring.
+    atBottomStateChangeHandlers: [] as Array<(atBottom: boolean) => void>,
+  }))
 
 /**
  * Module-stable memoized Footer slot, mirroring the real library: react-virtuoso
@@ -105,7 +101,8 @@ vi.mock('@/store/conversation-runtime.store', () => {
   }
   const useConversationRuntimeStore = (selector?: (s: typeof state) => unknown) =>
     selector ? selector(state) : state
-  ;(useConversationRuntimeStore as unknown as { getState: () => typeof state }).getState = () => state
+  ;(useConversationRuntimeStore as unknown as { getState: () => typeof state }).getState = () =>
+    state
   return { useConversationRuntimeStore }
 })
 
@@ -147,7 +144,10 @@ function makeMessages(pairs: number): Message[] {
   return messages
 }
 
-function renderMessages(messages: Message[], options: { isUserAtBottomRef?: React.MutableRefObject<boolean> } = {}) {
+function renderMessages(
+  messages: Message[],
+  options: { isUserAtBottomRef?: React.MutableRefObject<boolean> } = {}
+) {
   const handleRef = { current: null as ConversationMessagesHandle | null }
   const messagesEndRef = { current: null as HTMLDivElement | null }
   const noop = vi.fn()
@@ -168,7 +168,7 @@ function renderMessages(messages: Message[], options: { isUserAtBottomRef?: Reac
         conversationId="conv-1"
         mentionAgents={[]}
       />
-    </div>,
+    </div>
   )
   return { handleRef }
 }
@@ -218,7 +218,11 @@ describe('ConversationMessages virtualization', () => {
     footerDom.unmount()
     const virtualScroller = container.querySelector('[data-testid="virtuoso-mock"]')!
     expect(virtualScroller.parentElement?.parentElement?.className).not.toMatch(/\bpy-/)
-    expect(container.querySelector('[data-testid="scroll-container"]')?.querySelector('[class="h-3 sm:h-4"]')).not.toBeNull()
+    expect(
+      container
+        .querySelector('[data-testid="scroll-container"]')
+        ?.querySelector('[class="h-3 sm:h-4"]')
+    ).not.toBeNull()
     expect(container.querySelectorAll('[data-testid="message-bubble"]')).toHaveLength(55)
     // followOutput / atBottomStateChange wired
     expect(typeof virtuosoSpy.mock.calls[0][0].followOutput).toBe('function')
@@ -358,13 +362,20 @@ describe('ConversationMessages virtualization', () => {
     const isUserAtBottomRef = { current: true }
     const handleRef = { current: null as ConversationMessagesHandle | null }
     const { container, rerender } = render(makeVirtualUi(55, { isUserAtBottomRef, handleRef }))
-    await waitFor(() => expect(container.querySelector('[data-testid="virtuoso-mock"]')).not.toBeNull())
+    await waitFor(() =>
+      expect(container.querySelector('[data-testid="virtuoso-mock"]')).not.toBeNull()
+    )
 
     act(() => atBottomStateChangeHandlers.at(-1)?.(false))
     expect(virtuosoSpy.mock.calls.at(-1)![0].followOutput()).toBe(false)
 
-    rerender(makeVirtualUi(56, { isUserAtBottomRef, handleRef, sendScrollRequest: 1, isProcessing: true }))
-    expect(virtuosoScrollToSpy).toHaveBeenCalledWith({ top: Number.MAX_SAFE_INTEGER, behavior: 'auto' })
+    rerender(
+      makeVirtualUi(56, { isUserAtBottomRef, handleRef, sendScrollRequest: 1, isProcessing: true })
+    )
+    expect(virtuosoScrollToSpy).toHaveBeenCalledWith({
+      top: Number.MAX_SAFE_INTEGER,
+      behavior: 'auto',
+    })
     expect(virtuosoSpy.mock.calls.at(-1)![0].followOutput()).toBe('smooth')
     // The send path must also restore the SHARED ref: the funnel's state alone
     // makes followOutput return 'smooth', so a stale ref (and the button
@@ -399,7 +410,10 @@ describe('ConversationMessages virtualization', () => {
   it('button click lands at bottom via Virtuoso scrollTo (footer-inclusive) in virtual mode', async () => {
     const isUserAtBottomRef = { current: false }
     const hub: VirtualAtBottomHub = { listeners: new Set(), lastAtBottom: false }
-    const { handleRef, rerender, container } = renderWithButton(55, { isUserAtBottomRef, virtualAtBottomHub: hub })
+    const { handleRef, rerender, container } = renderWithButton(55, {
+      isUserAtBottomRef,
+      virtualAtBottomHub: hub,
+    })
     await waitFor(() => {
       expect(container.querySelector('[data-testid="virtuoso-mock"]')).not.toBeNull()
       expect(handleRef.current).not.toBeNull()
@@ -458,7 +472,10 @@ describe('ConversationMessages virtualization', () => {
   it('button click re-enables followOutput for subsequently appended turns', async () => {
     const isUserAtBottomRef = { current: false }
     const hub: VirtualAtBottomHub = { listeners: new Set(), lastAtBottom: false }
-    const { handleRef, rerender, container } = renderWithButton(55, { isUserAtBottomRef, virtualAtBottomHub: hub })
+    const { handleRef, rerender, container } = renderWithButton(55, {
+      isUserAtBottomRef,
+      virtualAtBottomHub: hub,
+    })
     await waitFor(() => {
       expect(container.querySelector('[data-testid="virtuoso-mock"]')).not.toBeNull()
       expect(handleRef.current).not.toBeNull()
@@ -748,7 +765,7 @@ describe('ConversationMessages virtualization', () => {
       Object.defineProperty(
         container.querySelector('[data-testid="scroll-container"]') as HTMLDivElement,
         'scrollTop',
-        { value: 500, configurable: true },
+        { value: 500, configurable: true }
       )
     })
     act(() => {
@@ -791,17 +808,21 @@ describe('ConversationMessages virtualization', () => {
     const noop = vi.fn()
     const messagesEndRef = { current: null as HTMLDivElement | null }
     const ui = (virtual: boolean) => (
-      <div className="overflow-y-auto" data-testid="scroll-container" ref={(el) => {
-        scrollContainerRef.current = el
-        // Stub the geometry FAR from the bottom: the plain-mode phase of the
-        // flip runs its setup geometry read, and a happy-dom zero-size div
-        // would otherwise read as at-bottom (clobbering the shared ref).
-        if (el) {
-          Object.defineProperty(el, 'scrollHeight', { value: 1500, configurable: true })
-          Object.defineProperty(el, 'clientHeight', { value: 600, configurable: true })
-          Object.defineProperty(el, 'scrollTop', { value: 400, configurable: true })
-        }
-      }}>
+      <div
+        className="overflow-y-auto"
+        data-testid="scroll-container"
+        ref={(el) => {
+          scrollContainerRef.current = el
+          // Stub the geometry FAR from the bottom: the plain-mode phase of the
+          // flip runs its setup geometry read, and a happy-dom zero-size div
+          // would otherwise read as at-bottom (clobbering the shared ref).
+          if (el) {
+            Object.defineProperty(el, 'scrollHeight', { value: 1500, configurable: true })
+            Object.defineProperty(el, 'clientHeight', { value: 600, configurable: true })
+            Object.defineProperty(el, 'scrollTop', { value: 400, configurable: true })
+          }
+        }}
+      >
         <ConversationMessages
           ref={handleRef}
           activeMessages={makeMessages(virtual ? 55 : 5)}
@@ -845,7 +866,7 @@ describe('ConversationMessages virtualization', () => {
       Object.defineProperty(
         container.querySelector('[data-testid="scroll-container"]') as HTMLDivElement,
         'scrollTop',
-        { value: 400, configurable: true },
+        { value: 400, configurable: true }
       )
     })
     // Start a smooth jump.
@@ -901,14 +922,18 @@ describe('ConversationMessages virtualization', () => {
     // visible across the flip (happy-dom gives the div zero size, which
     // native geometry would otherwise read as at-bottom → hidden).
     const ui = (virtual: boolean) => (
-      <div className="overflow-y-auto" data-testid="scroll-container" ref={(el) => {
-        scrollContainerRef.current = el
-        if (el) {
-          Object.defineProperty(el, 'scrollHeight', { value: 1500, configurable: true })
-          Object.defineProperty(el, 'clientHeight', { value: 600, configurable: true })
-          Object.defineProperty(el, 'scrollTop', { value: 0, configurable: true })
-        }
-      }}>
+      <div
+        className="overflow-y-auto"
+        data-testid="scroll-container"
+        ref={(el) => {
+          scrollContainerRef.current = el
+          if (el) {
+            Object.defineProperty(el, 'scrollHeight', { value: 1500, configurable: true })
+            Object.defineProperty(el, 'clientHeight', { value: 600, configurable: true })
+            Object.defineProperty(el, 'scrollTop', { value: 0, configurable: true })
+          }
+        }}
+      >
         <ConversationMessages
           ref={handleRef}
           activeMessages={makeMessages(virtual ? 55 : 5)}
@@ -981,7 +1006,10 @@ describe('ConversationMessages virtualization', () => {
             // Far from bottom: 1500 scrollHeight, 600 clientHeight.
             Object.defineProperty(el, 'scrollHeight', { value: 1500, configurable: true })
             Object.defineProperty(el, 'clientHeight', { value: 600, configurable: true })
-            Object.defineProperty(el, 'scrollTop', { value: geometry.scrollTop, configurable: true })
+            Object.defineProperty(el, 'scrollTop', {
+              value: geometry.scrollTop,
+              configurable: true,
+            })
           }
         }}
       >
@@ -1044,11 +1072,13 @@ describe('ConversationMessages virtualization', () => {
  * wheel/touch listeners (review round 1: abort used to leave both installed).
  */
 describe('bottom-pinning loop', () => {
-  function renderPinningLoop(options: {
-    handleRef?: { current: ConversationMessagesHandle | null }
-    isUserAtBottomRef?: React.MutableRefObject<boolean>
-    isProcessing?: boolean
-  } = {}) {
+  function renderPinningLoop(
+    options: {
+      handleRef?: { current: ConversationMessagesHandle | null }
+      isUserAtBottomRef?: React.MutableRefObject<boolean>
+      isProcessing?: boolean
+    } = {}
+  ) {
     const noop = vi.fn()
     const messagesEndRef = { current: null as HTMLDivElement | null }
     const ui = (isProcessing: boolean) => (
@@ -1062,7 +1092,11 @@ describe('bottom-pinning loop', () => {
           Object.defineProperty(el, 'scrollHeight', { value: 2000, configurable: true })
           Object.defineProperty(el, 'clientHeight', { value: 800, configurable: true })
           if (el.scrollTop === 0) {
-            Object.defineProperty(el, 'scrollTop', { value: 500, configurable: true, writable: true })
+            Object.defineProperty(el, 'scrollTop', {
+              value: 500,
+              configurable: true,
+              writable: true,
+            })
           }
         }}
       >
@@ -1240,7 +1274,10 @@ describe('virtualized load-follow pin', () => {
     })
     return {
       frames,
-      frame: () => act(() => { frames.shift()?.(performance.now()) }),
+      frame: () =>
+        act(() => {
+          frames.shift()?.(performance.now())
+        }),
       raf,
     }
   }
@@ -1248,7 +1285,9 @@ describe('virtualized load-follow pin', () => {
   /** Render a virtualized conversation with deterministic scroller geometry. */
   function renderPinned(pairs: number) {
     const rendered = render(makeVirtualUi(pairs))
-    const scroller = rendered.container.querySelector('[data-testid="scroll-container"]') as HTMLElement
+    const scroller = rendered.container.querySelector(
+      '[data-testid="scroll-container"]'
+    ) as HTMLElement
     Object.defineProperty(scroller, 'scrollHeight', { value: 2000, configurable: true })
     Object.defineProperty(scroller, 'clientHeight', { value: 800, configurable: true })
     Object.defineProperty(scroller, 'scrollTop', { value: 500, configurable: true, writable: true })
@@ -1269,7 +1308,9 @@ describe('virtualized load-follow pin', () => {
     frame()
     expect(virtuosoScrollToSpy.mock.calls.length).toBeGreaterThan(beforeCorrection)
     // A wheel INSIDE the conversation is browsing intent: the pin stops.
-    act(() => { scroller.dispatchEvent(new WheelEvent('wheel', { bubbles: true })) })
+    act(() => {
+      scroller.dispatchEvent(new WheelEvent('wheel', { bubbles: true }))
+    })
     const afterGesture = virtuosoScrollToSpy.mock.calls.length
     frame()
     expect(virtuosoScrollToSpy.mock.calls.length).toBe(afterGesture)
@@ -1283,7 +1324,9 @@ describe('virtualized load-follow pin', () => {
     frame()
     // The sidebar scrolls while the conversation is still loading — that is
     // not intent to stop following THIS scroller.
-    act(() => { document.body.dispatchEvent(new WheelEvent('wheel', { bubbles: true })) })
+    act(() => {
+      document.body.dispatchEvent(new WheelEvent('wheel', { bubbles: true }))
+    })
     const before = virtuosoScrollToSpy.mock.calls.length
     scroller.scrollTop = 500
     frame()
@@ -1307,7 +1350,9 @@ describe('virtualized load-follow pin', () => {
     expect(virtuosoScrollToSpy.mock.calls.length).toBeGreaterThan(afterTyping)
     textarea.remove()
     // PageUp with no input target is the user paging through history.
-    act(() => { document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageUp', bubbles: true })) })
+    act(() => {
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageUp', bubbles: true }))
+    })
     const afterKey = virtuosoScrollToSpy.mock.calls.length
     scroller.scrollTop = 500
     frame()
@@ -1320,11 +1365,15 @@ describe('virtualized load-follow pin', () => {
     virtuosoScrollToSpy.mockClear()
     const { scroller, rerender } = renderPinned(55)
     frame()
-    act(() => { scroller.dispatchEvent(new WheelEvent('wheel', { bubbles: true })) })
+    act(() => {
+      scroller.dispatchEvent(new WheelEvent('wheel', { bubbles: true }))
+    })
     const afterTakeover = virtuosoScrollToSpy.mock.calls.length
     // A later load batch arrives after the takeover — the user is reading
     // history and must not be dragged back to the bottom.
-    act(() => { rerender(makeVirtualUi(60)) })
+    act(() => {
+      rerender(makeVirtualUi(60))
+    })
     frame()
     frame()
     expect(virtuosoScrollToSpy.mock.calls.length).toBe(afterTakeover)
@@ -1342,7 +1391,10 @@ describe('completion positioning (issue #468)', () => {
     })
     return {
       frames,
-      frame: () => act(() => { frames.shift()?.(performance.now()) }),
+      frame: () =>
+        act(() => {
+          frames.shift()?.(performance.now())
+        }),
       raf,
     }
   }
@@ -1353,12 +1405,15 @@ describe('completion positioning (issue #468)', () => {
     virtuosoScrollToIndexSpy.mockClear()
     virtuosoScrollToSpy.mockClear()
     const rendered = render(makeVirtualUi(55, { isProcessing: true, isUserAtBottomRef }))
-    const scroller = rendered.container.querySelector('[data-testid="scroll-container"]') as HTMLElement
+    const scroller = rendered.container.querySelector(
+      '[data-testid="scroll-container"]'
+    ) as HTMLElement
     return {
       scroller,
       rerender: rendered.rerender,
       /** Simulate the run settling (isProcessing true → false). */
-      complete: () => rendered.rerender(makeVirtualUi(56, { isProcessing: false, isUserAtBottomRef })),
+      complete: () =>
+        rendered.rerender(makeVirtualUi(56, { isProcessing: false, isUserAtBottomRef })),
     }
   }
 
@@ -1385,7 +1440,7 @@ describe('completion positioning (issue #468)', () => {
     })
     complete()
     const completions = virtuosoScrollToIndexSpy.mock.calls.filter(
-      (call) => (call[0] as { align?: string })?.align === 'start',
+      (call) => (call[0] as { align?: string })?.align === 'start'
     )
     expect(completions).toHaveLength(0)
   })
@@ -1438,7 +1493,13 @@ describe('completion positioning (issue #468)', () => {
 /** Render a virtualized conversation with configurable props (issue #141 tests). */
 function makeVirtualUi(
   pairs: number,
-  options: { isUserAtBottomRef?: React.MutableRefObject<boolean>; virtualAtBottomHub?: VirtualAtBottomHub; handleRef?: { current: ConversationMessagesHandle | null }; sendScrollRequest?: number; isProcessing?: boolean } = {},
+  options: {
+    isUserAtBottomRef?: React.MutableRefObject<boolean>
+    virtualAtBottomHub?: VirtualAtBottomHub
+    handleRef?: { current: ConversationMessagesHandle | null }
+    sendScrollRequest?: number
+    isProcessing?: boolean
+  } = {}
 ) {
   const noop = vi.fn()
   const messagesEndRef = { current: null as HTMLDivElement | null }
@@ -1467,7 +1528,10 @@ function makeVirtualUi(
 
 function renderVirtual(
   pairs: number,
-  options: { isUserAtBottomRef?: React.MutableRefObject<boolean>; virtualAtBottomHub?: VirtualAtBottomHub } = {},
+  options: {
+    isUserAtBottomRef?: React.MutableRefObject<boolean>
+    virtualAtBottomHub?: VirtualAtBottomHub
+  } = {}
 ) {
   const handleRef = { current: null as ConversationMessagesHandle | null }
   const opts = { ...options, handleRef }
@@ -1482,7 +1546,7 @@ function renderVirtual(
 /** Plain renderer (< threshold) with a spy scroll container for the DOM path. */
 function renderPlainWithScrollSpy(
   scrollToSpy: ReturnType<typeof vi.fn>,
-  isUserAtBottomRef: React.MutableRefObject<boolean>,
+  isUserAtBottomRef: React.MutableRefObject<boolean>
 ) {
   const handleRef = { current: null as ConversationMessagesHandle | null }
   const noop = vi.fn()
@@ -1517,7 +1581,7 @@ function renderPlainWithScrollSpy(
         conversationId="conv-1"
         mentionAgents={[]}
       />
-    </div>,
+    </div>
   )
   return { handleRef, container }
 }
@@ -1535,18 +1599,26 @@ function renderWithButton(
     virtualAtBottomHub?: VirtualAtBottomHub
     /** Shared ref the button mounts its scroll listeners on (interrupted-jump test). */
     scrollContainerRef?: React.MutableRefObject<HTMLDivElement | null>
-  } = {},
+  } = {}
 ) {
   const handleRef = { current: null as ConversationMessagesHandle | null }
   const isUserAtBottomRef = options.isUserAtBottomRef ?? { current: true }
-  const scrollContainerRef = options.scrollContainerRef ?? { current: null as HTMLDivElement | null }
+  const scrollContainerRef = options.scrollContainerRef ?? {
+    current: null as HTMLDivElement | null,
+  }
   const noop = vi.fn()
   const messagesEndRef = { current: null as HTMLDivElement | null }
   const ui = (count: number) => (
     <div
       className="overflow-y-auto"
       data-testid="scroll-container"
-      ref={options.scrollContainerRef ? (el) => { options.scrollContainerRef!.current = el } : undefined}
+      ref={
+        options.scrollContainerRef
+          ? (el) => {
+              options.scrollContainerRef!.current = el
+            }
+          : undefined
+      }
     >
       <ConversationMessages
         ref={handleRef}
@@ -1607,7 +1679,7 @@ function renderConversation(messages: Message[]) {
         conversationId="conv-1"
         mentionAgents={[]}
       />
-    </div>,
+    </div>
   )
   return { container, handleRef }
 }
