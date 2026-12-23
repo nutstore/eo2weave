@@ -12,6 +12,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { FileText, AlertCircle, Loader2, Table } from 'lucide-react'
 import { formatBytes } from '@/lib/utils'
+import { detectDelimiter, parseCsvLine } from './parser'
 
 // Univer CSS (static imports — Vite handles these at build time)
 import '@univerjs/preset-sheets-core/lib/index.css'
@@ -32,77 +33,7 @@ type PreviewState =
   | { status: 'error'; message: string }
 
 // ── Simple CSV Parser (for fallback HTML table) ───────────────────────────
-
-function detectDelimiter(firstLine: string): string {
-  const candidates = [
-    { char: ',', count: 0 },
-    { char: '\t', count: 0 },
-    { char: ';', count: 0 },
-    { char: '|', count: 0 },
-  ]
-  let inQuotes = false
-  for (let i = 0; i < firstLine.length; i++) {
-    const ch = firstLine[i]
-    if (ch === '"') {
-      if (inQuotes && i + 1 < firstLine.length && firstLine[i + 1] === '"') {
-        i++
-      } else {
-        inQuotes = !inQuotes
-      }
-      continue
-    }
-    if (!inQuotes) {
-      for (const c of candidates) {
-        if (ch === c.char) c.count++
-      }
-    }
-  }
-  const sorted = candidates.filter((c) => c.count > 0).sort((a, b) => b.count - a.count)
-  return sorted.length > 0 ? sorted[0].char : ','
-}
-
-function parseCsvLine(line: string, delimiter: string): string[] | null {
-  const fields: string[] = []
-  let i = 0
-  let current = ''
-  let inQuotes = false
-  while (i < line.length) {
-    const ch = line[i]
-    if (inQuotes) {
-      if (ch === '"') {
-        if (i + 1 < line.length && line[i + 1] === '"') {
-          current += '"'
-          i += 2
-        } else {
-          inQuotes = false
-          i++
-        }
-      } else {
-        current += ch
-        i++
-      }
-    } else {
-      if (ch === '"') {
-        inQuotes = true
-        i++
-      } else if (ch === delimiter) {
-        fields.push(current)
-        current = ''
-        i++
-      } else if (ch === '\r') {
-        i++
-      } else if (ch === '\n') {
-        break
-      } else {
-        current += ch
-        i++
-      }
-    }
-  }
-  fields.push(current)
-  if (inQuotes) return null
-  return fields
-}
+// detectDelimiter / parseCsvLine live in ./parser (shared with handler.ts)
 
 function parseCsvForFallback(text: string): { headers: string[]; rows: string[][] } {
   const lines = text.split('\n')
