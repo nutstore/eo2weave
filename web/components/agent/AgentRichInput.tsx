@@ -66,6 +66,12 @@ export interface AgentRichInputHandle {
    * in a fresh paragraph below it.
    */
   insertQuote: (lines: string[]) => void
+  /**
+   * Merge a `#` reference chip (fileMention node) into the existing draft.
+   * Used by "reference in chat" from outside the composer (sidebar root rows);
+   * like insertQuote it appends instead of replacing the user's text.
+   */
+  insertMention: (item: { path: string; name?: string }) => void
 }
 
 interface AgentRichInputProps {
@@ -1097,6 +1103,21 @@ export const AgentRichInput = forwardRef<AgentRichInputHandle, AgentRichInputPro
               { type: 'quoteBlock', content: quoteBlockContent(lines) },
               // Trailing empty paragraph so the user can comment under the quote.
               { type: 'paragraph' },
+            ])
+            .run()
+          emitValue(editor)
+        },
+        // insertMention merges a `#` reference chip into the existing draft —
+        // same merge-not-replace contract as insertQuote. The trailing space
+        // moves the caret past the chip so the `#` suggestion stays closed.
+        insertMention: ({ path, name }) => {
+          if (!editor || editor.isDestroyed || !path) return
+          editor
+            .chain()
+            .focus('end')
+            .insertContent([
+              { type: 'fileMention', attrs: { path, name: name ?? path, extension: '' } },
+              { type: 'text', text: ' ' },
             ])
             .run()
           emitValue(editor)

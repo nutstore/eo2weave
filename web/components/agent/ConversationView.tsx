@@ -36,6 +36,7 @@ import { useExtensionStore } from '@/store/extension.store'
 import { isMobileDeviceForExtension } from '@/lib/extension-distribution'
 import type { FileMentionItem } from './FileMentionExtension'
 import { useInitialMessage } from './useInitialMessage'
+import { useComposerInsert } from './useComposerInsert'
 import { ConversationMessages } from './ConversationMessages'
 import type { ConversationMessagesHandle } from './ConversationMessages'
 import { VIRTUALIZATION_THRESHOLD } from '@/components/agent/virtualization-constants'
@@ -115,6 +116,9 @@ export function ConversationView({
   // branch, so exactly one of the two entries is ever mounted.
   const isMobile = useMobile()
   const richInputRef = useRef<AgentRichInputHandle>(null)
+  // Sidebar root-row "reference in chat": inserts a `#rootName` chip into the
+  // composer (no prompt text is prefilled).
+  useComposerInsert(richInputRef)
   const modelName = useSettingsStore((s) => s.modelName)
   const providerType = useSettingsStore((s) => s.providerType)
   const modelCredentialStatus = useSettingsStore((s) => s.modelCredentialStatus)
