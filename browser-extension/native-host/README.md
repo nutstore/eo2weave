@@ -55,3 +55,5 @@ Uninstall with `uninstall.ps1`. See STATUS.md §8 for the Windows design.
 | `write_file` | Write small file (single message) |
 | `write_file_at` | Chunked write (truncate + finalize) |
 | `delete_file` | Delete file or directory |
+| `reveal_path` | Show an authorized path in the OS file manager (directory opens itself, a file is selected in its folder) |
+| `open_terminal` | Open an authorized directory in a terminal window |

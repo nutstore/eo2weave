@@ -162,6 +162,39 @@ pub fn resolve_safe_relative(scope_id: &str, relative_path: &str) -> Result<Path
     Ok(normalized)
 }
 
+/// Resolve an **existing** target inside a scope, for actions that hand the
+/// path to the OS (reveal in file manager / open terminal).
+///
+/// `resolve_safe_relative` canonicalizes only the scope root — write targets
+/// may not exist yet — so a symlink *inside* the scope that points outside
+/// would pass its lexical check. These actions always target something that
+/// exists, so canonicalize the target as well and re-check containment.
+pub fn resolve_existing_path(scope_id: &str, relative_path: &str) -> Result<PathBuf, String> {
+    let root = resolve_scope_path(scope_id)
+        .ok_or_else(|| format!("unknown scope_id: {scope_id}"))?;
+
+    let canonical_root = root
+        .canonicalize()
+        .map_err(|e| format!("cannot canonicalize scope root {:?}: {e}", root))?;
+
+    let candidate = resolve_safe_relative(scope_id, relative_path)?;
+    let real = candidate
+        .canonicalize()
+        .map_err(|e| format!("cannot canonicalize target {:?}: {e}", candidate))?;
+
+    if !real.starts_with(&canonical_root) {
+        return Err(format!(
+            "path traversal detected: {:?} is outside scope root {:?}",
+            real, canonical_root
+        ));
+    }
+
+    #[cfg(windows)]
+    let real = strip_verbatim_prefix(real);
+
+    Ok(real)
+}
+
 /// Remove the Windows verbatim/UNC-device prefixes (`\\?\`, `\\.\`) from a
 /// path so legacy consumers (cmd.exe, some CLIs) can use it as a cwd.
 #[cfg(windows)]
