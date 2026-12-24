@@ -30,6 +30,12 @@ export const projectRoots = {
     makeReadOnly: "设为只读",
     setAsDefault: "设为默认",
     removeRoot: "移除文件夹",
+    copyName: "复制文件夹名",
+    referenceInChat: "引用到对话",
+    revealInFileManager: "在文件管理器中显示",
+    openInTerminal: "在终端中打开",
+    revealFailed: "在文件管理器中打开失败：{error}",
+    openInTerminalFailed: "在终端中打开失败：{error}",
     confirmRemove: '确定要从此项目中移除 "{name}" 吗？',
     confirmRemovePending: '它还有 {count} 项 AI 改动没同步到你的磁盘 — 移除后这些改动会丢失。',
     confirmRemovePendingUnknown:

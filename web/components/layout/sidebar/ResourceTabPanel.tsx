@@ -1,7 +1,14 @@
-import { useState, useCallback, useMemo, memo } from 'react'
+import { useState, useCallback, useMemo, useRef, memo } from 'react'
+import { Terminal } from 'lucide-react'
+import { toast } from 'sonner'
 import { Icon } from '@/components/icons/hgi'
 import {
   BrandButton,
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuSeparator,
+  ContextMenuTrigger,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -21,6 +28,10 @@ import { useOpfsGitBranches } from '@/hooks/useOpfsGitBranches'
 import { SnapshotList } from '@/components/sync/SnapshotList'
 import { useT } from '@/i18n'
 import { NativeHostExecutor } from '@/opfs/native-disk/executor-native-host'
+import { useRootRemovalConfirmation } from '@/components/layout/useRootRemovalConfirmation'
+import { RootRemovalConfirmDialog } from '@/components/layout/RootRemovalConfirmDialog'
+import type { RootInfo } from '@/types/folder-access'
+import { useComposerInsertStore } from '@/store/composer-insert.store'
 
 // 'pending' is intentionally absent: pending changes are reviewed in the
 // conversation axis (the strip above the composer + the docked diff pane), not
@@ -40,16 +51,14 @@ const RootFileTreePanel = memo(function RootFileTreePanel({
   onInspect,
   onFileDelete,
   onRevealComplete,
+  onRemoveRoot,
+  onToggleReadOnly,
+  onRestorePermission,
+  nativeHostAvailable,
   collapsed,
   onToggleCollapse,
 }: {
-  root: {
-    id: string
-    name: string
-    handle: FileSystemDirectoryHandle | null
-    backend?: 'fsaccess' | 'native-host'
-    scopeId?: string | null
-  }
+  root: RootInfo
   selectedFilePath?: string | null
   revealTargetPath?: string | null
   rootsLength: number
@@ -65,10 +74,70 @@ const RootFileTreePanel = memo(function RootFileTreePanel({
     pos: { x: number; y: number }
   ) => void
   onRevealComplete?: (() => void) | undefined
+  /** Ask the panel to confirm removal in the app dialog (never window.confirm) */
+  onRemoveRoot: (root: RootInfo, anchor: HTMLElement | null) => void
+  onToggleReadOnly: (root: RootInfo) => void
+  onRestorePermission: (root: RootInfo) => void
+  /** Whether the native host answered its last ping (gates OS-level actions) */
+  nativeHostAvailable: boolean
   collapsed: boolean
   onToggleCollapse: (rootName: string) => void
 }) {
   const t = useT()
+  // Anchor for the removal confirmation bubble: the row stays mounted while
+  // the bubble is open, so it never loses its anchor.
+  const rowRef = useRef<HTMLDivElement>(null)
+  const needsActivation = root.status === 'needs_user_activation'
+  /** Copy the root's workspace path (its name prefix) to the clipboard */
+  const handleCopyRootPath = useCallback(async () => {
+    try {
+      await navigator.clipboard.writeText(root.name)
+    } catch (error) {
+      console.error('[ResourceTabPanel] Failed to copy root path:', error)
+    }
+  }, [root.name])
+  /**
+   * "Reference in chat": insert a `#rootName` chip into the composer — the
+   * reference only, no prompt text, so the user stays the one who decides
+   * what to ask.
+   */
+  const handleReferenceInChat = useCallback(() => {
+    // Tag with the active conversation so a pending request can never be
+    // consumed by another conversation's composer after a switch.
+    useComposerInsertStore
+      .getState()
+      .requestMention(root.name, undefined, useWorkspaceStore.getState().activeWorkspaceId)
+  }, [root.name])
+  // Reveal / terminal act on a real disk path: only Native Host roots have one
+  // (an FS Access root sits behind a browser handle the host cannot touch),
+  // and the action is only offered while the host answers its ping.
+  const canOpenInSystem = root.backend === 'native-host' && !!root.scopeId && nativeHostAvailable
+  const handleRevealInFileManager = useCallback(async () => {
+    if (!root.scopeId) return
+    try {
+      await nativeHostTreeExecutor.revealRoot(root.scopeId)
+    } catch (error) {
+      console.error('[ResourceTabPanel] Failed to reveal root in file manager:', error)
+      toast.error(
+        t('projectRoots.revealFailed', {
+          error: error instanceof Error ? error.message : String(error),
+        })
+      )
+    }
+  }, [root.scopeId, t])
+  const handleOpenInTerminal = useCallback(async () => {
+    if (!root.scopeId) return
+    try {
+      await nativeHostTreeExecutor.openTerminalAt(root.scopeId)
+    } catch (error) {
+      console.error('[ResourceTabPanel] Failed to open root in terminal:', error)
+      toast.error(
+        t('projectRoots.openInTerminalFailed', {
+          error: error instanceof Error ? error.message : String(error),
+        })
+      )
+    }
+  }, [root.scopeId, t])
   // Multi-root mode hides the tree's own header, so the branch badge has to
   // live in this heading — the hook also covers Native Host roots, which have
   // no directory handle and read through the executor instead.
@@ -120,6 +189,56 @@ const RootFileTreePanel = memo(function RootFileTreePanel({
     [onFileDelete, root.name, root.id]
   )
 
+  /**
+   * Node-level "reference in chat": same path prefixing rule as selection, and
+   * reference only — no prompt text, so the user decides what to ask.
+   */
+  const handleReferenceNode = useCallback(
+    (path: string) => {
+      const fullPath = root.id === '__opfs__' ? path : `${root.name}/${path}`
+      useComposerInsertStore
+        .getState()
+        .requestMention(fullPath, undefined, useWorkspaceStore.getState().activeWorkspaceId)
+    },
+    [root.id, root.name]
+  )
+  // Node-level OS actions: same native-host gate as the root row, with the node
+  // path resolved inside the scope (the host rejects anything that escapes it).
+  const handleRevealNode = useCallback(
+    async (path: string) => {
+      if (!root.scopeId) return
+      try {
+        await nativeHostTreeExecutor.revealRoot(root.scopeId, path)
+      } catch (error) {
+        console.error('[ResourceTabPanel] Failed to reveal node in file manager:', error)
+        toast.error(
+          t('projectRoots.revealFailed', {
+            error: error instanceof Error ? error.message : String(error),
+          })
+        )
+      }
+    },
+    [root.scopeId, t]
+  )
+  // Terminal is offered for directory nodes only (the tree never shows it on a
+  // file), so the node path already is the directory to open.
+  const handleOpenNodeInTerminal = useCallback(
+    async (path: string) => {
+      if (!root.scopeId) return
+      try {
+        await nativeHostTreeExecutor.openTerminalAt(root.scopeId, path)
+      } catch (error) {
+        console.error('[ResourceTabPanel] Failed to open node in terminal:', error)
+        toast.error(
+          t('projectRoots.openInTerminalFailed', {
+            error: error instanceof Error ? error.message : String(error),
+          })
+        )
+      }
+    },
+    [root.scopeId, t]
+  )
+
   const rootRevealTarget = useMemo(() => {
     if (!revealTargetPath) return null
     // The OPFS root only owns the reveal target when no real root is mounted:
@@ -151,64 +270,116 @@ const RootFileTreePanel = memo(function RootFileTreePanel({
           row needs a hover background spanning its full width, and padding on
           the same element would inset that background instead. */}
       <div className="px-2 pt-1.5">
-        <div className="hover:bg-hover flex w-full items-center gap-1.5 rounded-md text-xs font-semibold text-secondary transition-colors">
-          {/* The toggle button owns the whole row — name AND branch badge — so
+        <ContextMenu>
+          <ContextMenuTrigger asChild>
+            <div
+              ref={rowRef}
+              className="hover:bg-hover flex w-full items-center gap-1.5 rounded-md text-xs font-semibold text-secondary transition-colors"
+            >
+              {/* The toggle button owns the whole row — name AND branch badge — so
               a click anywhere on the row expands/collapses the root. The badge
               used to sit outside the button and swallowed most of the row's
               hit area whenever the branch name was long. Only the refresh
               button keeps its own hit area. */}
-          <button
-            type="button"
-            className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-1.5 py-1.5 text-left"
-            aria-expanded={!collapsed || shouldReveal}
-            onClick={() => onToggleCollapse(root.name)}
-          >
-            {/* Chevron slot + icon sizes mirror TreeNodeRow exactly: the OPFS
+              <button
+                type="button"
+                className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-1.5 py-1.5 text-left"
+                aria-expanded={!collapsed || shouldReveal}
+                onClick={() => onToggleCollapse(root.name)}
+              >
+                {/* Chevron slot + icon sizes mirror TreeNodeRow exactly: the OPFS
                 entries render through the same tree component at the panel's
                 top level, so a root row and an OPFS folder row must sit at
                 the same x and use the same icon size. */}
-            <span className="flex h-4 w-4 shrink-0 items-center justify-center">
-              {collapsed && !shouldReveal ? (
-                <Icon name="chevronRight" className="text-tertiary h-3.5 w-3.5" />
-              ) : (
-                <Icon name="chevronDown" className="text-tertiary h-3.5 w-3.5" />
-              )}
-            </span>
-            <Icon name="folder" className="h-3.5 w-3.5 shrink-0 text-warning" />
-            <span className="truncate">{root.name}</span>
-            {/* "Local" marker: this row is a folder on the user's own machine
+                <span className="flex h-4 w-4 shrink-0 items-center justify-center">
+                  {collapsed && !shouldReveal ? (
+                    <Icon name="chevronRight" className="text-tertiary h-3.5 w-3.5" />
+                  ) : (
+                    <Icon name="chevronDown" className="text-tertiary h-3.5 w-3.5" />
+                  )}
+                </span>
+                <Icon name="folder" className="h-3.5 w-3.5 shrink-0 text-warning" />
+                <span className="truncate">{root.name}</span>
+                {/* "Local" marker: this row is a folder on the user's own machine
                 (browser FS Access or Native Host). OPFS entries sit at the
                 same level without a badge, so this is what tells them apart. */}
-            <span
-              className="border-subtle text-tertiary shrink-0 rounded border px-1 text-[10px] font-normal leading-4"
-              title={t('fileTree.localRoot')}
-            >
-              {t('fileTree.localRoot')}
-            </span>
-            {/* The name takes the remaining width and is what truncates; the
+                <span
+                  className="border-subtle text-tertiary shrink-0 rounded border px-1 text-[10px] font-normal leading-4"
+                  title={t('fileTree.localRoot')}
+                >
+                  {t('fileTree.localRoot')}
+                </span>
+                {/* The name takes the remaining width and is what truncates; the
                 branch badge keeps its natural size because this row is the only
                 place the branch is shown, so cutting it off loses information
                 the name can recover from the tooltip. */}
-            <GitBranchBadge
-              info={gitBranch}
-              className="min-w-0 shrink-0 justify-end overflow-hidden"
-            />
-          </button>
-          <button
-            type="button"
-            className="text-tertiary mr-1.5 shrink-0 rounded p-1 transition-colors hover:bg-border hover:text-secondary"
-            title={t('common.refresh')}
-            aria-label={t('common.refresh')}
-            onClick={() => {
-              // The tree panel's own refresh used to rescan project skills; the
-              // root row is now the only refresh affordance (issue #234 review).
-              setRefreshSignal((s) => s + 1)
-              bumpSkillsScanVersion()
-            }}
-          >
-            <Icon name="refresh" className="h-3 w-3" />
-          </button>
-        </div>
+                <GitBranchBadge
+                  info={gitBranch}
+                  className="min-w-0 shrink-0 justify-end overflow-hidden"
+                />
+              </button>
+              <button
+                type="button"
+                className="text-tertiary mr-1.5 shrink-0 rounded p-1 transition-colors hover:bg-border hover:text-secondary"
+                title={t('common.refresh')}
+                aria-label={t('common.refresh')}
+                onClick={() => {
+                  // The tree panel's own refresh used to rescan project skills; the
+                  // root row is now the only refresh affordance (issue #234 review).
+                  setRefreshSignal((s) => s + 1)
+                  bumpSkillsScanVersion()
+                }}
+              >
+                <Icon name="refresh" className="h-3 w-3" />
+              </button>
+            </div>
+          </ContextMenuTrigger>
+          <ContextMenuContent className="w-48">
+            <ContextMenuItem onClick={() => void handleCopyRootPath()}>
+              <Icon name="copy" className="mr-2 h-3.5 w-3.5" />
+              {t('projectRoots.copyName')}
+            </ContextMenuItem>
+            <ContextMenuItem onClick={handleReferenceInChat}>
+              <Icon name="hashtag" className="mr-2 h-3.5 w-3.5" />
+              {t('projectRoots.referenceInChat')}
+            </ContextMenuItem>
+            <ContextMenuSeparator />
+            {needsActivation && (
+              <ContextMenuItem
+                onClick={() => void onRestorePermission(root)}
+                className="text-amber-700 focus:bg-amber-50 focus:text-amber-700 dark:text-amber-400 dark:focus:bg-amber-900/20 dark:focus:text-amber-400"
+              >
+                <Icon name="refresh" className="mr-2 h-3.5 w-3.5" />
+                {t('projectRoots.restorePermission')}
+              </ContextMenuItem>
+            )}
+            <ContextMenuItem onClick={() => onToggleReadOnly(root)}>
+              <Icon name="lockKey" className="mr-2 h-3.5 w-3.5" />
+              {root.readOnly ? t('projectRoots.enableWrite') : t('projectRoots.makeReadOnly')}
+            </ContextMenuItem>
+            {canOpenInSystem && (
+              <>
+                <ContextMenuSeparator />
+                <ContextMenuItem onClick={() => void handleRevealInFileManager()}>
+                  <Icon name="folderOpen" className="mr-2 h-3.5 w-3.5" />
+                  {t('projectRoots.revealInFileManager')}
+                </ContextMenuItem>
+                <ContextMenuItem onClick={() => void handleOpenInTerminal()}>
+                  <Terminal className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
+                  {t('projectRoots.openInTerminal')}
+                </ContextMenuItem>
+              </>
+            )}
+            <ContextMenuSeparator />
+            <ContextMenuItem
+              onClick={() => onRemoveRoot(root, rowRef.current)}
+              className="text-danger focus:bg-danger/10 focus:text-danger"
+            >
+              <Icon name="delete" className="mr-2 h-3.5 w-3.5" />
+              {t('projectRoots.removeRoot')}
+            </ContextMenuItem>
+          </ContextMenuContent>
+        </ContextMenu>
       </div>
       <div hidden={collapsed && !shouldReveal}>
         <FileTreePanel
@@ -223,6 +394,11 @@ const RootFileTreePanel = memo(function RootFileTreePanel({
           selectedPath={rootSelectedPath}
           onInspect={handleInspect}
           onDelete={handleDelete}
+          onReferenceInChat={handleReferenceNode}
+          // Only a disk-backed root has a path the OS can open; an FS Access
+          // root sits behind a browser handle the native host cannot touch.
+          onRevealInFileManager={canOpenInSystem ? handleRevealNode : undefined}
+          onOpenInTerminal={canOpenInSystem ? handleOpenNodeInTerminal : undefined}
           revealTarget={rootRevealTarget}
           onRevealComplete={onRevealComplete}
           showHeader={false}
@@ -288,6 +464,13 @@ const OpfsFileTree = memo(function OpfsFileTree({
   // node itself: read `.git/HEAD` for the workspace's top-level OPFS folders.
   const workspaceId = useWorkspaceStore((s) => s.activeWorkspaceId)
   const gitBranches = useOpfsGitBranches(workspaceId)
+  // OPFS entries carry workspace-relative paths already (no root prefix).
+  const handleReference = useCallback(
+    (path: string) => {
+      useComposerInsertStore.getState().requestMention(path, undefined, workspaceId)
+    },
+    [workspaceId]
+  )
 
   return (
     <FileTreePanel
@@ -301,6 +484,7 @@ const OpfsFileTree = memo(function OpfsFileTree({
       selectedPath={selectedFilePath ?? null}
       onInspect={onInspect}
       onDelete={handleDelete}
+      onReferenceInChat={handleReference}
       revealTarget={rootsLength === 0 ? (revealTargetPath ?? null) : null}
       onRevealComplete={onRevealComplete}
       showHeader={false}
@@ -328,7 +512,7 @@ export const ResourceTabPanel = memo(function ResourceTabPanel({
 }: {
   resourceTab: ResourceTab
   onTabChange: (tab: ResourceTab) => void
-  roots: { id: string; name: string; handle: FileSystemDirectoryHandle | null }[]
+  roots: (RootInfo | { id: string; name: string; handle: FileSystemDirectoryHandle | null })[]
   selectedFilePath?: string | null
   revealTargetPath?: string | null
   rootsLength: number
@@ -353,7 +537,10 @@ export const ResourceTabPanel = memo(function ResourceTabPanel({
   // The virtual OPFS root is not a real root: its entries are top-level
   // workspace files, siblings of the mounted folders. Render them flat (no
   // root row) so the panel does not invent a level that does not exist.
-  const mountedRoots = useMemo(() => roots.filter((r) => r.id !== '__opfs__'), [roots])
+  const mountedRoots = useMemo(
+    () => roots.filter((r): r is RootInfo => r.id !== '__opfs__'),
+    [roots]
+  )
   const hasOpfsRoot = useMemo(() => roots.some((r) => r.id === '__opfs__'), [roots])
   // A mounted root is mirrored under files/<rootName>/ and already has its own
   // root row, so those paths are not flat OPFS content.
@@ -426,6 +613,59 @@ export const ResourceTabPanel = memo(function ResourceTabPanel({
       return next
     })
   }, [])
+
+  // ---- Root-row context menu actions -----------------------------------
+  // Same behaviors as FolderSelector's per-root actions menu; the removal
+  // confirmation state machine is shared (useRootRemovalConfirmation) so both
+  // entries count unsynced changes and word the warning identically.
+  const removeRootAction = useFolderAccessStore((s) => s.removeRoot)
+  const toggleReadOnlyAction = useFolderAccessStore((s) => s.toggleReadOnly)
+  const loadRootsAction = useFolderAccessStore((s) => s.loadRoots)
+  const removalConfirmation = useRootRemovalConfirmation({
+    activeProjectId,
+    removeRoot: removeRootAction,
+    t,
+  })
+  // Anchor for the removal confirmation bubble — the row that opened the
+  // context menu stays mounted while the bubble shows.
+  const [removalAnchor, setRemovalAnchor] = useState<HTMLElement | null>(null)
+
+  const handleRemoveRoot = useCallback(
+    (root: RootInfo, anchor: HTMLElement | null) => {
+      setRemovalAnchor(anchor)
+      removalConfirmation.requestRemoval(root)
+    },
+    [removalConfirmation]
+  )
+
+  const handleToggleReadOnly = useCallback(
+    (root: RootInfo) => {
+      void toggleReadOnlyAction(root.id)
+    },
+    [toggleReadOnlyAction]
+  )
+
+  const handleRestorePermission = useCallback(
+    async (root: RootInfo) => {
+      if (!activeProjectId) return
+      // Dynamic import keeps the native-fs chain out of the sidebar's static
+      // module graph — only this explicit action needs it.
+      const { restoreRootPermission } = await import('@/lib/folder-permission')
+      await restoreRootPermission({
+        projectId: activeProjectId,
+        root,
+        sidePanel: isSidePanel,
+        strings: {
+          restored: t('projectRoots.permissionRestored'),
+          denied: t('projectRoots.permissionDenied'),
+          failed: t('projectRoots.permissionFailed'),
+          timedOut: t('projectRoots.permissionTimedOut'),
+        },
+        loadRoots: loadRootsAction,
+      })
+    },
+    [activeProjectId, isSidePanel, loadRootsAction, t]
+  )
 
   return (
     <div className="border-subtle flex h-full flex-col overflow-hidden border-t dark:bg-card">
@@ -573,6 +813,10 @@ export const ResourceTabPanel = memo(function ResourceTabPanel({
                   onInspect={onInspect}
                   onFileDelete={onFileDelete}
                   onRevealComplete={onRevealComplete}
+                  onRemoveRoot={handleRemoveRoot}
+                  onToggleReadOnly={handleToggleReadOnly}
+                  onRestorePermission={handleRestorePermission}
+                  nativeHostAvailable={nativeHostAvailable}
                   collapsed={collapsedRoots.has(root.name)}
                   onToggleCollapse={handleToggleCollapse}
                 />
@@ -614,6 +858,8 @@ export const ResourceTabPanel = memo(function ResourceTabPanel({
           </div>
         )}
       </div>
+
+      <RootRemovalConfirmDialog anchor={removalAnchor} confirmation={removalConfirmation} t={t} />
     </div>
   )
 })

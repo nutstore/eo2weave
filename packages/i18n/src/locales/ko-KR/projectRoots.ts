@@ -30,6 +30,12 @@ export const projectRoots = {
     makeReadOnly: "읽기 전용으로 설정",
     setAsDefault: "기본으로 설정",
     removeRoot: "폴더 제거",
+    copyName: "폴더 이름 복사",
+    referenceInChat: "대화에서 참조",
+    revealInFileManager: "파일 관리자에서 표시",
+    openInTerminal: "터미널에서 열기",
+    revealFailed: "파일 관리자에서 표시하지 못했습니다: {error}",
+    openInTerminalFailed: "터미널에서 열지 못했습니다: {error}",
     confirmRemove: '정말 이 프로젝트에서 "{name}"을(를) 제거하시겠습니까?',
     confirmRemovePending: '이 폴더에는 디스크에 동기화되지 않은 AI 변경 사항이 {count}건 있습니다 — 제거하면 사라집니다.',
     confirmRemovePendingUnknown:

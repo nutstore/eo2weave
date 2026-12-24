@@ -20,6 +20,7 @@
 
 import { useState, useCallback, useEffect, useMemo, useRef, memo } from 'react'
 import { createPortal } from 'react-dom'
+import { Terminal } from 'lucide-react'
 import { Icon } from '@/components/icons/hgi'
 import { BrandButton, BrandBadge } from '@creatorweave/ui'
 import { formatBytes } from '@/lib/utils'
@@ -120,6 +121,19 @@ interface FileTreePanelBaseProps {
   onRevealComplete?: () => void
   /** Called when user requests to delete a file/directory from context menu */
   onDelete?: (path: string, node: TreeNode, pos: { x: number; y: number }) => void
+  /**
+   * "Reference in chat": insert a `#path` chip for this node into the composer.
+   * `path` is the node's path relative to its root (same as onDelete); the
+   * caller prefixes the root name when the chat paths need it.
+   */
+  onReferenceInChat?: (path: string, node: TreeNode) => void
+  /**
+   * "Show in File Manager" — only disk-backed (Native Host) roots can resolve a
+   * real path, so the caller passes this only for those.
+   */
+  onRevealInFileManager?: (path: string, node: TreeNode) => void
+  /** "Open in Terminal" — directory nodes only; files never show this item. */
+  onOpenInTerminal?: (path: string, node: TreeNode) => void
 }
 
 type FileTreePanelProps =
@@ -211,6 +225,9 @@ const TreeNodeRow = memo(function TreeNodeRow({
   onClick,
   onInspect,
   onDelete,
+  onReferenceInChat,
+  onRevealInFileManager,
+  onOpenInTerminal,
 }: {
   node: TreeNode
   depth: number
@@ -225,6 +242,9 @@ const TreeNodeRow = memo(function TreeNodeRow({
   onClick: () => void
   onInspect?: (path: string, handle: FileSystemFileHandle | null) => void
   onDelete?: (path: string, node: TreeNode, pos: { x: number; y: number }) => void
+  onReferenceInChat?: (path: string, node: TreeNode) => void
+  onRevealInFileManager?: (path: string, node: TreeNode) => void
+  onOpenInTerminal?: (path: string, node: TreeNode) => void
 }) {
   const t = useT()
   const [contextMenuOpen, setContextMenuOpen] = useState(false)
@@ -372,6 +392,52 @@ const TreeNodeRow = memo(function TreeNodeRow({
               <Icon name="copy" className="h-3 w-3" />
               <span>{t('fileTree.copyPath')}</span>
             </button>
+            {onReferenceInChat && (
+              <>
+                <div className="my-0.5 border-t border-border" />
+                <button
+                  className="flex w-full cursor-default items-center gap-1 px-2 py-1 text-xs outline-none hover:bg-accent"
+                  onClick={() => {
+                    onReferenceInChat(node.path, node)
+                    handleCloseMenu()
+                  }}
+                >
+                  <Icon name="hashtag" className="h-3 w-3" />
+                  <span>{t('fileTree.referenceInChat')}</span>
+                </button>
+              </>
+            )}
+            {(onRevealInFileManager || (isDir && onOpenInTerminal)) && (
+              <>
+                <div className="my-0.5 border-t border-border" />
+                {onRevealInFileManager && (
+                  <button
+                    className="flex w-full cursor-default items-center gap-1 px-2 py-1 text-xs outline-none hover:bg-accent"
+                    onClick={() => {
+                      onRevealInFileManager(node.path, node)
+                      handleCloseMenu()
+                    }}
+                  >
+                    <Icon name="folderOpen" className="h-3 w-3" />
+                    <span>{t('fileTree.revealInFileManager')}</span>
+                  </button>
+                )}
+                {/* Terminal only makes sense for a directory: a file has no
+                    "here" to open a shell in, so the item is never offered. */}
+                {isDir && onOpenInTerminal && (
+                  <button
+                    className="flex w-full cursor-default items-center gap-1 px-2 py-1 text-xs outline-none hover:bg-accent"
+                    onClick={() => {
+                      onOpenInTerminal(node.path, node)
+                      handleCloseMenu()
+                    }}
+                  >
+                    <Terminal className="h-3 w-3" aria-hidden="true" />
+                    <span>{t('fileTree.openInTerminal')}</span>
+                  </button>
+                )}
+              </>
+            )}
             {!isDir && onInspect && node.path.endsWith('.html') && (
               <button
                 className="flex w-full cursor-default items-center gap-1 px-2 py-1 text-xs outline-none hover:bg-accent"
@@ -420,6 +486,9 @@ const TreeBranch = memo(function TreeBranch({
   onNodeClick,
   onInspect,
   onDelete,
+  onReferenceInChat,
+  onRevealInFileManager,
+  onOpenInTerminal,
   approvedNotSyncedPaths,
   rootName,
 }: {
@@ -437,6 +506,9 @@ const TreeBranch = memo(function TreeBranch({
   onNodeClick: (node: TreeNode) => void
   onInspect?: (path: string, handle: FileSystemFileHandle | null) => void
   onDelete?: (path: string, node: TreeNode, pos: { x: number; y: number }) => void
+  onReferenceInChat?: (path: string, node: TreeNode) => void
+  onRevealInFileManager?: (path: string, node: TreeNode) => void
+  onOpenInTerminal?: (path: string, node: TreeNode) => void
 }) {
   // Sort: directories first, then alphabetically
   const sorted = [...nodes].sort((a, b) => {
@@ -469,6 +541,9 @@ const TreeBranch = memo(function TreeBranch({
               onClick={() => onNodeClick(node)}
               onInspect={onInspect ? (path, handle) => onInspect(path, handle) : undefined}
               onDelete={onDelete}
+              onReferenceInChat={onReferenceInChat}
+              onRevealInFileManager={onRevealInFileManager}
+              onOpenInTerminal={onOpenInTerminal}
             />
             {expanded && node.children && (
               <TreeBranch
@@ -486,6 +561,9 @@ const TreeBranch = memo(function TreeBranch({
                 onNodeClick={onNodeClick}
                 onInspect={onInspect}
                 onDelete={onDelete}
+                onReferenceInChat={onReferenceInChat}
+                onRevealInFileManager={onRevealInFileManager}
+                onOpenInTerminal={onOpenInTerminal}
               />
             )}
           </div>
@@ -508,6 +586,9 @@ export const FileTreePanel = memo(function FileTreePanel({
   onDirectorySelect,
   onInspect,
   onDelete,
+  onReferenceInChat,
+  onRevealInFileManager,
+  onOpenInTerminal,
   selectedPath,
   mode = 'all',
   showHeader = true,
@@ -1261,6 +1342,9 @@ export const FileTreePanel = memo(function FileTreePanel({
               onNodeClick={handleFileSelect}
               onInspect={onInspect}
               onDelete={onDelete}
+              onReferenceInChat={onReferenceInChat}
+              onRevealInFileManager={onRevealInFileManager}
+              onOpenInTerminal={onOpenInTerminal}
             />
           )}
         </div>

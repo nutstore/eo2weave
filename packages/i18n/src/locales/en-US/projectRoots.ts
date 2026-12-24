@@ -30,6 +30,12 @@ export const projectRoots = {
     makeReadOnly: "Make read-only",
     setAsDefault: "Set as default",
     removeRoot: "Remove folder",
+    copyName: "Copy folder name",
+    referenceInChat: "Reference in chat",
+    revealInFileManager: "Show in File Manager",
+    openInTerminal: "Open in Terminal",
+    revealFailed: "Failed to show in the file manager: {error}",
+    openInTerminalFailed: "Failed to open in a terminal: {error}",
     confirmRemove: 'Are you sure you want to remove "{name}" from this project?',
     confirmRemovePending:
       'It still holds {count} change(s) the AI made that were never synced to your disk — removing the folder discards them.',

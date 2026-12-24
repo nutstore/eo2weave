@@ -38,6 +38,8 @@ export interface ConfirmDialogProps {
   description?: React.ReactNode
   /** Confirm button label. Defaults to `common.confirm` */
   confirmLabel?: string
+  /** Prevent confirmation while required preflight checks are running. */
+  confirmDisabled?: boolean
   /** Cancel button label. Defaults to `common.cancel` */
   cancelLabel?: string
   /** Visual tone of the confirm button. Defaults to `primary` */
@@ -61,6 +63,7 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel,
+  confirmDisabled = false,
   cancelLabel,
   tone = 'primary',
   extraAction,
@@ -85,14 +88,14 @@ export function ConfirmDialog({
   )
 
   const handleConfirm = useCallback(async () => {
-    if (busy) return
+    if (busy || confirmDisabled) return
     setBusy(true)
     try {
       await onConfirm()
     } finally {
       setBusy(false)
     }
-  }, [busy, onConfirm])
+  }, [busy, confirmDisabled, onConfirm])
 
   return (
     <Popover open={open && !!anchor} onOpenChange={handleOpenChange} modal={false}>
@@ -145,7 +148,7 @@ export function ConfirmDialog({
             variant={tone}
             className="h-8 px-3 text-xs"
             onClick={() => void handleConfirm()}
-            disabled={busy}
+            disabled={busy || confirmDisabled}
           >
             {confirmLabel ?? t('common.confirm')}
           </BrandButton>

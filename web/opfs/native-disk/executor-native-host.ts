@@ -144,6 +144,30 @@ export class NativeHostExecutor implements DiskExecutor {
     }
   }
 
+  /**
+   * Open an authorized scope folder in the OS file manager (Finder / Explorer /
+   * xdg-open). `relativePath` is optional — omitted means the scope root.
+   */
+  async revealRoot(rootId: string, relativePath = ''): Promise<void> {
+    const resp = await this.call('reveal_path', {
+      scope_id: rootId,
+      relative_path: relativePath,
+    })
+    if (!resp.ok) throw new Error(`reveal_path failed: ${resp.error}`)
+  }
+
+  /**
+   * Open a terminal window at an authorized scope folder. `relativePath` is
+   * optional — omitted means the scope root.
+   */
+  async openTerminalAt(rootId: string, relativePath = ''): Promise<void> {
+    const resp = await this.call('open_terminal', {
+      scope_id: rootId,
+      relative_path: relativePath,
+    })
+    if (!resp.ok) throw new Error(`open_terminal failed: ${resp.error}`)
+  }
+
   async hydrateRoot(_projectId: string, rootId: string): Promise<boolean> {
     // Native host scopes are persistent — verify by checking list_scopes
     try {

@@ -22,6 +22,7 @@ mod ping;
 mod read_file;
 mod read_file_at;
 mod remove_scope;
+mod reveal;
 mod set_execpolicy;
 mod stat_file;
 mod write_file;
@@ -61,6 +62,8 @@ pub fn dispatch(request: &Value) -> Value {
         "exec_list" => exec_list::handle(request),
         "get_execpolicy" => get_execpolicy::handle(request),
         "set_execpolicy" => set_execpolicy::handle(request),
+        "reveal_path" => reveal::handle_reveal(request),
+        "open_terminal" => reveal::handle_terminal(request),
         _ => json!({ "ok": false, "error": format!("unknown action: {action}") }),
     }
 }
