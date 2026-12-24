@@ -829,7 +829,6 @@ let imageGenListenerSetup = false
 // ─── Tool change notification (for UI reactivity) ─────────────────────────────
 
 const toolChangeListeners = new Set<() => void>()
-let toolChangeVersion = 0
 
 /** Subscribe to tool registration/unregistration changes. Returns unsubscribe fn. */
 export function onToolsChanged(listener: () => void): () => void {
@@ -837,9 +836,7 @@ export function onToolsChanged(listener: () => void): () => void {
   return () => toolChangeListeners.delete(listener)
 }
 
-
 function notifyToolsChanged(): void {
-  toolChangeVersion++
   for (const listener of toolChangeListeners) {
     try {
       listener()
@@ -872,10 +869,15 @@ function ensureImageGenListener(): void {
     }
   })
 
-  // Re-check image gen availability when provider changes
-  // (e.g. switching from OpenRouter to Codex OAuth should unregister generate_image)
+  // Re-check image gen availability when the chat provider or the dedicated
+  // image provider/model changes (e.g. switching from OpenRouter to Codex OAuth
+  // should unregister generate_image)
   useSettingsStore.subscribe((state, prev) => {
-    if (state.providerType !== prev.providerType) {
+    if (
+      state.providerType !== prev.providerType ||
+      state.imageGenProvider !== prev.imageGenProvider ||
+      state.imageGenModel !== prev.imageGenModel
+    ) {
       if (instance) {
         const had = instance.has('generate_image')
         instance.registerImageGenTool()

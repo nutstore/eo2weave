@@ -37,6 +37,7 @@ import type { LLMProviderType } from '@/agent/providers/types'
  */
 function useImageGenAvailable(): boolean {
   const imageGenModel = useSettingsStore((s) => s.imageGenModel)
+  const imageGenProvider = useSettingsStore((s) => s.imageGenProvider)
   const providerType = useSettingsStore((s) => s.providerType) as LLMProviderType
   const extensionStatus = useExtensionStore((s) => s.status)
   const [cacheVersion, setCacheVersion] = useState(0)
@@ -54,6 +55,7 @@ function useImageGenAvailable(): boolean {
   // mark them as used so exhaustive-deps accepts the intentional extra deps.
   return useMemo(() => {
     void imageGenModel
+    void imageGenProvider
     void providerType
     void cacheVersion
     void extensionStatus
@@ -67,7 +69,7 @@ function useImageGenAvailable(): boolean {
       console.warn('[ImageGenQuickChip] availability check failed, hiding chip:', error)
       return false
     }
-  }, [imageGenModel, providerType, cacheVersion, extensionStatus])
+  }, [imageGenModel, imageGenProvider, providerType, cacheVersion, extensionStatus])
 }
 
 export function ImageGenQuickChip({ onPrefill }: { onPrefill: (text: string) => void }) {

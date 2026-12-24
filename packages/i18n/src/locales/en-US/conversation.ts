@@ -352,6 +352,15 @@ truncated: "Turn truncated — the response hit the length limit.",
     // generated via the agent's generate_image tool)
     imageGen: {
       downloadImage: "Download image",
+      generating: "Generating image…",
+      generationFailed: "Image generation failed",
+      generationFailedShort: "Failed",
+      noImageOutput: "No image output",
+      imageNotFound: "Image not found: {name}",
+      generatedImageAlt: "Generated image",
+      imageReady: "Image",
+      imageCount: "{count} images",
+      imageOfTotal: "Image {index} of {total}",
       migrationHint: "Image generation no longer needs the /image command — just describe what you want (e.g. \"draw an orange cat\") and the agent will generate it",
       quickChip: {
         label: "Generate an image",
@@ -374,6 +383,15 @@ truncated: "Turn truncated — the response hit the length limit.",
       searchPlaceholder: "Search models...",
       noModelFound: "No matching models found",
       aspectRatioLabel: "Aspect Ratio",
+      /** Image provider selector: pin a dedicated image generation provider. */
+      providerLabel: "Image provider",
+      followCurrentProvider: "Follow current chat provider",
+      manualModelPlaceholder: "Enter image model ID",
+      manualModelApply: "Use",
+      fixedCodexModelHint:
+        "Codex image generation is fixed to gpt-image-2. Choose an aspect ratio below.",
+      selectProviderPlaceholder: "Select image provider",
+      configureHint: "Choose an image provider to enable image generation.",
     },
     readImage: {
       label: "Image read by AI",

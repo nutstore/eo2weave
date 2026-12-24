@@ -25,18 +25,79 @@ import { describeCredentialFailure } from '@/agent/providers/credential-failure'
 //=============================================================================
 
 /**
- * Check if image generation is available for the current provider.
+ * Concrete provider/model/endpoint resolution for one image generation call.
+ * The UI gate, the tool executor and the model picker all derive from this.
+ */
+export interface ImageGenTarget {
+  /** Provider id passed to generateImage() (e.g. "codex-oauth", "openrouter", "custom-…"). */
+  providerKey: string
+  /** Credential storage key (differs from providerKey for the shared llm-gateway sentinel). */
+  apiKeyProviderKey: string
+  baseUrl: string
+  modelId: string
+  isCodex: boolean
+}
+
+/**
+ * Resolve the provider that should perform image generation.
  *
- * The tool should only be registered when:
- *   Codex OAuth requires an enabled image bridge. Other providers require a
- *   selected model in the provider's model cache.
+ * - `imageGenProvider` empty: legacy behavior — follow the current chat provider.
+ * - `imageGenProvider` set: use that provider independently of the chat model.
+ *
+ * Returns null when the target provider is not configured/registered (for Codex
+ * that also covers "not authorized": the provider is only registered after the
+ * extension reports an authorized ChatGPT session).
+ */
+export function resolveImageGenTarget(): ImageGenTarget | null {
+  const state = useSettingsStore.getState()
+  const explicitProvider = state.imageGenProvider || ''
+  const effectiveConfig = explicitProvider
+    ? state.getEffectiveProviderConfig(explicitProvider)
+    : state.getEffectiveProviderConfig()
+  if (!effectiveConfig) return null
+
+  const isCodex = explicitProvider
+    ? explicitProvider === 'codex-oauth'
+    : effectiveConfig.apiKeyProviderKey === 'codex-oauth'
+  const modelId = isCodex ? CODEX_IMAGE_MODEL_ID : state.imageGenModel
+  if (!modelId) return null
+
+  return {
+    providerKey: explicitProvider || effectiveConfig.apiKeyProviderKey,
+    apiKeyProviderKey: effectiveConfig.apiKeyProviderKey,
+    baseUrl: effectiveConfig.baseUrl,
+    modelId,
+    isCodex,
+  }
+}
+
+/**
+ * Check if image generation is available.
+ *
+ * - Explicit imageGenProvider: the target provider must be configured (and for
+ *   Codex OAuth, the bridge + an authorized/registered provider are required),
+ *   plus a model id when the target is not Codex. The provider's model cache is
+ *   NOT required: the cache is only populated after visiting the settings page,
+ *   and an explicit provider may use a manually entered model id.
+ * - Legacy (imageGenProvider empty): follow the current chat provider. Codex
+ *   OAuth requires an enabled image bridge; other providers require the selected
+ *   model to be in the provider's model cache (exact full-ID match).
  */
 export function isImageGenAvailable(): boolean {
-  const { imageGenModel } = useSettingsStore.getState()
-  const effectiveConfig = useSettingsStore.getState().getEffectiveProviderConfig()
+  const state = useSettingsStore.getState()
+  const explicitProvider = state.imageGenProvider || ''
+
+  if (explicitProvider) {
+    const effectiveConfig = state.getEffectiveProviderConfig(explicitProvider)
+    if (!effectiveConfig) return false
+    if (explicitProvider === 'codex-oauth') return hasCodexImageBridge()
+    return !!state.imageGenModel
+  }
+
+  const effectiveConfig = state.getEffectiveProviderConfig()
   if (!effectiveConfig) return false
   if (effectiveConfig.apiKeyProviderKey === 'codex-oauth') return hasCodexImageBridge()
-  if (!imageGenModel) return false
+  if (!state.imageGenModel) return false
 
   // Check the provider's model cache — only exact match against the full
   // imageGenModel ID (e.g. "openai/gpt-image-2"). We do NOT match by short ID
@@ -46,7 +107,7 @@ export function isImageGenAvailable(): boolean {
   const cached = getCachedModels(providerType, providerType) || getCachedModels(providerType)
   if (!cached) return false
 
-  return cached.some((m) => m.id === imageGenModel)
+  return cached.some((m) => m.id === state.imageGenModel)
 }
 
 //=============================================================================
@@ -158,10 +219,11 @@ export const imageGenExecutor: ToolExecutor = async (
     )
   }
 
-  // 1. Resolve settings and API key
+  // 1. Resolve the image provider target (explicit imageGenProvider, or the
+  // current chat provider when empty) and its API key
   const settingsState = useSettingsStore.getState()
-  const effectiveConfig = settingsState.getEffectiveProviderConfig()
-  if (!effectiveConfig) {
+  const target = resolveImageGenTarget()
+  if (!target) {
     return toolErrorJson(
       'generate_image',
       'no_provider',
@@ -169,19 +231,16 @@ export const imageGenExecutor: ToolExecutor = async (
     )
   }
 
-  const imageModelId =
-    effectiveConfig.apiKeyProviderKey === 'codex-oauth'
-      ? CODEX_IMAGE_MODEL_ID
-      : settingsState.imageGenModel
+  const imageModelId = target.modelId
 
   try {
     const { getApiKeyRepository } = await import('@/sqlite')
     const { resolveDispatchApiKey } = await import('@/agent/providers/gateway-dispatch-key')
-    const credential = await resolveDispatchApiKey(effectiveConfig.apiKeyProviderKey, () =>
-      getApiKeyRepository().load(effectiveConfig.apiKeyProviderKey)
+    const credential = await resolveDispatchApiKey(target.apiKeyProviderKey, () =>
+      getApiKeyRepository().load(target.apiKeyProviderKey)
     ).catch(() => ({ ok: false, kind: 'temporary' }) as const)
     if (!credential.ok) {
-      const failure = describeCredentialFailure(credential, effectiveConfig.apiKeyProviderKey)
+      const failure = describeCredentialFailure(credential, target.apiKeyProviderKey)
       return toolErrorJson('generate_image', failure.code, failure.message, {
         retryable: failure.retryable,
       })
@@ -194,9 +253,9 @@ export const imageGenExecutor: ToolExecutor = async (
       prompt.trim(),
       {
         apiKey,
-        baseUrl: normalizeBaseUrl(effectiveConfig.baseUrl),
+        baseUrl: normalizeBaseUrl(target.baseUrl),
         modelId: imageModelId,
-        providerKey: effectiveConfig.apiKeyProviderKey,
+        providerKey: target.providerKey,
         aspectRatio: resolvedAspectRatio,
       },
       context.abortSignal

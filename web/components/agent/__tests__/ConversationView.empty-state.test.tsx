@@ -147,16 +147,16 @@ vi.mock('../AgentRichInput', () => ({
   AgentRichInput: ({
     leadingAccessory,
     beforeSendAccessory,
-    toolbarPills,
+    footerPills,
   }: {
     leadingAccessory?: ReactNode
     beforeSendAccessory?: ReactNode
-    toolbarPills?: ReactNode
+    footerPills?: ReactNode
   }) => (
     <div data-testid="agent-rich-input">
       {leadingAccessory}
       {beforeSendAccessory}
-      {toolbarPills}
+      {footerPills}
     </div>
   ),
 }))

@@ -317,6 +317,15 @@ truncated: "응답이 길이 제한에 도달하여 잘렸습니다.",
     // 이미지 생성 (레거시 /image 명령어는 제거되었습니다 —— 이미지 생성은 Agent의 generate_image 도구로 수행됩니다)
     imageGen: {
       downloadImage: "이미지 다운로드",
+      generating: "이미지 생성 중…",
+      generationFailed: "이미지 생성에 실패했습니다",
+      generationFailedShort: "실패",
+      noImageOutput: "출력된 이미지가 없습니다",
+      imageNotFound: "이미지를 찾을 수 없음: {name}",
+      generatedImageAlt: "생성된 이미지",
+      imageReady: "이미지",
+      imageCount: "이미지 {count}개",
+      imageOfTotal: "{total}장 중 {index}번째",
       migrationHint: "이미지 생성에 /image 명령어가 필요 없습니다 —— 원하는 이미지를 그대로 설명하면(예: 「주황색 고양이를 그려줘」) Agent가 생성합니다",
       quickChip: {
         label: "이미지 생성",
@@ -339,6 +348,15 @@ truncated: "응답이 길이 제한에 도달하여 잘렸습니다.",
       searchPlaceholder: "모델 검색...",
       noModelFound: "일치하는 모델이 없습니다",
       aspectRatioLabel: "가로세로 비율",
+      /** Image provider selector: pin a dedicated image generation provider. */
+      providerLabel: "이미지 생성 제공자",
+      followCurrentProvider: "현재 채팅 제공자 따르기",
+      manualModelPlaceholder: "이미지 모델 ID 입력",
+      manualModelApply: "사용",
+      fixedCodexModelHint:
+        "Codex 이미지 생성 모델은 gpt-image-2로 고정되어 있습니다. 아래에서 가로세로 비율만 선택할 수 있습니다.",
+      selectProviderPlaceholder: "이미지 생성 제공자 선택",
+      configureHint: "이미지 생성 제공자를 선택하면 이미지 생성을 사용할 수 있습니다.",
     },
     readImage: {
       label: "AI가 읽은 이미지",

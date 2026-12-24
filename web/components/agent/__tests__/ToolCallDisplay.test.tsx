@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ToolCallDisplay } from '../ToolCallDisplay'
 import { useSubagentTaskStore } from '@/store/subagent-task.store'
@@ -7,6 +7,15 @@ import type { ToolCall } from '@/agent/message-types'
 vi.mock('@/i18n', () => ({
   useT: () => (key: string) => key,
 }))
+
+vi.mock('../asset-utils', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../asset-utils')>()
+  return {
+    ...actual,
+    readAssetBlob: vi.fn(async () => new Blob([new Uint8Array([1, 2, 3])], { type: 'image/png' })),
+    downloadAssetBlob: vi.fn(async () => undefined),
+  }
+})
 
 vi.mock('../RunChangesCard', () => ({
   RunChangesCard: ({ snapshotId, syncedPaths }: { snapshotId: string; syncedPaths?: string[] }) => (
@@ -112,7 +121,7 @@ describe('ToolCallDisplay', () => {
     expect(screen.getAllByRole('img', { name: 'chart.png' })).toHaveLength(2)
     expect(screen.getByText('ESC 或点击空白处关闭')).toBeInTheDocument()
   })
-  it('expands the generate_image card by default so the image is visible without a click', () => {
+  it('renders a successful generate_image result inline without the tool-call card', async () => {
     const toolCall: ToolCall = {
       id: 'gen',
       type: 'function',
@@ -132,8 +141,29 @@ describe('ToolCallDisplay', () => {
       },
     })
     render(<ToolCallDisplay toolCall={toolCall} result={result} />)
-    // Detail content (the per-image download affordance) shows without expanding.
-    expect(screen.getByTitle('Download')).toBeInTheDocument()
+    // The generated image itself is the deliverable: no tool-card header,
+    // no collapse toggle, just the image with zoom/download controls.
+    expect(screen.queryByText('generate_image')).toBeNull()
+    expect(await screen.findByRole('img', { name: 'a red apple' })).toBeInTheDocument()
+    await waitFor(() =>
+      expect(screen.getByTitle('conversation.imageGen.downloadImage')).toBeInTheDocument()
+    )
+  })
+  it('renders image generation as a localized inline placeholder, not a tool card', () => {
+    const toolCall: ToolCall = {
+      id: 'gen-running',
+      type: 'function',
+      function: {
+        name: 'generate_image',
+        arguments: JSON.stringify({ prompt: 'a red apple', aspect_ratio: '3:4' }),
+      },
+    }
+    render(<ToolCallDisplay toolCall={toolCall} isExecuting />)
+    const status = screen.getByRole('status')
+    expect(status).toHaveTextContent('conversation.imageGen.generating')
+    expect(status).toHaveStyle({ aspectRatio: '3 / 4' })
+    expect(screen.queryByText('generate_image')).toBeNull()
+    expect(screen.queryByText('generating')).toBeNull()
   })
   it('shows run_code success when a failed child was handled by the program', () => {
     const toolCall: ToolCall = {

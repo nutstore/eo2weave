@@ -604,7 +604,7 @@ export function ModelQuickSwitch({
       <PopoverTrigger asChild>
         <BrandButton
           variant="ghost"
-          className={`h-7 w-fit min-w-0 max-w-full justify-between gap-1.5 overflow-hidden border-0 bg-transparent px-2.5 text-xs max-[400px]:gap-1 max-[400px]:px-1.5 max-[360px]:h-7 max-[360px]:w-7 max-[360px]:justify-center max-[360px]:gap-0 max-[360px]:px-0 ${
+          className={`h-7 w-fit min-w-0 max-w-full justify-between gap-2 overflow-hidden border-0 bg-transparent px-2.5 text-xs max-[400px]:gap-1 max-[400px]:px-1.5 max-[360px]:h-7 max-[360px]:w-7 max-[360px]:justify-center max-[360px]:gap-0 max-[360px]:px-0 ${
             noUsableModel ? 'text-amber-600 dark:text-amber-400' : ''
           }`}
           aria-label={
@@ -654,7 +654,7 @@ export function ModelQuickSwitch({
                 role="img"
                 aria-label={t('agent.vision.supported')}
                 title={t('agent.vision.supported')}
-                className="inline-flex shrink-0 items-center text-[#6a9c8e] dark:text-primary-400 max-[400px]:hidden"
+                className="mx-0.5 inline-flex shrink-0 items-center text-[#6a9c8e] dark:text-primary-400 max-[400px]:hidden"
               >
                 <Icon name="scanEye" className="h-[15px] w-[15px]" />
               </span>
