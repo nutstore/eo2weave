@@ -639,10 +639,19 @@ export const ResourceTabPanel = memo(function ResourceTabPanel({
   )
 
   const handleToggleReadOnly = useCallback(
-    (root: RootInfo) => {
-      void toggleReadOnlyAction(root.id)
+    async (root: RootInfo) => {
+      try {
+        await toggleReadOnlyAction(root.id)
+      } catch (error) {
+        console.error('[ResourceTabPanel] Failed to toggle read-only:', error)
+        toast.error(
+          t('projectRoots.toggleFailed', {
+            error: error instanceof Error ? error.message : String(error),
+          })
+        )
+      }
     },
-    [toggleReadOnlyAction]
+    [toggleReadOnlyAction, t]
   )
 
   const handleRestorePermission = useCallback(

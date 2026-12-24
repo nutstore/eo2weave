@@ -36,6 +36,7 @@ export const projectRoots = {
     openInTerminal: "ターミナルで開く",
     revealFailed: "ファイルマネージャーで表示できませんでした: {error}",
     openInTerminalFailed: "ターミナルで開けませんでした: {error}",
+    toggleFailed: "読み取り専用の変更に失敗しました: {error}",
     confirmRemove: '本当にこのプロジェクトから "{name}" を削除しますか？',
     confirmRemovePending: 'このフォルダーにはディスクに同期されていない AI の変更が {count} 件あります — 削除すると失われます。',
     confirmRemovePendingUnknown:

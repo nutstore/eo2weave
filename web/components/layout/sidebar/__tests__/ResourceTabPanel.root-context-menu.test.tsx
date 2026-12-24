@@ -178,6 +178,16 @@ describe('ResourceTabPanel — root-row context menu', () => {
     expect(screen.queryByRole('menuitem', { name: 'projectRoots.makeReadOnly' })).toBeNull()
   })
 
+  it('reports a failed read-only toggle instead of failing silently', async () => {
+    mocks.toggleReadOnly.mockRejectedValueOnce(new Error('db update failed: boom'))
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const user = userEvent.setup()
+    renderPanel([readyRoot])
+    await openRootMenu(user)
+    await user.click(screen.getByRole('menuitem', { name: 'projectRoots.makeReadOnly' }))
+    await waitFor(() => expect(mocks.toastError).toHaveBeenCalledWith('projectRoots.toggleFailed'))
+  })
+
   it('offers permission restoration only for roots that need activation', async () => {
     const user = userEvent.setup()
     mocks.restoreRootPermission.mockResolvedValue(true)

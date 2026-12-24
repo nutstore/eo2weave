@@ -36,6 +36,7 @@ export const projectRoots = {
     openInTerminal: "터미널에서 열기",
     revealFailed: "파일 관리자에서 표시하지 못했습니다: {error}",
     openInTerminalFailed: "터미널에서 열지 못했습니다: {error}",
+    toggleFailed: "읽기 전용 상태 변경에 실패했습니다: {error}",
     confirmRemove: '정말 이 프로젝트에서 "{name}"을(를) 제거하시겠습니까?',
     confirmRemovePending: '이 폴더에는 디스크에 동기화되지 않은 AI 변경 사항이 {count}건 있습니다 — 제거하면 사라집니다.',
     confirmRemovePendingUnknown:
