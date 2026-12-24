@@ -30,6 +30,12 @@ export const projectRoots = {
     makeReadOnly: "読み取り専用にする",
     setAsDefault: "デフォルトに設定",
     removeRoot: "フォルダーを削除",
+    copyName: "フォルダー名をコピー",
+    referenceInChat: "チャットで参照",
+    revealInFileManager: "ファイルマネージャーで表示",
+    openInTerminal: "ターミナルで開く",
+    revealFailed: "ファイルマネージャーで表示できませんでした: {error}",
+    openInTerminalFailed: "ターミナルで開けませんでした: {error}",
     confirmRemove: '本当にこのプロジェクトから "{name}" を削除しますか？',
     confirmRemovePending: 'このフォルダーにはディスクに同期されていない AI の変更が {count} 件あります — 削除すると失われます。',
     confirmRemovePendingUnknown:
