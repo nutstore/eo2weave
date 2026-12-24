@@ -193,17 +193,16 @@ const RootFileTreePanel = memo(function RootFileTreePanel({
   )
 
   /**
-   * Node-level "reference in chat": same path prefixing rule as selection, and
-   * reference only — no prompt text, so the user decides what to ask.
+   * Node-level "reference in chat": mounted roots always prefix the node path
+   * with the root name, and reference only — no prompt text, so the user
+   * decides what to ask.
    */
   const handleReferenceNode = useCallback(
     (path: string) => {
-      const fullPath = root.id === '__opfs__' ? path : `${root.name}/${path}`
-      useComposerInsertStore
-        .getState()
-        .requestMention(fullPath, undefined, useWorkspaceStore.getState().activeWorkspaceId)
+      const workspaceId = useWorkspaceStore.getState().activeWorkspaceId
+      useComposerInsertStore.getState().requestMention(`${root.name}/${path}`, undefined, workspaceId)
     },
-    [root.id, root.name]
+    [root.name]
   )
   // Node-level OS actions: same native-host gate as the root row, with the node
   // path resolved inside the scope (the host rejects anything that escapes it).
