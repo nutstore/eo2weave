@@ -126,9 +126,8 @@ pub fn resolve_scope_path(scope_id: &str) -> Option<PathBuf> {
 /// Returns `Ok(path)` if the resolved path is inside the scope root,
 /// or `Err(message)` if traversal is detected.
 pub fn resolve_safe_relative(scope_id: &str, relative_path: &str) -> Result<PathBuf, String> {
-    let root = resolve_scope_path(scope_id).ok_or_else(|| {
-        format!("unknown scope_id: {scope_id}")
-    })?;
+    let root =
+        resolve_scope_path(scope_id).ok_or_else(|| format!("unknown scope_id: {scope_id}"))?;
 
     // Canonicalize the root (resolves symlinks, removes .. and .)
     let canonical_root = root
@@ -170,8 +169,8 @@ pub fn resolve_safe_relative(scope_id: &str, relative_path: &str) -> Result<Path
 /// would pass its lexical check. These actions always target something that
 /// exists, so canonicalize the target as well and re-check containment.
 pub fn resolve_existing_path(scope_id: &str, relative_path: &str) -> Result<PathBuf, String> {
-    let root = resolve_scope_path(scope_id)
-        .ok_or_else(|| format!("unknown scope_id: {scope_id}"))?;
+    let root =
+        resolve_scope_path(scope_id).ok_or_else(|| format!("unknown scope_id: {scope_id}"))?;
 
     let canonical_root = root
         .canonicalize()
@@ -253,6 +252,8 @@ fn rand_id() -> String {
 
 #[cfg(test)]
 mod tests {
+    use std::sync::{Mutex, MutexGuard};
+
     use super::*;
 
     #[test]
@@ -282,5 +283,178 @@ mod tests {
         // Repeated `..` at root stays at root, doesn't produce nonsense.
         let p = normalize_path(&PathBuf::from("/../../../.."));
         assert_eq!(p, PathBuf::from("/"));
+    }
+
+    // ── resolve_existing_path containment tests ───────────────────────────
+    //
+    // resolve_scope_path() reads the real on-disk scopes file, so these tests
+    // install a temporary scope record and must (a) run one at a time and
+    // (b) restore whatever the file held before — the user's real scope table
+    // must survive a test run untouched, even on panic.
+
+    static SCOPES_FILE_LOCK: Mutex<()> = Mutex::new(());
+
+    /// Backs up the real scopes file, swaps in a table with a single test
+    /// scope, and restores the original content (or deletes the file) on drop.
+    struct ScopedScopesFile {
+        _lock: MutexGuard<'static, ()>,
+        path: PathBuf,
+        backup: Option<String>,
+    }
+
+    impl ScopedScopesFile {
+        fn with_scope(scope_id: &str, path: &Path) -> Self {
+            let lock = SCOPES_FILE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+            let file_path = scopes_file_path();
+            let backup = fs::read_to_string(&file_path).ok();
+            let scopes = ScopesFile {
+                scopes: vec![ScopeRecord {
+                    scope_id: scope_id.to_string(),
+                    path: path.to_string_lossy().into_owned(),
+                    display_name: "test scope".into(),
+                }],
+            };
+            save_scopes(&scopes).expect("write test scopes file");
+            Self {
+                _lock: lock,
+                path: file_path,
+                backup,
+            }
+        }
+    }
+
+    impl Drop for ScopedScopesFile {
+        fn drop(&mut self) {
+            match &self.backup {
+                Some(content) => {
+                    let _ = fs::write(&self.path, content);
+                }
+                None => {
+                    let _ = fs::remove_file(&self.path);
+                }
+            }
+        }
+    }
+
+    /// Self-cleaning temp directory (std-only — the crate has no dev-deps).
+    struct TempDir(PathBuf);
+
+    impl TempDir {
+        fn new(label: &str) -> Self {
+            use std::sync::atomic::{AtomicUsize, Ordering};
+            static COUNTER: AtomicUsize = AtomicUsize::new(0);
+            let n = COUNTER.fetch_add(1, Ordering::Relaxed);
+            let dir = std::env::temp_dir().join(format!(
+                "cw-native-host-containment-{}-{n}-{label}",
+                std::process::id()
+            ));
+            fs::create_dir_all(&dir).expect("create temp dir");
+            TempDir(dir)
+        }
+
+        fn path(&self) -> &Path {
+            &self.0
+        }
+    }
+
+    impl Drop for TempDir {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn write_scope_file(root: &Path, name: &str) -> PathBuf {
+        let file = root.join(name);
+        fs::write(&file, "x").expect("write file");
+        file
+    }
+
+    #[test]
+    fn dotdot_traversal_escaping_the_scope_is_rejected() {
+        let tmp = TempDir::new("traversal");
+        let scope_root = tmp.path().join("scope");
+        let outside = tmp.path().join("outside");
+        fs::create_dir_all(&scope_root).unwrap();
+        fs::create_dir_all(&outside).unwrap();
+        // The escape target exists: if containment failed, canonicalize would
+        // succeed and hand back a real outside path.
+        write_scope_file(&outside, "secret.txt");
+        let inside = write_scope_file(&scope_root, "inside.txt");
+        let _guard = ScopedScopesFile::with_scope("scope_tt", &scope_root);
+
+        let err = resolve_existing_path("scope_tt", "../outside/secret.txt").unwrap_err();
+        assert!(
+            err.contains("outside scope root") || err.contains("traversal"),
+            "unexpected error: {err}"
+        );
+        // Sanity: a sibling inside the scope still resolves.
+        let ok = resolve_existing_path("scope_tt", "inside.txt").unwrap();
+        assert_eq!(ok, inside.canonicalize().unwrap());
+    }
+
+    #[test]
+    fn absolute_relative_path_is_rejected() {
+        let tmp = TempDir::new("absolute");
+        let scope_root = tmp.path().join("scope");
+        let outside = tmp.path().join("outside");
+        fs::create_dir_all(&scope_root).unwrap();
+        fs::create_dir_all(&outside).unwrap();
+        // Exists, so the target would canonicalize fine — only the
+        // starts_with re-check can catch `Path::join` replacing the base.
+        let outside_file = write_scope_file(&outside, "secret.txt");
+        let _guard = ScopedScopesFile::with_scope("scope_ta", &scope_root);
+
+        let err = resolve_existing_path("scope_ta", &outside_file.to_string_lossy()).unwrap_err();
+        assert!(
+            err.contains("outside scope root") || err.contains("traversal"),
+            "unexpected error: {err}"
+        );
+    }
+
+    #[test]
+    fn empty_relative_path_resolves_to_the_scope_root() {
+        let tmp = TempDir::new("root");
+        let scope_root = tmp.path().join("scope");
+        fs::create_dir_all(&scope_root).unwrap();
+        write_scope_file(&scope_root, "inside.txt");
+        let _guard = ScopedScopesFile::with_scope("scope_tr", &scope_root);
+
+        let resolved = resolve_existing_path("scope_tr", "").unwrap();
+        assert_eq!(resolved, scope_root.canonicalize().unwrap());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn symlink_inside_scope_pointing_outside_is_rejected() {
+        let tmp = TempDir::new("symlink-out");
+        let scope_root = tmp.path().join("scope");
+        let outside = tmp.path().join("outside");
+        fs::create_dir_all(&scope_root).unwrap();
+        fs::create_dir_all(&outside).unwrap();
+        let secret = write_scope_file(&outside, "secret.txt");
+        std::os::unix::fs::symlink(&secret, scope_root.join("link.txt")).expect("create symlink");
+        let _guard = ScopedScopesFile::with_scope("scope_tso", &scope_root);
+
+        // Lexically `link.txt` is inside the scope (resolve_safe_relative
+        // passes); only the canonicalize-both-ends re-check can reject it.
+        let err = resolve_existing_path("scope_tso", "link.txt").unwrap_err();
+        assert!(
+            err.contains("outside scope root"),
+            "unexpected error: {err}"
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn symlink_inside_scope_pointing_inside_still_resolves() {
+        let tmp = TempDir::new("symlink-in");
+        let scope_root = tmp.path().join("scope");
+        fs::create_dir_all(&scope_root).unwrap();
+        let real = write_scope_file(&scope_root, "real.txt");
+        std::os::unix::fs::symlink(&real, scope_root.join("link.txt")).expect("create symlink");
+        let _guard = ScopedScopesFile::with_scope("scope_tsi", &scope_root);
+
+        let resolved = resolve_existing_path("scope_tsi", "link.txt").unwrap();
+        assert_eq!(resolved, real.canonicalize().unwrap());
     }
 }
