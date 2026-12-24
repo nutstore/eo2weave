@@ -32,10 +32,15 @@ fn resolve_request_path(request: &Value) -> Result<PathBuf, Value> {
 
     let relative_path = request
         .get("relative_path")
-        .and_then(|v| v.as_str())
-        .unwrap_or("");
+        .map(|v| {
+            v.as_str()
+                .map(str::to_string)
+                .ok_or_else(|| json!({ "ok": false, "error": "relative_path must be a string" }))
+        })
+        .transpose()?
+        .unwrap_or_default();
 
-    scope::resolve_existing_path(scope_id, relative_path)
+    scope::resolve_existing_path(scope_id, &relative_path)
         .map_err(|e| json!({ "ok": false, "error": e }))
 }
 
@@ -121,10 +126,7 @@ fn launch_command(
             if is_dir {
                 ("explorer.exe".to_string(), vec![p])
             } else {
-                (
-                    "explorer.exe".to_string(),
-                    vec![format!("/select,{p}")],
-                )
+                ("explorer.exe".to_string(), vec![format!("/select,{p}")])
             }
         }
         Target::Terminal => {
@@ -272,7 +274,26 @@ mod tests {
         }))
         .unwrap_err();
         assert!(
-            err["error"].as_str().unwrap_or("").contains("unknown scope_id"),
+            err["error"]
+                .as_str()
+                .unwrap_or("")
+                .contains("unknown scope_id"),
+            "unexpected error: {err}"
+        );
+    }
+
+    #[test]
+    fn non_string_relative_path_is_rejected_not_coerced_to_the_scope_root() {
+        let err = resolve_request_path(&json!({
+            "scope_id": "any-scope",
+            "relative_path": 42
+        }))
+        .unwrap_err();
+        assert!(
+            err["error"]
+                .as_str()
+                .unwrap_or("")
+                .contains("relative_path must be a string"),
             "unexpected error: {err}"
         );
     }
