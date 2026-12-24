@@ -91,12 +91,9 @@ export function isImageGenAvailable(): boolean {
   if (explicitProvider) {
     const effectiveConfig = state.getEffectiveProviderConfig(explicitProvider)
     if (!effectiveConfig) return false
-    if (explicitProvider === 'codex-oauth') {
-      return (
-        hasCodexImageBridge() &&
-        credentialRegistry.getState(effectiveConfig.apiKeyProviderKey).kind === 'valid'
-      )
-    }
+    // Codex OAuth availability is represented by its authorized provider config
+    // and image bridge, not by the generic API-key credential registry.
+    if (explicitProvider === 'codex-oauth') return hasCodexImageBridge()
     if (!state.imageGenModel) return false
     return credentialRegistry.getState(effectiveConfig.apiKeyProviderKey).kind === 'valid'
   }

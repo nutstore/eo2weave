@@ -140,8 +140,10 @@ describe('isImageGenAvailable — explicit imageGenProvider', () => {
       imageGenProvider: 'codex-oauth',
       imageGenModel: 'unused/model',
     })
+    mocks.credentialKind = 'unknown'
     mocks.hasCodexImageBridge.mockReturnValue(true)
     expect(isImageGenAvailable()).toBe(true)
+    expect(mocks.getCachedModels).not.toHaveBeenCalled()
 
     // Provider not registered (not authorized): config lookup returns null.
     configure({
