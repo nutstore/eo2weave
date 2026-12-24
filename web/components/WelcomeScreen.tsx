@@ -241,8 +241,10 @@ export function WelcomeScreen({
   // (prototype claim handler ends with readyInput.focus()).
   const richInputRef = useRef<AgentRichInputHandle>(null)
   // Sidebar root-row "reference in chat": inserts a `#rootName` chip into the
-  // composer (no prompt text is prefilled).
-  useComposerInsert(richInputRef)
+  // composer (no prompt text is prefilled). The welcome screen has no
+  // conversation to scope the request to — pass null so only unscoped or
+  // null-target requests are consumed here.
+  useComposerInsert(richInputRef, null)
 
   // 豆瓣 onboarding — same rule as ConversationView: it follows the page the
   // panel is CURRENTLY showing, not the site it was launched on. This screen is

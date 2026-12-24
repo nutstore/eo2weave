@@ -116,9 +116,6 @@ export function ConversationView({
   // branch, so exactly one of the two entries is ever mounted.
   const isMobile = useMobile()
   const richInputRef = useRef<AgentRichInputHandle>(null)
-  // Sidebar root-row "reference in chat": inserts a `#rootName` chip into the
-  // composer (no prompt text is prefilled).
-  useComposerInsert(richInputRef)
   const modelName = useSettingsStore((s) => s.modelName)
   const providerType = useSettingsStore((s) => s.providerType)
   const modelCredentialStatus = useSettingsStore((s) => s.modelCredentialStatus)
@@ -134,6 +131,11 @@ export function ConversationView({
   const doubanGated = isDouban && doubanGate.gated
 
   const logic = useConversationLogic()
+  // Sidebar root-row "reference in chat": inserts a `#rootName` chip into the
+  // composer (no prompt text is prefilled). Scoped to this conversation so a
+  // pending request never lands on a different composer after a switch.
+  // Placed after useConversationLogic because it consumes logic.convId.
+  useComposerInsert(richInputRef, logic.convId)
   // Staged attachments make an otherwise-empty input sendable (plan A)
   const pendingAssetCount = useAssetStore((s) => s.pendingAssets.length)
   // Usable model (#82): provider + model selected. An expired gateway

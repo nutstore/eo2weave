@@ -18,6 +18,8 @@ export interface ComposerInsertRequest {
   mentionPath: string
   /** Chip label; the path is used when omitted */
   mentionName?: string
+  /** Conversation the requester targeted; consumers drop mismatched targets. */
+  conversationId: string | null
   /** When the request was made (Date.now()); consumers drop stale targets. */
   createdAt: number
 }
@@ -25,7 +27,11 @@ export interface ComposerInsertRequest {
 interface ComposerInsertState {
   request: ComposerInsertRequest | null
   /** Request a `#` reference insert; overwrites any pending request. */
-  requestMention: (mentionPath: string, mentionName?: string) => void
+  requestMention: (
+    mentionPath: string,
+    mentionName?: string,
+    conversationId?: string | null
+  ) => void
   /** Drop the pending request (after it was applied, or when abandoned). */
   clearInsert: () => void
 }
@@ -35,7 +41,7 @@ export const COMPOSER_INSERT_MAX_AGE_MS = 10_000
 
 export const useComposerInsertStore = create<ComposerInsertState>((set) => ({
   request: null,
-  requestMention: (mentionPath, mentionName) =>
-    set({ request: { mentionPath, mentionName, createdAt: Date.now() } }),
+  requestMention: (mentionPath, mentionName, conversationId = null) =>
+    set({ request: { mentionPath, mentionName, conversationId, createdAt: Date.now() } }),
   clearInsert: () => set({ request: null }),
 }))

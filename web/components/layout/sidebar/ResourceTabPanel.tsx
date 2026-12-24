@@ -102,7 +102,11 @@ const RootFileTreePanel = memo(function RootFileTreePanel({
    * what to ask.
    */
   const handleReferenceInChat = useCallback(() => {
-    useComposerInsertStore.getState().requestMention(root.name)
+    // Tag with the active conversation so a pending request can never be
+    // consumed by another conversation's composer after a switch.
+    useComposerInsertStore
+      .getState()
+      .requestMention(root.name, undefined, useWorkspaceStore.getState().activeWorkspaceId)
   }, [root.name])
   // Reveal / terminal act on a real disk path: only Native Host roots have one
   // (an FS Access root sits behind a browser handle the host cannot touch),
@@ -192,7 +196,9 @@ const RootFileTreePanel = memo(function RootFileTreePanel({
   const handleReferenceNode = useCallback(
     (path: string) => {
       const fullPath = root.id === '__opfs__' ? path : `${root.name}/${path}`
-      useComposerInsertStore.getState().requestMention(fullPath)
+      useComposerInsertStore
+        .getState()
+        .requestMention(fullPath, undefined, useWorkspaceStore.getState().activeWorkspaceId)
     },
     [root.id, root.name]
   )
@@ -459,9 +465,12 @@ const OpfsFileTree = memo(function OpfsFileTree({
   const workspaceId = useWorkspaceStore((s) => s.activeWorkspaceId)
   const gitBranches = useOpfsGitBranches(workspaceId)
   // OPFS entries carry workspace-relative paths already (no root prefix).
-  const handleReference = useCallback((path: string) => {
-    useComposerInsertStore.getState().requestMention(path)
-  }, [])
+  const handleReference = useCallback(
+    (path: string) => {
+      useComposerInsertStore.getState().requestMention(path, undefined, workspaceId)
+    },
+    [workspaceId]
+  )
 
   return (
     <FileTreePanel
