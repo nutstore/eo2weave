@@ -6,8 +6,8 @@
  * One-shot: the request is cleared after the chip was inserted, or dropped
  * when it is older than `COMPOSER_INSERT_MAX_AGE_MS` so it can never land on a
  * much later conversation. Call it from the component that owns the composer
- * ref (ConversationView or WelcomeScreen); the ref is attached before parent
- * effects run, so the handle is available on the first effect pass.
+ * ref (ConversationView or WelcomeScreen). The handle can precede the TipTap
+ * editor, so keep retrying briefly until the insert actually succeeds.
  */
 
 import { useEffect, useRef, useState, type RefObject } from 'react'

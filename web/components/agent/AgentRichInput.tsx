@@ -1113,7 +1113,7 @@ export const AgentRichInput = forwardRef<AgentRichInputHandle, AgentRichInputPro
         // moves the caret past the chip so the `#` suggestion stays closed.
         insertMention: ({ path, name }) => {
           if (!editor || editor.isDestroyed || !path) return false
-          editor
+          const inserted = editor
             .chain()
             .focus('end')
             .insertContent([
@@ -1121,8 +1121,8 @@ export const AgentRichInput = forwardRef<AgentRichInputHandle, AgentRichInputPro
               { type: 'text', text: ' ' },
             ])
             .run()
-          emitValue(editor)
-          return true
+          if (inserted) emitValue(editor)
+          return inserted
         },
       }),
       [editor, emitValue]

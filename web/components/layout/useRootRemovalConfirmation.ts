@@ -77,14 +77,17 @@ export function useRootRemovalConfirmation({
   // Guards against a slow count landing on a dialog the user already closed or
   // reopened for a different root.
   const removalCountTokenRef = useRef(0)
+  const countReadyRef = useRef(false)
 
   const requestRemoval = useCallback(
     (root: RootInfo) => {
+      countReadyRef.current = false
       setPendingRemoval(root)
       setRemovalPendingCount(null)
       const token = ++removalCountTokenRef.current
       void countUnsyncedChanges(root.name, activeProjectId).then((count) => {
         if (removalCountTokenRef.current !== token) return
+        countReadyRef.current = true
         setRemovalPendingCount(count === null ? 'unknown' : count)
       })
     },
@@ -92,12 +95,16 @@ export function useRootRemovalConfirmation({
   )
 
   const cancelRemoval = useCallback(() => {
+    ++removalCountTokenRef.current
+    countReadyRef.current = false
     setPendingRemoval(null)
     setRemovalPendingCount(null)
   }, [])
 
   const confirmRemoval = useCallback(async () => {
-    if (!pendingRemoval) return
+    if (!pendingRemoval || !countReadyRef.current) return
+    ++removalCountTokenRef.current
+    countReadyRef.current = false
     try {
       await removeRoot(pendingRemoval.id)
     } catch (error) {
@@ -113,6 +120,8 @@ export function useRootRemovalConfirmation({
   }, [pendingRemoval, removeRoot, t])
 
   const reviewPendingFirst = useCallback(async () => {
+    ++removalCountTokenRef.current
+    countReadyRef.current = false
     setPendingRemoval(null)
     setRemovalPendingCount(null)
     try {

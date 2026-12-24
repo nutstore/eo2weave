@@ -40,6 +40,7 @@ export function RootRemovalConfirmDialog({
         ) : undefined
       }
       confirmLabel={t('projectRoots.removeRoot')}
+      confirmDisabled={removalPendingCount === null}
       tone="danger"
       extraAction={
         removalPendingCount === 'unknown' ||

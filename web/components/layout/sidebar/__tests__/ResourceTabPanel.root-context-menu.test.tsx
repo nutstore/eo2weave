@@ -218,6 +218,27 @@ describe('ResourceTabPanel — root-row context menu', () => {
     await waitFor(() => expect(mocks.removeRoot).toHaveBeenCalledWith('root-photos'))
   })
 
+  it('does not remove the root until the unsynced-change count finishes', async () => {
+    const user = userEvent.setup()
+    let finishCount!: (count: number) => void
+    mocks.countRootPendingChanges.mockImplementation(
+      () => new Promise<number>((resolve) => (finishCount = resolve))
+    )
+    renderPanel([readyRoot], 'project-photos')
+    await openRootMenu(user)
+    await user.click(screen.getByRole('menuitem', { name: 'projectRoots.removeRoot' }))
+    const confirm = screen.getByRole('button', { name: 'projectRoots.removeRoot' })
+    expect(confirm).toBeDisabled()
+    await waitFor(() => expect(mocks.countRootPendingChanges).toHaveBeenCalled())
+    expect(mocks.removeRoot).not.toHaveBeenCalled()
+
+    finishCount(2)
+    await waitFor(() => expect(confirm).toBeEnabled())
+    expect(screen.getByText(/projectRoots\.confirmRemovePending/)).toBeInTheDocument()
+    await user.click(confirm)
+    await waitFor(() => expect(mocks.removeRoot).toHaveBeenCalledWith('root-photos'))
+  })
+
   it('keeps the root when the removal dialog is cancelled', async () => {
     const user = userEvent.setup()
     renderPanel([readyRoot], 'project-photos')
