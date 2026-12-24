@@ -825,6 +825,22 @@ export function WorkspaceLayout({
     setSelectedFileBlob(null)
   }, [])
 
+  // The layout stays mounted across conversation switches (issue #141), so
+  // the preview state above would otherwise leak another conversation's file
+  // into the new one (#594). Reset it on every active-conversation change;
+  // after the reset a file re-selected in the NEW conversation still opens
+  // (those effects run after this one on the same commit). Panel-level
+  // preferences (preview mode, width) are global by design and stay.
+  const previewResetRef = useRef(activeConversationId)
+  useEffect(() => {
+    if (previewResetRef.current === activeConversationId) return
+    previewResetRef.current = activeConversationId
+    setSelectedFilePath(null)
+    setSelectedFileHandle(null)
+    setSelectedFileBlob(null)
+    setRevealTargetPath(null)
+  }, [activeConversationId])
+
   // ── Agent profile panel ───────────────────────────────────────────────
   // The profile panel and the file preview compete for the same split slot —
   // only one can be side-by-side with the conversation. The profile wins:
