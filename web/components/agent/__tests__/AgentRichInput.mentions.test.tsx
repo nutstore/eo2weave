@@ -111,7 +111,8 @@ describe('AgentRichInput mentions', () => {
       editor.chain().focus().insertContent('@res').run()
     })
     rerender(<InlineMessageEditor {...props} agents={agents} />)
-    await waitFor(() => expect(container.textContent).toContain('@resource-loop'))
+    // Dropdown renders through a portal into document.body (#592), so look there.
+    await waitFor(() => expect(document.body.textContent).toContain('@resource-loop'))
     const candidate = screen.getByText('@resource-loop')
     fireEvent.mouseDown(candidate)
     await waitFor(() =>

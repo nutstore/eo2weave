@@ -10,7 +10,16 @@
  *   - Enter to submit, Escape to cancel
  */
 
-import { useCallback, useEffect, useRef, useState, forwardRef, useImperativeHandle } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  forwardRef,
+  useImperativeHandle,
+} from 'react'
+import { createPortal } from 'react-dom'
 import { EditorContent, useEditor, type Editor } from '@tiptap/react'
 import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
@@ -79,6 +88,30 @@ interface SuggestionDropdownProps<T> {
   renderItem: (item: T, isSelected: boolean) => React.ReactNode
   width?: string
   selectedColor?: string
+  /** Editor container element the dropdown is anchored to. */
+  anchorEl: HTMLElement | null
+  /**
+   * Precomputed placement mode (see computeDropdownPosition). Optional: when
+   * omitted the dropdown recomputes from its own anchor rect on every render,
+   * so a pure scroll (no re-render trigger) still repositions correctly.
+   */
+  placement?: 'above' | 'below'
+}
+
+/** Matches the dropdown's `max-h-56` (224px) scroll box. */
+export const DROPDOWN_MAX_HEIGHT = 224
+
+/**
+ * Pure flip logic so the placement decision is unit-testable without a DOM:
+ * prefer above the editor (matches the old `bottom-full` placement); only
+ * flip below when there is not enough room above.
+ */
+export function computeDropdownPosition(
+  editorRect: { top: number; bottom: number },
+  menuHeight: number
+): 'above' | 'below' {
+  const MARGIN = 8
+  return editorRect.top - menuHeight - MARGIN >= MARGIN ? 'above' : 'below'
 }
 
 const SuggestionDropdown = forwardRef(function SuggestionDropdown<T>(
@@ -89,6 +122,8 @@ const SuggestionDropdown = forwardRef(function SuggestionDropdown<T>(
     renderItem,
     width = 'w-72',
     selectedColor = 'bg-primary-50 text-primary-700 dark:bg-primary-100/40 dark:text-primary-700',
+    anchorEl,
+    placement: placementOverride,
   }: SuggestionDropdownProps<T>,
   ref: React.Ref<SuggestionDropdownHandle>
 ) {
@@ -138,9 +173,20 @@ const SuggestionDropdown = forwardRef(function SuggestionDropdown<T>(
 
   if (items.length === 0) return null
 
-  return (
+  const anchorRect = anchorEl?.getBoundingClientRect()
+  const placement =
+    placementOverride ??
+    (anchorRect ? computeDropdownPosition(anchorRect, DROPDOWN_MAX_HEIGHT) : 'above')
+  const style: React.CSSProperties = anchorRect
+    ? placement === 'above'
+      ? { top: anchorRect.top - 8, left: anchorRect.left }
+      : { top: anchorRect.bottom + 8, left: anchorRect.left }
+    : { visibility: 'hidden', top: 0, left: 0 }
+
+  const dropdown = (
     <div
-      className={`absolute bottom-full left-0 z-20 mb-2 ${width} overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-lg dark:border-neutral-700 dark:bg-neutral-900`}
+      className={`fixed left-0 top-0 z-50 ${width} overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-lg dark:border-neutral-700 dark:bg-neutral-900`}
+      style={style}
     >
       <div className="max-h-56 overflow-y-auto py-1">
         {items.map((item, idx) => {
@@ -166,6 +212,8 @@ const SuggestionDropdown = forwardRef(function SuggestionDropdown<T>(
       </div>
     </div>
   )
+
+  return typeof document !== 'undefined' ? createPortal(dropdown, document.body) : dropdown
 }) as <T>(
   props: SuggestionDropdownProps<T> & { ref?: React.Ref<SuggestionDropdownHandle> }
 ) => React.ReactElement | null
@@ -639,8 +687,39 @@ export function InlineMessageEditor({
     onCancel()
   }
 
+  // Portal anchoring: the suggestion dropdowns render into document.body so
+  // the message list's `overflow-y-auto` scroller cannot clip them (#592).
+  const rootRef = useRef<HTMLDivElement>(null)
+  const [, setDropdownRenderTick] = useState(0)
+  const [dropdownPlacement, setDropdownPlacement] = useState<'above' | 'below'>('above')
+  const anySuggestionOpen = showSuggestion || showFileSuggestion || showSlashSuggestion
+
+  useLayoutEffect(() => {
+    if (!anySuggestionOpen) return
+    const updatePlacement = () => {
+      const root = rootRef.current
+      if (!root) return
+      const rect = root.getBoundingClientRect()
+      // Measure the tallest possible dropdown (max-h-56) without needing a
+      // mounted menu node.
+      setDropdownPlacement(computeDropdownPosition(rect, DROPDOWN_MAX_HEIGHT))
+      // The dropdown is portal + fixed and reads its anchor rect during
+      // render: force a re-render so pure scrolls/resize (no state change)
+      // still reposition it instead of letting it drift off the editor.
+      setDropdownRenderTick((t) => t + 1)
+    }
+    updatePlacement()
+    window.addEventListener('resize', updatePlacement)
+    window.addEventListener('scroll', updatePlacement, true)
+    return () => {
+      window.removeEventListener('resize', updatePlacement)
+      window.removeEventListener('scroll', updatePlacement, true)
+    }
+  }, [anySuggestionOpen])
+
   return (
     <div
+      ref={rootRef}
       className="relative w-full"
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
@@ -759,6 +838,8 @@ export function InlineMessageEditor({
           items={suggestionItems}
           getItemKey={(c) => c.id}
           onSelect={(c) => suggestionCommand?.({ id: c.id })}
+          anchorEl={rootRef.current}
+          placement={dropdownPlacement}
           renderItem={(candidate) => (
             <>
               <span className="font-medium">@{candidate.id}</span>
@@ -781,6 +862,8 @@ export function InlineMessageEditor({
           onSelect={(f) => fileSuggestionCommand?.(f)}
           width="w-[26rem]"
           selectedColor="bg-sky-50 text-sky-700 dark:bg-sky-900/40 dark:text-sky-200"
+          anchorEl={rootRef.current}
+          placement={dropdownPlacement}
           renderItem={(file) => (
             <>
               <span className="mt-0.5 shrink-0 text-neutral-500 dark:text-neutral-500">
@@ -815,6 +898,8 @@ export function InlineMessageEditor({
           getItemKey={(cmd) => cmd.id}
           onSelect={(cmd) => slashSuggestionCommand?.(cmd)}
           width="w-auto"
+          anchorEl={rootRef.current}
+          placement={dropdownPlacement}
           renderItem={(cmd) => (
             <span className="text-neutral-700 dark:text-neutral-300">
               /{cmd.id}
