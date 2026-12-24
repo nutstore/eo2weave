@@ -54,6 +54,7 @@ const RootFileTreePanel = memo(function RootFileTreePanel({
   onRemoveRoot,
   onToggleReadOnly,
   onRestorePermission,
+  activeProjectId,
   nativeHostAvailable,
   collapsed,
   onToggleCollapse,
@@ -78,6 +79,8 @@ const RootFileTreePanel = memo(function RootFileTreePanel({
   onRemoveRoot: (root: RootInfo, anchor: HTMLElement | null) => void
   onToggleReadOnly: (root: RootInfo) => void
   onRestorePermission: (root: RootInfo) => void
+  /** Gates the restore item: restoring needs the project the root belongs to */
+  activeProjectId: string | null
   /** Whether the native host answered its last ping (gates OS-level actions) */
   nativeHostAvailable: boolean
   collapsed: boolean
@@ -190,17 +193,16 @@ const RootFileTreePanel = memo(function RootFileTreePanel({
   )
 
   /**
-   * Node-level "reference in chat": same path prefixing rule as selection, and
-   * reference only — no prompt text, so the user decides what to ask.
+   * Node-level "reference in chat": mounted roots always prefix the node path
+   * with the root name, and reference only — no prompt text, so the user
+   * decides what to ask.
    */
   const handleReferenceNode = useCallback(
     (path: string) => {
-      const fullPath = root.id === '__opfs__' ? path : `${root.name}/${path}`
-      useComposerInsertStore
-        .getState()
-        .requestMention(fullPath, undefined, useWorkspaceStore.getState().activeWorkspaceId)
+      const workspaceId = useWorkspaceStore.getState().activeWorkspaceId
+      useComposerInsertStore.getState().requestMention(`${root.name}/${path}`, undefined, workspaceId)
     },
-    [root.id, root.name]
+    [root.name]
   )
   // Node-level OS actions: same native-host gate as the root row, with the node
   // path resolved inside the scope (the host rejects anything that escapes it).
@@ -344,7 +346,7 @@ const RootFileTreePanel = memo(function RootFileTreePanel({
               {t('projectRoots.referenceInChat')}
             </ContextMenuItem>
             <ContextMenuSeparator />
-            {needsActivation && (
+            {needsActivation && !!activeProjectId && (
               <ContextMenuItem
                 onClick={() => void onRestorePermission(root)}
                 className="text-amber-700 focus:bg-amber-50 focus:text-amber-700 dark:text-amber-400 dark:focus:bg-amber-900/20 dark:focus:text-amber-400"
@@ -639,10 +641,19 @@ export const ResourceTabPanel = memo(function ResourceTabPanel({
   )
 
   const handleToggleReadOnly = useCallback(
-    (root: RootInfo) => {
-      void toggleReadOnlyAction(root.id)
+    async (root: RootInfo) => {
+      try {
+        await toggleReadOnlyAction(root.id)
+      } catch (error) {
+        console.error('[ResourceTabPanel] Failed to toggle read-only:', error)
+        toast.error(
+          t('projectRoots.toggleFailed', {
+            error: error instanceof Error ? error.message : String(error),
+          })
+        )
+      }
     },
-    [toggleReadOnlyAction]
+    [toggleReadOnlyAction, t]
   )
 
   const handleRestorePermission = useCallback(
@@ -816,6 +827,7 @@ export const ResourceTabPanel = memo(function ResourceTabPanel({
                   onRemoveRoot={handleRemoveRoot}
                   onToggleReadOnly={handleToggleReadOnly}
                   onRestorePermission={handleRestorePermission}
+                  activeProjectId={activeProjectId}
                   nativeHostAvailable={nativeHostAvailable}
                   collapsed={collapsedRoots.has(root.name)}
                   onToggleCollapse={handleToggleCollapse}

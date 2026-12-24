@@ -36,6 +36,7 @@ export const projectRoots = {
     openInTerminal: "在终端中打开",
     revealFailed: "在文件管理器中打开失败：{error}",
     openInTerminalFailed: "在终端中打开失败：{error}",
+    toggleFailed: "修改只读状态失败：{error}",
     confirmRemove: '确定要从此项目中移除 "{name}" 吗？',
     confirmRemovePending: '它还有 {count} 项 AI 改动没同步到你的磁盘 — 移除后这些改动会丢失。',
     confirmRemovePendingUnknown:

@@ -32,10 +32,15 @@ fn resolve_request_path(request: &Value) -> Result<PathBuf, Value> {
 
     let relative_path = request
         .get("relative_path")
-        .and_then(|v| v.as_str())
-        .unwrap_or("");
+        .map(|v| {
+            v.as_str()
+                .map(str::to_string)
+                .ok_or_else(|| json!({ "ok": false, "error": "relative_path must be a string" }))
+        })
+        .transpose()?
+        .unwrap_or_default();
 
-    scope::resolve_existing_path(scope_id, relative_path)
+    scope::resolve_existing_path(scope_id, &relative_path)
         .map_err(|e| json!({ "ok": false, "error": e }))
 }
 
@@ -73,6 +78,16 @@ fn spawn_detached(program: &str, args: &[String], cwd: &Path) -> Result<(), Stri
 }
 
 // ── Per-platform argv (pure, unit-testable) ───────────────────────────────
+
+/// True when the leaf name of `path` contains a comma. Only consumed by the
+/// Windows Explorer argv, but kept non-gated (and referenced from a test on
+/// every platform) so the decision is unit-testable everywhere.
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+fn leaf_name_has_comma(path: &Path) -> bool {
+    path.file_name()
+        .map(|name| name.to_string_lossy().contains(','))
+        .unwrap_or(false)
+}
 
 /// Which program + arguments show `path` in `target` on this platform.
 ///
@@ -117,14 +132,22 @@ fn launch_command(
         // explorer.exe opens the directory itself; for a file, `/select,<path>`
         // opens the parent folder with the file selected. Its exit code is
         // unreliably 0/1, so only spawn success is checked.
+        //
+        // `/select,` takes one comma-separated argument, so a file whose name
+        // contains a comma ("report,v2.md") makes Explorer reveal the wrong
+        // target. Fall back to opening the parent folder — still a single
+        // argv element, so there is no injection surface either way.
         Target::FileManager => {
             if is_dir {
                 ("explorer.exe".to_string(), vec![p])
+            } else if leaf_name_has_comma(path) {
+                let parent = path
+                    .parent()
+                    .map(|d| d.to_string_lossy().into_owned())
+                    .unwrap_or(p);
+                ("explorer.exe".to_string(), vec![parent])
             } else {
-                (
-                    "explorer.exe".to_string(),
-                    vec![format!("/select,{p}")],
-                )
+                ("explorer.exe".to_string(), vec![format!("/select,{p}")])
             }
         }
         Target::Terminal => {
@@ -272,7 +295,26 @@ mod tests {
         }))
         .unwrap_err();
         assert!(
-            err["error"].as_str().unwrap_or("").contains("unknown scope_id"),
+            err["error"]
+                .as_str()
+                .unwrap_or("")
+                .contains("unknown scope_id"),
+            "unexpected error: {err}"
+        );
+    }
+
+    #[test]
+    fn non_string_relative_path_is_rejected_not_coerced_to_the_scope_root() {
+        let err = resolve_request_path(&json!({
+            "scope_id": "any-scope",
+            "relative_path": 42
+        }))
+        .unwrap_err();
+        assert!(
+            err["error"]
+                .as_str()
+                .unwrap_or("")
+                .contains("relative_path must be a string"),
             "unexpected error: {err}"
         );
     }
@@ -291,6 +333,17 @@ mod tests {
             );
             assert!(!matches!(program.as_str(), "sh" | "bash" | "zsh" | "cmd"));
         }
+    }
+
+    #[test]
+    fn leaf_name_has_comma_detects_commas_in_the_file_name_only() {
+        assert!(leaf_name_has_comma(Path::new("/tmp/reports/report,v2.md")));
+        assert!(leaf_name_has_comma(Path::new("report,v2.md")));
+        // A comma in a directory component does not matter.
+        assert!(!leaf_name_has_comma(Path::new(
+            "/tmp/dir,with/comma/file.md"
+        )));
+        assert!(!leaf_name_has_comma(Path::new("/tmp/reports/report.md")));
     }
 
     #[cfg(target_os = "macos")]
