@@ -90,9 +90,16 @@ interface SuggestionDropdownProps<T> {
   selectedColor?: string
   /** Editor container element the dropdown is anchored to. */
   anchorEl: HTMLElement | null
-  /** Positioning mode computed from available viewport space. */
-  placement: 'above' | 'below'
+  /**
+   * Precomputed placement mode (see computeDropdownPosition). Optional: when
+   * omitted the dropdown recomputes from its own anchor rect on every render,
+   * so a pure scroll (no re-render trigger) still repositions correctly.
+   */
+  placement?: 'above' | 'below'
 }
+
+/** Matches the dropdown's `max-h-56` (224px) scroll box. */
+export const DROPDOWN_MAX_HEIGHT = 224
 
 /**
  * Pure flip logic so the placement decision is unit-testable without a DOM:
@@ -116,7 +123,7 @@ const SuggestionDropdown = forwardRef(function SuggestionDropdown<T>(
     width = 'w-72',
     selectedColor = 'bg-primary-50 text-primary-700 dark:bg-primary-100/40 dark:text-primary-700',
     anchorEl,
-    placement,
+    placement: placementOverride,
   }: SuggestionDropdownProps<T>,
   ref: React.Ref<SuggestionDropdownHandle>
 ) {
@@ -167,6 +174,9 @@ const SuggestionDropdown = forwardRef(function SuggestionDropdown<T>(
   if (items.length === 0) return null
 
   const anchorRect = anchorEl?.getBoundingClientRect()
+  const placement =
+    placementOverride ??
+    (anchorRect ? computeDropdownPosition(anchorRect, DROPDOWN_MAX_HEIGHT) : 'above')
   const style: React.CSSProperties = anchorRect
     ? placement === 'above'
       ? { top: anchorRect.top - 8, left: anchorRect.left }
@@ -680,6 +690,7 @@ export function InlineMessageEditor({
   // Portal anchoring: the suggestion dropdowns render into document.body so
   // the message list's `overflow-y-auto` scroller cannot clip them (#592).
   const rootRef = useRef<HTMLDivElement>(null)
+  const [, setDropdownRenderTick] = useState(0)
   const [dropdownPlacement, setDropdownPlacement] = useState<'above' | 'below'>('above')
   const anySuggestionOpen = showSuggestion || showFileSuggestion || showSlashSuggestion
 
@@ -689,9 +700,13 @@ export function InlineMessageEditor({
       const root = rootRef.current
       if (!root) return
       const rect = root.getBoundingClientRect()
-      // Measure the tallest possible dropdown (max-h-56 = 224px) without
-      // needing a mounted menu node.
-      setDropdownPlacement(computeDropdownPosition(rect, 224))
+      // Measure the tallest possible dropdown (max-h-56) without needing a
+      // mounted menu node.
+      setDropdownPlacement(computeDropdownPosition(rect, DROPDOWN_MAX_HEIGHT))
+      // The dropdown is portal + fixed and reads its anchor rect during
+      // render: force a re-render so pure scrolls/resize (no state change)
+      // still reposition it instead of letting it drift off the editor.
+      setDropdownRenderTick((t) => t + 1)
     }
     updatePlacement()
     window.addEventListener('resize', updatePlacement)
