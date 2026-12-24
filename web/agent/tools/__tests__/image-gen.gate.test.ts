@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   state: {} as Record<string, unknown>,
   getCachedModels: vi.fn(),
   hasCodexImageBridge: vi.fn(),
+  credentialKind: 'valid' as string,
 }))
 
 vi.mock('@/store/settings.store', () => ({
@@ -24,6 +25,12 @@ vi.mock('@/agent/llm/image-gen', () => ({
 
 vi.mock('@/agent/providers/model-store', () => ({
   getCachedModels: mocks.getCachedModels,
+}))
+
+vi.mock('@/agent/providers/credential-state', () => ({
+  credentialRegistry: {
+    getState: () => ({ kind: mocks.credentialKind }),
+  },
 }))
 
 vi.mock('../vfs-resolver', () => ({ resolveVfsTarget: vi.fn() }))
@@ -64,6 +71,7 @@ import { isImageGenAvailable, resolveImageGenTarget } from '../image-gen.tool'
 
 beforeEach(() => {
   vi.clearAllMocks()
+  mocks.credentialKind = 'valid'
   configure()
 })
 
@@ -104,6 +112,18 @@ describe('isImageGenAvailable — explicit imageGenProvider', () => {
 
     expect(isImageGenAvailable()).toBe(true)
     expect(mocks.getCachedModels).not.toHaveBeenCalled()
+  })
+
+  it('is false when the explicit provider has no valid credential', () => {
+    configure({ imageGenProvider: 'custom-image', imageGenModel: 'custom/img-model' })
+    mocks.credentialKind = 'missing'
+    expect(isImageGenAvailable()).toBe(false)
+
+    mocks.credentialKind = 'expired'
+    expect(isImageGenAvailable()).toBe(false)
+
+    mocks.credentialKind = 'temporary'
+    expect(isImageGenAvailable()).toBe(false)
   })
 
   it('is false when the explicit provider is not configured or the model is empty', () => {

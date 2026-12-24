@@ -19,6 +19,7 @@ import { normalizeBaseUrl } from '@/agent/llm/pi-ai-url-utils'
 import { getCachedModels } from '@/agent/providers/model-store'
 import type { LLMProviderType } from '@/agent/providers/types'
 import { describeCredentialFailure } from '@/agent/providers/credential-failure'
+import { credentialRegistry } from '@/agent/providers/credential-state'
 
 //=============================================================================
 // Availability Check
@@ -74,9 +75,9 @@ export function resolveImageGenTarget(): ImageGenTarget | null {
 /**
  * Check if image generation is available.
  *
- * - Explicit imageGenProvider: the target provider must be configured (and for
- *   Codex OAuth, the bridge + an authorized/registered provider are required),
- *   plus a model id when the target is not Codex. The provider's model cache is
+ * - Explicit imageGenProvider: the target provider must be configured and have
+ *   a current valid credential verdict (and for Codex OAuth, the bridge must be
+ *   enabled), plus a model id when the target is not Codex. The model cache is
  *   NOT required: the cache is only populated after visiting the settings page,
  *   and an explicit provider may use a manually entered model id.
  * - Legacy (imageGenProvider empty): follow the current chat provider. Codex
@@ -90,8 +91,14 @@ export function isImageGenAvailable(): boolean {
   if (explicitProvider) {
     const effectiveConfig = state.getEffectiveProviderConfig(explicitProvider)
     if (!effectiveConfig) return false
-    if (explicitProvider === 'codex-oauth') return hasCodexImageBridge()
-    return !!state.imageGenModel
+    if (explicitProvider === 'codex-oauth') {
+      return (
+        hasCodexImageBridge() &&
+        credentialRegistry.getState(effectiveConfig.apiKeyProviderKey).kind === 'valid'
+      )
+    }
+    if (!state.imageGenModel) return false
+    return credentialRegistry.getState(effectiveConfig.apiKeyProviderKey).kind === 'valid'
   }
 
   const effectiveConfig = state.getEffectiveProviderConfig()

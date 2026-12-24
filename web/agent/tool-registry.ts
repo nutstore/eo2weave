@@ -18,6 +18,7 @@ import { formatErrorForUser, withAutoRetry } from './error-handling'
 import { isToolAllowedInMode, isToolAllowedInDirectMode, type AgentMode } from '@/agent/agent-mode'
 import { getToolPolicy, type ToolPolicy } from './policy-engine'
 import { useSettingsStore } from '@/store/settings.store'
+import { credentialRegistry } from '@/agent/providers/credential-state'
 import { useExtensionStore } from '@/store/extension.store'
 import { isMobileDeviceForExtension } from '@/lib/extension-distribution'
 
@@ -861,6 +862,27 @@ function ensureImageGenListener(): void {
     }
   })
 
+  let credentialUnsubscribe: (() => void) | undefined
+  let boundImageCredentialKey: string | undefined
+  const bindImageCredential = () => {
+    const settings = useSettingsStore.getState()
+    const provider = settings.imageGenProvider || settings.providerType
+    const config = settings.getEffectiveProviderConfig(provider)
+    const nextKey = config?.apiKeyProviderKey
+    if (boundImageCredentialKey === nextKey) return
+    credentialUnsubscribe?.()
+    credentialUnsubscribe = undefined
+    boundImageCredentialKey = nextKey
+    if (!nextKey) return
+    credentialUnsubscribe = credentialRegistry.subscribe(nextKey, () => {
+      if (!instance) return
+      const had = instance.has('generate_image')
+      instance.registerImageGenTool()
+      if (had !== instance.has('generate_image')) notifyToolsChanged()
+    })
+  }
+  bindImageCredential()
+
   useExtensionStore.subscribe((state, prev) => {
     if (state.status !== prev.status && instance) {
       const had = instance.has('generate_image')
@@ -878,6 +900,7 @@ function ensureImageGenListener(): void {
       state.imageGenProvider !== prev.imageGenProvider ||
       state.imageGenModel !== prev.imageGenModel
     ) {
+      bindImageCredential()
       if (instance) {
         const had = instance.has('generate_image')
         instance.registerImageGenTool()
