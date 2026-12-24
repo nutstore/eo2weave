@@ -79,6 +79,15 @@ fn spawn_detached(program: &str, args: &[String], cwd: &Path) -> Result<(), Stri
 
 // ── Per-platform argv (pure, unit-testable) ───────────────────────────────
 
+/// True when the leaf name of `path` contains a comma. Not cfg-gated so the
+/// decision is unit-testable on every platform; only the Explorer fallback
+/// that consumes it lives behind cfg(windows).
+fn leaf_name_has_comma(path: &Path) -> bool {
+    path.file_name()
+        .map(|name| name.to_string_lossy().contains(','))
+        .unwrap_or(false)
+}
+
 /// Which program + arguments show `path` in `target` on this platform.
 ///
 /// `is_dir` distinguishes a folder from a file: every platform's "reveal"
@@ -122,9 +131,20 @@ fn launch_command(
         // explorer.exe opens the directory itself; for a file, `/select,<path>`
         // opens the parent folder with the file selected. Its exit code is
         // unreliably 0/1, so only spawn success is checked.
+        //
+        // `/select,` takes one comma-separated argument, so a file whose name
+        // contains a comma ("report,v2.md") makes Explorer reveal the wrong
+        // target. Fall back to opening the parent folder — still a single
+        // argv element, so there is no injection surface either way.
         Target::FileManager => {
             if is_dir {
                 ("explorer.exe".to_string(), vec![p])
+            } else if leaf_name_has_comma(path) {
+                let parent = path
+                    .parent()
+                    .map(|d| d.to_string_lossy().into_owned())
+                    .unwrap_or(p);
+                ("explorer.exe".to_string(), vec![parent])
             } else {
                 ("explorer.exe".to_string(), vec![format!("/select,{p}")])
             }
@@ -312,6 +332,17 @@ mod tests {
             );
             assert!(!matches!(program.as_str(), "sh" | "bash" | "zsh" | "cmd"));
         }
+    }
+
+    #[test]
+    fn leaf_name_has_comma_detects_commas_in_the_file_name_only() {
+        assert!(leaf_name_has_comma(Path::new("/tmp/reports/report,v2.md")));
+        assert!(leaf_name_has_comma(Path::new("report,v2.md")));
+        // A comma in a directory component does not matter.
+        assert!(!leaf_name_has_comma(Path::new(
+            "/tmp/dir,with/comma/file.md"
+        )));
+        assert!(!leaf_name_has_comma(Path::new("/tmp/reports/report.md")));
     }
 
     #[cfg(target_os = "macos")]
