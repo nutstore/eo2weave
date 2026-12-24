@@ -47,4 +47,11 @@ export interface ToolRenderer {
   Aside?: (ctx: ToolRenderCtx) => ReactNode
   /** Expanded detail — renders below the header when open */
   Detail: (ctx: ToolRenderCtx) => ReactNode
+  /**
+   * Optional chrome-less output rendered directly in the conversation flow.
+   * Return a node to replace the tool-call card entirely (e.g. a generated
+   * image shown as conversation media); return null to fall back to the card
+   * while the tool is running, failed, or has no output.
+   */
+  Inline?: (ctx: ToolRenderCtx) => ReactNode | null
 }

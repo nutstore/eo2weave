@@ -14,6 +14,7 @@ vi.mock('@/store/settings.store', () => ({
   useSettingsStore: {
     getState: () => ({
       imageGenModel: 'image-model',
+      imageGenProvider: '',
       getEffectiveProviderConfig: () => ({
         apiKeyProviderKey: mocks.providerKey,
         baseUrl: 'https://provider.example/v1',

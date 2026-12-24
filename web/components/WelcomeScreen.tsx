@@ -986,9 +986,10 @@ export function WelcomeScreen({
                 onCapturePage={
                   canCaptureScreenshot ? () => void handleCaptureScreenshot() : undefined
                 }
-                toolbarPills={
+                footerPills={
                   <>
-                    {/* Authorized folders sit left of the agent pill. */}
+                    {/* Authorized folders sit left of the agent pill in the
+                        composer's attached footer tray. */}
                     <FolderSelector />
                     <AgentDropdown
                       allAgents={allAgents}

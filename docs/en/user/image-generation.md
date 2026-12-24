@@ -11,6 +11,8 @@ EO2Weave can generate images right inside a conversation: describe what you want
 
 **Image generation currently has two available paths: OpenRouter-style providers, or Codex authorized through the browser extension.**
 
+You can pair a text-only chat model with a **dedicated image provider**: open the 🖼️ image picker in the top bar and choose the provider that should generate images (independently of the current chat provider). Only providers with a saved API key (or an authorized Codex connection) are listed; the entry point is hidden when no configured provider can generate images.
+
 | Your provider | Image generation | Notes |
 |---------------|------------------|-------|
 | OpenRouter (or an OpenRouter-style relay whose model list contains image models) | ✅ Yes | Image models appear in the model selector |
@@ -19,12 +21,12 @@ EO2Weave can generate images right inside a conversation: describe what you want
 
 **How to check**:
 
-- With an OpenRouter-style provider, image models are discovered from your provider's model list. After expanding the provider card and refreshing the model list, if the image-model selector in the top bar does not appear, your provider is not supported yet.
+- With an OpenRouter-style provider, image models are discovered from your provider's model list. After saving an API key for an OpenRouter provider, open the 🖼️ image picker and choose it as the image provider (OpenRouter is listed even before its model list has been fetched). If the provider is not listed, it is not configured or not supported yet.
 - With Codex, the browser extension must be authorized and image generation must be enabled on the extension side; otherwise the entry point stays hidden.
 
 > Why: the OpenRouter path relies on exactly matching an image model inside the provider's model list. Only OpenRouter-style `/models` endpoints return image models (e.g. the `google/gemini-3.1-flash-image` family). Other providers have no image models to match, so the feature stays hidden rather than erroring out. The Codex path uses a separate channel provided by the extension, so it does not need an image model in the model list.
 >
-> Support for custom relays (manually entering an image model ID) is planned.
+> You can pin a dedicated image provider in the image picker and enter an image model ID manually for OpenRouter-style relays whose model list does not include it. The provider's endpoint still needs to accept OpenRouter-style image requests.
 
 ## How to generate an image
 
@@ -66,8 +68,9 @@ The most common reason is an **unsupported provider** (see the table above). Che
 **With OpenRouter or a compatible relay**, make sure:
 
 1. Your API key is saved in Settings → LLM Providers
-2. You expanded the provider card and **refreshed the model list** (the feature depends on the fetched model list)
+2. You saved an API key for an OpenRouter provider (refreshing its model list populates the image-model list; OpenRouter can also be selected before that refresh)
 3. The image-model selector (🖼️) appears in the top bar
+4. If your current chat provider cannot generate images, open the selector and pick the dedicated image provider instead (you may also enter the image model ID manually)
 
 **With Codex**, make sure the browser extension is installed and authorized, and that image generation is enabled on the extension side.
 

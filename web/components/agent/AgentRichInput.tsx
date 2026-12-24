@@ -127,12 +127,13 @@ interface AgentRichInputProps {
   /** Optional controls rendered immediately before the send/stop button. */
   beforeSendAccessory?: ReactNode
   /**
-   * Agent / mode / disk-policy pills, rendered inside the composer toolbar
-   * after a divider. They used to live in a separate row below the composer,
-   * which read as a detached second toolbar; keeping them on the composer's
-   * own baseline makes the whole thing one control surface.
+   * Run-configuration pills (folder / agent / mode / disk policy), rendered in
+   * the muted footer tray inside the composer's outer shell. The tray shares
+   * the shell's border/radius (the white input card's rounded bottom corners
+   * sit over it), so the split reads as one control surface rather than a
+   * detached second toolbar.
    */
-  toolbarPills?: ReactNode
+  footerPills?: ReactNode
 }
 
 // ---------------------------------------------------------------------------
@@ -412,7 +413,7 @@ export const AgentRichInput = forwardRef<AgentRichInputHandle, AgentRichInputPro
       sendState,
       leadingAccessory,
       beforeSendAccessory,
-      toolbarPills,
+      footerPills,
       onCapturePage,
     }: AgentRichInputProps,
     ref
@@ -813,7 +814,7 @@ export const AgentRichInput = forwardRef<AgentRichInputHandle, AgentRichInputPro
         attributes: {
           'aria-label': ariaLabel || placeholder,
           class:
-            'min-h-[44px] max-h-[200px] overflow-y-auto whitespace-pre-wrap break-words text-sm leading-6 outline-none',
+            'min-h-[32px] max-h-[200px] overflow-y-auto whitespace-pre-wrap break-words text-sm leading-6 outline-none',
         },
         handlePaste: (_view, event, _slice) => {
           // Intercept clipboard images and add them as pending assets
@@ -1309,271 +1310,280 @@ export const AgentRichInput = forwardRef<AgentRichInputHandle, AgentRichInputPro
           }}
         />
         <div
-          className="w-full overflow-hidden rounded-2xl border border-border bg-card transition-all focus-within:border-primary-400 dark:focus-within:border-primary-500"
+          className="w-full overflow-hidden rounded-2xl border border-border bg-neutral-100 transition-all focus-within:border-primary-400 dark:bg-neutral-800/50 dark:focus-within:border-primary-500"
           style={{
             // Embossed (raised) feel to separate the composer from the message
             // area — replaces the removed border-t divider. A crisp light edge
             // on top + a soft dark drop below reads as physical elevation.
             boxShadow: [
-              'inset 0 1px 0 rgba(255, 255, 255, 0.9)',
-              '0 1px 2px rgba(15, 23, 42, 0.06)',
-              '0 4px 12px -2px rgba(15, 23, 42, 0.10)',
+              'inset 0 1px 0 rgba(255, 255, 255, 0.75)',
+              '0 1px 2px rgba(15, 23, 42, 0.035)',
+              '0 2px 6px -2px rgba(15, 23, 42, 0.06)',
             ].join(', '),
           }}
         >
-          {/* Editor row — clicking anywhere in the empty area focuses the editor */}
+          {/* White input card — sits one level above the muted footer tray.
+              A soft drop shadow along its bottom edge lifts it off the tray
+              so the split reads as a raised card over a recessed shelf rather
+              than two flat bands. */}
           <div
-            className="relative cursor-text px-3.5 pb-1 pt-3"
-            onClick={() => editor?.commands.focus()}
+            className={
+              footerPills
+                ? 'relative rounded-2xl bg-card shadow-[0_1px_2px_rgba(15,23,42,0.035),0_4px_8px_-4px_rgba(15,23,42,0.075)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.20),0_4px_8px_-4px_rgba(0,0,0,0.26)]'
+                : 'relative bg-card'
+            }
           >
-            {editor && (
-              <>
-                <EditorContent editor={editor} />
+            {/* Editor row — clicking anywhere in the empty area focuses the editor */}
+            <div
+              className="relative cursor-text px-3.5 pb-1 pt-3"
+              onClick={() => editor?.commands.focus()}
+            >
+              {editor && (
+                <>
+                  <EditorContent editor={editor} />
 
-                {/* Placeholder overlay — the toolbar below now carries the @ # /
+                  {/* Placeholder overlay — the toolbar below now carries the @ # /
                 affordances, so only the prompt text remains here. */}
-                {editor.isEmpty && (
-                  <div className="pointer-events-none absolute left-3.5 top-3 max-w-[calc(100%-2rem)] truncate text-sm text-neutral-400 dark:text-neutral-500">
-                    {placeholder}
-                  </div>
-                )}
-
-                {/* Pending asset uploads preview */}
-                {pendingAssets.length > 0 && (
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {pendingAssets.map((asset) => {
-                      const isMarkdown =
-                        /\.(md|markdown)$/i.test(asset.name) || asset.mimeType === 'text/markdown'
-                      const isText =
-                        !isMarkdown &&
-                        (/\.(txt|log|csv|tsv|json|jsonl|yaml|yml|py|js|jsx|ts|tsx|css|html|xml|sh|toml|ini|conf|config|env|properties|patch|diff|sql|rs|go|java|c|h|cpp|hpp)$/i.test(
-                          asset.name
-                        ) ||
-                          asset.mimeType.startsWith('text/') ||
-                          ['application/json', 'application/xml', 'application/x-yaml'].includes(
-                            asset.mimeType
-                          ))
-                      return (
-                        <div
-                          key={asset.id}
-                          className="group relative flex items-center gap-2 rounded-lg border border-neutral-200 bg-neutral-50 px-2 py-1.5 dark:border-neutral-700 dark:bg-neutral-800"
-                        >
-                          {isText ? (
-                            <button
-                              type="button"
-                              aria-label={`${t('conversation.input.previewText')}: ${asset.name}`}
-                              title={t('conversation.input.previewText')}
-                              onClick={(event) => {
-                                textPreviewTriggerRef.current = event.currentTarget
-                                setTextPreviewFile(asset.file)
-                              }}
-                              className="flex min-w-0 items-center gap-2 rounded text-left focus-visible:outline focus-visible:outline-2"
-                            >
-                              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded bg-primary-50 text-primary-600 dark:bg-primary-900/30 dark:text-primary-400">
-                                <WorkspaceFileIcon filename={asset.name} className="h-4 w-4" />
-                              </span>
-                              <span className="min-w-0">
-                                <span className="block max-w-[140px] truncate text-xs font-medium text-neutral-600 dark:text-neutral-300">
-                                  {asset.name}
-                                </span>
-                                <span className="block text-[10px] text-neutral-500 dark:text-neutral-400">
-                                  {formatFileSize(asset.size)}
-                                </span>
-                              </span>
-                            </button>
-                          ) : (
-                            <>
-                              {asset.previewUrl ? (
-                                <img
-                                  src={asset.previewUrl}
-                                  alt={asset.name}
-                                  role="button"
-                                  tabIndex={0}
-                                  className="h-8 w-8 cursor-zoom-in rounded object-cover"
-                                  onClick={() => setLightboxSrc(asset.previewUrl ?? null)}
-                                  onKeyDown={(e) => {
-                                    if (e.key === 'Enter' || e.key === ' ') {
-                                      e.preventDefault()
-                                      setLightboxSrc(asset.previewUrl ?? null)
-                                    }
-                                  }}
-                                />
-                              ) : isMarkdown ? (
-                                <div
-                                  role="button"
-                                  tabIndex={0}
-                                  className="flex h-8 w-8 cursor-pointer items-center justify-center rounded bg-primary-50 text-primary-600 transition-colors hover:bg-primary-100 dark:bg-primary-900/30 dark:text-primary-400 dark:hover:bg-primary-900/50"
-                                  onClick={() => handlePreviewMarkdown(asset)}
-                                  onKeyDown={(e) => {
-                                    if (e.key === 'Enter' || e.key === ' ') {
-                                      e.preventDefault()
-                                      handlePreviewMarkdown(asset)
-                                    }
-                                  }}
-                                  title={t('conversation.input.previewMarkdown')}
-                                >
-                                  {mdPreviewLoading ? (
-                                    <Icon name="loading" className="h-4 w-4 animate-spin" />
-                                  ) : (
-                                    <Icon name="fileText" className="h-4 w-4" />
-                                  )}
-                                </div>
-                              ) : (
-                                <div className="flex h-8 w-8 items-center justify-center rounded bg-neutral-200 dark:bg-neutral-700">
-                                  <WorkspaceFileIcon filename={asset.name} className="h-4 w-4" />
-                                </div>
-                              )}
-                              <div className="min-w-0 flex-1">
-                                <div className="flex items-center gap-1">
-                                  <div className="max-w-[140px] truncate text-xs font-medium text-neutral-600 dark:text-neutral-300">
-                                    {asset.name}
-                                  </div>
-                                  {/* OCR status indicator */}
-                                  {(asset.ocrStatus === 'loading' ||
-                                    asset.ocrStatus === 'processing') && (
-                                    <Icon
-                                      name="loading"
-                                      className="h-3 w-3 shrink-0 animate-spin text-primary-500"
-                                    />
-                                  )}
-                                </div>
-                                <div className="text-[10px] text-neutral-500 dark:text-neutral-400">
-                                  {formatFileSize(asset.size)}
-                                  {asset.ocrStatus === 'done' &&
-                                    asset.ocrText &&
-                                    ` · ${t('conversation.input.ocrSuccess')}`}
-                                  {asset.ocrStatus === 'failed' &&
-                                    ` · ${t('conversation.input.ocrFailed')}`}
-                                  {asset.ocrStatus === 'timeout' &&
-                                    ` · ${t('conversation.input.ocrTimeout')}`}
-                                </div>
-                              </div>
-                            </>
-                          )}
-                          <button
-                            type="button"
-                            className="shrink-0 rounded p-1 opacity-60 transition-opacity hover:bg-neutral-200 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1 dark:hover:bg-neutral-600"
-                            onClick={() => removeAsset(asset.id)}
-                            aria-label={`Remove ${asset.name}`}
-                          >
-                            <Icon name="close" className="h-4 w-4" />
-                          </button>
-                        </div>
-                      )
-                    })}
-                  </div>
-                )}
-              </>
-            )}
-          </div>
-
-          {/* Toolbar row — a single "+" aggregate menu on the left (attach · @ · # · /),
-            send/stop on the right. The flat icon row it replaces made four
-            unlabeled glyphs compete for attention; one "+" plus a labelled
-            popover reads as "more actions live here". */}
-          <TooltipProvider delayDuration={250}>
-            <div className="flex min-w-0 items-center justify-between gap-1 border-t border-neutral-100 px-1.5 py-1 dark:border-neutral-800">
-              {/* Left group may shrink and CLIPS: on narrow viewports the pill
-              labels are already hidden, and the pills scroll horizontally as a
-              last resort. Without `overflow-hidden` the group's content painted
-              over the model selector instead of being cut off. */}
-              <div className="flex min-w-0 items-center gap-0 overflow-hidden sm:gap-0.5">
-                <ComposerAddMenu
-                  onAttach={() => fileInputRef.current?.click()}
-                  onMentionAgent={() => insertTrigger('@')}
-                  onMentionFile={onSearchFiles ? () => insertTrigger('#') : undefined}
-                  onSlashCommand={() => insertTrigger('/')}
-                  onCapturePage={onCapturePage}
-                  disabled={disabled}
-                />
-                {leadingAccessory && (
-                  <div className="flex items-center gap-0.5">{leadingAccessory}</div>
-                )}
-                {toolbarPills && (
-                  <>
-                    {/* Hairline divider (prototype: 1×12px, #dce3df). The "+" menu
-                    is one affordance; the pills are a different group (who runs
-                    it / how it runs), so they get a visual seam. Tighter
-                    margins below sm to buy width on phones. */}
-                    <span
-                      aria-hidden="true"
-                      className="mx-0.5 h-3 w-px shrink-0 self-center bg-neutral-200 dark:bg-neutral-700 sm:mx-1"
-                    />
-                    <div className="flex min-w-0 items-center gap-0 overflow-x-auto [scrollbar-width:none] sm:gap-0.5 [&::-webkit-scrollbar]:hidden">
-                      {toolbarPills}
+                  {editor.isEmpty && (
+                    <div className="pointer-events-none absolute left-3.5 top-3 max-w-[calc(100%-2rem)] truncate text-sm text-neutral-400 dark:text-neutral-500">
+                      {placeholder}
                     </div>
-                  </>
-                )}
-              </div>
-              {sendState && (
-                <div className="flex min-w-0 flex-1 items-center justify-end gap-1 pr-1">
-                  {beforeSendAccessory && (
-                    <div className="flex min-w-0 items-center gap-0.5">{beforeSendAccessory}</div>
                   )}
-                  {sendState.isProcessing ? (
-                    <>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <span className="inline-flex">
+
+                  {/* Pending asset uploads preview */}
+                  {pendingAssets.length > 0 && (
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {pendingAssets.map((asset) => {
+                        const isMarkdown =
+                          /\.(md|markdown)$/i.test(asset.name) || asset.mimeType === 'text/markdown'
+                        const isText =
+                          !isMarkdown &&
+                          (/\.(txt|log|csv|tsv|json|jsonl|yaml|yml|py|js|jsx|ts|tsx|css|html|xml|sh|toml|ini|conf|config|env|properties|patch|diff|sql|rs|go|java|c|h|cpp|hpp)$/i.test(
+                            asset.name
+                          ) ||
+                            asset.mimeType.startsWith('text/') ||
+                            ['application/json', 'application/xml', 'application/x-yaml'].includes(
+                              asset.mimeType
+                            ))
+                        return (
+                          <div
+                            key={asset.id}
+                            className="group relative flex items-center gap-2 rounded-lg border border-neutral-200 bg-neutral-50 px-2 py-1.5 dark:border-neutral-700 dark:bg-neutral-800"
+                          >
+                            {isText ? (
+                              <button
+                                type="button"
+                                aria-label={`${t('conversation.input.previewText')}: ${asset.name}`}
+                                title={t('conversation.input.previewText')}
+                                onClick={(event) => {
+                                  textPreviewTriggerRef.current = event.currentTarget
+                                  setTextPreviewFile(asset.file)
+                                }}
+                                className="flex min-w-0 items-center gap-2 rounded text-left focus-visible:outline focus-visible:outline-2"
+                              >
+                                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded bg-primary-50 text-primary-600 dark:bg-primary-900/30 dark:text-primary-400">
+                                  <WorkspaceFileIcon filename={asset.name} className="h-4 w-4" />
+                                </span>
+                                <span className="min-w-0">
+                                  <span className="block max-w-[140px] truncate text-xs font-medium text-neutral-600 dark:text-neutral-300">
+                                    {asset.name}
+                                  </span>
+                                  <span className="block text-[10px] text-neutral-500 dark:text-neutral-400">
+                                    {formatFileSize(asset.size)}
+                                  </span>
+                                </span>
+                              </button>
+                            ) : (
+                              <>
+                                {asset.previewUrl ? (
+                                  <img
+                                    src={asset.previewUrl}
+                                    alt={asset.name}
+                                    role="button"
+                                    tabIndex={0}
+                                    className="h-8 w-8 cursor-zoom-in rounded object-cover"
+                                    onClick={() => setLightboxSrc(asset.previewUrl ?? null)}
+                                    onKeyDown={(e) => {
+                                      if (e.key === 'Enter' || e.key === ' ') {
+                                        e.preventDefault()
+                                        setLightboxSrc(asset.previewUrl ?? null)
+                                      }
+                                    }}
+                                  />
+                                ) : isMarkdown ? (
+                                  <div
+                                    role="button"
+                                    tabIndex={0}
+                                    className="flex h-8 w-8 cursor-pointer items-center justify-center rounded bg-primary-50 text-primary-600 transition-colors hover:bg-primary-100 dark:bg-primary-900/30 dark:text-primary-400 dark:hover:bg-primary-900/50"
+                                    onClick={() => handlePreviewMarkdown(asset)}
+                                    onKeyDown={(e) => {
+                                      if (e.key === 'Enter' || e.key === ' ') {
+                                        e.preventDefault()
+                                        handlePreviewMarkdown(asset)
+                                      }
+                                    }}
+                                    title={t('conversation.input.previewMarkdown')}
+                                  >
+                                    {mdPreviewLoading ? (
+                                      <Icon name="loading" className="h-4 w-4 animate-spin" />
+                                    ) : (
+                                      <Icon name="fileText" className="h-4 w-4" />
+                                    )}
+                                  </div>
+                                ) : (
+                                  <div className="flex h-8 w-8 items-center justify-center rounded bg-neutral-200 dark:bg-neutral-700">
+                                    <WorkspaceFileIcon filename={asset.name} className="h-4 w-4" />
+                                  </div>
+                                )}
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex items-center gap-1">
+                                    <div className="max-w-[140px] truncate text-xs font-medium text-neutral-600 dark:text-neutral-300">
+                                      {asset.name}
+                                    </div>
+                                    {/* OCR status indicator */}
+                                    {(asset.ocrStatus === 'loading' ||
+                                      asset.ocrStatus === 'processing') && (
+                                      <Icon
+                                        name="loading"
+                                        className="h-3 w-3 shrink-0 animate-spin text-primary-500"
+                                      />
+                                    )}
+                                  </div>
+                                  <div className="text-[10px] text-neutral-500 dark:text-neutral-400">
+                                    {formatFileSize(asset.size)}
+                                    {asset.ocrStatus === 'done' &&
+                                      asset.ocrText &&
+                                      ` · ${t('conversation.input.ocrSuccess')}`}
+                                    {asset.ocrStatus === 'failed' &&
+                                      ` · ${t('conversation.input.ocrFailed')}`}
+                                    {asset.ocrStatus === 'timeout' &&
+                                      ` · ${t('conversation.input.ocrTimeout')}`}
+                                  </div>
+                                </div>
+                              </>
+                            )}
                             <button
                               type="button"
-                              onClick={sendState.onCancel}
-                              aria-label={sendState.cancelTitle}
-                              className="flex h-8 w-8 items-center justify-center rounded-xl bg-red-600 text-white shadow-sm transition-colors hover:bg-red-700"
+                              className="shrink-0 rounded p-1 opacity-60 transition-opacity hover:bg-neutral-200 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1 dark:hover:bg-neutral-600"
+                              onClick={() => removeAsset(asset.id)}
+                              aria-label={`Remove ${asset.name}`}
                             >
-                              <Icon name="stop" className="h-3.5 w-3.5" strokeWidth={2.5} filled />
+                              <Icon name="close" className="h-4 w-4" />
                             </button>
-                          </span>
-                        </TooltipTrigger>
-                        <TooltipContent side="top" sideOffset={6}>
-                          {sendState.cancelTitle}
-                        </TooltipContent>
-                      </Tooltip>
-                      {!sendState.isSendDisabled && (
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+
+            {/* Primary toolbar row — a single "+" aggregate menu on the left
+            (attach · @ · # · /), send/stop on the right. High-frequency input
+            actions only; run-configuration pills live in the attached footer
+            tray below so this row stays quiet. */}
+            <TooltipProvider delayDuration={250}>
+              <div className="flex min-w-0 items-center justify-between gap-1 px-1.5 pb-2 pt-0.5">
+                {/* Left group: only the "+" insert menu (and any leading
+                  accessory) — run-configuration pills live in the footer. */}
+                <div className="flex min-w-0 items-center gap-0.5">
+                  <ComposerAddMenu
+                    onAttach={() => fileInputRef.current?.click()}
+                    onMentionAgent={() => insertTrigger('@')}
+                    onMentionFile={onSearchFiles ? () => insertTrigger('#') : undefined}
+                    onSlashCommand={() => insertTrigger('/')}
+                    onCapturePage={onCapturePage}
+                    disabled={disabled}
+                  />
+                  {leadingAccessory && (
+                    <div className="flex items-center gap-0.5">{leadingAccessory}</div>
+                  )}
+                </div>
+                {sendState && (
+                  <div className="flex min-w-0 flex-1 items-center justify-end gap-1 pr-1">
+                    {beforeSendAccessory && (
+                      <div className="flex min-w-0 items-center gap-0.5">{beforeSendAccessory}</div>
+                    )}
+                    {sendState.isProcessing ? (
+                      <>
                         <Tooltip>
                           <TooltipTrigger asChild>
                             <span className="inline-flex">
                               <button
                                 type="button"
-                                onClick={sendState.onSend}
-                                aria-label={sendState.sendTitle}
-                                className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary-600 text-white shadow-sm transition-colors hover:bg-primary-700"
+                                onClick={sendState.onCancel}
+                                aria-label={sendState.cancelTitle}
+                                className="flex h-8 w-8 items-center justify-center rounded-xl bg-red-600 text-white shadow-sm transition-colors hover:bg-red-700"
                               >
-                                <Icon name="send" className="h-4 w-4" />
+                                <Icon
+                                  name="stop"
+                                  className="h-3.5 w-3.5"
+                                  strokeWidth={2.5}
+                                  filled
+                                />
                               </button>
                             </span>
                           </TooltipTrigger>
                           <TooltipContent side="top" sideOffset={6}>
-                            {sendState.sendTitle}
+                            {sendState.cancelTitle}
                           </TooltipContent>
                         </Tooltip>
-                      )}
-                    </>
-                  ) : (
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <span className="inline-flex">
-                          <button
-                            type="button"
-                            onClick={sendState.onSend}
-                            disabled={sendState.isSendDisabled}
-                            aria-label={sendState.sendTitle}
-                            data-ready={sendState.isSendDisabled ? 'false' : 'true'}
-                            className="flex h-8 w-8 items-center justify-center rounded-xl bg-neutral-100 text-neutral-400 shadow-sm transition-colors hover:bg-neutral-200 disabled:cursor-not-allowed data-[ready=true]:bg-primary-600 data-[ready=true]:text-white data-[ready=true]:hover:bg-primary-700 dark:bg-neutral-800 dark:text-neutral-500 dark:hover:bg-neutral-700"
-                          >
-                            <Icon name="send" className="h-4 w-4" />
-                          </button>
-                        </span>
-                      </TooltipTrigger>
-                      <TooltipContent side="top" sideOffset={6}>
-                        {sendState.sendTitle}
-                      </TooltipContent>
-                    </Tooltip>
-                  )}
-                </div>
-              )}
+                        {!sendState.isSendDisabled && (
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <span className="inline-flex">
+                                <button
+                                  type="button"
+                                  onClick={sendState.onSend}
+                                  aria-label={sendState.sendTitle}
+                                  className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary-600 text-white shadow-sm transition-colors hover:bg-primary-700"
+                                >
+                                  <Icon name="send" className="h-4 w-4" />
+                                </button>
+                              </span>
+                            </TooltipTrigger>
+                            <TooltipContent side="top" sideOffset={6}>
+                              {sendState.sendTitle}
+                            </TooltipContent>
+                          </Tooltip>
+                        )}
+                      </>
+                    ) : (
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <span className="inline-flex">
+                            <button
+                              type="button"
+                              onClick={sendState.onSend}
+                              disabled={sendState.isSendDisabled}
+                              aria-label={sendState.sendTitle}
+                              data-ready={sendState.isSendDisabled ? 'false' : 'true'}
+                              className="flex h-8 w-8 items-center justify-center rounded-xl bg-neutral-100 text-neutral-400 shadow-sm transition-colors hover:bg-neutral-200 disabled:cursor-not-allowed data-[ready=true]:bg-primary-600 data-[ready=true]:text-white data-[ready=true]:hover:bg-primary-700 dark:bg-neutral-800 dark:text-neutral-500 dark:hover:bg-neutral-700"
+                            >
+                              <Icon name="send" className="h-4 w-4" />
+                            </button>
+                          </span>
+                        </TooltipTrigger>
+                        <TooltipContent side="top" sideOffset={6}>
+                          {sendState.sendTitle}
+                        </TooltipContent>
+                      </Tooltip>
+                    )}
+                  </div>
+                )}
+              </div>
+            </TooltipProvider>
+          </div>
+
+          {/* Attached footer tray — run-configuration pills share the outer
+              shell with the input card; no gap or separate border, so the
+              composer reads as one control surface. */}
+          {footerPills && (
+            <div className="flex min-w-0 items-center gap-0.5 overflow-x-auto py-1.5 pl-1 pr-2 [scrollbar-width:none] sm:gap-1 sm:pl-1.5 sm:pr-2.5 [&::-webkit-scrollbar]:hidden">
+              {footerPills}
             </div>
-          </TooltipProvider>
+          )}
         </div>
 
         {/* Mention suggestions dropdown – rendered by tiptap suggestion plugin */}

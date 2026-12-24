@@ -170,6 +170,8 @@ export interface SettingsState {
 
   // Image generation model (persisted)
   imageGenModel: string
+  // Image generation provider (persisted). Empty string = follow the current chat provider.
+  imageGenProvider: string
   // Image generation aspect ratio (persisted), e.g. "1:1", "16:9"
   imageGenAspectRatio: string
 
@@ -209,6 +211,7 @@ export interface SettingsState {
   setEnableThinking: (v: boolean) => void
   setThinkingLevel: (v: ExtendedThinkingLevel) => void
   setImageGenModel: (v: string) => void
+  setImageGenProvider: (v: string) => void
   setImageGenAspectRatio: (v: string) => void
   setEnableWebMCP: (v: boolean) => void
   setSnapshotHighWatermark: (n: number) => void
@@ -1046,6 +1049,7 @@ export const useSettingsStore = create<SettingsState, [['zustand/persist', unkno
       modelOverridesByWorkspace: {},
       lastUsedModelByProvider: {},
       imageGenModel: 'google/gemini-2.5-flash-image',
+      imageGenProvider: '',
       imageGenAspectRatio: '1:1',
       pinnedModelsByProvider: {},
       pinnedSeenByProvider: {},
@@ -1168,6 +1172,9 @@ export const useSettingsStore = create<SettingsState, [['zustand/persist', unkno
         const updates: Partial<SettingsState> = {
           customProviders: remaining,
         }
+        if (get().imageGenProvider === providerId) {
+          updates.imageGenProvider = ''
+        }
         if (wasActive) {
           const fallback = remaining[0]
           if (fallback) {
@@ -1263,6 +1270,7 @@ export const useSettingsStore = create<SettingsState, [['zustand/persist', unkno
       setEnableThinking: (enableThinking) => set({ enableThinking }),
       setThinkingLevel: (thinkingLevel) => set({ thinkingLevel }),
       setImageGenModel: (imageGenModel) => set({ imageGenModel }),
+      setImageGenProvider: (imageGenProvider) => set({ imageGenProvider }),
       setImageGenAspectRatio: (imageGenAspectRatio) => set({ imageGenAspectRatio }),
       setEnableWebMCP: (enableWebMCP) => set({ enableWebMCP }),
       setSnapshotHighWatermark: (snapshotHighWatermark) => {
@@ -1748,6 +1756,7 @@ export const useSettingsStore = create<SettingsState, [['zustand/persist', unkno
         modelOverridesByWorkspace: state.modelOverridesByWorkspace,
         lastUsedModelByProvider: state.lastUsedModelByProvider,
         imageGenModel: state.imageGenModel,
+        imageGenProvider: state.imageGenProvider,
         imageGenAspectRatio: state.imageGenAspectRatio,
         pinnedModelsByProvider: state.pinnedModelsByProvider,
         pinnedSeenByProvider: state.pinnedSeenByProvider,
@@ -1907,6 +1916,7 @@ interface PersistedSettingsState {
   modelOverridesByWorkspace: Record<string, WorkspaceModelOverride>
   lastUsedModelByProvider: Partial<Record<LLMProviderType, string>>
   imageGenModel: string
+  imageGenProvider: string
   imageGenAspectRatio: string
   pinnedModelsByProvider: Record<string, string[]>
   pinnedSeenByProvider: Record<string, string[]>
@@ -1982,6 +1992,7 @@ function restoreCurrentSnapshotToStorage(): void {
       lastUsedModelByProvider:
         current.lastUsedModelByProvider as PersistedSettingsState['lastUsedModelByProvider'],
       imageGenModel: current.imageGenModel as string,
+      imageGenProvider: (current.imageGenProvider as string) ?? '',
       imageGenAspectRatio: current.imageGenAspectRatio as string,
       pinnedModelsByProvider:
         current.pinnedModelsByProvider as PersistedSettingsState['pinnedModelsByProvider'],

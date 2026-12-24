@@ -357,6 +357,10 @@ export const ToolCallDisplay = memo(function ToolCallDisplay(props: ToolCallDisp
   // ── 4. Registry lookup → tool-specific renderer ──
   const renderer = getRenderer(toolName)
   if (renderer) {
+    const inline = renderer.Inline?.(ctx)
+    if (inline != null) {
+      return <div className={props.bare ? 'min-w-0 text-xs' : 'my-1.5'}>{inline}</div>
+    }
     return (
       <>
         <div

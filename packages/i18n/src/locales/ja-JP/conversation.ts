@@ -317,6 +317,15 @@ truncated: "応答が長さ上限に達したため切り詰められました�
     // 画像生成（旧 /image コマンドは削除されました —— 画像生成は Agent の generate_image ツールで行います）
     imageGen: {
       downloadImage: "画像をダウンロード",
+      generating: "画像を生成中…",
+      generationFailed: "画像の生成に失敗しました",
+      generationFailedShort: "失敗",
+      noImageOutput: "画像が出力されませんでした",
+      imageNotFound: "画像が見つかりません：{name}",
+      generatedImageAlt: "生成された画像",
+      imageReady: "画像",
+      imageCount: "画像 {count} 枚",
+      imageOfTotal: "{index}/{total} 枚目",
       migrationHint: "画像生成に /image コマンドは不要です —— 必要な画像をそのまま説明（例：「オレンジ色の猫を描いて」）すれば、Agent が生成します",
       quickChip: {
         label: "画像を生成",
@@ -339,6 +348,15 @@ truncated: "応答が長さ上限に達したため切り詰められました�
       searchPlaceholder: "モデルを検索...",
       noModelFound: "一致するモデルがありません",
       aspectRatioLabel: "アスペクト比",
+      /** Image provider selector: pin a dedicated image generation provider. */
+      providerLabel: "画像生成プロバイダー",
+      followCurrentProvider: "現在のチャットプロバイダーに従う",
+      manualModelPlaceholder: "画像モデル ID を入力",
+      manualModelApply: "使用",
+      fixedCodexModelHint:
+        "Codex の画像生成モデルは gpt-image-2 で固定です。下のアスペクト比のみ選択できます。",
+      selectProviderPlaceholder: "画像生成プロバイダーを選択",
+      configureHint: "画像生成プロバイダーを選ぶと画像生成を利用できます。",
     },
     readImage: {
       label: "AI が読み取った画像",

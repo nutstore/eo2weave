@@ -808,11 +808,12 @@ export function ConversationView({
                       />
                     </div>
                   }
-                  toolbarPills={
+                  footerPills={
                     <>
-                      {/* Authorized folders sit left of the agent pill — the
-                        "what can it read / who does it run as" pair. Direct
-                        chats have no folder semantics, so it is omitted. */}
+                      {/* Run-configuration pills sit in the composer's attached
+                        footer tray. Authorized folders sit left of the agent
+                        pill — the "what can it read / who does it run as" pair.
+                        Direct chats have no folder semantics, so it is omitted. */}
                       {!isDirect && <FolderSelector />}
                       <AgentDropdown
                         allAgents={allAgents}

@@ -18,6 +18,7 @@ import { formatErrorForUser, withAutoRetry } from './error-handling'
 import { isToolAllowedInMode, isToolAllowedInDirectMode, type AgentMode } from '@/agent/agent-mode'
 import { getToolPolicy, type ToolPolicy } from './policy-engine'
 import { useSettingsStore } from '@/store/settings.store'
+import { credentialRegistry } from '@/agent/providers/credential-state'
 import { useExtensionStore } from '@/store/extension.store'
 import { isMobileDeviceForExtension } from '@/lib/extension-distribution'
 
@@ -829,7 +830,6 @@ let imageGenListenerSetup = false
 // ─── Tool change notification (for UI reactivity) ─────────────────────────────
 
 const toolChangeListeners = new Set<() => void>()
-let toolChangeVersion = 0
 
 /** Subscribe to tool registration/unregistration changes. Returns unsubscribe fn. */
 export function onToolsChanged(listener: () => void): () => void {
@@ -837,9 +837,7 @@ export function onToolsChanged(listener: () => void): () => void {
   return () => toolChangeListeners.delete(listener)
 }
 
-
 function notifyToolsChanged(): void {
-  toolChangeVersion++
   for (const listener of toolChangeListeners) {
     try {
       listener()
@@ -864,6 +862,27 @@ function ensureImageGenListener(): void {
     }
   })
 
+  let credentialUnsubscribe: (() => void) | undefined
+  let boundImageCredentialKey: string | undefined
+  const bindImageCredential = () => {
+    const settings = useSettingsStore.getState()
+    const provider = settings.imageGenProvider || settings.providerType
+    const config = settings.getEffectiveProviderConfig(provider)
+    const nextKey = config?.apiKeyProviderKey
+    if (boundImageCredentialKey === nextKey) return
+    credentialUnsubscribe?.()
+    credentialUnsubscribe = undefined
+    boundImageCredentialKey = nextKey
+    if (!nextKey) return
+    credentialUnsubscribe = credentialRegistry.subscribe(nextKey, () => {
+      if (!instance) return
+      const had = instance.has('generate_image')
+      instance.registerImageGenTool()
+      if (had !== instance.has('generate_image')) notifyToolsChanged()
+    })
+  }
+  bindImageCredential()
+
   useExtensionStore.subscribe((state, prev) => {
     if (state.status !== prev.status && instance) {
       const had = instance.has('generate_image')
@@ -872,10 +891,16 @@ function ensureImageGenListener(): void {
     }
   })
 
-  // Re-check image gen availability when provider changes
-  // (e.g. switching from OpenRouter to Codex OAuth should unregister generate_image)
+  // Re-check image gen availability when the chat provider or the dedicated
+  // image provider/model changes (e.g. switching from OpenRouter to Codex OAuth
+  // should unregister generate_image)
   useSettingsStore.subscribe((state, prev) => {
-    if (state.providerType !== prev.providerType) {
+    if (
+      state.providerType !== prev.providerType ||
+      state.imageGenProvider !== prev.imageGenProvider ||
+      state.imageGenModel !== prev.imageGenModel
+    ) {
+      bindImageCredential()
       if (instance) {
         const had = instance.has('generate_image')
         instance.registerImageGenTool()

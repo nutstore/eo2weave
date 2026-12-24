@@ -287,7 +287,7 @@ vi.mock('../agent/AgentRichInput', async () => {
   const MockAgentRichInput = ({
     leadingAccessory,
     beforeSendAccessory,
-    toolbarPills,
+    footerPills,
     onCapturePage,
     initialText,
     onDraftRestored,
@@ -298,7 +298,7 @@ vi.mock('../agent/AgentRichInput', async () => {
   }: {
     leadingAccessory?: ReactNode
     beforeSendAccessory?: ReactNode
-    toolbarPills?: ReactNode
+    footerPills?: ReactNode
     onCapturePage?: () => void
     initialText?: string
     onDraftRestored?: () => void
@@ -359,7 +359,7 @@ vi.mock('../agent/AgentRichInput', async () => {
         )}
         {beforeSendAccessory}
         {leadingAccessory}
-        {toolbarPills}
+        {footerPills}
         {/* Render the REAL ComposerAddMenu rather than synthesizing a capture
             button. The previous stub exposed `onCapturePage` directly, so the
             "captures a screenshot" test kept passing even if ComposerAddMenu

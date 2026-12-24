@@ -218,17 +218,17 @@ vi.mock('../AssistantTurnBubble', () => ({
 
 vi.mock('../AgentRichInput', () => ({
   // The composer renders its accessory slots (context ring, model controls,
-  // agent/mode pills) as props, so the stand-in must render them — otherwise
-  // these tests would pass by asserting on nothing.
+  // footer run-config pills) as props, so the stand-in must render them —
+  // otherwise these tests would pass by asserting on nothing.
   AgentRichInput: ({
     beforeSendAccessory,
-    toolbarPills,
+    footerPills,
   }: {
     beforeSendAccessory?: React.ReactNode
-    toolbarPills?: React.ReactNode
+    footerPills?: React.ReactNode
   }) => (
     <div data-testid="agent-rich-input">
-      {toolbarPills}
+      {footerPills}
       {beforeSendAccessory}
     </div>
   ),

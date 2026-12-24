@@ -29,7 +29,11 @@ vi.mock('@/agent/providers/model-store', () => ({
 
 vi.mock('@/store/settings.store', () => ({
   useSettingsStore: (selector: (s: Record<string, unknown>) => unknown) =>
-    selector({ imageGenModel: 'test/image-model', providerType: 'openrouter' }),
+    selector({
+      imageGenModel: 'test/image-model',
+      imageGenProvider: '',
+      providerType: 'openrouter',
+    }),
 }))
 
 vi.mock('@/store/workspace-preferences.store', () => ({
