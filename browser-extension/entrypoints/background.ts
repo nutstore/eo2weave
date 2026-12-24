@@ -3368,17 +3368,13 @@ export default defineBackground(() => {
           // direct/legacy callers, but never lose the current action field.
           const nestedPayload = message.payload as Record<string, any> | undefined
           const action = (message.action ?? nestedPayload?.action) as string
-          const allowedActions = new Set([
-            'ping', 'list_scopes', 'pick_folder', 'remove_scope',
-            'stat_file', 'list_dir', 'read_file', 'read_file_at',
-            'write_file', 'write_file_at', 'delete_file',
-            'check_policy', 'exec_sync',
-            'get_execpolicy', 'set_execpolicy',
-            // Background process management
-            'exec_start', 'exec_logs', 'exec_status', 'exec_stop', 'exec_list',
-          ])
-          if (!action || !allowedActions.has(action)) {
-            sendResponse({ ok: false, error: `action not allowed: ${action || '(empty)'}` })
+          // No per-action allowlist here: the trusted-sender check above is the
+          // boundary, and the host's own dispatch is authoritative for which
+          // actions exist (it answers `unknown action: <name>`). Keeping a copy
+          // of that table in the extension only drifts from the host and makes
+          // an older extension build reject newer host actions.
+          if (!action) {
+            sendResponse({ ok: false, error: 'action not allowed: (empty)' })
             return
           }
           try {
