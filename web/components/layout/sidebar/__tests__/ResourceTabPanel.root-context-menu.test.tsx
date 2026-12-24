@@ -188,6 +188,13 @@ describe('ResourceTabPanel — root-row context menu', () => {
     await waitFor(() => expect(mocks.toastError).toHaveBeenCalledWith('projectRoots.toggleFailed'))
   })
 
+  it('hides permission restoration when no project is active', async () => {
+    const user = userEvent.setup()
+    renderPanel([{ ...readyRoot, status: 'needs_user_activation' }], null)
+    await openRootMenu(user)
+    expect(screen.queryByRole('menuitem', { name: 'projectRoots.restorePermission' })).toBeNull()
+  })
+
   it('offers permission restoration only for roots that need activation', async () => {
     const user = userEvent.setup()
     mocks.restoreRootPermission.mockResolvedValue(true)

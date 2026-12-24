@@ -54,6 +54,7 @@ const RootFileTreePanel = memo(function RootFileTreePanel({
   onRemoveRoot,
   onToggleReadOnly,
   onRestorePermission,
+  activeProjectId,
   nativeHostAvailable,
   collapsed,
   onToggleCollapse,
@@ -78,6 +79,8 @@ const RootFileTreePanel = memo(function RootFileTreePanel({
   onRemoveRoot: (root: RootInfo, anchor: HTMLElement | null) => void
   onToggleReadOnly: (root: RootInfo) => void
   onRestorePermission: (root: RootInfo) => void
+  /** Gates the restore item: restoring needs the project the root belongs to */
+  activeProjectId: string | null
   /** Whether the native host answered its last ping (gates OS-level actions) */
   nativeHostAvailable: boolean
   collapsed: boolean
@@ -344,7 +347,7 @@ const RootFileTreePanel = memo(function RootFileTreePanel({
               {t('projectRoots.referenceInChat')}
             </ContextMenuItem>
             <ContextMenuSeparator />
-            {needsActivation && (
+            {needsActivation && !!activeProjectId && (
               <ContextMenuItem
                 onClick={() => void onRestorePermission(root)}
                 className="text-amber-700 focus:bg-amber-50 focus:text-amber-700 dark:text-amber-400 dark:focus:bg-amber-900/20 dark:focus:text-amber-400"
@@ -825,6 +828,7 @@ export const ResourceTabPanel = memo(function ResourceTabPanel({
                   onRemoveRoot={handleRemoveRoot}
                   onToggleReadOnly={handleToggleReadOnly}
                   onRestorePermission={handleRestorePermission}
+                  activeProjectId={activeProjectId}
                   nativeHostAvailable={nativeHostAvailable}
                   collapsed={collapsedRoots.has(root.name)}
                   onToggleCollapse={handleToggleCollapse}
