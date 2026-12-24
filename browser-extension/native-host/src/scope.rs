@@ -3,8 +3,10 @@
 //! Security model:
 //!   - The web page / Agent NEVER sees real disk paths — only `scope_id`.
 //!   - Real path mapping lives in `~/.creatorweave/native-host-scopes.json`.
-//!   - Four-layer defense:
-//!     1. Extension-side action whitelist + field forwarding
+//!   - Defense layers:
+//!     1. Extension-side trusted-sender gate: only the EO2Weave web app
+//!        origins and the extension's own pages may issue `native_host_call`
+//!        (no per-action allowlist — the host's dispatch is authoritative)
 //!     2. Web tool layer rejects absolute paths
 //!     3. Host-side canonicalize + starts_with (this module)
 //!     4. Search results re-validated against scope

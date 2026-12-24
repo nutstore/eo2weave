@@ -79,9 +79,10 @@ fn spawn_detached(program: &str, args: &[String], cwd: &Path) -> Result<(), Stri
 
 // ── Per-platform argv (pure, unit-testable) ───────────────────────────────
 
-/// True when the leaf name of `path` contains a comma. Not cfg-gated so the
-/// decision is unit-testable on every platform; only the Explorer fallback
-/// that consumes it lives behind cfg(windows).
+/// True when the leaf name of `path` contains a comma. Only consumed by the
+/// Windows Explorer argv, but kept non-gated (and referenced from a test on
+/// every platform) so the decision is unit-testable everywhere.
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 fn leaf_name_has_comma(path: &Path) -> bool {
     path.file_name()
         .map(|name| name.to_string_lossy().contains(','))
