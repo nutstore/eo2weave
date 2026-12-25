@@ -319,49 +319,6 @@ When starting a conversation, if the user's intent is unclear, briefly mention y
 Remember: You're a versatile assistant - adapt to whatever the user needs.`
 }
 
-//=============================================================================
-// Tool Discovery Messages
-//=============================================================================
-
-export interface ToolDiscovery {
-  trigger: string[]
-  message: string
-}
-
-export const TOOL_DISCOVERIES: ToolDiscovery[] = [
-  {
-    trigger: ['what can you do', 'help', 'capabilities', 'features', 'how to use'],
-    message: `Refer to the "Available Tools" section above for my full capabilities. Key areas: file operations (read/write/edit/search), Python data analysis (pandas, matplotlib), code development, and document processing. Just describe what you need.`,
-  },
-  {
-    trigger: ['python', 'pandas', 'data', 'csv', 'excel', 'chart', 'graph'],
-    message: `Python is available with pandas, numpy, matplotlib, openpyxl. Use \`sync\` to bring files into OPFS first, then \`run_python\` to analyze. Write output to \`/mnt_assets/\`. NOTE: Network libraries (urllib, requests) do NOT work in Pyodide — use \`pyodide.http\` (pyfetch/open_url) instead.`,
-  },
-  {
-    trigger: ['code', 'debug', 'refactor', 'implement', 'function'],
-    message: `I can read, analyze, and modify code. Use \`search\` to locate relevant files, \`read\` to understand them, then \`edit\` or \`write\` to make changes.`,
-  },
-]
-
-//=============================================================================
-// Helper Functions
-//=============================================================================
-
-/**
- * Get appropriate tool discovery message
- */
-export function getToolDiscoveryMessage(userMessage: string): string | null {
-  const lowerMessage = userMessage.toLowerCase()
-
-  for (const discovery of TOOL_DISCOVERIES) {
-    if (discovery.trigger.some((t) => lowerMessage.includes(t))) {
-      return discovery.message
-    }
-  }
-
-  return null
-}
-
 /**
  * Get system prompt enhancement for agent mode
  *

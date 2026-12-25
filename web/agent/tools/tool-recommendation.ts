@@ -500,39 +500,3 @@ export function getRecommendationEngine(): RecommendationEngine {
   }
   return instance
 }
-
-//=============================================================================
-// Helper Functions
-//=============================================================================
-
-/**
- * Get tool discovery message for first-time users
- */
-export function getToolDiscoveryMessage(): string {
-  const engine = getRecommendationEngine()
-  const allTools = engine.getAllTools()
-
-  let output = `## Available Tools\n\n`
-
-  for (const [category, tools] of Object.entries(allTools)) {
-    if (tools.length === 0) continue
-
-    const categoryNames: Record<string, string> = {
-      discovery: '🔍 File Discovery',
-      reading: '📖 File Reading',
-      writing: '✏️ File Writing',
-      search: '🔎 Content Search',
-      analysis: '📊 Data Analysis',
-      batch: '📦 Batch Operations',
-    }
-
-    output += `### ${categoryNames[category]}\n`
-    for (const tool of tools) {
-      output += `- **${tool.displayName}**: ${tool.reason}\n`
-      output += `  Example: \`${tool.example}\`\n`
-    }
-    output += '\n'
-  }
-
-  return output
-}
