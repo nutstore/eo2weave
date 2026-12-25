@@ -1,6 +1,3 @@
-import { messagesToChatMessages, type ChatMessage } from '../llm/llm-provider'
-import type { Message } from '../message-types'
-import type { ContextManager } from '../context-manager'
 import { isToolEnvelopeV2 } from '../tools/tool-envelope'
 import { isExpectedAgentAbort } from '@/lib/agent-abort'
 
@@ -11,15 +8,6 @@ export interface ContextOverflowPayload {
   historyTokens: number
   toolResultTokens: number
   totalInputTokens: number
-}
-
-export interface EnsureLatestToolResultFitsContextInput {
-  internalMessages: Message[]
-  trimmedMessages: ChatMessage[]
-  maxContextTokens: number
-  reserveTokens: number
-  contextManager: ContextManager
-  estimateTokens: (messages: ChatMessage[]) => number
 }
 
 /**
@@ -257,70 +245,6 @@ export function buildContextOverflowError(payload: ContextOverflowPayload): Erro
         'For search: use max_results parameter. For read: use start_line and line_count parameters.',
     })
   )
-}
-
-export function ensureLatestToolResultFitsContext(
-  input: EnsureLatestToolResultFitsContextInput
-): ChatMessage[] {
-  const latestTool = [...input.internalMessages].reverse().find((msg) => msg.role === 'tool')
-  if (!latestTool || !latestTool.toolCallId) return input.trimmedMessages
-
-  const toolStillIncluded = input.trimmedMessages.some(
-    (msg) =>
-      msg.role === 'tool' &&
-      msg.tool_call_id === latestTool.toolCallId &&
-      typeof msg.content === 'string' &&
-      msg.content === latestTool.content
-  )
-  if (toolStillIncluded) return input.trimmedMessages
-
-  const allMessages = messagesToChatMessages(input.internalMessages)
-  const historyOnlyMessages = messagesToChatMessages(
-    input.internalMessages.filter((msg) => msg.id !== latestTool.id)
-  )
-  const totalInputTokens = input.estimateTokens(allMessages)
-  const historyTokens = input.estimateTokens(historyOnlyMessages)
-  const toolResultTokens = Math.max(0, totalInputTokens - historyTokens)
-  const inputBudget = Math.max(1, input.maxContextTokens - input.reserveTokens)
-
-  // First fallback: degrade the latest tool result to a compact summary message,
-  // then retry trimming without summary generation.
-  const degradedToolContent = JSON.stringify({
-    tool_result_truncated: true,
-    toolCallId: latestTool.toolCallId,
-    toolName: latestTool.name,
-    originalToolTokens: toolResultTokens,
-    note: 'too_large',
-  })
-
-  const degradedInternalMessages = input.internalMessages.map((msg) =>
-    msg.id === latestTool.id ? { ...msg, content: degradedToolContent } : msg
-  )
-  const retrimmedMessages = input.contextManager.trimMessages(
-    messagesToChatMessages(degradedInternalMessages),
-    { createSummary: false }
-  ).messages
-
-  const degradedToolIncluded = retrimmedMessages.some(
-    (msg) =>
-      msg.role === 'tool' &&
-      msg.tool_call_id === latestTool.toolCallId &&
-      typeof msg.content === 'string' &&
-      msg.content === degradedToolContent
-  )
-  if (degradedToolIncluded) {
-    return retrimmedMessages
-  }
-
-  // If even degraded content cannot fit, fail explicitly.
-  throw buildContextOverflowError({
-    maxContextLimit: input.maxContextTokens,
-    reserveTokens: input.reserveTokens,
-    inputBudget,
-    historyTokens,
-    toolResultTokens,
-    totalInputTokens,
-  })
 }
 
 export async function truncateLargeToolResult(
