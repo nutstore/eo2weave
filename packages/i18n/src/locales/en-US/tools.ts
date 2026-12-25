@@ -63,7 +63,6 @@ export const tools = {
     convertFilesDesc: 'Convert file formats',
   },
 
-  // SmartSuggestions
   smartSuggestions: 'Smart Suggestions',
   dropFilesToAnalyze: 'Drop files to analyze',
   selectFolderForSuggestions: 'Select a folder to get personalized suggestions',
@@ -74,14 +73,12 @@ export const tools = {
   selectProjectFolderShort: 'Select Project Folder',
   selectFolderToAnalyzeShort: 'Choose a folder to analyze',
 
-  // InlineSuggestions
   showAvailableTools: 'Show me all available tools and capabilities',
   findFilesMatchingPattern: 'Find all files matching a pattern',
   searchTextInsideFiles: 'Search for text inside files',
   analyzeProjectStructure: 'Analyze the project structure',
   explainHowCodeWorks: 'Explain how the code works',
 
-  // ToolRecommendations
   recommendedTools: 'Recommended Tools',
   basedOnMessage: 'Based on your message, these tools might help',
   toolSuggestion: '{count} tool suggestion',

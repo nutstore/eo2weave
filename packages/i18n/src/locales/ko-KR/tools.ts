@@ -63,7 +63,6 @@ export const tools = {
     convertFilesDesc: '파일 형식 변환',
   },
 
-  // SmartSuggestions
   smartSuggestions: '스마트 제안',
   dropFilesToAnalyze: '파일을 드롭하여 분석',
   selectFolderForSuggestions: '폴더를 선택하여 맞춤 제안 받기',
@@ -74,14 +73,12 @@ export const tools = {
   selectProjectFolderShort: '프로젝트 폴더 선택',
   selectFolderToAnalyzeShort: '분석할 폴더 선택',
 
-  // InlineSuggestions
   showAvailableTools: '사용 가능한 모든 도구 및 기능 표시',
   findFilesMatchingPattern: '패턴과 일치하는 파일 찾기',
   searchTextInsideFiles: '파일 내 텍스트 검색',
   analyzeProjectStructure: '프로젝트 구조 분석',
   explainHowCodeWorks: '코드 작동 방식 설명',
 
-  // ToolRecommendations
   recommendedTools: '추천 도구',
   basedOnMessage: '메시지를 기반으로 이 도구들이 도움이 될 수 있습니다',
   toolSuggestion: '{count}개 도구 제안',

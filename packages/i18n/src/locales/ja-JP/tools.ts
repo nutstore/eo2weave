@@ -63,7 +63,6 @@ export const tools = {
     convertFilesDesc: 'ファイル形式を変換',
   },
 
-  // SmartSuggestions
   smartSuggestions: 'スマート提案',
   dropFilesToAnalyze: 'ファイルをドロップして分析',
   selectFolderForSuggestions: 'フォルダを選択してパーソナライズされた提案を取得',
@@ -74,14 +73,12 @@ export const tools = {
   selectProjectFolderShort: 'プロジェクトフォルダを選択',
   selectFolderToAnalyzeShort: '分析するフォルダを選択',
 
-  // InlineSuggestions
   showAvailableTools: '利用可能なすべてのツールと機能を表示',
   findFilesMatchingPattern: 'パターンに一致するファイルを検索',
   searchTextInsideFiles: 'ファイル内のテキストを検索',
   analyzeProjectStructure: 'プロジェクト構造を分析',
   explainHowCodeWorks: 'コードの動作を説明',
 
-  // ToolRecommendations
   recommendedTools: 'おすすめツール',
   basedOnMessage: 'メッセージに基づいて、これらのツールが役立つかもしれません',
   toolSuggestion: '{count} つのツール提案',

@@ -63,7 +63,6 @@ export const tools = {
     convertFilesDesc: '转换文件格式',
   },
 
-  // SmartSuggestions
   smartSuggestions: '智能建议',
   dropFilesToAnalyze: '拖放文件以分析',
   selectFolderForSuggestions: '选择文件夹以获取个性化建议',
@@ -74,7 +73,6 @@ export const tools = {
   selectProjectFolderShort: '选择项目文件夹',
   selectFolderToAnalyzeShort: '选择文件夹以分析',
 
-  // InlineSuggestions
   showAvailableTools: '展示所有可用工具和功能',
   findFilesMatchingPattern: '查找匹配模式的文件',
   searchTextInsideFiles: '在文件内搜索文本',
