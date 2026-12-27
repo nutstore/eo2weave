@@ -14,6 +14,7 @@ import { analyticsConnectionName } from '@/lib/analytics/connection-name'
 import { EXTENSION_LATEST_VERSION } from '@/app-build'
 import { isMobileDeviceForExtension, type GuideMethod } from '@/lib/extension-distribution'
 import { registerDynamicProvider, unregisterDynamicProvider } from '@/agent/providers/types'
+import { compareVersions } from '@/lib/version'
 
 export type ExtensionStatus = 'checking' | 'installed' | 'not_installed' | 'error'
 export type ExtensionInstallType =
@@ -58,20 +59,6 @@ let extensionMetadataPromise: Promise<ExtensionMetadata | null> | null = null
 
 /** Virtual API key for codex-oauth (real token is in the extension) */
 export const CODEX_OAUTH_API_KEY = '__codex_oauth_extension_bridge__'
-
-/** Compare two semver strings. Returns -1 if a < b, 0 if equal, 1 if a > b. */
-function compareVersions(a: string, b: string): number {
-  const pa = a.split('.').map(Number)
-  const pb = b.split('.').map(Number)
-  const len = Math.max(pa.length, pb.length)
-  for (let i = 0; i < len; i++) {
-    const na = pa[i] || 0
-    const nb = pb[i] || 0
-    if (na < nb) return -1
-    if (na > nb) return 1
-  }
-  return 0
-}
 
 /** Minimal view of the extension bridge used by this store. */
 interface ExtensionWebBridge {

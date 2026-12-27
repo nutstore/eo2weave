@@ -1,3 +1,4 @@
+import { compareVersions } from '@/lib/version'
 import { WEBMCP_MIN_CHROME_VERSION } from './constants'
 
 type BrowserKind = 'chrome' | 'edge' | 'other' | 'unknown'
@@ -8,20 +9,6 @@ export interface WebMCPBrowserSupport {
   version: string | null
   isSupported: boolean
   reason: SupportReason
-}
-
-function compareVersions(a: string, b: string): number {
-  const parse = (value: string) => value.split('.').map((part) => parseInt(part, 10) || 0)
-  const aa = parse(a)
-  const bb = parse(b)
-  const maxLength = Math.max(aa.length, bb.length)
-  for (let i = 0; i < maxLength; i++) {
-    const left = aa[i] ?? 0
-    const right = bb[i] ?? 0
-    if (left > right) return 1
-    if (left < right) return -1
-  }
-  return 0
 }
 
 export function detectWebMCPBrowserSupport(
