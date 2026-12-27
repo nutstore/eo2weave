@@ -207,15 +207,6 @@ export function hasReadySubagentReturns(conversationId: string): boolean {
       !task.acknowledged
   )
 }
-
-export function hasRunningAsyncSubagents(conversationId: string): boolean {
-  return Object.values(useSubagentTaskStore.getState().tasks).some(
-    (task) =>
-      task.conversationId === conversationId &&
-      task.isAsync &&
-      (task.status === 'pending' || task.status === 'running')
-  )
-}
 export function retainPendingSubagentPaths(
   conversationId: string,
   pending: ReadonlySet<string>

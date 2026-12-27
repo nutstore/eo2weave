@@ -1,15 +1,6 @@
 import { isToolEnvelopeV2 } from '../tools/tool-envelope'
 import { isExpectedAgentAbort } from '@/lib/agent-abort'
 
-export interface ContextOverflowPayload {
-  maxContextLimit: number
-  reserveTokens: number
-  inputBudget: number
-  historyTokens: number
-  toolResultTokens: number
-  totalInputTokens: number
-}
-
 /**
  * Metadata recorded into the overflow file header so that the calling
  * tool/args/trace can be recovered from the asset file alone (e.g. when
@@ -227,24 +218,6 @@ export async function executeToolWithTimeout(input: ExecuteToolWithTimeoutInput)
     if (timeoutId) clearTimeout(timeoutId)
     for (const cleanup of cleanupListeners) cleanup()
   }
-}
-
-export function buildContextOverflowError(payload: ContextOverflowPayload): Error {
-  return new Error(
-    JSON.stringify({
-      error: 'context_overflow',
-      message:
-        'Tool result is too large for current model context. Use filters like max_results, glob, or start_line to limit the output size.',
-      modelContextLimit: payload.maxContextLimit,
-      reserveTokens: payload.reserveTokens,
-      inputBudget: payload.inputBudget,
-      historyTokens: payload.historyTokens,
-      toolResultTokens: payload.toolResultTokens,
-      totalInputTokens: payload.totalInputTokens,
-      suggestion:
-        'For search: use max_results parameter. For read: use start_line and line_count parameters.',
-    })
-  )
 }
 
 export async function truncateLargeToolResult(

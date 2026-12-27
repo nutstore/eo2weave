@@ -260,11 +260,6 @@ export function generateTemplateId(): string {
   return `tpl_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`
 }
 
-/** Infer the variable name for a node's output */
-export function getNodeVarName(node: FlowNode): string {
-  return node.id
-}
-
 /** Create an empty flow template */
 export function createEmptyTemplate(projectId: string, name = '未命名工作流'): FlowTemplate {
   const now = Date.now()
