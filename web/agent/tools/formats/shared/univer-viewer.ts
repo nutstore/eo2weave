@@ -31,20 +31,21 @@ export async function createReadOnlyUniverViewer(containerId: string, univerData
     ],
   })
 
-  univerAPI.createWorkbook(univerData as any)
-
-  // Set read-only mode after render
+  // Register the read-only handler BEFORE loading the workbook, so a
+  // synchronously-emitted Rendered event cannot be missed.
   univerAPI.addEvent(univerAPI.Event.LifeCycleChanged, ({ stage }: any) => {
     if (stage === univerAPI.Enum.LifecycleStages.Rendered) {
       const fWorkbook = univerAPI.getActiveWorkbook()
       if (fWorkbook) {
         fWorkbook.disableSelection()
-        const permission = fWorkbook.getWorkbookPermission()
-        permission.setReadOnly()
-        permission.setPermissionDialogVisible(false)
+        const permission = fWorkbook.getWorkbookPermission?.()
+        permission?.setReadOnly?.()
+        permission?.setPermissionDialogVisible?.(false)
       }
     }
   })
+
+  univerAPI.createWorkbook(univerData as any)
 
   return univerAPI
 }

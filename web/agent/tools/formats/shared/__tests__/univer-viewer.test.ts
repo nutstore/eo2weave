@@ -104,4 +104,19 @@ describe('createReadOnlyUniverViewer', () => {
     onLifecycle({ stage: 'rendered' })
     expect(mocks.workbook.disableSelection).not.toHaveBeenCalled()
   })
+
+  it('applies read-only mode when the workbook renders while loading', async () => {
+    mocks.univerAPI.createWorkbook.mockImplementationOnce(() => {
+      const onLifecycle = mocks.univerAPI.addEvent.mock.calls[0]?.[1] as
+        | ((event: { stage: string }) => void)
+        | undefined
+      onLifecycle?.({ stage: 'rendered' })
+    })
+
+    await createReadOnlyUniverViewer('xlsx-preview', { id: 'book-sync' })
+
+    expect(mocks.workbook.disableSelection).toHaveBeenCalledTimes(1)
+    expect(mocks.permission.setReadOnly).toHaveBeenCalledTimes(1)
+    expect(mocks.permission.setPermissionDialogVisible).toHaveBeenCalledWith(false)
+  })
 })
