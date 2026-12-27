@@ -422,13 +422,6 @@ export function unregisterLLMGatewayProvider(): void {
 }
 
 /**
- * Check if LLM Gateway is the current active provider
- */
-export function isLLMGatewayActive(providerType: LLMProviderType): boolean {
-  return providerType === LLM_GATEWAY_PROVIDER_TYPE
-}
-
-/**
  * Fetch rate-limit / quota status from the gateway with automatic token
  * management.
  *

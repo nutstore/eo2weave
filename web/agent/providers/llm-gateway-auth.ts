@@ -1317,16 +1317,6 @@ export async function pollDeviceToken(
   }
 }
 
-/**
- * Step 4: Cancel a device authorization session
- */
-export async function cancelDeviceSession(baseURL: string, deviceCode: string): Promise<void> {
-  await gatewayFetch(baseURL, '/v1/auth/device/cancel', {
-    method: 'POST',
-    body: JSON.stringify({ device_code: deviceCode }),
-  })
-}
-
 // ── Token Refresh ──
 
 /**
