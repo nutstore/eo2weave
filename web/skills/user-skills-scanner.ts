@@ -16,6 +16,10 @@ import { copyDirectoryRecursive } from './skill-folder-utils'
 import { Unzip, UnzipInflate, UnzipPassThrough } from 'fflate'
 import { getResourceType, getMimeType, generateResourceId, isTextFile } from './skill-resources'
 import { RESOURCE_LIMITS } from './skill-types'
+import { isNotFoundError } from '@/opfs/utils/not-found-error'
+
+/** Re-export the shared classifier so this module's public API is unchanged. */
+export { isNotFoundError }
 
 const DEV = process.env.NODE_ENV !== 'production'
 
@@ -215,13 +219,6 @@ async function isImportRunUnfinished(runId: string): Promise<boolean> {
     // active rather than risking consumption of a live rollback copy.
     return true
   }
-}
-
-/** True when the error is an OPFS "not found" (absence — not a failure). */
-export function isNotFoundError(e: unknown): boolean {
-  if (e instanceof DOMException && e.name === 'NotFoundError') return true
-  // Test doubles and polyfills may not produce real DOMExceptions.
-  return e instanceof Error && e.message.includes('NotFoundError')
 }
 
 /**

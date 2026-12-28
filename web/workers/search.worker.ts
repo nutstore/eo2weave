@@ -5,8 +5,13 @@
  */
 
 import micromatch from 'micromatch'
-import { isGitIgnored, parseGitIgnore, type GitIgnoreRule } from '@/opfs/native-disk/gitignore-policy'
+import {
+  isGitIgnored,
+  parseGitIgnore,
+  type GitIgnoreRule,
+} from '@/opfs/native-disk/gitignore-policy'
 import { readHandleAncestorRules, readHandleIgnoreRules } from '@/vfs/gitignore-discovery'
+import { isNotFoundErrorByName } from '@/opfs/utils/not-found-error'
 
 interface PendingFileOverlay {
   content?: string
@@ -169,14 +174,16 @@ async function handleSearch(payload: SearchMessage['payload']): Promise<void> {
       try {
         root = await resolveSubdir(directoryHandle, normalizedPath)
       } catch (error) {
-        if (isNotFoundError(error)) {
+        if (isNotFoundErrorByName(error)) {
           // Directory not found on disk — check if it exists as an OPFS-only path
           // (directory created by Python/write but not yet synced to native FS).
           // If overlays have files under this path prefix, treat it as an overlay-only search.
           const prefix = normalizedPath + '/'
-          const hasOverlayFiles = pendingOverlays && Object.keys(pendingOverlays).some(
-            p => (p.startsWith(prefix) || p === normalizedPath) && !pendingOverlays[p]?.deleted
-          )
+          const hasOverlayFiles =
+            pendingOverlays &&
+            Object.keys(pendingOverlays).some(
+              (p) => (p.startsWith(prefix) || p === normalizedPath) && !pendingOverlays[p]?.deleted
+            )
           if (hasOverlayFiles) {
             overlayOnlyDir = normalizedPath
           } else {
@@ -212,7 +219,7 @@ async function handleSearch(payload: SearchMessage['payload']): Promise<void> {
       if (overlay?.deleted) {
         sendResultIfActive({
           results: [],
-        files: [],
+          files: [],
           totalMatches: 0,
           scannedFiles,
           skippedFiles: 0,
@@ -251,7 +258,7 @@ async function handleSearch(payload: SearchMessage['payload']): Promise<void> {
       if (isProbablyBinary(text)) {
         sendResultIfActive({
           results: [],
-        files: [],
+          files: [],
           totalMatches: 0,
           scannedFiles,
           skippedFiles: 1,
@@ -286,15 +293,24 @@ async function handleSearch(payload: SearchMessage['payload']): Promise<void> {
     // Collect overlay paths that are within the search sub-path
     const relevantOverlayPaths: string[] = []
 
-    const inheritedRules = !includeIgnored && normalizedPath
-      ? await readHandleAncestorRules(directoryHandle, normalizedPath)
-      : []
+    const inheritedRules =
+      !includeIgnored && normalizedPath
+        ? await readHandleAncestorRules(directoryHandle, normalizedPath)
+        : []
     if (normalizedPath) rulesByDirectory.set(normalizedPath, inheritedRules)
-    const dirStack: Array<{ dir: FileSystemDirectoryHandle; relPath: string; rules: GitIgnoreRule[] }> = [{ dir: root, relPath: '', rules: inheritedRules }]
+    const dirStack: Array<{
+      dir: FileSystemDirectoryHandle
+      relPath: string
+      rules: GitIgnoreRule[]
+    }> = [{ dir: root, relPath: '', rules: inheritedRules }]
 
     if (pendingOverlays && Object.keys(pendingOverlays).length > 0) {
       for (const overlayPath of Object.keys(pendingOverlays)) {
-        if (normalizedPath && !overlayPath.startsWith(normalizedPath + '/') && overlayPath !== normalizedPath) {
+        if (
+          normalizedPath &&
+          !overlayPath.startsWith(normalizedPath + '/') &&
+          overlayPath !== normalizedPath
+        ) {
           continue
         }
         if (glob && !micromatch.isMatch(overlayPath, glob, { dot: true })) continue
@@ -304,119 +320,120 @@ async function handleSearch(payload: SearchMessage['payload']): Promise<void> {
 
     // Phase 1: Disk traversal — skip if the directory only exists in OPFS overlays
     if (!overlayOnlyDir) {
-    while (dirStack.length > 0) {
-      if (signal.aborted) break
-      if (Date.now() > deadlineAt) {
-        deadlineExceeded = true
-        break
-      }
-
-      const current = dirStack.pop()!
-      let entries: FileSystemHandle[] = []
-      try {
-        for await (const entry of current.dir.values()) {
-          entries.push(entry)
-        }
-      } catch (error) {
-        if (isNotFoundError(error)) {
-          skippedFiles++
-          continue
-        }
-        throw error
-      }
-      const directoryPath = [normalizedPath, current.relPath].filter(Boolean).join('/')
-      const ignorePath = directoryPath ? `${directoryPath}/.gitignore` : '.gitignore'
-      const pendingIgnore = pendingOverlays?.[ignorePath]
-      const rules = !includeIgnored && pendingIgnore
-        ? pendingIgnore.deleted || pendingIgnore.content === undefined
-          ? current.rules
-          : [...current.rules, ...parseGitIgnore(pendingIgnore.content, directoryPath)]
-        : await readHandleIgnoreRules(entries, directoryPath, current.rules, includeIgnored)
-      rulesByDirectory.set(directoryPath, rules)
-      for (const entry of entries) {
+      while (dirStack.length > 0) {
         if (signal.aborted) break
         if (Date.now() > deadlineAt) {
           deadlineExceeded = true
           break
         }
 
-        const rel = current.relPath ? `${current.relPath}/${entry.name}` : entry.name
-        const rootRelativePath = normalizedPath ? `${normalizedPath}/${rel}` : rel
-        if (!includeIgnored && isGitIgnored(rootRelativePath, rules, entry.kind)) {
-          if (entry.kind === 'directory') ignoredDirectories.push(rootRelativePath)
-          else diskSeenPaths.add(rootRelativePath)
-          continue
+        const current = dirStack.pop()!
+        let entries: FileSystemHandle[] = []
+        try {
+          for await (const entry of current.dir.values()) {
+            entries.push(entry)
+          }
+        } catch (error) {
+          if (isNotFoundErrorByName(error)) {
+            skippedFiles++
+            continue
+          }
+          throw error
         }
+        const directoryPath = [normalizedPath, current.relPath].filter(Boolean).join('/')
+        const ignorePath = directoryPath ? `${directoryPath}/.gitignore` : '.gitignore'
+        const pendingIgnore = pendingOverlays?.[ignorePath]
+        const rules =
+          !includeIgnored && pendingIgnore
+            ? pendingIgnore.deleted || pendingIgnore.content === undefined
+              ? current.rules
+              : [...current.rules, ...parseGitIgnore(pendingIgnore.content, directoryPath)]
+            : await readHandleIgnoreRules(entries, directoryPath, current.rules, includeIgnored)
+        rulesByDirectory.set(directoryPath, rules)
+        for (const entry of entries) {
+          if (signal.aborted) break
+          if (Date.now() > deadlineAt) {
+            deadlineExceeded = true
+            break
+          }
 
-        if (entry.kind === 'directory') {
-          if (shouldSkipDir(entry.name, includeIgnored, excludeDirs)) continue
-          dirStack.push({ dir: entry as FileSystemDirectoryHandle, relPath: rel, rules })
-          continue
-        }
+          const rel = current.relPath ? `${current.relPath}/${entry.name}` : entry.name
+          const rootRelativePath = normalizedPath ? `${normalizedPath}/${rel}` : rel
+          if (!includeIgnored && isGitIgnored(rootRelativePath, rules, entry.kind)) {
+            if (entry.kind === 'directory') ignoredDirectories.push(rootRelativePath)
+            else diskSeenPaths.add(rootRelativePath)
+            continue
+          }
 
-        if (glob && !micromatch.isMatch(rel, glob, { dot: true })) continue
+          if (entry.kind === 'directory') {
+            if (shouldSkipDir(entry.name, includeIgnored, excludeDirs)) continue
+            dirStack.push({ dir: entry as FileSystemDirectoryHandle, relPath: rel, rules })
+            continue
+          }
 
-        // Mark this path as seen on disk
-        diskSeenPaths.add(rel)
+          if (glob && !micromatch.isMatch(rel, glob, { dot: true })) continue
 
-        // Check pending overlay for this file
-        const overlay = pendingOverlays?.[rel]
-        if (overlay?.deleted) {
-          // File is pending deletion — skip it entirely
-          skippedFiles++
-          continue
-        }
+          // Mark this path as seen on disk
+          diskSeenPaths.add(rel)
 
-        scannedFiles++
+          // Check pending overlay for this file
+          const overlay = pendingOverlays?.[rel]
+          if (overlay?.deleted) {
+            // File is pending deletion — skip it entirely
+            skippedFiles++
+            continue
+          }
 
-        let text: string
-        if (overlay?.content !== undefined) {
-          // Use overlay content instead of disk content
-          text = overlay.content
-        } else {
-          // Read from disk
-          let file: File
-          try {
-            file = await (entry as FileSystemFileHandle).getFile()
-          } catch (error) {
-            if (isNotFoundError(error)) {
+          scannedFiles++
+
+          let text: string
+          if (overlay?.content !== undefined) {
+            // Use overlay content instead of disk content
+            text = overlay.content
+          } else {
+            // Read from disk
+            let file: File
+            try {
+              file = await (entry as FileSystemFileHandle).getFile()
+            } catch (error) {
+              if (isNotFoundErrorByName(error)) {
+                skippedFiles++
+                continue
+              }
+              throw error
+            }
+            if (file.size > Math.max(1, maxFileSize)) {
               skippedFiles++
               continue
             }
-            throw error
+            try {
+              text = await file.text()
+            } catch {
+              skippedFiles++
+              continue
+            }
+            if (isProbablyBinary(text)) {
+              skippedFiles++
+              continue
+            }
           }
-          if (file.size > Math.max(1, maxFileSize)) {
-            skippedFiles++
-            continue
-          }
-          try {
-            text = await file.text()
-          } catch {
-            skippedFiles++
-            continue
-          }
-          if (isProbablyBinary(text)) {
-            skippedFiles++
-            continue
-          }
-        }
 
-        const fileHits = findMatchesInText(rel, text, matcher, contextLines)
-        for (const hit of fileHits) {
-          hits.push(hit)
-          if (hits.length >= Math.max(1, maxResults)) {
-            truncated = true
-            break
+          const fileHits = findMatchesInText(rel, text, matcher, contextLines)
+          for (const hit of fileHits) {
+            hits.push(hit)
+            if (hits.length >= Math.max(1, maxResults)) {
+              truncated = true
+              break
+            }
           }
+          if (truncated) break
         }
-        if (truncated) break
-      }
-      if (truncated || deadlineExceeded) break
+        if (truncated || deadlineExceeded) break
 
-      if (scannedFiles % 25 === 0) {
-        await new Promise((resolve) => setTimeout(resolve, 0))
+        if (scannedFiles % 25 === 0) {
+          await new Promise((resolve) => setTimeout(resolve, 0))
+        }
       }
-    }
     } // end if (!overlayOnlyDir)
 
     // Phase 2: Search pending overlays for NEW files (not on disk).
@@ -437,7 +454,10 @@ async function handleSearch(payload: SearchMessage['payload']): Promise<void> {
           let rules: GitIgnoreRule[] = []
           for (let depth = parents.length; depth >= 0; depth--) {
             const found = rulesByDirectory.get(parents.slice(0, depth).join('/'))
-            if (found) { rules = found; break }
+            if (found) {
+              rules = found
+              break
+            }
           }
           if (isGitIgnored(overlayPath, rules, 'file')) continue
         }
@@ -492,12 +512,18 @@ async function handleSearch(payload: SearchMessage['payload']): Promise<void> {
 
 function normalizeSubPath(subPath?: string): string {
   if (!subPath) return ''
-  const clean = subPath.trim().replace(/^\.?\//, '').replace(/\/+$/, '')
+  const clean = subPath
+    .trim()
+    .replace(/^\.?\//, '')
+    .replace(/\/+$/, '')
   if (!clean) return ''
   return clean
 }
 
-async function resolveSubdir(root: FileSystemDirectoryHandle, cleanPath: string): Promise<FileSystemDirectoryHandle> {
+async function resolveSubdir(
+  root: FileSystemDirectoryHandle,
+  cleanPath: string
+): Promise<FileSystemDirectoryHandle> {
   if (!cleanPath) return root
   const clean = cleanPath
   const parts = clean.split('/').filter(Boolean)
@@ -509,7 +535,10 @@ async function resolveSubdir(root: FileSystemDirectoryHandle, cleanPath: string)
   return current
 }
 
-async function resolveSubfile(root: FileSystemDirectoryHandle, cleanPath: string): Promise<FileSystemFileHandle> {
+async function resolveSubfile(
+  root: FileSystemDirectoryHandle,
+  cleanPath: string
+): Promise<FileSystemFileHandle> {
   const parts = cleanPath.split('/').filter(Boolean)
   if (parts.length === 0) throw new DOMException('File path is empty', 'NotFoundError')
   const fileName = parts.pop()!
@@ -522,13 +551,6 @@ async function resolveSubfile(root: FileSystemDirectoryHandle, cleanPath: string
   }
 
   return await current.getFileHandle(fileName)
-}
-
-function isNotFoundError(error: unknown): boolean {
-  return (
-    error instanceof DOMException &&
-    (error.name === 'NotFoundError' || error.name === 'NotFound')
-  )
 }
 
 function isTypeMismatchError(error: unknown): boolean {
@@ -598,7 +620,12 @@ function findMatchesInText(
 
 const MAX_PREVIEW_LEN = 200
 
-function buildPreview(lines: string[], lineIndex: number, contextLines: number, column?: number): string {
+function buildPreview(
+  lines: string[],
+  lineIndex: number,
+  contextLines: number,
+  column?: number
+): string {
   if (contextLines <= 0) {
     const line = lines[lineIndex] || ''
     if (line.length <= MAX_PREVIEW_LEN) return line
