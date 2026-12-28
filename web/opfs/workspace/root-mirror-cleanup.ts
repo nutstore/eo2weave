@@ -8,7 +8,7 @@
  * longer exist.
  */
 
-import { isNotFoundError } from '@/opfs/utils/not-found-error'
+import { isNotFoundErrorByName } from '@/opfs/utils/not-found-error'
 
 const PROJECTS_ROOT_DIR = 'projects'
 const PROJECT_WORKSPACES_DIR = 'workspaces'
@@ -69,7 +69,7 @@ async function holdsGitRepo(
     await candidate.getDirectoryHandle(GIT_DIR_MARKER)
     return true
   } catch (error) {
-    if (isNotFoundError(error)) return false
+    if (isNotFoundErrorByName(error)) return false
     // A `.git` *file* (worktree / submodule pointer) is a normal repo shape —
     // keep it, no warning. Same for any non-directory sitting at that path.
     if (isTypeMismatchError(error)) return true
@@ -109,7 +109,7 @@ export async function removeRootMirrorDirs(projectId: string, rootName: string):
       removed++
     } catch (error) {
       // Already gone is expected; anything else is a real failure worth a log.
-      if (!isNotFoundError(error)) {
+      if (!isNotFoundErrorByName(error)) {
         console.warn('[root-mirror-cleanup] Failed to remove root mirror directory:', {
           projectId,
           rootName,
@@ -216,7 +216,7 @@ async function removeBaselineOfRoot(
   } catch (error) {
     // No baseline dir / no copy for this root is expected (NotFoundError);
     // anything else is a real removal failure worth a log.
-    if (!isNotFoundError(error)) {
+    if (!isNotFoundErrorByName(error)) {
       console.warn('[root-mirror-cleanup] Failed to remove root baseline copy:', {
         workspaceId,
         rootName,

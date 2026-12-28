@@ -6,7 +6,7 @@
  */
 
 import { getDefaultAgentTemplate, type AgentTemplate } from './agent-templates'
-import { isNotFoundError } from '@/opfs/utils/not-found-error'
+import { isNotFoundErrorByName } from '@/opfs/utils/not-found-error'
 
 const AGENTS_DIR = 'agents'
 const SKILLS_DIR = 'skills'
@@ -184,7 +184,7 @@ export class AgentManager {
         memory: memory || '',
       }
     } catch (error) {
-      if (options?.strict && !isNotFoundError(error)) throw error
+      if (options?.strict && !isNotFoundErrorByName(error)) throw error
       return null
     }
   }
@@ -470,7 +470,7 @@ export class AgentManager {
       const blob = await file.getFile()
       return await blob.text()
     } catch (error) {
-      if (strict && !isNotFoundError(error)) throw error
+      if (strict && !isNotFoundErrorByName(error)) throw error
       return null
     }
   }
@@ -493,7 +493,7 @@ export class AgentManager {
       if (content === null) return null
       return JSON.parse(content) as AgentMeta
     } catch (error) {
-      if (strict && !isNotFoundError(error)) throw error
+      if (strict && !isNotFoundErrorByName(error)) throw error
       return null
     }
   }
