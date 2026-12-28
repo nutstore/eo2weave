@@ -8,6 +8,8 @@
  * longer exist.
  */
 
+import { isNotFoundError } from '@/opfs/utils/not-found-error'
+
 const PROJECTS_ROOT_DIR = 'projects'
 const PROJECT_WORKSPACES_DIR = 'workspaces'
 const FILES_DIR = 'files'
@@ -222,10 +224,6 @@ async function removeBaselineOfRoot(
       })
     }
   }
-}
-
-function isNotFoundError(error: unknown): boolean {
-  return error instanceof Error && (error as NodeError).name === 'NotFoundError'
 }
 
 function isTypeMismatchError(error: unknown): boolean {

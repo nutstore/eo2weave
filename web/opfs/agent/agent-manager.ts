@@ -6,6 +6,7 @@
  */
 
 import { getDefaultAgentTemplate, type AgentTemplate } from './agent-templates'
+import { isNotFoundError } from '@/opfs/utils/not-found-error'
 
 const AGENTS_DIR = 'agents'
 const SKILLS_DIR = 'skills'
@@ -17,10 +18,6 @@ const IDENTITY_FILE = 'IDENTITY.md'
 const AGENTS_FILE = 'AGENTS.md'
 const USER_FILE = 'USER.md'
 const MEMORY_FILE = 'MEMORY.md'
-
-function isNotFoundError(error: unknown): boolean {
-  return error instanceof DOMException && error.name === 'NotFoundError'
-}
 
 /**
  * Agent metadata

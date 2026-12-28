@@ -17,6 +17,7 @@
  */
 
 import type { WorkerRequest, WorkerResponse } from './sqlite-worker'
+import { isNotFoundError } from '@/opfs/utils/not-found-error'
 
 //=============================================================================
 // Constants
@@ -1147,14 +1148,6 @@ function quoteSQLiteIdentifier(identifier: string): string {
 function toErrorMessage(error: unknown): string {
   if (error instanceof Error) return error.message
   return String(error)
-}
-
-function isNotFoundError(error: unknown): boolean {
-  if (error instanceof DOMException) {
-    return error.name === 'NotFoundError'
-  }
-  const message = toErrorMessage(error).toLowerCase()
-  return message.includes('not found') || message.includes('could not be found')
 }
 
 function isPoolLockError(error: unknown): boolean {

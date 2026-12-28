@@ -7,6 +7,7 @@
 import micromatch from 'micromatch'
 import { isGitIgnored, parseGitIgnore, type GitIgnoreRule } from '@/opfs/native-disk/gitignore-policy'
 import { readHandleAncestorRules, readHandleIgnoreRules } from '@/vfs/gitignore-discovery'
+import { isNotFoundError } from '@/opfs/utils/not-found-error'
 
 interface PendingFileOverlay {
   content?: string
@@ -522,13 +523,6 @@ async function resolveSubfile(root: FileSystemDirectoryHandle, cleanPath: string
   }
 
   return await current.getFileHandle(fileName)
-}
-
-function isNotFoundError(error: unknown): boolean {
-  return (
-    error instanceof DOMException &&
-    (error.name === 'NotFoundError' || error.name === 'NotFound')
-  )
 }
 
 function isTypeMismatchError(error: unknown): boolean {
