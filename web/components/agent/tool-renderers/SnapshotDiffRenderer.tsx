@@ -9,6 +9,7 @@ import { GitBranch } from 'lucide-react'
 import { CopyIconButton } from '../CopyIconButton'
 import { StreamingSkeleton } from './StreamingSkeleton'
 import { registerRenderer } from './registry'
+import { parseToolEnvelope } from './envelope'
 import type { ToolRenderCtx } from './types'
 import { useT } from '@/i18n'
 
@@ -35,32 +36,9 @@ interface GitDiffResult {
 
 // ── Helpers ──
 
-/** Safely parse the envelope from either ctx.result or rawResult fallback */
-function parseEnvelope(ctx: ToolRenderCtx): Record<string, unknown> | null {
-  if (ctx.result && typeof ctx.result === 'object') return ctx.result
-  if (ctx.rawResult) {
-    try {
-      return JSON.parse(ctx.rawResult) as Record<string, unknown>
-    } catch (e) {
-      console.error('[SnapshotDiffRenderer] JSON.parse failed:', (e as Error).message)
-      console.error(
-        '[SnapshotDiffRenderer] rawResult type:',
-        typeof ctx.rawResult,
-        'length:',
-        ctx.rawResult.length
-      )
-      console.error(
-        '[SnapshotDiffRenderer] rawResult first 200 chars:',
-        ctx.rawResult.slice(0, 200)
-      )
-    }
-  }
-  return null
-}
-
 /** Extract structured GitDiffResult from the tool envelope */
 function extractDiffData(ctx: ToolRenderCtx): GitDiffResult | undefined {
-  const envelope = parseEnvelope(ctx)
+  const envelope = parseToolEnvelope(ctx)
   const data = envelope?.data
   if (!data || typeof data !== 'object') return undefined
   const obj = data as Record<string, unknown>
@@ -73,7 +51,7 @@ function extractDiffData(ctx: ToolRenderCtx): GitDiffResult | undefined {
 
 /** Extract text output for copy button */
 function extractOutputText(ctx: ToolRenderCtx): string {
-  const envelope = parseEnvelope(ctx)
+  const envelope = parseToolEnvelope(ctx)
   const data = envelope?.data
   if (!data || typeof data !== 'object') return ''
   const obj = data as Record<string, unknown>

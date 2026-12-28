@@ -11,6 +11,7 @@ import { GitBranch, GitCommitHorizontal, MoreHorizontal } from 'lucide-react'
 import { CopyIconButton } from '../CopyIconButton'
 import { StreamingSkeleton } from './StreamingSkeleton'
 import { registerRenderer } from './registry'
+import { parseToolEnvelope } from './envelope'
 import type { ToolRenderCtx } from './types'
 import { useT } from '@/i18n'
 
@@ -65,20 +66,8 @@ interface GitShowResult {
 
 // ── Helpers ──
 
-function parseEnvelope(ctx: ToolRenderCtx): Record<string, unknown> | null {
-  if (ctx.result && typeof ctx.result === 'object') return ctx.result
-  if (ctx.rawResult) {
-    try {
-      return JSON.parse(ctx.rawResult) as Record<string, unknown>
-    } catch {
-      /* ignore */
-    }
-  }
-  return null
-}
-
 function extractLogData(ctx: ToolRenderCtx): GitLogResult | undefined {
-  const envelope = parseEnvelope(ctx)
+  const envelope = parseToolEnvelope(ctx)
   const data = envelope?.data as Record<string, unknown> | undefined
   if (!data || typeof data !== 'object') return undefined
   const log = data.log
@@ -89,7 +78,7 @@ function extractLogData(ctx: ToolRenderCtx): GitLogResult | undefined {
 }
 
 function extractShowData(ctx: ToolRenderCtx): GitShowResult | undefined {
-  const envelope = parseEnvelope(ctx)
+  const envelope = parseToolEnvelope(ctx)
   const data = envelope?.data as Record<string, unknown> | undefined
   if (!data || typeof data !== 'object') return undefined
   const show = data.show
@@ -100,7 +89,7 @@ function extractShowData(ctx: ToolRenderCtx): GitShowResult | undefined {
 }
 
 function extractOutputText(ctx: ToolRenderCtx): string {
-  const envelope = parseEnvelope(ctx)
+  const envelope = parseToolEnvelope(ctx)
   const data = envelope?.data as Record<string, unknown> | undefined
   if (!data || typeof data !== 'object') return ''
   return typeof data.output === 'string' ? data.output : ''
