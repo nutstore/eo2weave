@@ -126,7 +126,9 @@ return { bytes: data.length }
 
 ### WebAssembly
 
-Both adapters can run a self-contained wasm32 binary in a separate Worker.
+Both adapters run bounded wasm32 libraries in a separate Worker. Put the
+binary next to the Skill's `.mjs` entry point. The same script works from
+any working directory because the URL resolves relative to the module.
 For a module exporting a numeric `add` function and a memory named `memory`,
 the following code calls the function and copies a byte range.
 
@@ -146,8 +148,38 @@ the module's own address space. Use a buffer allocated or reserved by the
 module for real data. Modules must declare maximum sizes for memory and
 function tables. The combined declared space and binary sizes per execution
 must fit the memory budget. A separate watchdog bounds time spent waiting
-for WASM operations. The Worker is terminated when execution ends. WASI,
-imports, synchronous memory views and general wasm-bindgen glue are unsupported.
+for WASM operations. The Worker is terminated when execution ends.
+
+#### Rust libraries using WASI Preview 1
+
+Build the library as a `cdylib` for `wasm32-wasip1` and give the linker
+a memory maximum. For example, this command reserves up to 48 MiB for
+linear memory, leaving space for the binary and table in the default 64 MiB
+budget. Keep the binary below the 8 MiB transfer limit.
+
+```bash
+rustup target add wasm32-wasip1
+RUSTFLAGS="-C link-arg=--max-memory=50331648" cargo build --release --target wasm32-wasip1
+```
+
+Call `await WebAssembly.instantiate(bytes)` without an import object.
+The Worker supplies these `wasi_snapshot_preview1` functions to libraries
+that export their linear memory as `memory`.
+
+| Import | Behavior |
+| --- | --- |
+| `clock_time_get` | Realtime and monotonic clocks in nanoseconds |
+| `random_get` | Random bytes from Web Crypto |
+| `environ_sizes_get`, `environ_get` | Empty environment. Read CLI parameters and exported shell variables in the entry script. |
+| `fd_write` | Writes to stdout and stderr only. The normal output limits apply. |
+| `proc_exit` | Ends the call and reports the exit status to `js-exec` |
+
+Replayable `run_code` scripts reject modules importing clocks or randomness.
+Keep filesystem access in the `.mjs` entry point via `node:fs/promises` and
+pass buffers to the library through its exported memory. The Worker rejects
+other imports, including WASI filesystem and socket APIs, before running
+the module. Arbitrary JavaScript callbacks, synchronous memory views and
+general wasm-bindgen glue remain unsupported.
 
 ### Network access
 

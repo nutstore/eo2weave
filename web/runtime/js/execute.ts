@@ -6,6 +6,7 @@ import {
   type RuntimeBindings,
 } from '@creatorweave/quickjs-runtime'
 import { loadStandardLibrary } from '@/runtime/quickjs/assets'
+import { bytesToLatin1String } from '@/agent/tools/bash-worker/bridge-shared'
 import { createWasmClient } from './wasm-client'
 
 // Module reads can wait for a VFS provider. Bound that wait before a QuickJS
@@ -46,7 +47,7 @@ async function prepareWithDeadline(
  * run_code starts a dedicated worker, js-exec is already in the shell worker. */
 export async function executeJavaScript(
   request: ExecuteRequest & { mode: 'module' | 'module-body' },
-  environment: JsEnvironment,
+  environment: JsEnvironment & { replay?: boolean },
   bindings: RuntimeBindings,
   signal: AbortSignal,
   execute: (
@@ -55,7 +56,16 @@ export async function executeJavaScript(
     signal: AbortSignal
   ) => Promise<ExecutionResult>
 ): Promise<ExecutionResult> {
-  const wasm = createWasmClient(request.limits)
+  const wasm = createWasmClient(request.limits, {
+    replay: environment.replay,
+    write: (stream, bytes) => {
+      bindings.onEvent?.(
+        request.mode === 'module'
+          ? { stream, binary: true, data: bytesToLatin1String(bytes) }
+          : { type: 'text', text: new TextDecoder().decode(bytes) }
+      )
+    },
+  })
   try {
     const program = await prepareWithDeadline(
       request,

@@ -42,7 +42,7 @@ export const bashDefinition: ToolDefinition = {
       '',
       'Available: grep, sed, awk, cat, ls, find, sort, uniq, wc, head, tail, jq, diff, xargs, tr, cut, tee, rg, tree, file, split, rev, gzip, gunzip, zcat, etc.',
       'Run JavaScript modules with js-exec /skills/user/<name>/scripts/main.mjs [args...] or js-exec -c "code". Supports top-level await, relative imports, node:fs/promises, node:path, Buffer, process.argv and pipelines. No tools or agent globals.',
-      'Use new URL("./file.wasm", import.meta.url) for packaged files. Await WebAssembly.instantiate(bytes), exported calls and memory.read/write. Only self-contained wasm32 modules with declared memory limits are supported.',
+      'Use new URL("./file.wasm", import.meta.url) for packaged files. Await WebAssembly.instantiate(bytes), exported calls and memory.read/write. Supports bounded wasm32 modules with optional WASI Preview 1 clocks, randomness, empty environment, output and exit.',
       'NOT available: git, node, npm, python3, curl, wget, tar, patch.',
       'Limitations: no process substitution <(...), no xargs -I, echo -e does not interpret escapes (use printf instead), rg does not support --no-heading or -r (use sed -i for replacements).',
       'Pipes (|), redirections (>, >>), chaining (&&, ||, ;) all work.',

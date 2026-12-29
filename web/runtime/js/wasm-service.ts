@@ -1,4 +1,5 @@
 import type { BinaryFunction, ExecutionLimits } from '@creatorweave/quickjs-runtime'
+import { instantiateWasm, type WasiHost } from './wasm-wasi'
 
 /** Native validation happens first. Read just the table and memory limits,
  * which WebAssembly.Module.exports does not expose. Require bounded wasm32
@@ -34,18 +35,32 @@ function declaredBytes(bytes: Uint8Array) {
   return budget
 }
 
-/** Run only in a worker with an independent watchdog. Never provide WASI or host imports. */
-export function createWasmService(limits: ExecutionLimits): BinaryFunction {
+/** All instances share the execution's memory and output budgets. */
+export function createWasmService(limits: ExecutionLimits, host: WasiHost = {}): BinaryFunction {
   const instances: WebAssembly.Instance[] = []
   let available = limits.memoryBytes
+  let outputBytes = 0
+  let writes = 0
+  const { write } = host
+  const wasi: WasiHost = {
+    replay: host.replay,
+    write:
+      write &&
+      ((stream, bytes) => {
+        outputBytes += bytes.byteLength
+        if (outputBytes > limits.maxTransferBytes || ++writes > limits.maxHostCalls)
+          throw new Error('WASI output limit exceeded')
+        // Copy just the selected range before posting from WASM linear memory.
+        write(stream, bytes.slice())
+      }),
+  }
   return async ([operation, id, name, ...args], bytes) => {
     if (operation === 'instantiate') {
       if (!bytes) throw new TypeError('Expected WASM bytes')
       const module = new WebAssembly.Module(bytes)
-      if (WebAssembly.Module.imports(module).length) throw new Error('WASM imports are unavailable')
       const cost = declaredBytes(bytes) + bytes.byteLength
       if (cost > available) throw new Error('WASM memory limit exceeded')
-      const instance = new WebAssembly.Instance(module)
+      const instance = instantiateWasm(module, wasi)
       available -= cost
       const exports = WebAssembly.Module.exports(module)
         .filter((entry) => entry.kind === 'function' || entry.kind === 'memory')

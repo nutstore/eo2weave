@@ -55,7 +55,8 @@ exit status. Each invocation must have its own bindings and cancellation scope.
   control redirects, credentials and response sizes. No network access is
   provided by default.
 - A host can expose an asynchronous WASM adapter through the `jsWasm` binary
-  binding. The web implementation owns the disposable Worker and its limits.
+  binding. The web implementation owns the disposable Worker, its limits
+  and a subset of WASI Preview 1 for bounded wasm32 libraries.
 
 The guest APIs cover the subset described in
 [Code execution](../../docs/development/code-execution.md).

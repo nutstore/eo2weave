@@ -227,7 +227,7 @@ export async function executeToolCode(
         (agentHost && replay ? REPLAY_GUARD_SETUP : ''),
       limits: agentHost ? AGENT_LIMITS : DEFAULT_LIMITS,
     },
-    environment,
+    { ...environment, replay: !!(agentHost && replay) },
     bindings,
     signal,
     executeCode

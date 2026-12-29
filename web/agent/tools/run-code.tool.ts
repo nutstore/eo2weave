@@ -18,7 +18,7 @@ export const runCodeDefinition: ToolDefinition = {
       'Execute an async JavaScript function body to combine available tools and process their results.',
       'purpose and code are required. Use JavaScript ES module syntax with top-level await and return. Put static imports at the top level. No TypeScript.',
       'Supports node:path, node:buffer, node:process, node:util and node:url. When bash is available, node:fs/promises shares its virtual filesystem and permissions. Await all file operations.',
-      'For self-contained wasm32 modules, await WebAssembly.instantiate(bytes), exported function calls and memory.read/write. Modules must declare memory limits.',
+      'For bounded wasm32 modules, await WebAssembly.instantiate(bytes), exported function calls and memory.read/write. Limited WASI Preview 1 imports work. Clock and random imports are disabled during replay.',
       'Call await tools.name(args) or await tools["tool-name"](args), using the same argument schemas as direct tools.',
       'Direct tools remain available. run_code cannot call itself.',
       'Successful tools return envelope data, otherwise parsed JSON or text. Failed tools reject with code and toolName.',
