@@ -28,7 +28,7 @@ import {
 import { installPackage, uninstallPackage } from '@/webmcp/package-installer'
 import { getWebMCPBridge } from '@/webmcp/bridge-client'
 import { readInstallMarkerState } from '@/webmcp/install-provenance'
-import { compareVersions } from '@/skills/skill-version'
+import { compareVersions } from '@/lib/version'
 
 const REGISTRIES_STORAGE_KEY = 'webmcp_package_registries'
 
