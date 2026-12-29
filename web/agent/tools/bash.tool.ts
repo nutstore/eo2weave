@@ -21,10 +21,7 @@ import { isSubagentPermissionDenied, SUBAGENT_PERMISSION_DENIED } from './agent-
 import { isToolTimeoutError } from './tool-utils'
 import { bashCommandRegistry } from '@/agent/bash-commands/registry'
 import { bashExec } from './bash-worker/client'
-import type { VfsRpcHandlerConfig } from './bash-worker/vfs-rpc-handler'
-
-/** Workspace mount point inside the bash sandbox (must match bash-worker/bridge-shared.ts) */
-const WORKSPACE_MOUNT = '/workspace'
+import { shellWorkspace } from './bash-worker/workspace'
 
 // ---------------------------------------------------------------------------
 // Tool definition (OpenAI function-calling format)
@@ -44,6 +41,8 @@ export const bashDefinition: ToolDefinition = {
       '- One-liner tasks that would otherwise need 3+ tool calls',
       '',
       'Available: grep, sed, awk, cat, ls, find, sort, uniq, wc, head, tail, jq, diff, xargs, tr, cut, tee, rg, tree, file, split, rev, gzip, gunzip, zcat, etc.',
+      'Run JavaScript modules with js-exec /skills/user/<name>/scripts/main.mjs [args...] or js-exec -c "code". Supports top-level await, relative imports, node:fs/promises, node:path, Buffer, process.argv and pipelines. No tools or agent globals.',
+      'Use new URL("./file.wasm", import.meta.url) for packaged files. Await WebAssembly.instantiate(bytes), exported calls and memory.read/write. Only self-contained wasm32 modules with declared memory limits are supported.',
       'NOT available: git, node, npm, python3, curl, wget, tar, patch.',
       'Limitations: no process substitution <(...), no xargs -I, echo -e does not interpret escapes (use printf instead), rg does not support --no-heading or -r (use sed -i for replacements).',
       'Pipes (|), redirections (>, >>), chaining (&&, ||, ;) all work.',
@@ -102,62 +101,9 @@ export const bashToolExecutor: ToolExecutor = async (
     })
   }
 
-  const isPlanMode = (context.agentMode ?? 'act') === 'plan'
-
-  // Resolve multi-root names
-  // Direct conversations have NO folder authorization: their workspace must
-  // never resolve host-project roots (the hidden host binding would leak
-  // project files into /mnt). Skip root resolution entirely in direct mode.
-  let rootNames: string[] = []
-  if (!context.directMode) {
-    try {
-      const { getProjectRootRepository } =
-        await import('@/sqlite/repositories/project-root.repository')
-      const repo = getProjectRootRepository()
-      if (context.projectId) {
-        const roots = await repo.findByProject(context.projectId)
-        rootNames = roots.map((r: { name: string }) => r.name)
-      }
-    } catch {
-      // Root repository not available — single root
-    }
-  }
-
-  // `/workspace` lists the mounted roots only. Browser-only (OPFS) top-level
-  // folders are siblings of those roots in the file panel, so list them too —
-  // otherwise `ls /workspace` hides folders the agent can actually read.
-  if (rootNames.length > 0) {
-    try {
-      const { listWorkspaceOpfsTopLevelNames } = await import('@/opfs/workspace/opfs-top-level')
-      for (const name of await listWorkspaceOpfsTopLevelNames(context.workspaceId)) {
-        if (!rootNames.includes(name)) rootNames.push(name)
-      }
-    } catch {
-      // OPFS listing unavailable — /workspace stays mounts-only
-    }
-  }
-
-  const defaultCwd = rootNames.length > 0 ? `${WORKSPACE_MOUNT}/${rootNames[0]}` : WORKSPACE_MOUNT
+  const { defaultCwd, rootNames, handlerConfig } = await shellWorkspace(context)
   const cwd = (args.cwd as string) || defaultCwd
   const timeoutMs = typeof args.timeout === 'number' && args.timeout > 0 ? args.timeout : 120_000
-
-  // VFS RPC handler config — passed to BashWorkerClient so it can execute
-  // file IO on the main thread (where all the zustand stores / managers live).
-  const handlerConfig: VfsRpcHandlerConfig = {
-    workspaceId: context.workspaceId ?? null,
-    // Direct conversations must not reach host-project files via /mnt:
-    // strip the host project binding so the VFS handler scopes to the
-    // workspace's own OPFS dir only.
-    projectId: context.directMode ? null : (context.projectId ?? null),
-    currentAgentId: context.currentAgentId ?? null,
-    readOnly: isPlanMode,
-    restrictAgentCoreFiles: context.isSubagent === true,
-    onWorkspacePathsChanged: context.onWorkspacePathsChanged,
-    // Same boundary for native directory access — a direct conversation has
-    // no folder authorization, so never pass the (host-inherited) handle.
-    directoryHandle: context.directMode ? null : context.directoryHandle,
-  }
-
   const startTime = Date.now()
 
   try {
@@ -167,7 +113,7 @@ export const bashToolExecutor: ToolExecutor = async (
         command,
         cwd,
         rootNames,
-        readOnly: isPlanMode,
+        readOnly: handlerConfig.readOnly,
         restrictAgentCoreFiles: context.isSubagent === true,
         timeoutMs,
         abortSignal: context.abortSignal,
@@ -213,6 +159,7 @@ export const bashPromptDoc: ToolPromptDoc = {
   lines: [
     '- `bash(command, cwd?)` — Execute bash commands in a sandboxed environment',
     '  - Available: grep, sed, awk, cat, ls, find, sort, uniq, wc, head, tail, jq, rg, diff, xargs, tree, gzip, gunzip, zcat, etc.',
+    '  - `js-exec <script.js|script.mjs> [args...]` or `js-exec -c "code"` runs ES modules with top-level await, node:fs/promises, node:path, Buffer, process and Bash stdin/stdout. Skill scripts live under /skills/.',
     '  - NOT available: git, node, npm, python3, curl, wget, tar',
     '  - Limitations: no process substitution `<(...)`, no `xargs -I`, `echo -e` does not interpret escapes (use printf), `rg` does not support --no-heading or -r',
     '  - Pipes (`|`), redirections (`>`, `>>`), chaining (`&&`, `||`, `;`)',

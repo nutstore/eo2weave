@@ -4,23 +4,12 @@ import {
   jsonText,
   type ExecuteRequest,
   type ExecutionResult,
+  type HostResult,
   type RuntimeBindings,
 } from '@creatorweave/quickjs-runtime'
 import type { WorkerRequest, WorkerResponse } from '@/runtime/quickjs/protocol'
 
-let modulePromise: Promise<WebAssembly.Module> | null = null
-function loadModule(): Promise<WebAssembly.Module> {
-  modulePromise ??= fetch('/assets/quickjs/quickjs.wasm')
-    .then(async (response) => {
-      if (!response.ok) throw new Error(`QJS WASM fetch failed: ${response.status}`)
-      return WebAssembly.compile(await response.arrayBuffer())
-    })
-    .catch((error) => {
-      modulePromise = null
-      throw error
-    })
-  return modulePromise
-}
+import { loadQuickJs } from '@/runtime/quickjs/assets'
 
 /** One Worker per execution; terminating it cannot interrupt another caller. */
 export async function executeCode(
@@ -28,7 +17,7 @@ export async function executeCode(
   bindings: RuntimeBindings,
   signal: AbortSignal
 ): Promise<ExecutionResult> {
-  const invalid = preflightFailure(request.code)
+  const invalid = preflightFailure(request.code, request.mode)
   if (invalid) return invalid
   if (signal.aborted)
     return { ok: false, error: { code: 'JS_CANCELED', message: 'Execution canceled' } }
@@ -95,12 +84,24 @@ export async function executeCode(
         }
         return
       }
-      let result: ExecutionResult
+      let result: HostResult
       try {
-        if (!Object.hasOwn(bindings.functions, message.name))
-          throw new Error(`Unknown host function: ${message.name}`)
-        const value = await bindings.functions[message.name]!(message.args, controller.signal)
-        result = { ok: true, value: JSON.parse(jsonText(value, request.limits.maxTransferBytes)) }
+        const { name, args, bytes } = message
+        const binary = bindings.binaryFunctions
+        const limit = request.limits.maxTransferBytes
+        if (binary && Object.hasOwn(binary, name)) {
+          jsonText(args, limit - (bytes?.byteLength ?? 0))
+          const value = await binary[name]!(args, bytes, controller.signal)
+          if (value instanceof Uint8Array) {
+            if (value.byteLength > limit) throw new Error('Binary result exceeds transfer limit')
+          } else jsonText(value, limit)
+          result = { ok: true, value }
+        } else {
+          if (!Object.hasOwn(bindings.functions, name))
+            throw new Error(`Unknown host function: ${name}`)
+          const value = await bindings.functions[name]!(args, controller.signal)
+          result = { ok: true, value: JSON.parse(jsonText(value, limit)) }
+        }
       } catch (error) {
         result = { ok: false, error: failure(error) }
       }
@@ -109,7 +110,7 @@ export async function executeCode(
     }
     try {
       jsonText(bindings.globals, request.limits.maxTransferBytes)
-      void loadModule()
+      void loadQuickJs()
         .then((wasm) => {
           if (!closed)
             worker.postMessage({
@@ -118,6 +119,7 @@ export async function executeCode(
               wasm,
               globals: bindings.globals,
               functions: Object.keys(bindings.functions),
+              binaryFunctions: Object.keys(bindings.binaryFunctions ?? {}),
               events: !!bindings.onEvent,
             } satisfies WorkerRequest)
         })

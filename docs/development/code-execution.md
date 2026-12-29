@@ -26,11 +26,10 @@ type RunResult =
   | { ok: false; error: { code: string; message: string; [key: string]: JsonValue }; output: OutputPart[] }
 ```
 
-The internal tool wraps this in a successful V2 transport envelope, with UI-only
-`meta.calls`. Script failure is represented by `data.ok === false`, preserving
-accepted output before failure, timeout or cancellation. WebMCP and nested tool
-callers receive the unwrapped RunResult, including script failures. Transport,
-authorization and argument errors still reject. The portable contract and
+The internal tool returns a V2 envelope with UI-only `meta.calls`. A successful
+call carries the RunResult in `data`. Script failure, timeout or cancellation
+produces an error envelope with previously accepted output in `contentParts`.
+Transport, authorization and argument errors still reject. The portable contract and
 `CODE_RUN_RESULT_SCHEMA` live in `@creatorweave/shared/code-output`.
 
 `return` selects `value`; no return becomes null. `text(value)`, `image(value)` and
@@ -59,6 +58,105 @@ and output must be lossless JSON; functions, cycles, BigInt, non-finite numbers
 and native objects are rejected. Await all work that must complete: unfinished
 host calls are canceled on exit and may already have performed side effects.
 Programs are never automatically retried.
+
+## Shared JavaScript environment
+
+`run_code` and the browser Bash command `js-exec` use the same standard library.
+Each invocation creates a fresh QuickJS VM. A Skill can ship a regular
+`SKILL.md` and a `scripts/` directory. No command registration is required.
+
+For example, save this ES module as `/skills/user/demo/scripts/main.mjs`.
+
+```js
+import fs from 'node:fs/promises'
+import path from 'node:path'
+
+const [name] = process.argv.slice(2)
+const data = await fs.readFile(0)
+const destination = path.resolve(name)
+await fs.writeFile(destination, data)
+console.log(JSON.stringify({ destination, bytes: data.length }))
+```
+
+Run the script in Bash, then read back its output with inline JavaScript.
+
+```bash
+printf '你好' | js-exec /skills/user/demo/scripts/main.mjs message.txt
+js-exec -c 'import fs from "node:fs/promises"; console.log(await fs.readFile("message.txt", "utf8"))'
+```
+
+`js-exec [-m] (-c <code> | <script> | -) [args...]` always uses ES modules.
+Omitting the script or using `-` consumes stdin as source. Otherwise stdin is
+available through `process.stdin` or `fs.readFile(0)`. Use `process.stdout.write`
+for raw bytes, `console.error` for stderr and `process.exitCode` for status.
+The shell supplies its cwd and exported environment. The command has no
+`tools`, `agent` or access to the browser's DOM.
+
+Both commands use ES module syntax, with or without imports. Use `//` and
+`/* ... */` for comments. HTML-style comments and bindings named `await`
+are syntax errors. In `run_code`, put static imports at the top level and
+use `return` to send a JSON value back to the agent. The rest of the code
+runs in a strict async function, so top-level `await` and the existing
+output helpers work together.
+
+```js
+import { readFile } from 'node:fs/promises'
+const data = await readFile('message.txt')
+text(data.toString('utf8'))
+return { bytes: data.length }
+```
+
+- `node:fs/promises` and `node:fs`'s `promises` share the shell VFS. The
+  `run_code` adapter exposes them only when the caller has automatic Bash
+  access. Persistent writes obey Plan mode, delegated-agent restrictions and
+  workspace mounts. Direct conversations retain their own storage scope.
+- Relative module imports resolve from the importing file. Use the full
+  filename, including its extension. Literal dynamic imports and re-exports
+  are preloaded before execution. A computed specifier can only reach an
+  already supplied module. Use `new URL('./data.bin', import.meta.url)` for
+  files shipped with a script. Other relative file paths start at `process.cwd()`.
+- The library includes POSIX `node:path`, `node:buffer`, `node:process`,
+  `node:util`, `node:url`, `TextEncoder`, `TextDecoder`, `URL` and `Headers`.
+  Bundle third-party dependencies ahead of time. CommonJS `require`, npm
+  resolution, synchronous filesystem calls, child processes, TypeScript and
+  JSX are unavailable.
+- File bytes travel separately from JSON arguments. A read without an encoding
+  returns a Buffer. Convert it to a string or select JSON fields before
+  returning a value from `run_code`. Await all writes before exiting.
+
+### WebAssembly
+
+Both adapters can run a self-contained wasm32 binary in a separate Worker.
+For a module exporting a numeric `add` function and a memory named `memory`,
+the following code calls the function and copies a byte range.
+
+```js
+import fs from 'node:fs/promises'
+const bytes = await fs.readFile(new URL('./math.wasm', import.meta.url))
+const { instance } = await WebAssembly.instantiate(bytes)
+const { add, memory } = instance.exports
+console.log(await add(20, 22))
+await memory.write(0, Buffer.from('abc'))
+console.log(Buffer.from(await memory.read(0, 3)).toString())
+```
+
+Exported functions and memory operations are **asynchronous**. Functions accept
+numbers and may return one finite number or no value. Memory offsets refer to
+the module's own address space. Use a buffer allocated or reserved by the
+module for real data. Modules must declare maximum sizes for memory and
+function tables. The combined declared space and binary sizes per execution
+must fit the memory budget. A separate watchdog bounds time spent waiting
+for WASM operations. The Worker is terminated when execution ends. WASI,
+imports, synchronous memory views and general wasm-bindgen glue are unsupported.
+
+### Network access
+
+The default environment has no `fetch`. A host can supply an `authorizedFetch`
+adapter that checks each destination and method, controls redirects, bounds
+response sizes and keeps credentials outside the VM. The shell adapter can
+forward a configured shell fetch capability with redirects disabled and text
+request bodies. Installing a Skill grants no connection to a desktop client.
+Existing `web_fetch` policy continues to apply to that tool.
 
 ## Images and consumer presentation
 
@@ -110,7 +208,7 @@ are installed by the Agent consumer only.
 
 `web/runtime/quickjs/client.ts` exports `executeCode(request, bindings, signal)`.
 It has no dependencies on agent tools, conversations, OPFS or WebMCP. Callers
-provide JSON `globals`, asynchronous host `functions`, an optional synchronous
+provide JSON `globals`, asynchronous host `functions`, optional `binaryFunctions`, a synchronous
 JSON `onEvent` sink and a trusted `setup` script. Events carry invocation-local
 data; the runtime has no media or conversation semantics. One Worker and VM
 serve one execution. Compiled WASM is cached and cloned; mutable VM state is
@@ -124,14 +222,21 @@ const result = await executeCode(
 )
 ```
 
-No filesystem, network, DOM or timers are injected. Babel parses the strict
-async-function wrapper without TypeScript or JSX. Diagnostics map to the original
-source; dynamic imports are rejected. Default limits are 10 seconds of guest CPU,
+The low-level default mode (`body`) rejects module access and injects no
+filesystem, network, DOM or timers. The shared adapter in
+`web/runtime/js/execute.ts` always uses `module-body` for `run_code` and
+`module` for `js-exec`. For `module-body`, the parser moves top-level static
+imports outside the async function and exports its result. Syntax diagnostics
+and the source length limit apply to the submitted code. The host preloads a
+bounded table of sources through the VFS before running the program.
+Default limits are 10 seconds of guest CPU,
 10 minutes elapsed time, 64 MiB memory, 200 host calls, 16 concurrent calls and
 8 MiB per transfer. Host waiting does not consume the CPU budget. A main-thread
 watchdog terminates an unresponsive Worker and cancels host work via AbortSignal;
 it cannot undo external side effects. WebMCP workflows retain their own shorter
 55-second elapsed and 1-second CPU limits.
 
-Pinned `quickjs-wasi` WASM is copied by `scripts/copy-quickjs.mjs` during dev/build;
-no CDN is required. Babel 7 remains pinned for the Node 20 release workflow.
+During dev and build, `web/scripts/copy-quickjs.mjs` copies the pinned
+`quickjs-wasi` engine, encoding, URL and headers extensions and builds the
+standard library into `web/public/assets/quickjs/`. Run that script again
+after editing guest code during a dev session. No CDN is required.

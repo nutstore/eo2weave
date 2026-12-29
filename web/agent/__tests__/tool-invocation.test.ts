@@ -106,6 +106,32 @@ describe('shared tool invocation', () => {
       })
     ).rejects.toThrow('failed')
   })
+  it('keeps run_code file access within the current shell grant and workspace mode', async () => {
+    let names = ['run_code', 'bash']
+    modeState.modes = { workspace: 'act' }
+    const config = input(async (_name, _args, context) => {
+      const access = context.codeTools!.fileAccess!
+      expect(access()).toBe('write')
+      modeState.modes.workspace = 'plan'
+      expect(access()).toBe('read')
+      names = ['run_code']
+      expect(access()).toBeUndefined()
+      return '{}'
+    })
+    config.allowedToolNames = () => names
+    config.toolRegistry.getToolDefinitionsForMode = () =>
+      names.map((name) => ({
+        type: 'function',
+        function: { name, description: '', parameters: { type: 'object', properties: {} } },
+      }))
+    await invokeTool(config, {
+      toolName: 'run_code',
+      toolCallId: 'a',
+      args: {},
+      context: { directoryHandle: null, workspaceId: 'workspace' },
+    })
+  })
+
   it('rechecks caller capabilities for nested invocation', async () => {
     let names = ['run_code', 'read']
     const execute = vi.fn(async (name, _args, context: ToolContext) => {

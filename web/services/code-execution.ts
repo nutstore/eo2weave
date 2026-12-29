@@ -14,6 +14,8 @@ import {
   type RuntimeBindings,
 } from '@creatorweave/quickjs-runtime'
 import { executeCode } from '@/runtime/quickjs/client'
+import { executeJavaScript } from '@/runtime/js/execute'
+import type { JsEnvironment } from '@creatorweave/js-stdlib'
 import { isToolEnvelopeV2 } from '@/agent/tools/tool-envelope'
 import type { InvocationOutcome } from '@/services/tool-invocation'
 
@@ -27,6 +29,7 @@ export interface CodeToolTrace {
 
 export interface CodeToolCapabilities {
   names: string[]
+  fileAccess?(): 'read' | 'write' | undefined
   invoke(call: {
     toolName: string
     toolCallId: string
@@ -109,7 +112,8 @@ export async function executeToolCode(
   callId: string,
   agentHost?: CodeAgentHost,
   replay?: boolean,
-  inputs?: JsonValue
+  inputs?: JsonValue,
+  environment: JsEnvironment = { cwd: '/workspace' }
 ): Promise<{ result: CodeRunResult; calls: CodeToolTrace[] }> {
   const calls: CodeToolTrace[] = []
   const output: OutputPart[] = []
@@ -211,10 +215,11 @@ export async function executeToolCode(
         : {}),
     },
   }
-  const execution = await executeCode(
+  const execution = await executeJavaScript(
     {
       code,
-      filename: 'run_code.js',
+      filename: `${environment.cwd}/run_code.js`,
+      mode: 'module-body',
       setup:
         TOOL_BINDINGS_SETUP +
         CODE_OUTPUT_SETUP +
@@ -222,8 +227,10 @@ export async function executeToolCode(
         (agentHost && replay ? REPLAY_GUARD_SETUP : ''),
       limits: agentHost ? AGENT_LIMITS : DEFAULT_LIMITS,
     },
+    environment,
     bindings,
-    signal
+    signal,
+    executeCode
   )
   closed = true
   for (const call of calls)

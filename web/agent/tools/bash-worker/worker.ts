@@ -7,15 +7,14 @@
  * 2. Bridge VFS RPC: WorkerVfsBridgeFs calls invoke this worker's RPC channel,
  *    which posts `vfs` requests to main thread and awaits `vfs-result`.
  *
- * The just-bash module is imported dynamically (via variable name) to avoid
- * rollup statically analyzing its internals (contains node:zlib references
- * that break PWA build) — same strategy as the original bash.tool.ts.
+ * The browser build is loaded once per worker.
  */
 
 /// <reference lib="webworker" />
 
 import { WorkerVfsBridgeFs, type VfsRpcInvoker } from './worker-vfs-bridge'
 import { createProxyCommand } from './proxy-command'
+import { latin1StringToBytes, utf8Decode } from './bridge-shared'
 import type { BashCommandResult } from '@/agent/bash-commands/registry'
 import type {
   ToWorkerMessage,
@@ -30,36 +29,7 @@ import type {
 // just-bash dynamic import (heavy module — loaded once)
 // ---------------------------------------------------------------------------
 
-type BashExecResult = {
-  stdout: string
-  stderr: string
-  exitCode: number
-  env?: Record<string, string>
-  stdoutKind?: 'text' | 'bytes'
-  stdoutEncoding?: 'binary'
-}
-
-type BashInstance = {
-  exec(commandLine: string, options?: any): Promise<BashExecResult>
-  fs: any
-}
-
-type BashConstructor = new (options: any) => BashInstance
-
-type JustBashModule = {
-  Bash: BashConstructor
-  decodeBytesToUtf8: (input: unknown) => string
-  unsafeBytesFromLatin1: (input: string) => unknown
-  stdoutKind?: (result: {
-    stdoutKind?: 'text' | 'bytes'
-    stdoutEncoding?: 'binary'
-  }) => 'text' | 'bytes'
-}
-
-let BashClass: BashConstructor | null = null
-let decodeBytesToUtf8Helper: ((input: unknown) => string) | null = null
-let unsafeBytesFromLatin1Helper: ((input: string) => unknown) | null = null
-let stdoutKindHelper: JustBashModule['stdoutKind'] | null = null
+let BashClass: typeof import('just-bash/browser').Bash | null = null
 let loadError: string | null = null
 let loadErrorTime = 0
 const LOAD_ERROR_TTL = 30_000
@@ -71,14 +41,7 @@ async function loadBash(): Promise<void> {
   }
   loadError = null
   try {
-    // Direct static import — worker.plugins includes nodeZlibShimPlugin() which
-    // intercepts just-bash's `node:zlib` imports and polyfills them with pako,
-    // so rollup can safely analyze just-bash's dependency graph.
-    const mod = (await import('just-bash')) as JustBashModule
-    BashClass = mod.Bash
-    decodeBytesToUtf8Helper = mod.decodeBytesToUtf8
-    unsafeBytesFromLatin1Helper = mod.unsafeBytesFromLatin1
-    stdoutKindHelper = mod.stdoutKind ?? null
+    BashClass = (await import('just-bash/browser')).Bash
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err)
     loadError = `just-bash module not available: ${msg}`
@@ -188,8 +151,17 @@ async function handleExec(req: WorkerExecRequest): Promise<void> {
     )
   }
 
-  const bash: BashInstance = new BashClass({
-    fs: bridgeFs as any,
+  // This built-in uses the current shell's VFS and never proxies to an extension.
+  customCommands.set('js-exec', {
+    name: 'js-exec',
+    async execute(args, context) {
+      const { executeJsCommand } = await import('./js-exec')
+      return executeJsCommand(args, context)
+    },
+  })
+
+  const bash = new BashClass({
+    fs: bridgeFs,
     customCommands: Array.from(customCommands.values()),
     cwd: cwd || defaultCwd,
     executionLimits: {
@@ -205,24 +177,15 @@ async function handleExec(req: WorkerExecRequest): Promise<void> {
     const result = await bash.exec(command, { cwd: cwd || defaultCwd })
     const elapsedMs = Date.now() - startTime
 
-    // Decode byte-shaped stdout (same logic as the original bash.tool.ts)
-    const outputKind = stdoutKindHelper
-      ? stdoutKindHelper(result)
-      : result.stdoutEncoding === 'binary'
-        ? 'bytes'
-        : 'text'
+    const outputKind = result.stdoutKind ?? (result.stdoutEncoding === 'binary' ? 'bytes' : 'text')
 
     const MAX_OUTPUT = 50_000
     let stdout = result.stdout || ''
     let stderr = result.stderr || ''
     let truncated = false
 
-    if (outputKind === 'bytes' && decodeBytesToUtf8Helper && unsafeBytesFromLatin1Helper) {
-      try {
-        stdout = decodeBytesToUtf8Helper(unsafeBytesFromLatin1Helper(stdout))
-      } catch {
-        // Fall back to raw stdout
-      }
+    if (outputKind === 'bytes') {
+      stdout = utf8Decode(latin1StringToBytes(stdout))
     }
 
     if (stdout.length > MAX_OUTPUT) {

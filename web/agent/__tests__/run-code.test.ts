@@ -1,28 +1,25 @@
-import { readFile } from 'node:fs/promises'
-import { createRequire } from 'node:module'
+import { loadQuickJs } from '@creatorweave/js-stdlib/testing'
+import { memoryProvider } from '@creatorweave/fs-provider/memory'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { executeQuickJs } from '@creatorweave/quickjs-runtime'
 import { runCodeDefinition, runCodeExecutor } from '@/agent/tools/run-code.tool'
+import { bashDefinition } from '@/agent/tools/bash.tool'
+import { providerRegistry } from '@/vfs/provider-registry'
 import { buildAgentTools, type BuildAgentToolsInput } from '@/agent/loop/build-agent-tools'
 import type { ToolDefinition, ToolExecutor } from '@/agent/tools/tool-types'
 
 let wasm: WebAssembly.Module
+vi.mock('@/runtime/quickjs/assets', () => import('@creatorweave/js-stdlib/testing'))
 vi.mock('@/runtime/quickjs/client', () => ({
   executeCode: (...args: Parameters<typeof import('@/runtime/quickjs/client').executeCode>) =>
     executeQuickJs(wasm, ...args),
 }))
 vi.mock('@/store/workspace-preferences.store', () => ({ getAgentModeForWorkspace: () => 'act' }))
 beforeAll(async () => {
-  const require = createRequire(import.meta.url)
-  const runtimeRequire = createRequire(
-    require.resolve('@creatorweave/quickjs-runtime/package.json')
-  )
-  wasm = await WebAssembly.compile(
-    await readFile(runtimeRequire.resolve('quickjs-wasi/quickjs.wasm'))
-  )
+  wasm = await loadQuickJs()
 })
 
-function setup(executor: ToolExecutor, mode: 'act' | 'plan' = 'act') {
+function setup(executor: ToolExecutor, mode: 'act' | 'plan' = 'act', extra: ToolDefinition[] = []) {
   const read: ToolDefinition = {
     type: 'function',
     function: {
@@ -32,7 +29,7 @@ function setup(executor: ToolExecutor, mode: 'act' | 'plan' = 'act') {
     },
   }
   const write: ToolDefinition = { ...read, function: { ...read.function, name: 'write' } }
-  const definitions = [read, write, runCodeDefinition]
+  const definitions = [read, write, runCodeDefinition, ...extra]
   const before = vi.fn()
   const execute = vi.fn(async (name, args, ctx) =>
     (name === 'run_code' ? runCodeExecutor : executor)(args, ctx)
@@ -60,6 +57,107 @@ function setup(executor: ToolExecutor, mode: 'act' | 'plan' = 'act') {
 }
 
 describe('run_code integration', () => {
+  it.each([
+    ['without imports', ''],
+    ['with imports', 'import { basename } from "node:path"'],
+  ])('keeps async function scope under module grammar %s', async (_, declaration) => {
+    const { run } = setup(async () => '{}')
+    const result = await run(`
+      // import('./missing.mjs') in a comment must not load a dependency.
+      ${declaration}
+      /* <!-- is ordinary text inside a JS comment. */
+      const Object = { value: 42 }
+      function read() { return 0 }
+      function read() { return Object.value }
+      return [await read(), typeof new.target, typeof this, typeof Buffer]
+    `)
+    expect(JSON.parse((result.content[0] as { text: string }).text).data.value).toEqual([
+      42,
+      'undefined',
+      'undefined',
+      'function',
+    ])
+  })
+
+  it.each([
+    'function f() { const await = 1; return await } return f()',
+    '<!-- legacy comment\nreturn 1',
+  ])('enforces module syntax without imports: %s', async (code) => {
+    const { run } = setup(async () => '{}')
+    const result = await run(code)
+    expect(JSON.parse((result.content[0] as { text: string }).text)).toMatchObject({
+      ok: false,
+      error: { code: 'JS_PREFLIGHT_FAILED' },
+    })
+  })
+
+  it.each(['const x = 2;', 'import { x } from "./lib.js"'])(
+    'reports the original error position after %s',
+    async (firstLine) => {
+      const { run } = setup(async () => '{}')
+      const result = await run(`${firstLine}\nreturn x+;`)
+      const { error } = JSON.parse((result.content[0] as { text: string }).text)
+      expect(error.code).toBe('JS_PREFLIGHT_FAILED')
+      expect(error.message).toContain(
+        'JS_PREFLIGHT_FAILED: Unexpected token at 2:10\n2 | return x+;'
+      )
+    }
+  )
+
+  it('can use a dynamic import without a static declaration', async () => {
+    const { run } = setup(async () => '{}')
+    const result = await run('const path = await import("node:path"); return path.basename("/a/b")')
+    expect(JSON.parse((result.content[0] as { text: string }).text).data.value).toBe('b')
+  })
+
+  it('shares ES imports and standard globals without granting unavailable filesystem access', async () => {
+    const { run } = setup(async () => '{}')
+    const result = await run(`
+      import path from 'node:path'
+      import { Buffer } from 'node:buffer'
+      const { TextDecoder } = await import('node:util')
+      const data = Buffer.from('你好', 'utf8')
+      return [path.resolve('notes.txt'), new TextDecoder().decode(data), typeof tools.read, typeof fetch]
+    `)
+    expect(JSON.parse((result.content[0] as { text: string }).text).data.value).toEqual([
+      '/workspace/notes.txt',
+      '你好',
+      'function',
+      'undefined',
+    ])
+    expect(JSON.stringify((await run('import fs from "node:fs/promises"')).content)).toContain(
+      'Module unavailable'
+    )
+  })
+  it('uses the shell mount for binary I/O and rejects persistent writes in Plan mode', async () => {
+    const storage = memoryProvider()
+    providerRegistry.register({
+      version: 1,
+      id: 'test.scripts',
+      name: 'scripts',
+      mountName: 'scripts',
+      factory: () => storage,
+      isAlive: () => true,
+    })
+    const script = `
+      import fs from "node:fs/promises"
+      const file = "/external/scripts/out.bin"
+      await fs.writeFile(file, Buffer.from([0, 255]))
+      await fs.appendFile(file, "文")
+      return (await fs.readFile(file)).toString('hex')
+    `
+    try {
+      const act = setup(async () => '{}', 'act', [bashDefinition])
+      const result = await act.run(script)
+      expect(JSON.parse((result.content[0] as { text: string }).text).data.value).toBe('00ffe69687')
+      const plan = setup(async () => '{}', 'plan', [bashDefinition])
+      expect(JSON.stringify((await plan.run(script)).content)).toContain('read-only')
+      expect(await storage.readFile('out.bin')).toEqual(Uint8Array.of(0, 255, 230, 150, 135))
+    } finally {
+      providerRegistry.clear()
+    }
+  })
+
   it('keeps all direct tools and excludes recursive code execution', async () => {
     const { tools, run } = setup(async () => '{}')
     expect(tools.map((t) => t.name)).toEqual(['read', 'write', 'run_code'])

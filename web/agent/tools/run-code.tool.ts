@@ -1,4 +1,5 @@
 import { executeToolCode } from '@/services/code-execution'
+import { codeEnvironment } from '@/runtime/js/workspace'
 import type { CodeAgentHost } from '@/services/code-execution'
 import type { JsonValue } from '@creatorweave/quickjs-runtime'
 import { createWorkflowStore } from '@/agent/workflow/sqlite-store'
@@ -15,12 +16,14 @@ export const runCodeDefinition: ToolDefinition = {
     name: RUN_CODE_TOOL,
     description: [
       'Execute an async JavaScript function body to combine available tools and process their results.',
-      'purpose and code are required. Top-level await and return work; TypeScript and imports do not.',
+      'purpose and code are required. Use JavaScript ES module syntax with top-level await and return. Put static imports at the top level. No TypeScript.',
+      'Supports node:path, node:buffer, node:process, node:util and node:url. When bash is available, node:fs/promises shares its virtual filesystem and permissions. Await all file operations.',
+      'For self-contained wasm32 modules, await WebAssembly.instantiate(bytes), exported function calls and memory.read/write. Modules must declare memory limits.',
       'Call await tools.name(args) or await tools["tool-name"](args), using the same argument schemas as direct tools.',
       'Direct tools remain available. run_code cannot call itself.',
       'Successful tools return envelope data, otherwise parsed JSON or text. Failed tools reject with code and toolName.',
       'Return JSON data. text(value), image(imageBlock) and console.log append explicit output to this execution result. Intermediate images are not forwarded automatically. Use output.forward(child.output) to forward a child result deliberately.',
-      'Await all work that must complete; unfinished calls are canceled on exit and may already have side effects. No DOM, fetch, timers or persistent globals.',
+      'Await all work that must complete. Unfinished calls are canceled on exit and may already have side effects. No DOM, timers, persistent globals or default network access.',
     ].join(' '),
     parameters: {
       type: 'object',
@@ -111,7 +114,8 @@ export const runCodeExecutor: ToolExecutor = async (args, context) => {
     context.currentToolCallId ?? 'run_code',
     agentHost,
     !!replay,
-    (args.inputs ?? null) as JsonValue | null
+    (args.inputs ?? null) as JsonValue | null,
+    await codeEnvironment(context)
   )
   // A script that threw is a failed tool call: the envelope must say so, or
   // policy hooks and loop guards treat it as success. Output emitted before the
@@ -141,6 +145,7 @@ export const runCodePromptDoc: ToolPromptDoc = {
   category: 'execution',
   lines: [
     '- `run_code(purpose, code, replay?, inputs?)` — Combine tools with async JavaScript. Explicitly emit images using `image(result)` or `image(result.image)`; return JSON and use `text(value)` or `console.log` for text output.',
+    '  - ES imports work alongside top-level return. Use `import path from "node:path"` and, when bash is available, `import fs from "node:fs/promises"` to access the same virtual workspace.',
     '  - `await agent(prompt, options?)` runs one subagent and waits for its answer (`{ content, agentId, cached }`), so the script can branch on results. Use it instead of `tools.spawn_subagent`, which only queues work and returns a receipt.',
     '  - Pass `replay` to make the run replayable: finished `agent()` steps are served from cache on a rerun with the same key, execution resumes from the first changed step, and Date/Math.random/performance.now throw inside the script. Feed such values in through `inputs` instead.',
     '  - `agent(prompt, { retry: true })` re-executes that one step and keeps the cached steps around it — use it to retry a single member instead of rerunning the whole script.',

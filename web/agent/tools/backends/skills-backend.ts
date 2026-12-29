@@ -87,11 +87,11 @@ export class SkillsBackend implements VfsBackend {
     await fromFileSystemHandle(root).mkdir(path, options)
   }
 
-  async readFile(path: string, _options?: VfsReadOptions): Promise<VfsReadResult> {
+  async readFile(path: string, options?: VfsReadOptions): Promise<VfsReadResult> {
     const { dir, fileName } = await resolveFilePath(path)
     const fileHandle = await dir.getFileHandle(fileName)
     const file = await fileHandle.getFile()
-    const content = await file.text()
+    const content = options?.encoding === 'binary' ? await file.arrayBuffer() : await file.text()
     return {
       content,
       size: file.size,

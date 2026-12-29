@@ -74,7 +74,7 @@ export async function handleVfsRpc(
       return path
     }
     const sourcePath = canonical(req.path)
-    if (config.readOnly && isWriteMethod(req.method) && !sourcePath.startsWith('vfs://agents/')) {
+    if (config.readOnly && isWriteMethod(req.method)) {
       throw new Error(`bash: ${req.path}: ${req.method} blocked (read-only mode)`)
     }
     const action =
@@ -92,8 +92,7 @@ export async function handleVfsRpc(
       req.dest === undefined
         ? undefined
         : await resolveVfsTarget(canonical(req.dest), context, 'write', { allowEmptyPath: true })
-    if (config.readOnly && destination && destination.kind !== 'agent')
-      throw new Error('Destination is read-only')
+    if (config.readOnly && destination) throw new Error('Destination is read-only')
     if (
       req.method === 'cp' &&
       req.recursive &&
@@ -269,14 +268,14 @@ async function dispatch(
         }
       }
       // Single file copy — preserve binary by passing content as-is
-      const srcResult = await backend.readFile(req.path)
+      const srcResult = await backend.readFile(req.path, { encoding: 'binary' })
       await destination.writeFile(dest, toWritableContent(srcResult.content))
       return undefined
     }
 
     case 'mv': {
       // cp + rm (non-atomic, same as VfsBridgeFs)
-      const srcResult = await backend.readFile(req.path)
+      const srcResult = await backend.readFile(req.path, { encoding: 'binary' })
       const dest = req.dest!
       await destination.writeFile(dest, toWritableContent(srcResult.content))
       await backend.deleteFile(req.path)
@@ -416,7 +415,7 @@ async function copyDirRecursive(
     const childSrc = srcPath ? `${srcPath}/${entry.name}` : entry.name
     const childDest = destPath ? `${destPath}/${entry.name}` : entry.name
     if (entry.kind === 'file') {
-      const result = await backend.readFile(childSrc)
+      const result = await backend.readFile(childSrc, { encoding: 'binary' })
       await destination.writeFile(childDest, toWritableContent(result.content))
     } else if (entry.kind === 'directory') {
       await copyDirRecursive(backend, childSrc, childDest, destination)

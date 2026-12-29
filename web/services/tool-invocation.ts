@@ -131,6 +131,23 @@ export async function invokeTool(
         codeTools: isRunCode
           ? {
               names: codeToolNames,
+              fileAccess: () => {
+                // The shared shell filesystem must not widen a workflow's tool scope.
+                if (
+                  !codeToolNames.includes('bash') ||
+                  (input.allowedToolNames && !input.allowedToolNames().includes('bash')) ||
+                  getToolPolicy('bash').level !== 'auto'
+                )
+                  return undefined
+                const currentMode = call.context.workspaceId
+                  ? getAgentModeForWorkspace(call.context.workspaceId)
+                  : input.mode
+                return input.mode === 'plan' ||
+                  currentMode === 'plan' ||
+                  call.context.agentMode === 'plan'
+                  ? 'read'
+                  : 'write'
+              },
               invoke: (nested) => {
                 if (!codeToolNames.includes(nested.toolName))
                   throw new Error(`Tool unavailable: ${nested.toolName}`)
