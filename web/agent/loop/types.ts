@@ -160,7 +160,7 @@ export interface AgentLoopConfig {
   resolveMode?: () => AgentMode
   /**
    * When true, skip system prompt enhancements (skills injection, MCP summaries,
-   * tool docs, prefetch, etc.). Used by specialized subagents that provide
+   * tool docs, etc.). Used by specialized subagents that provide
    * their own self-contained system prompt.
    */
   skipEnhancements?: boolean

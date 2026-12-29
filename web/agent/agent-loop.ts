@@ -25,7 +25,7 @@ import {
   restoreCompressionBaseline,
   type CompressionBaselineState,
 } from './loop/context-compression'
-import { buildRuntimeEnhancedPrompt, triggerPrefetchForMessages } from './loop/enhancements'
+import { buildRuntimeEnhancedPrompt } from './loop/enhancements'
 import { executePiCoreLoop } from './loop/pi-core-runner'
 import { abortReasonMessage, createAgentAbortReason, AgentAbortReasonName } from '@/lib/agent-abort'
 import { compressHistory } from './loop/compression-runner'
@@ -509,9 +509,6 @@ export class AgentLoop {
       // Use the base system prompt as-is (no skills, memory, or MCP summaries).
       this.contextManager.setSystemPrompt(this.baseSystemPrompt)
     } else {
-      // Phase 2 P1: Trigger predictive file loading before processing
-      await triggerPrefetchForMessages(messages, this.toolContext, this.sessionId)
-
       // Inject matching skills and MCP services into system prompt
       const enhancedPrompt = await buildRuntimeEnhancedPrompt({
         baseSystemPrompt: this.baseSystemPrompt,

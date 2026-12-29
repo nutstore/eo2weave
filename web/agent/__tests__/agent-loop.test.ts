@@ -29,10 +29,6 @@ vi.mock('@/mcp', () => ({
   })),
 }))
 
-vi.mock('../prefetch', () => ({
-  triggerPrefetch: vi.fn(() => Promise.resolve()),
-}))
-
 vi.mock('../loop/agent-loop-stream', () => ({
   continueAgentLoop: vi.fn(),
 }))
