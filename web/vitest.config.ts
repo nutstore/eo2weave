@@ -29,7 +29,6 @@ export default defineConfig({
       exclude: [
         'node_modules/',
         'test-setup.ts',
-        'test-helpers/**',
         '**/*.test.ts',
         '**/*.test.tsx',
         '**/*.spec.ts',
