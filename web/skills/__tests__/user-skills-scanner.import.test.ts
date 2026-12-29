@@ -261,6 +261,21 @@ const writeRunState = (runId: string, status: 'import-complete' | 'failed-rollba
   backups.dirs.set(runId, run)
 }
 
+it('indexes an installed mjs script while keeping its large WASM companion in OPFS', async () => {
+  writeInstalled('demo', '---\nname: demo\ndescription: Run an ES module\n---\n\nRun the script.')
+  const scripts = dirOf(userRoot, '.skills/user/demo/scripts', true)!
+  scripts.files.set('main.mjs', { data: strToU8('console.log("ready")') })
+  scripts.files.set('engine.wasm', { data: new Uint8Array(6 * 1024 * 1024) })
+
+  const { scanUserSkills } = await import('@/skills/user-skills-scanner')
+  const { errors, resources } = await scanUserSkills()
+  expect(errors).toEqual([])
+  expect(resources).toMatchObject([
+    { resourcePath: 'scripts/main.mjs', resourceType: 'script', contentType: 'text/javascript' },
+  ])
+  expect(scripts.files.has('engine.wasm')).toBe(true)
+})
+
 // ── Bundle-import cleanup (Critical) ─────────────────────────────────
 
 describe('importUserSkillZip cleanup safety (issue #128)', () => {

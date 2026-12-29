@@ -983,6 +983,8 @@ async function scanUserSkillResources(
       // Skip SKILL.md — it's the skill instruction, not a resource
       if (name.toUpperCase() === 'SKILL.MD') continue
       if (name === IMPORT_OWNER_FILE) continue
+      // Binary companions stay in OPFS and are never part of the text index.
+      if (!isTextFile(name)) continue
 
       const resourcePath = relativeDir ? `${relativeDir}/${name}` : name
 
@@ -1001,11 +1003,6 @@ async function scanUserSkillResources(
         if (fileCount >= RESOURCE_LIMITS.MAX_RESOURCES_PER_SKILL) {
           errors.push(`${skillId}/${resourcePath}: Too many resource files, skipping`)
           break
-        }
-
-        if (!isTextFile(name)) {
-          // Binary resources are available via OPFS but not loaded as text
-          continue
         }
 
         const fileContent = await file.text()
