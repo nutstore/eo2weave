@@ -65,6 +65,8 @@ export class BashCommandRegistry {
         'Invalid bash command: expected manifest { name, description, manual } and invoke/isAlive'
       )
     }
+    if (manifest.name === 'js-exec')
+      throw new TypeError('js-exec is reserved for the sandboxed JavaScript runtime')
     // Copy the declaration and bind invoke to preserve the extension's own state.
     const state: RegistrationState = { status: 'current' }
     const name = manifest.name

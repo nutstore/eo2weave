@@ -263,6 +263,7 @@ export function getMimeType(filename: string): string {
     py: 'text/x-python',
     python: 'text/x-python',
     js: 'text/javascript',
+    mjs: 'text/javascript',
     javascript: 'text/javascript',
     ts: 'text/typescript',
     typescript: 'text/typescript',

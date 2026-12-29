@@ -98,6 +98,31 @@ importers:
         specifier: ^5.3.3
         version: 5.7.3
 
+  packages/js-stdlib:
+    dependencies:
+      '@creatorweave/quickjs-runtime':
+        specifier: workspace:*
+        version: link:../quickjs-runtime
+      buffer:
+        specifier: 5.7.1
+        version: 5.7.1
+      path-browserify:
+        specifier: 1.0.1
+        version: 1.0.1
+    devDependencies:
+      '@types/node':
+        specifier: ^20.19.32
+        version: 20.19.32
+      esbuild:
+        specifier: ^0.21.5
+        version: 0.21.5
+      typescript:
+        specifier: ^5.7.3
+        version: 5.7.3
+      vitest:
+        specifier: ^2.1.8
+        version: 2.1.9(@types/node@20.19.32)(happy-dom@20.5.0)(terser@5.46.0)
+
   packages/quickjs-runtime:
     dependencies:
       '@babel/parser':
@@ -313,6 +338,9 @@ importers:
       '@creatorweave/i18n':
         specifier: workspace:*
         version: link:../packages/i18n
+      '@creatorweave/js-stdlib':
+        specifier: workspace:*
+        version: link:../packages/js-stdlib
       '@creatorweave/quickjs-runtime':
         specifier: workspace:*
         version: link:../packages/quickjs-runtime

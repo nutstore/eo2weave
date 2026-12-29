@@ -114,6 +114,11 @@ describe('open bash command registration', () => {
     ).toMatchObject({ stdout: original.manifest.manual })
   })
 
+  it('keeps js-exec bound to the local sandbox', () => {
+    const registry = new BashCommandRegistry()
+    expect(() => registry.registerCommand(command('js-exec'))).toThrow('reserved')
+  })
+
   it('rejects malformed declarations', () => {
     const registry = new BashCommandRegistry()
     expect(() => registry.registerCommand(command('bad name'))).toThrow('Invalid bash command')

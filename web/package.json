@@ -34,6 +34,7 @@
     "@creatorweave/config": "workspace:*",
     "@creatorweave/fs-provider": "workspace:*",
     "@creatorweave/i18n": "workspace:*",
+    "@creatorweave/js-stdlib": "workspace:*",
     "@creatorweave/quickjs-runtime": "workspace:*",
     "@creatorweave/shared": "workspace:*",
     "@creatorweave/skills-system": "workspace:*",

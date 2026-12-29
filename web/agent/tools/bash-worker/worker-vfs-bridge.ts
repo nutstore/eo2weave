@@ -135,7 +135,7 @@ export class WorkerVfsBridgeFs {
   // Core read
   // ==========================================================================
 
-  async readFile(path: string, _options?: { encoding?: string } | string): Promise<string> {
+  async readFile(path: string, _options?: { encoding?: string | null } | string): Promise<string> {
     const sysEntry = this.getSysFile(path)
     if (sysEntry) {
       if (sysEntry.type !== 'file') throw new Error(`EISDIR: '${path}'`)
@@ -407,7 +407,7 @@ export class WorkerVfsBridgeFs {
     const sysEntry = this.sysFs.get(srcNorm)
     if (sysEntry) {
       if (sysEntry.type === 'file') {
-        await this.writeFile(dest, sysEntry.content)
+        await this.writeFile(dest, sysEntry.content, 'binary')
         return
       }
       // Directory copy from sysFs — rare, just copy entries
@@ -534,7 +534,7 @@ export class WorkerVfsBridgeFs {
       const relFromSrc = p.slice(prefix.length)
       const destPath = `${destNorm}/${relFromSrc}`
       if (entry.type === 'file') {
-        await this.writeFile(destPath, entry.content)
+        await this.writeFile(destPath, entry.content, 'binary')
       } else if (entry.type === 'directory') {
         this.ensureSysDir(normalizeAbsolutePath(destPath))
       }

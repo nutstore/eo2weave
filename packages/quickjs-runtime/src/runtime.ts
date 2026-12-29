@@ -1,10 +1,12 @@
-import { QuickJS, type Deferred } from 'quickjs-wasi'
-import { preflightFailure, wrapCode } from './preflight'
+import { QuickJS, EvalFlags, type Deferred } from 'quickjs-wasi'
+import { diagnosticMessage, preflightFailure, prepareSource } from './preflight'
+import { createModuleLoader } from './modules'
 import {
   failure,
   jsonText,
   type ExecuteRequest,
   type ExecutionResult,
+  type HostResult,
   type RuntimeBindings,
   type RuntimeFailure,
   type JsonValue,
@@ -18,13 +20,27 @@ export interface QuickJsSession {
   readonly signal: AbortSignal
 }
 
+function serializeReply(result: HostResult, limit: number): string {
+  try {
+    return jsonText(result, limit)
+  } catch (error) {
+    // Only a runtime-owned diagnostic may exceed a tiny payload budget. Never
+    // retry serialization of the failed host value or leave its Promise pending.
+    const reason =
+      error instanceof Error && error.message.startsWith('Expected ')
+        ? { code: 'JS_EXECUTION_FAILED', message: error.message }
+        : { code: 'JS_TRANSFER_LIMIT', message: 'Host result exceeds transfer limit' }
+    return JSON.stringify({ ok: false, error: reason })
+  }
+}
+
 /** Own a VM for the duration of a host callback; always dispose it when the callback ends. */
 export async function withQuickJsSession(
   wasm: WebAssembly.Module,
   request: Omit<ExecuteRequest, 'code'>,
   bindings: RuntimeBindings,
   signal: AbortSignal,
-  use: (session: QuickJsSession) => Promise<JsonValue>,
+  use: (session: QuickJsSession) => Promise<JsonValue>
 ): Promise<ExecutionResult> {
   const { limits } = request
   for (const value of Object.values(limits))
@@ -62,10 +78,10 @@ export async function withQuickJsSession(
       : callTimedOut
         ? { code: 'JS_CALL_TIMEOUT', message: 'Guest call timed out; session canceled' }
         : controller.signal.aborted
-        ? { code: 'JS_CANCELED', message: 'Execution canceled' }
-        : remainingCpu <= 0
-          ? { code: 'JS_CPU_LIMIT', message: 'CPU time limit exceeded' }
-          : null
+          ? { code: 'JS_CANCELED', message: 'Execution canceled' }
+          : remainingCpu <= 0
+            ? { code: 'JS_CPU_LIMIT', message: 'CPU time limit exceeded' }
+            : null
   }
   let closed = false
   let calls = 0
@@ -75,9 +91,15 @@ export async function withQuickJsSession(
   try {
     vm = await QuickJS.create({
       wasm,
+      extensions: request.extensions,
+      moduleLoader:
+        request.mode && request.mode !== 'body' ? createModuleLoader(request.modules) : undefined,
       memoryLimit: limits.memoryBytes,
       interruptHandler: () =>
-        controller.signal.aborted || Date.now() >= deadline || Date.now() >= cpuDeadline || performance.now() >= callDeadline,
+        controller.signal.aborted ||
+        Date.now() >= deadline ||
+        Date.now() >= cpuDeadline ||
+        performance.now() >= callDeadline,
     })
     const runtime = vm
     const set = (name: string, value: unknown) => {
@@ -88,19 +110,29 @@ export async function withQuickJsSession(
         handle.dispose()
       }
     }
+    const binary = bindings.binaryFunctions ?? {}
     for (const [name, value] of Object.entries(bindings.globals)) {
-      if (name.startsWith('__qjs') || (bindings.onEvent && name === 'emitEvent') || Object.hasOwn(bindings.functions, name))
+      if (
+        name.startsWith('__qjs') ||
+        (bindings.onEvent && name === 'emitEvent') ||
+        Object.hasOwn(bindings.functions, name) ||
+        Object.hasOwn(binary, name)
+      )
         throw new Error(`Binding name collision: ${name}`)
       set(name, JSON.parse(jsonText(value, limits.maxTransferBytes)))
     }
-    const bridge = runtime.newFunction('__qjsHost', (nameHandle, argsHandle) => {
+    const bridge = runtime.newFunction('__qjsHost', (nameHandle, argsHandle, dataHandle) => {
+      if (!nameHandle?.isString || !argsHandle?.isString) throw new TypeError('Invalid host call')
       const deferred = runtime.newPromise()
       pending.add(deferred)
-      const name = runtime.dump(nameHandle) as string
-      const args = runtime.dump(argsHandle) as string
-      const settle = (result: ExecutionResult) => {
+      const name = nameHandle.toString()
+      const args = argsHandle.toString()
+      const settle = (result: HostResult) => {
         if (closed) return
-        const handle = runtime.newString(jsonText(result, limits.maxTransferBytes))
+        const handle =
+          result.ok && Object.hasOwn(binary, name) && result.value instanceof Uint8Array
+            ? runtime.newUint8Array(result.value)
+            : runtime.newString(serializeReply(result, limits.maxTransferBytes))
         try {
           deferred.resolve(handle)
         } finally {
@@ -113,29 +145,38 @@ export async function withQuickJsSession(
         if (closed || controller.signal.aborted) throw new Error('Execution canceled')
         if (++calls > limits.maxHostCalls || pending.size > limits.maxConcurrentCalls)
           throw new Error('Host call limit exceeded')
-        if (!Object.hasOwn(bindings.functions, name))
+        const hasBinary = Object.hasOwn(binary, name)
+        if (!hasBinary && !Object.hasOwn(bindings.functions, name))
           throw new Error(`Unknown host function: ${name}`)
-        jsonText(args, limits.maxTransferBytes)
-        const value = await bindings.functions[name]!(JSON.parse(args), controller.signal)
-        return JSON.parse(jsonText(value, limits.maxTransferBytes))
-      })()
-        .then(
-          (value) => settle({ ok: true, value }),
-          (error) => settle({ ok: false, error: interruption() ?? failure(error) })
+        // Copy borrowed guest memory before yielding to the asynchronous host.
+        let bytes: Uint8Array | undefined
+        if (dataHandle && !dataHandle.isUndefined) {
+          if (!hasBinary || !dataHandle.isArrayBuffer)
+            throw new TypeError('Expected an ArrayBuffer')
+          bytes = dataHandle.toUint8Array()
+        }
+        if (
+          new TextEncoder().encode(args).byteLength + (bytes?.byteLength ?? 0) >
+          limits.maxTransferBytes
         )
-        .catch(() => {
-          // Oversized replies must settle, too; never leave a guest Promise hanging.
-          settle({
-            ok: false,
-            error: { code: 'JS_TRANSFER_LIMIT', message: 'Host result exceeds transfer limit' },
-          })
-        })
+          throw new Error('Host argument transfer limit exceeded')
+        const params = JSON.parse(args)
+        if (!Array.isArray(params)) throw new TypeError('Host arguments must be an array')
+        if (!hasBinary) return bindings.functions[name]!(params, controller.signal)
+        const value = await binary[name]!(params, bytes, controller.signal)
+        if (value instanceof Uint8Array && value.byteLength > limits.maxTransferBytes)
+          throw new Error('Binary result exceeds transfer limit')
+        return value
+      })().then(
+        (value) => settle({ ok: true, value }),
+        (error) => settle({ ok: false, error: interruption() ?? failure(error) })
+      )
       return deferred.handle
     })
     runtime.setProp(runtime.global, '__qjsHost', bridge)
     bridge.dispose()
-    // All crossings use JSON strings so functions, cycles and non-finite numbers
-    // fail inside the guest instead of being silently changed by vm.dump().
+    // Keep JSON separate from the optional byte payload. Reject cycles,
+    // functions and non-finite numbers instead of silently changing them.
     guest(() =>
       runtime.evalCode(`
       globalThis.__qjsJson = value => JSON.stringify(value, function (key, item) {
@@ -155,21 +196,37 @@ export async function withQuickJsSession(
           bindings.onEvent!(value)
           return runtime.newString('{"ok":true}')
         } catch (error) {
-          return runtime.newString(jsonText({ ok: false, error: failure(error) }, limits.maxTransferBytes))
+          return runtime.newString(
+            jsonText({ ok: false, error: failure(error) }, limits.maxTransferBytes)
+          )
         }
       })
       runtime.setProp(runtime.global, '__qjsEvent', eventBridge)
       eventBridge.dispose()
-      guest(() => runtime.evalCode(`globalThis.emitEvent = value => {
+      guest(() =>
+        runtime.evalCode(`globalThis.emitEvent = value => {
         const reply = JSON.parse(__qjsEvent(__qjsJson(value)));
         if (!reply.ok) throw Object.assign(new Error(reply.error.message), reply.error);
-      };`)).dispose()
+      };`)
+      ).dispose()
     }
-    for (const name of Object.keys(bindings.functions)) {
-      if (name.startsWith('__qjs') || (bindings.onEvent && name === 'emitEvent')) throw new Error(`Reserved binding: ${name}`)
+    for (const name of [...Object.keys(bindings.functions), ...Object.keys(binary)]) {
+      if (name.startsWith('__qjs') || (bindings.onEvent && name === 'emitEvent'))
+        throw new Error(`Reserved binding: ${name}`)
+      const hasBinary = Object.hasOwn(binary, name)
+      if (hasBinary && Object.hasOwn(bindings.functions, name))
+        throw new Error(`Binding name collision: ${name}`)
       guest(() =>
-        runtime.evalCode(`globalThis[${JSON.stringify(name)}] = async (...args) => {
-        const reply = JSON.parse(await __qjsHost(${JSON.stringify(name)}, __qjsJson(args)));
+        runtime.evalCode(`globalThis[${JSON.stringify(name)}] = async (${hasBinary ? 'args, data' : '...args'}) => {
+        ${
+          hasBinary
+            ? `if (ArrayBuffer.isView(data)) data = data.byteOffset === 0 && data.byteLength === data.buffer.byteLength
+          ? data.buffer : data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength);`
+            : ''
+        }
+        const raw = await __qjsHost(${JSON.stringify(name)}, __qjsJson(args)${hasBinary ? ', data' : ''});
+        if (typeof raw !== 'string') return raw;
+        const reply = JSON.parse(raw);
         if (!reply.ok) throw Object.assign(new Error(reply.error.message), reply.error);
         return reply.value;
       };`)
@@ -177,19 +234,28 @@ export async function withQuickJsSession(
     }
     if (request.setup) guest(() => runtime.evalCode(request.setup, 'setup.js')).dispose()
     let evaluating = false
-    const runEvaluation: QuickJsSession['evaluate'] = async (code, filename = request.filename) => {
+    const runEvaluation = async (
+      code: string,
+      filename = request.filename,
+      mode = request.mode ?? 'body'
+    ): Promise<JsonValue> => {
       if (closed) throw new Error('QuickJS session is closed')
-      if (evaluating) throw new Error('Await the current QuickJS evaluation before starting another')
+      if (evaluating)
+        throw new Error('Await the current QuickJS evaluation before starting another')
       const interrupted = interruption()
       if (interrupted) throw Object.assign(new Error(interrupted.message), interrupted)
-      const invalid = preflightFailure(code)
-      if (invalid && !invalid.ok) throw Object.assign(new Error(invalid.error.message), invalid.error)
+      const { source, diagnostic } = prepareSource(code, mode, request.importMeta)
+      if (diagnostic)
+        throw Object.assign(new Error(diagnosticMessage(diagnostic)), {
+          code: 'JS_PREFLIGHT_FAILED',
+        })
       evaluating = true
       try {
         const result = guest(() =>
           runtime.evalCode(
-            `${wrapCode(code)}.then(value => __qjsJson(value === undefined ? null : value))`,
-            filename
+            source,
+            filename,
+            mode === 'body' ? EvalFlags.TYPE_GLOBAL : EvalFlags.TYPE_MODULE
           )
         )
         try {
@@ -207,9 +273,12 @@ export async function withQuickJsSession(
               const message = settled.error.getProp('message')
               const code = settled.error.getProp('code')
               try {
-                throw Object.assign(new Error(String(runtime.dump(message) || runtime.dump(settled.error))), {
-                  code: String(runtime.dump(code) || 'JS_EXECUTION_FAILED'),
-                })
+                throw Object.assign(
+                  new Error(String(runtime.dump(message) || runtime.dump(settled.error))),
+                  {
+                    code: String(runtime.dump(code) || 'JS_EXECUTION_FAILED'),
+                  }
+                )
               } finally {
                 message.dispose()
                 code.dispose()
@@ -219,7 +288,11 @@ export async function withQuickJsSession(
             }
           }
           try {
-            const text = runtime.dump(settled.value) as string
+            if (mode === 'module') return null
+            const text =
+              mode === 'module-body'
+                ? settled.value.getProp('default').consume((value) => value.toString())
+                : settled.value.toString()
             if (new TextEncoder().encode(text).byteLength > limits.maxTransferBytes)
               throw new Error('Return value exceeds transfer limit')
             return JSON.parse(text)
@@ -229,32 +302,46 @@ export async function withQuickJsSession(
         } finally {
           result.dispose()
         }
-      } finally { evaluating = false }
+      } finally {
+        evaluating = false
+      }
     }
-    const evaluate: QuickJsSession['evaluate'] = (code, filename) => {
-      if (activeEvaluation) return Promise.reject(new Error('Await the current QuickJS evaluation before starting another'))
-      const operation = runEvaluation(code, filename)
+    const evaluate: typeof runEvaluation = (code, filename, mode) => {
+      if (activeEvaluation)
+        return Promise.reject(
+          new Error('Await the current QuickJS evaluation before starting another')
+        )
+      const operation = runEvaluation(code, filename, mode)
       activeEvaluation = operation
       // Attach both handlers immediately, including for accidentally unawaited evaluations.
       void operation.then(
-        () => { if (activeEvaluation === operation) activeEvaluation = undefined },
-        () => { if (activeEvaluation === operation) activeEvaluation = undefined },
+        () => {
+          if (activeEvaluation === operation) activeEvaluation = undefined
+        },
+        () => {
+          if (activeEvaluation === operation) activeEvaluation = undefined
+        }
       )
       return operation
     }
     const value = await use({
       evaluate,
       call: async (name, args = [], options) => {
-        if (activeEvaluation) throw new Error('Await the current QuickJS evaluation before starting another')
+        if (activeEvaluation)
+          throw new Error('Await the current QuickJS evaluation before starting another')
         const code = `return await globalThis[${JSON.stringify(name)}](...JSON.parse(${JSON.stringify(jsonText(args, limits.maxTransferBytes))}))`
-        if (!options) return evaluate(code)
+        // Calls always use an async body, even when a module installed the global.
+        if (!options) return evaluate(code, request.filename, 'body')
         if (!Number.isFinite(options.timeoutMs) || options.timeoutMs < 0)
           throw new RangeError('Call timeout must be finite and nonnegative')
         // Zero permits one immediate evaluation, but no asynchronous waiting.
         callDeadline = options.timeoutMs === 0 ? Infinity : performance.now() + options.timeoutMs
-        const callTimer = setTimeout(expireCall, Math.ceil(Math.min(options.timeoutMs, limits.timeoutMs)))
+        const callTimer = setTimeout(
+          expireCall,
+          Math.ceil(Math.min(options.timeoutMs, limits.timeoutMs))
+        )
         try {
-          return await evaluate(code)
+          return await evaluate(code, request.filename, 'body')
         } finally {
           // Latch synchronous timeouts before clearing the per-call deadline.
           interruption()
@@ -287,9 +374,11 @@ export async function executeQuickJs(
   wasm: WebAssembly.Module,
   request: ExecuteRequest,
   bindings: RuntimeBindings,
-  signal: AbortSignal,
+  signal: AbortSignal
 ): Promise<ExecutionResult> {
-  const invalid = preflightFailure(request.code)
+  const invalid = preflightFailure(request.code, request.mode)
   if (invalid) return invalid
-  return withQuickJsSession(wasm, request, bindings, signal, session => session.evaluate(request.code))
+  return withQuickJsSession(wasm, request, bindings, signal, (session) =>
+    session.evaluate(request.code)
+  )
 }
