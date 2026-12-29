@@ -24,11 +24,6 @@ export const translations = {
   'ko-KR': koKR,
 } as const
 
-/**
- * RTL 语言列表（预留）
- */
-export const RTL_LOCALES: Locale[] = []
-
 const BASE_LANGUAGE_TO_LOCALE: Record<string, Locale> = {
   zh: 'zh-CN',
   en: 'en-US',

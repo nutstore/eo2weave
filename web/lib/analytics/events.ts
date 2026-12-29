@@ -39,9 +39,6 @@
  * ANALYTICS_STRING_PROPERTY_MAX_LENGTH by the sanitiser.
  */
 
-/** Coarse counts. Report a bucket, never an exact user-content-derived number. */
-export type Bucket = '0' | '1-2' | '3-5' | '6-10' | '11-20' | '21+'
-
 /** Which product surface a page load belongs to. */
 export type Surface = 'web' | 'side_panel' | 'pwa'
 

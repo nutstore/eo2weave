@@ -128,11 +128,3 @@ export interface WarmupRequest {
   id: string
   type: 'warmup'
 }
-
-/**
- * Warmup result type
- */
-export interface WarmupResult {
-  success: boolean
-  error?: string
-}

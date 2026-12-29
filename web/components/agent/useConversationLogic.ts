@@ -1060,5 +1060,3 @@ export function useConversationLogic() {
     useConversationRuntimeStore,
   }
 }
-
-export type ConversationLogic = ReturnType<typeof useConversationLogic>
