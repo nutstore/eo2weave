@@ -6,15 +6,25 @@
  */
 
 export type {
-  JSONRPCRequest, CallToolRequestParams as MCPToolCallRequest,
-  CallToolResult as MCPToolCallResult, Resource as MCPResourceDefinition,
-  ReadResourceResult as MCPResourceContent, InitializeRequestParams as MCPInitializeParams,
-  ClientCapabilities as MCPClientCapabilities, InitializeResult as MCPInitializeResult,
-  ServerCapabilities as MCPServerCapabilities, ListToolsResult as MCPToolsListResult,
+  JSONRPCRequest,
+  CallToolRequestParams as MCPToolCallRequest,
+  CallToolResult as MCPToolCallResult,
+  Resource as MCPResourceDefinition,
+  ReadResourceResult as MCPResourceContent,
+  InitializeRequestParams as MCPInitializeParams,
+  ClientCapabilities as MCPClientCapabilities,
+  InitializeResult as MCPInitializeResult,
+  ServerCapabilities as MCPServerCapabilities,
+  ListToolsResult as MCPToolsListResult,
   ListResourcesResult as MCPResourcesListResult,
 } from '@modelcontextprotocol/client'
 import type { Tool, ServerCapabilities } from '@modelcontextprotocol/client'
-export type JSONRPCResponse<T = unknown> = { jsonrpc: '2.0'; id: string | number; result?: T; error?: { code: number; message: string; data?: unknown } }
+export type JSONRPCResponse<T = unknown> = {
+  jsonrpc: '2.0'
+  id: string | number
+  result?: T
+  error?: { code: number; message: string; data?: unknown }
+}
 export type MCPToolDefinition = Tool & { _serverId?: string }
 export type MCPToolInputSchema = Tool['inputSchema']
 
@@ -127,8 +137,6 @@ export class MCPToolExecutionError extends MCPError {
 // SEP-1306: Binary Mode Elicitation for File Uploads
 //=============================================================================
 
-export type ElicitationMode = 'form' | 'url' | 'binary'
-
 export interface FileSchemaProperty {
   type: 'file'
   title?: string
@@ -170,6 +178,10 @@ export interface FileMetadata {
 
 /** Normalize the former POST-stream label without reusing stale session IDs. */
 export function normalizeMCPConfig(config: MCPServerConfig): MCPServerConfig {
-  return { ...config, transport: config.transport === 'sse' ? 'streamable_http' : config.transport,
-    protocolMode: config.protocolMode ?? 'auto', sessionId: undefined }
+  return {
+    ...config,
+    transport: config.transport === 'sse' ? 'streamable_http' : config.transport,
+    protocolMode: config.protocolMode ?? 'auto',
+    sessionId: undefined,
+  }
 }

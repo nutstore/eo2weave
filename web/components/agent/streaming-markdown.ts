@@ -190,10 +190,3 @@ export function streamingMarkdownReducer(
     }
   }
 }
-
-/** Result handed to the UI: which renderer to use and with what content. */
-export interface StreamingMarkdownRender {
-  /** True → render `content` with the markdown renderer. False → plain text. */
-  renderMarkdown: boolean
-  content: string
-}

@@ -27,9 +27,6 @@ export interface OcrResult {
   duration?: number
 }
 
-/** Callback for OCR status updates */
-export type OcrProgressCallback = (status: OcrStatus, progress?: number) => void
-
 // ── Singleton state ──
 
 let workerInstance: any = null

@@ -41,19 +41,6 @@ export interface VfsListOptions {
   maxEntries?: number
 }
 
-/** Options for searchDir */
-export interface VfsSearchOptions {
-  regex?: boolean
-  caseSensitive?: boolean
-  wholeWord?: boolean
-  maxResults?: number
-  contextLines?: number
-  deadlineMs?: number
-  maxFileSize?: number
-  includeIgnored?: boolean
-  excludeDirs?: string[]
-}
-
 /** Result of a readFile operation */
 export interface VfsReadResult {
   content: string | Uint8Array | ArrayBuffer | Blob
