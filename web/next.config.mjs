@@ -108,6 +108,7 @@ const nextConfig = {
   transpilePackages: [
     '@creatorweave/config',
     '@creatorweave/i18n',
+    '@creatorweave/js-stdlib',
     '@creatorweave/quickjs-runtime',
     '@creatorweave/shared',
     '@creatorweave/fs-provider',

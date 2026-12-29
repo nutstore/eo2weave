@@ -1,0 +1,27 @@
+{
+  "name": "@creatorweave/js-stdlib",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Capability-based JavaScript standard library for QuickJS",
+  "exports": {
+    ".": "./src/index.ts",
+    "./build": "./build.mjs",
+    "./testing": "./tests/assets.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test:run": "vitest run"
+  },
+  "dependencies": {
+    "@creatorweave/quickjs-runtime": "workspace:*",
+    "buffer": "5.7.1",
+    "path-browserify": "1.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.32",
+    "esbuild": "^0.21.5",
+    "typescript": "^5.7.3",
+    "vitest": "^2.1.8"
+  }
+}
