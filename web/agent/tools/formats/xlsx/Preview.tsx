@@ -13,6 +13,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { FileText, AlertCircle, Loader2 } from 'lucide-react'
 import { formatBytes } from '@/lib/utils'
+import { createReadOnlyUniverViewer } from '../shared/univer-viewer'
 
 // Univer CSS (static imports — Vite handles these at build time)
 import '@univerjs/preset-sheets-core/lib/index.css'
@@ -92,45 +93,7 @@ export function XlsxPreview({
         if (cancelled) return
 
         // Step 4: Create Univer instance (read-only viewer)
-        const { createUniver, LocaleType, mergeLocales } = await import('@univerjs/presets')
-        const { default: sheetsCoreZhCN } =
-          await import('@univerjs/preset-sheets-core/locales/zh-CN')
-        const { default: sheetsDrawingZhCN } =
-          await import('@univerjs/preset-sheets-drawing/locales/zh-CN')
-        const { UniverSheetsCorePreset } = await import('@univerjs/preset-sheets-core')
-        const { UniverSheetsDrawingPreset } = await import('@univerjs/preset-sheets-drawing')
-
-        const { univerAPI } = createUniver({
-          locale: LocaleType.ZH_CN,
-          locales: {
-            [LocaleType.ZH_CN]: mergeLocales(sheetsCoreZhCN, sheetsDrawingZhCN),
-          },
-          presets: [
-            UniverSheetsCorePreset({
-              container: containerId,
-              toolbar: false,
-              contextMenu: false,
-              formulaBar: false,
-            }),
-            UniverSheetsDrawingPreset(),
-          ],
-        })
-
-        // Load the workbook data
-        univerAPI.createWorkbook(univerData as any)
-
-        // Set read-only mode after render (allows copy but not editing)
-        univerAPI.addEvent(univerAPI.Event.LifeCycleChanged, ({ stage }: any) => {
-          if (stage === univerAPI.Enum.LifecycleStages.Rendered) {
-            const fWorkbook = univerAPI.getActiveWorkbook()
-            if (fWorkbook) {
-              fWorkbook.disableSelection()
-              const permission = fWorkbook.getWorkbookPermission()
-              permission.setReadOnly()
-              permission.setPermissionDialogVisible(false)
-            }
-          }
-        })
+        const univerAPI = await createReadOnlyUniverViewer(containerId, univerData)
 
         univerRef.current = univerAPI
 
