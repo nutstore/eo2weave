@@ -57,6 +57,7 @@ import {
   invalidateGatewayRateLimits,
   onGatewayRateLimitsInvalidated,
 } from '@/agent/providers/gateway-rate-limits-cache'
+import { claimableAmount } from '@/lib/gateway-claim'
 
 export interface MonthlyClaimBannerProps {
   /** i18n translator from the host surface. */
@@ -70,15 +71,6 @@ export interface MonthlyClaimBannerProps {
   dismissed: boolean
   onDismiss: () => void
   onReopen: () => void
-}
-
-/** Positive-integer estimate only; null/0/negative → amount-less phrasing. */
-function claimableAmount(claim: GatewayMonthlyClaim): number | null {
-  return typeof claim.claimable_credit === 'number' &&
-    Number.isInteger(claim.claimable_credit) &&
-    claim.claimable_credit > 0
-    ? claim.claimable_credit
-    : null
 }
 
 /**

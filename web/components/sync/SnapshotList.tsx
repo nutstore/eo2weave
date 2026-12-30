@@ -20,6 +20,7 @@ import { useProjectStore } from '@/store/project.store'
 import { useSettingsStore } from '@/store/settings.store'
 import { useT } from '@/i18n'
 import { SnapshotDetailDrawer } from '@/components/sync/SnapshotDetailDrawer'
+import { getSnapshotTitle } from '@/components/sync/op-badge'
 
 interface SnapshotListProps {
   limit?: number
@@ -76,15 +77,6 @@ function formatContentMeta(
   const kb = size / 1024
   const human = kb >= 1 ? `${kb.toFixed(1)}KB` : `${size}B`
   return `${kind === 'binary' ? t('sidebar.snapshotList.contentKindBinary') : t('sidebar.snapshotList.contentKindText')} ${human}`
-}
-
-function getSnapshotTitle(
-  snapshot: Pick<SnapshotRecord, 'summary' | 'opCount'>,
-  t: ReturnType<typeof useT>
-): string {
-  return (
-    snapshot.summary || t('sidebar.snapshotList.autoSnapshotTitle', { count: snapshot.opCount })
-  )
 }
 
 export const SnapshotList: React.FC<SnapshotListProps> = ({
