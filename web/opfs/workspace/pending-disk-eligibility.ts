@@ -21,9 +21,6 @@
 
 import type { PendingChange } from '../types/opfs-types'
 
-/** Change types that may be written to the real disk without manual review. */
-export type DiskEligibleChangeType = 'create' | 'modify'
-
 /**
  * True when the pending change may be applied to the real disk on the given
  * channel. Deletions are only eligible on channels that carry their own

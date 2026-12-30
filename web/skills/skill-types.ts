@@ -107,12 +107,6 @@ export interface SkillResource {
   createdAt: number
 }
 
-/** Tool execution context for skill tools */
-export interface SkillToolContext {
-  skillManager: any // SkillManager instance (avoid circular import)
-  skillStorage: typeof import('./skill-storage')
-}
-
 /** Resource limits for safety */
 export const RESOURCE_LIMITS = {
   MAX_FILE_SIZE: 5 * 1024 * 1024, // 5MB

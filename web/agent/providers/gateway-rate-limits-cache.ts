@@ -215,13 +215,3 @@ onGatewayTokensPurged(() => {
   // fences consistent for any future caller that relies on either one.
   epoch++
 })
-
-/** Test-only: reset module state between cases. */
-export function __resetGatewayRateLimitsCacheForTests(): void {
-  entry = null
-  inFlight = null
-  inFlightGeneration = 0
-  epoch = 0
-  listeners.clear()
-  invalidationListeners.clear()
-}
