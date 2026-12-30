@@ -231,6 +231,57 @@ export function createRuntimeContextSources(input: () => InjectEnhancementsInput
       },
     },
     {
+      // A diary that is merely absent publishes as `{}` — indistinguishable from
+      // "nothing to say". This source states the gap out loud ("nothing written
+      // yet") next to the rule for closing it: memory files are injected but
+      // nothing ever asked for them to be *written*, so writes only happened when
+      // the user said "remember this".
+      id: 'agent-memory',
+      collect: async () => {
+        const ctx = input().toolContext
+        // Authoritative absence: a direct chat has no persona, and a plan-mode
+        // execution cannot write — withdrawing beats publishing a rule for a
+        // door this execution cannot open.
+        if (ctx.directMode) return {}
+        // A delegated member reports through its final message and never owns the
+        // diary; a write reminder there only competes with the task it was spawned
+        // for. The lead owns the write.
+        if (ctx.isSubagent) return undefined
+        const resolved = await resolveAgent(ctx)
+        if (resolved === undefined) return undefined
+        if (!resolved?.agent) return {}
+        if (!canUseTool('write', input())) return {}
+        const agent = resolved.agent
+        const root = `vfs://agents/${agent.id}/`
+        const now = new Date()
+        const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+        const diaryPath = `${root}memory/${date}.md`
+        const diary = await resolved.project.agentManager.readTodayLog(agent.id, { strict: true })
+        const written = diary?.trim() ?? ''
+        const memorySize = agent.memory.trim().length
+        return scalar(
+          [
+            '## Memory',
+            '',
+            `Your private space is \`${root}\` — SOUL.md, IDENTITY.md, AGENTS.md, USER.md, MEMORY.md and memory/<date>.md. They are already injected above; read them there instead of re-reading the files.`,
+            '',
+            `Today's diary \`${diaryPath}\`: ${
+              written
+                ? `written (${written.length} chars) — append to it, do not rewrite it`
+                : 'nothing written yet'
+            }.`,
+            '',
+            'Write at the end of any turn that produced something worth keeping after this conversation: a decision the user made or reversed, a root cause, a pitfall that cost a round trip, a preference or constraint the user stated, work that continues in another session.',
+            `- Diary: append the raw note — \`write\` when \`${diaryPath}\` does not exist yet, \`edit\` when it does.`,
+            memorySize
+              ? `- MEMORY.md is ${memorySize.toLocaleString('en-US')} chars and is re-sent in full on every turn: \`edit\` it in place, merge duplicates, rewrite an entry instead of appending a near-copy.`
+              : '- MEMORY.md is empty: `edit` it in place with the lessons that outlive this conversation.',
+            '- Say you remembered something only after the write succeeded; if you skipped it, say so.',
+          ].join('\n')
+        )
+      },
+    },
+    {
       id: 'external-tools',
       collect: async () => {
         if (!canUseTool('call_tool', input())) return undefined
