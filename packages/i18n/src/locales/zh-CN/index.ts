@@ -14,7 +14,6 @@ import { workflowEditor, customWorkflowManager, workflowEditorDialog, workflow }
 import { conversation, toolCallDisplay, questionCard, runChanges, session } from './conversation'
 import { fileViewer, standalonePreview, filePreview, officePreview } from './fileViewer'
 import { storageStatusBanner, pendingSync } from './storage'
-import { themeToggle } from './themeToggle'
 import { activityHeatmap } from './activityHeatmap'
 import { errorBoundary } from './errorBoundary'
 import { pluginDialog } from './pluginDialog'
@@ -69,7 +68,6 @@ export const zhCN = {
   standalonePreview,
   storageStatusBanner,
   pendingSync,
-  themeToggle,
   conversation,
   toolCallDisplay,
   activityHeatmap,
