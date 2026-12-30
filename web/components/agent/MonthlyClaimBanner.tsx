@@ -43,6 +43,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Icon } from '@/components/icons/hgi'
 import { track } from '@/lib/analytics'
+import { claimableAmount } from '@/lib/gateway-claim'
 import { useSettingsStore } from '@/store/settings.store'
 import {
   submitMonthlyClaim,
@@ -70,15 +71,6 @@ export interface MonthlyClaimBannerProps {
   dismissed: boolean
   onDismiss: () => void
   onReopen: () => void
-}
-
-/** Positive-integer estimate only; null/0/negative → amount-less phrasing. */
-function claimableAmount(claim: GatewayMonthlyClaim): number | null {
-  return typeof claim.claimable_credit === 'number' &&
-    Number.isInteger(claim.claimable_credit) &&
-    claim.claimable_credit > 0
-    ? claim.claimable_credit
-    : null
 }
 
 /**

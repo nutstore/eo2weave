@@ -18,23 +18,14 @@
  */
 
 import React, { useCallback, useMemo, useState } from 'react'
-import {
-  Check,
-  ChevronRight,
-  ChevronDown,
-  Plus,
-  ArrowRightLeft,
-  Trash2,
-  Files,
-  Maximize2,
-  Minimize2,
-} from 'lucide-react'
+import { Check, ChevronRight, ChevronDown, Files, Maximize2, Minimize2 } from 'lucide-react'
 import {
   getFSOverlayRepository,
   type SnapshotFileMetaRecord,
   type SnapshotFileRecord,
 } from '@/sqlite/repositories/fs-overlay.repository'
 import LazyDiffViewer from '@/components/sync/LazyDiffViewer'
+import { getOpBadgeCls, getOpIcon } from '@/components/sync/op-badge'
 import { useT } from '@/i18n'
 // Canonical formatter — the former local copy returned '' for 0 bytes, which
 // made a present zero-byte side render no label at all (Sourcery, PR #127).
@@ -50,32 +41,6 @@ const LOAD_CONCURRENCY = 4
 const FOCUS_RING =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 ' +
   'dark:focus-visible:ring-primary-500 focus-visible:ring-offset-1 dark:focus-visible:ring-offset-transparent'
-
-function getOpBadgeCls(opType: string): string {
-  switch (opType) {
-    case 'create':
-      return 'bg-emerald-50 text-emerald-600 dark:bg-emerald-900/20 dark:text-emerald-400'
-    case 'modify':
-      return 'bg-blue-50 text-blue-600 dark:bg-blue-900/20 dark:text-blue-400'
-    case 'delete':
-      return 'bg-red-50 text-red-600 dark:bg-red-900/20 dark:text-red-400'
-    default:
-      return 'bg-muted text-secondary'
-  }
-}
-
-function getOpIcon(opType: string) {
-  switch (opType) {
-    case 'create':
-      return <Plus className="h-3 w-3 text-emerald-500" />
-    case 'modify':
-      return <ArrowRightLeft className="h-3 w-3 text-blue-500" />
-    case 'delete':
-      return <Trash2 className="h-3 w-3 text-red-500" />
-    default:
-      return null
-  }
-}
 
 interface RunChangesCardProps {
   snapshotId: string
