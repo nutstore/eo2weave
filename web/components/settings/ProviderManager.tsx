@@ -101,6 +101,7 @@ import {
 } from '@/agent/providers/llm-gateway-auth'
 import { withGatewayCredentialLock } from '@/agent/providers/gateway-credential-lock'
 import { applyGatewayLoginTokens, MODEL_DISCOVERY_TIMEOUT_MS } from '@/lib/gateway-login'
+import { claimableAmount } from '@/lib/gateway-claim'
 import type {
   AuthState,
   CreditPackage,
@@ -1571,15 +1572,6 @@ function isClaimPromptVisible(
   claim: GatewayMonthlyClaim | undefined
 ): claim is GatewayMonthlyClaim {
   return !!claim && claim.status === 'not_claimed'
-}
-
-/** Claim amount shown only for a positive-integer estimate; null renders without a number. */
-function claimableAmount(claim: GatewayMonthlyClaim): number | null {
-  return typeof claim.claimable_credit === 'number' &&
-    Number.isInteger(claim.claimable_credit) &&
-    claim.claimable_credit > 0
-    ? claim.claimable_credit
-    : null
 }
 
 /**
