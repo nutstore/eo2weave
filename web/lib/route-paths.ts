@@ -22,20 +22,6 @@
  * worker bundle is dependency-free by design (transpiled without bundler).
  */
 
-/** Route path patterns (informational — matching is owned by the App Router). */
-export const ROUTE_PATHS = {
-  projectsHome: '/projects',
-  projectWorkspace: '/projects/:projectId',
-  projectWorkspaceWithId: '/projects/:projectId/workspaces/:workspaceId',
-  chatsHome: '/chats',
-  chat: '/chats/:chatId',
-  filePreview: '/preview',
-  docs: '/docs',
-  docsLanguage: '/docs/:language',
-  docsCategory: '/docs/:language/:category',
-  docsPage: '/docs/:language/:category/:page',
-} as const
-
 /** Project home. */
 export function projectsPath(): string {
   return '/projects'

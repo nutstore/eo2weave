@@ -617,56 +617,6 @@ export async function capturePageContext(): Promise<PageContextSnapshot | null> 
 }
 
 /**
- * Read the current upstream page URL, as cheaply as possible, for the "has
- * the page changed?" comparison.
- *
- * Bridge capability probing (forward-compatible):
- *   1. If a future plugin build exposes a lightweight `fetchSidePanelUrl`
- *      (reads just window.location via the already-injected __cwUpstreamPage
- *      content script, WITHOUT calling the site's getContext() provider),
- *      we use it — one cheap round-trip, no backend call.
- *   2. Otherwise we fall back to the full `fetchSidePanelContext` and keep
- *      only the url field. This is what current plugin builds (1.1.0+)
- *      support. It does invoke the site's getContext() provider, so the
- *      optimization only fully pays off once the lightweight bridge lands —
- *      but the comparison logic itself is correct regardless.
- *
- * Returns null in non-side-panel mode, or when the read fails.
- */
-export async function capturePageUrl(): Promise<string | null> {
-  if (!isSidePanelMode()) return null
-  try {
-    // ── Forward-compatible: prefer a lightweight url-only bridge if present ──
-    const agentWeb = (
-      globalThis as {
-        __agentWeb?: {
-          fetchBoundPageUrl?: () => Promise<unknown>
-        }
-      }
-    ).__agentWeb
-    if (agentWeb?.fetchBoundPageUrl) {
-      const url = await Promise.race([
-        agentWeb.fetchBoundPageUrl(),
-        new Promise<null>((_, reject) =>
-          setTimeout(() => reject(new Error('url fetch timeout')), 1500)
-        ),
-      ])
-      return typeof url === 'string' && url ? url : null
-    }
-    // ── Current plugin builds: full pull, keep only the url field ──
-    const upstream = await fetchSidePanelContext()
-    const url =
-      upstream && typeof upstream === 'object' && 'url' in upstream
-        ? (upstream as { url?: unknown }).url
-        : null
-    return typeof url === 'string' && url ? url : null
-  } catch (err) {
-    console.warn('[Workspace Assistant] capturePageUrl failed:', err)
-    return null
-  }
-}
-
-/**
  * Render a page-context snapshot into a markdown block suitable for appending
  * to a user message (mirrors the old system-prompt block). Returns an empty
  * string when the snapshot is null (non-side-panel mode).

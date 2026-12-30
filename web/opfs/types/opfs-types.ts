@@ -193,34 +193,12 @@ export interface StorageEstimate {
   }
 }
 
-/**
- * OPFS detailed usage breakdown
- */
-export interface DetailedUsage {
-  /** Project file cache size */
-  projectFiles: number
-  /** Undo history size */
-  undoHistory: number
-  /** Other cache size */
-  cache: number
-  /** Temporary file size */
-  temp: number
-  /** Total */
-  total: number
-}
-
 // ============ Dual Storage Types ============
 
 /**
  * Change type for file modifications
  */
 export type ChangeType = 'add' | 'modify' | 'delete'
-
-/**
- * Native filesystem directory handle type
- * Browser File System Access API handle
- */
-export type NativeFSDirectoryHandle = FileSystemDirectoryHandle
 
 /**
  * Directory picker options
@@ -232,20 +210,6 @@ export interface DirectoryPickerOptions {
   mode?: 'read' | 'readwrite' | 'readwrite-experimental'
   /** Allow multiple selection */
   multiple?: boolean
-}
-
-/**
- * Directory handle storage entry
- */
-export interface StoredDirectoryHandle {
-  /** Workspace ID */
-  workspaceId: string
-  /** Serialized handle reference */
-  handleRef: string
-  /** Storage timestamp */
-  timestamp: number
-  /** Handle status */
-  status: 'active' | 'expired' | 'revoked'
 }
 
 /**
@@ -370,17 +334,6 @@ export interface SystemLog {
   message: string
   context?: Record<string, unknown>
   stack?: string
-}
-
-/**
- * Validation result with error info
- */
-export interface ValidationResult {
-  valid: boolean
-  error?: {
-    code: ErrorCode
-    message: string
-  }
 }
 
 /**
