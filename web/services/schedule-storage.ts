@@ -55,6 +55,11 @@ export interface Schedule {
   updatedAt: number
   lastRunAt: number | null
   lastRunNumber: number
+  /**
+   * Consecutive failed runs; reset to 0 by a successful run. Failure notices
+   * fire once per streak so a persistently failing schedule cannot spam.
+   */
+  consecutiveFailures?: number
 }
 
 // ---------------------------------------------------------------------------

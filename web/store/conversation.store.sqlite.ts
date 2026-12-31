@@ -2171,6 +2171,9 @@ export const useConversationStoreSQLite = create<ConversationState>()(
           agentMode: 'act',
           directMode: directMode || undefined,
         },
+        // Same session as the conversation's main loop: OpenCode Go rejects
+        // requests without `x-opencode-session`, and compaction is an LLM call.
+        sessionId: conversationId,
         maxIterations: 1,
         initialConvertCallCount: conv.compressionConvertCallCount ?? 0,
         initialLastSummaryConvertCall:

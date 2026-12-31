@@ -86,6 +86,13 @@ describe('native SDK extension transport', () => {
     expect(new Headers(payload.headers as HeadersInit).get('x-opencode-session')).toBe('conv-123')
   })
 
+  it('exposes the stable session id for loops that carry none', () => {
+    expect(goProvider('conv-123').getSessionId()).toBe('conv-123')
+    const provider = goProvider()
+    expect(provider.getSessionId()).toMatch(/^ses_cw_/)
+    expect(provider.getSessionId()).toBe(provider.getSessionId())
+  })
+
   it('falls back to one stable session id per provider when the caller has none', async () => {
     const proxy = stubProxy(chatSse)
     const provider = goProvider()
