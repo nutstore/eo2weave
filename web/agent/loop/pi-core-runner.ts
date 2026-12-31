@@ -241,10 +241,12 @@ export async function executePiCoreLoop(
     )?.reasoning
 
     // OpenCode Go rejects requests without a session header; the conversation
-    // id is stable across every turn of the same conversation.
+    // id is stable across every turn of the same conversation. Loops built
+    // without one (headless runs, compression) fall back to the provider's
+    // stable id — a generated session still routes, a missing one is a 400.
     const goSessionHeaders = opencodeGoSessionHeaders(
       model.provider,
-      input.sessionId,
+      input.sessionId || input.provider.getSessionId(),
       streamOptions?.headers as Record<string, string> | undefined
     )
 

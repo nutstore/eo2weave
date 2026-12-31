@@ -44,6 +44,18 @@ const SCHEDULE_SYSTEM_PROMPT = `你是定时任务，每次按以下 prompt 执�
 
 执行完成后，简要说明做了哪些操作和产物路径。`
 
+/**
+ * A failed run is retried only when it failed before executing any tool —
+ * those attempts have no side effects to duplicate. The backoff gives a
+ * transient gateway/network failure time to clear.
+ */
+const MAX_RUN_ATTEMPTS = 3
+const RETRY_BACKOFF_MS = 1500
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
 // ---------------------------------------------------------------------------
 // Main entry
 // ---------------------------------------------------------------------------
@@ -179,72 +191,107 @@ export async function runSchedule(
   let finalMessages: Message[] = []
   let runError: string | undefined
 
-  try {
-    // ── Step 1: Build headless agent loop ──────────────────────────────
-    const { provider, contextManager, toolContext } = await buildRuntimeDeps(schedule)
+  // Shared across attempts so one run's transcript stays monotonic.
+  let toolIndex = 0
+  let llmIndex = 0
 
-    let toolIndex = 0
-    let llmIndex = 0
-    // Per-run map: tool index → start time (ms). Scoped here so concurrent
-    // schedule runs don't share (and leak entries into) a module-level map.
-    const toolStartTimes = new Map<number, number>()
+  for (let attempt = 1; attempt <= MAX_RUN_ATTEMPTS; attempt++) {
+    // Only a failure inside agentLoop.run is retryable (see below).
+    let loopStarted = false
+    try {
+      // ── Step 1: Build headless agent loop ────────────────────────────
+      const { provider, contextManager, toolContext } = await buildRuntimeDeps(schedule)
 
-    const agentLoop = new AgentLoop({
-      provider,
-      toolRegistry: getToolRegistry(),
-      contextManager,
-      systemPrompt: SCHEDULE_SYSTEM_PROMPT,
-      toolContext,
-      mode: 'act',
-      // Same setting as the interactive conversation (0 = unlimited): a
-      // scheduled run must not silently stop at the loop's default.
-      maxIterations: resolveIterationLimit(useSettingsStore.getState().maxIterations),
-      beforeToolCall: ({ toolName, args }) => {
-        const entry: ToolCallEntry = {
-          index: ++toolIndex,
-          tool: toolName,
-          args: args as Record<string, unknown>,
-          duration: 0,
-          response: '',
-        }
-        toolCalls.push(entry)
-        // Store start time on a temporary map
-        toolStartTimes.set(toolIndex, Date.now())
-        return undefined // don't block
-      },
-      afterToolCall: ({ toolName, content, isError }) => {
-        const entry = toolCalls[toolCalls.length - 1]
-        if (entry && entry.tool === toolName) {
-          const startTime = toolStartTimes.get(entry.index) ?? Date.now()
-          entry.duration = Date.now() - startTime
-          entry.response = truncateForLog(content)
-          if (isError) {
-            entry.error = content
+      // Per-attempt map: tool index → start time (ms). Scoped here so
+      // concurrent schedule runs don't share (and leak entries into) a
+      // module-level map.
+      const toolStartTimes = new Map<number, number>()
+
+      const agentLoop = new AgentLoop({
+        provider,
+        toolRegistry: getToolRegistry(),
+        contextManager,
+        systemPrompt: SCHEDULE_SYSTEM_PROMPT,
+        toolContext,
+        mode: 'act',
+        // OpenCode Go rejects every request without `x-opencode-session`
+        // (400 MissingSessionID). The bound conversation id is the session the
+        // interactive loop uses, so a scheduled run routes to the same upstream
+        // and reuses its prompt cache instead of being rejected outright.
+        sessionId: schedule.workspaceId,
+        // Same setting as the interactive conversation (0 = unlimited): a
+        // scheduled run must not silently stop at the loop's default.
+        maxIterations: resolveIterationLimit(useSettingsStore.getState().maxIterations),
+        beforeToolCall: ({ toolName, args }) => {
+          const entry: ToolCallEntry = {
+            index: ++toolIndex,
+            tool: toolName,
+            args: args as Record<string, unknown>,
+            duration: 0,
+            response: '',
           }
-          toolStartTimes.delete(entry.index)
-        }
-        return undefined
-      },
-    })
+          toolCalls.push(entry)
+          // Store start time on a temporary map
+          toolStartTimes.set(toolIndex, Date.now())
+          return undefined // don't block
+        },
+        afterToolCall: ({ toolName, content, isError }) => {
+          const entry = toolCalls[toolCalls.length - 1]
+          if (entry && entry.tool === toolName) {
+            const startTime = toolStartTimes.get(entry.index) ?? Date.now()
+            entry.duration = Date.now() - startTime
+            entry.response = truncateForLog(content)
+            if (isError) {
+              entry.error = content
+            }
+            toolStartTimes.delete(entry.index)
+          }
+          return undefined
+        },
+      })
 
-    // ── Step 2: Run the agent loop ─────────────────────────────────────
-    const initialMessages: Message[] = [createUserMessage(schedule.prompt)]
-    finalMessages = await agentLoop.run(initialMessages)
+      // ── Step 2: Run the agent loop ───────────────────────────────────
+      const initialMessages: Message[] = [createUserMessage(schedule.prompt)]
+      loopStarted = true
+      finalMessages = await agentLoop.run(initialMessages)
+      runError = undefined
 
-    // Record LLM call
-    llmCalls.push({
-      index: ++llmIndex,
-      duration: Date.now() - startedAt,
-      response: truncateForLog(
-        finalMessages
-          .filter((m) => m.role === 'assistant')
-          .map((m) => (typeof m.content === 'string' ? m.content : ''))
-          .join('\n\n')
-      ),
-    })
-  } catch (err) {
-    runError = err instanceof Error ? err.message : String(err)
-    console.error(`[ScheduleRunner] Run failed for ${scheduleId}:`, err)
+      // Record LLM call
+      llmCalls.push({
+        index: ++llmIndex,
+        duration: Date.now() - startedAt,
+        response: truncateForLog(
+          finalMessages
+            .filter((m) => m.role === 'assistant')
+            .map((m) => (typeof m.content === 'string' ? m.content : ''))
+            .join('\n\n')
+        ),
+      })
+      break
+    } catch (err) {
+      runError = err instanceof Error ? err.message : String(err)
+      console.error(
+        `[ScheduleRunner] Run attempt ${attempt}/${MAX_RUN_ATTEMPTS} failed for ${scheduleId}:`,
+        err
+      )
+      // Record the failed attempt in the transcript (a run that died in
+      // dependency resolution never reached the model — nothing to record).
+      if (loopStarted) {
+        llmCalls.push({
+          index: ++llmIndex,
+          duration: Date.now() - startedAt,
+          response: '',
+          error: runError,
+        })
+      }
+
+      // Retry only a loop failure that happened before any tool executed:
+      // those leave no side effects to duplicate (a transient gateway error
+      // must not turn into a lost run). Dependency/credential resolution
+      // failures and runs that already executed tools are never replayed.
+      if (!loopStarted || toolCalls.length > 0 || attempt === MAX_RUN_ATTEMPTS) break
+      await delay(RETRY_BACKOFF_MS * attempt)
+    }
   }
 
   const endedAt = Date.now()
@@ -283,10 +330,14 @@ export async function runSchedule(
   }
 
   // ── Step 5: Update schedule metadata ────────────────────────────────
+  // Failure streak: drives failure-notice dedup (one notice per streak) and
+  // resets as soon as a run succeeds.
+  const consecutiveFailures = runError ? (schedule.consecutiveFailures ?? 0) + 1 : 0
   const updatedSchedule = {
     ...schedule,
     lastRunAt: endedAt,
     lastRunNumber: schedule.lastRunNumber + 1,
+    consecutiveFailures,
     // Preserve markers: INVALID_CRON is only cleared by editing the cron
     // expression, MISSED_RUNS only by an actual catch-up decision — a
     // successful/failed run result must not wash either away. Runs can only
@@ -310,7 +361,12 @@ export async function runSchedule(
   // ── Step 6: Send desktop notification ────────────────────────────
   if (updatedSchedule.notification) {
     if (runError && updatedSchedule.notification.onFailure) {
-      await showScheduleNotification(`❌ 定时任务失败：${schedule.name}`, `错误：${runError}`)
+      // Only the first failure of a streak notifies: a schedule failing every
+      // 30 minutes must not ping the user on every occurrence. A successful
+      // run resets the streak, so the next distinct failure notifies again.
+      if (consecutiveFailures === 1) {
+        await showScheduleNotification(`❌ 定时任务失败：${schedule.name}`, `错误：${runError}`)
+      }
     } else if (!runError && updatedSchedule.notification.onSuccess) {
       await showScheduleNotification(
         `✅ 定时任务完成：${schedule.name}`,

@@ -67,6 +67,16 @@ export class PiAIProvider implements LLMProvider {
     return this.apiKey
   }
 
+  /**
+   * Stable per-instance session id (the configured conversation id, or the
+   * generated fallback). OpenCode Go rejects requests without
+   * `x-opencode-session`, so headless loops that have no conversation id can
+   * still route their requests consistently.
+   */
+  getSessionId(): string {
+    return this.sessionId
+  }
+
   async chat(
     request: ChatCompletionRequest,
     signal?: AbortSignal
