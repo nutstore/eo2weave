@@ -182,7 +182,7 @@ async function runAttachedTab(task: BrowserTask, owner: string, request: Browser
 
 export async function runBrowserRequest(owner: string, request: BrowserRequest, signal?: AbortSignal, webmcp?: TabWebMCPApi): Promise<unknown> {
   const task = new BrowserTask(browserRequestTimeout(request), signal)
-  const { command, positionals: p, options: o } = request
+  const { command, positionals: p } = request
   try {
     if (command === 'tab-list') {
       const tabs = await task.wait(chrome.tabs.query({}))
@@ -196,7 +196,7 @@ export async function runBrowserRequest(owner: string, request: BrowserRequest, 
     }
     if (command === 'open' || command === 'tab-new') {
       // Create blank first, then observe navigation from its start.
-      const tab = await task.wait(chrome.tabs.create({ url: 'about:blank', active: !o.background }))
+      const tab = await task.wait(chrome.tabs.create({ url: 'about:blank', active: false }))
       task.tabId = id(tab.id)
       await task.wait(chrome.storage.session.set({ [sessionKey(owner)]: tab.id }))
       if (!p[0]) return tabSummary(tab)

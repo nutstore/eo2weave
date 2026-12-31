@@ -68,11 +68,20 @@ const server = createServer((_req, res) => {
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
 const url = `http://127.0.0.1:${server.address().port}/`
 try {
-  await check('stable tab IDs and background creation', async () => {
+  await check('tab creation stays in the background until explicitly selected', async () => {
     const first = await run(['tab-new', url]); assert.equal(first.tabId, 1)
-    const other = await run(['tab-new', '--background']); assert.equal(other.active, false)
-    await run(['tab-select', '1']); assert.equal((await run(['tab-list'])).tabs.find(t => t.selected).tabId, 1)
+    assert.equal(first.active, false)
+    await run(['tab-select', '1'])
+    const other = await run(['tab-new']); assert.equal(other.active, false)
+    let listed = (await run(['tab-list'])).tabs
+    assert.equal(listed.find(t => t.tabId === 1).active, true)
+    assert.equal(listed.find(t => t.selected).tabId, other.tabId)
     await run(['tab-close', String(other.tabId)])
+    const compatible = await run(['open', '--background']); assert.equal(compatible.active, false)
+    listed = (await run(['tab-list'])).tabs
+    assert.equal(listed.find(t => t.tabId === 1).active, true)
+    await run(['tab-select', '1']); assert.equal((await run(['tab-list'])).tabs.find(t => t.selected).tabId, 1)
+    await run(['tab-close', String(compatible.tabId)])
   })
   const page = tabs.get(1)
   await check('click works in a background tab without activating it', async () => {
