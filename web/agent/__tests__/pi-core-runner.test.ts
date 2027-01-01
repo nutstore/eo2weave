@@ -58,6 +58,7 @@ describe('pi-core-runner', () => {
       getToolContext: () => ({ directoryHandle: null }),
       provider: {
         getModel: () => ({ api: 'openai', provider: 'openai', id: 'm', maxTokens: 1024 }),
+        getSessionId: () => 'test-session',
         getApiKey: () => 'k',
         maxContextTokens: 128000,
         estimateTokens: () => 1,
@@ -107,6 +108,7 @@ describe('pi-core-runner', () => {
       getToolContext: () => ({ directoryHandle: null }),
       provider: {
         getModel: () => ({ api: 'openai', provider: 'openai', id: 'm', maxTokens: 1024 }),
+        getSessionId: () => 'test-session',
         getApiKey: () => 'k',
         maxContextTokens: 128000,
         estimateTokens: () => 1,
@@ -163,6 +165,7 @@ describe('pi-core-runner', () => {
       getToolContext: () => ({ directoryHandle: null }),
       provider: {
         getModel: () => ({ api: 'openai', provider: 'openai', id: 'm', maxTokens: 1024 }),
+        getSessionId: () => 'test-session',
         getApiKey: () => 'k',
         maxContextTokens: 128000,
         estimateTokens: () => 1,
@@ -236,6 +239,7 @@ describe('pi-core-runner', () => {
       getToolContext: () => ({ directoryHandle: null }),
       provider: {
         getModel: () => ({ api: 'openai', provider: 'openai', id: 'm', maxTokens: 1024 }),
+        getSessionId: () => 'test-session',
         getApiKey: () => 'k',
         maxContextTokens: 128000,
         estimateTokens: () => 1,
@@ -304,6 +308,7 @@ describe('pi-core-runner', () => {
       getToolContext: () => ({ directoryHandle: null }),
       provider: {
         getModel: () => ({ api: 'openai', provider: 'openai', id: 'm', maxTokens: 1024 }),
+        getSessionId: () => 'test-session',
         getApiKey: () => 'k',
         maxContextTokens: 128000,
         estimateTokens: () => 1,
@@ -459,6 +464,7 @@ describe('pi-core-runner', () => {
       getToolContext: () => ({ directoryHandle: null }),
       provider: {
         getModel: () => ({ api: 'openai', provider: 'openai', id: 'm', maxTokens: 1024 }),
+        getSessionId: () => 'test-session',
         getApiKey: () => 'k',
         maxContextTokens: 128000,
         estimateTokens: () => 1,

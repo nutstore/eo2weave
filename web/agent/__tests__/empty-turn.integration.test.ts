@@ -55,6 +55,7 @@ function input(signal: AbortSignal, maxIterations = 20) {
     getToolContext: () => ({ directoryHandle: null }),
     provider: {
       getModel: () => ({ api: 'openai-completions', provider: 'openai', id: 'm', maxTokens: 1024 }),
+      getSessionId: () => 'test-session',
       getApiKey: () => 'k',
       maxContextTokens: 128000,
       estimateTokens: () => 1,
