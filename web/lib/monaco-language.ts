@@ -5,6 +5,9 @@
  */
 export function getMonacoLanguage(path: string): string {
   const lower = path.toLowerCase()
+  const basename = lower.split('/').pop() ?? lower
+  if (basename === 'dockerfile' || basename.startsWith('dockerfile.')) return 'dockerfile'
+  if (lower.endsWith('.dockerfile')) return 'dockerfile'
   if (lower.endsWith('.ts')) return 'typescript'
   if (lower.endsWith('.tsx')) return 'typescript'
   if (lower.endsWith('.js')) return 'javascript'

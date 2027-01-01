@@ -31,6 +31,15 @@ describe('getMonacoLanguage', () => {
     expect(getMonacoLanguage('a.bash')).toBe('shell')
     expect(getMonacoLanguage('a.zsh')).toBe('shell')
     expect(getMonacoLanguage('.dockerfile')).toBe('dockerfile')
+    expect(getMonacoLanguage('deploy.dockerfile')).toBe('dockerfile')
+  })
+
+  it('recognizes conventional bare Dockerfile basenames', () => {
+    expect(getMonacoLanguage('Dockerfile')).toBe('dockerfile')
+    expect(getMonacoLanguage('docker/Dockerfile')).toBe('dockerfile')
+    expect(getMonacoLanguage('Dockerfile.prod')).toBe('dockerfile')
+    expect(getMonacoLanguage('docker/Dockerfile.dev')).toBe('dockerfile')
+    expect(getMonacoLanguage('mydockerfile')).toBe('plaintext')
   })
 
   it('maps C-family and other language extensions', () => {
