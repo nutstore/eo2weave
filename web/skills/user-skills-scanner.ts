@@ -12,11 +12,7 @@
 
 import type { Skill, SkillResource } from './skill-types'
 import { parseSkillMd, slugify } from './skill-parser'
-import {
-  copyDirectoryRecursive,
-  deriveSkillZipEntryCore,
-  findAllSkillMdPaths,
-} from './skill-folder-utils'
+import { buildSkillEntry, copyDirectoryRecursive, findAllSkillMdPaths } from './skill-folder-utils'
 import { Unzip, UnzipInflate, UnzipPassThrough } from 'fflate'
 import { getResourceType, getMimeType, generateResourceId, isTextFile } from './skill-resources'
 import { RESOURCE_LIMITS } from './skill-types'
@@ -1339,7 +1335,7 @@ export async function previewUserSkillZip(zipFile: File): Promise<ZipSkillPrevie
   // Build skill entries for each SKILL.md found. The shared core derives
   // dirName/commonRoot/tree; map it onto ZipSkillEntry's `_commonRoot` shape.
   const skills = skillMdPaths.map((mdPath) => {
-    const core = deriveSkillZipEntryCore(allPaths, mdPath, fallbackDirName)
+    const core = buildSkillEntry(allPaths, mdPath, fallbackDirName)
     return {
       dirName: core.dirName,
       entries: core.entries,

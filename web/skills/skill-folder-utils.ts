@@ -166,13 +166,20 @@ export function buildFileTreeFromPaths(paths: string[]): FileEntry[] {
 }
 
 /**
- * Shared zip-entry derivation core: derives dirName (with nested-bundle
- * last-segment handling), collects all paths under the SKILL.md's common
- * root, and builds the preview tree. Both the skill-folder preview and the
- * user-skill import pipelines map this onto their own entry types.
+ * Shared zip-entry builder: derives dirName (the top-level folder for a
+ * single-skill zip, the LAST path segment of the common root for nested
+ * bundle paths, else the fallbackDirName), collects all paths under the
+ * SKILL.md's common root, and builds the preview tree. Both the
+ * skill-folder preview and the user-skill import pipelines map this onto
+ * their own entry types.
  */
 export interface SkillZipEntryCore {
-  /** Inferred skill directory name (top-level folder, else fallback) */
+  /**
+   * Inferred skill directory name: the top-level folder for a single-skill
+   * zip (SKILL.md at the archive root), the LAST path segment of the common
+   * root for nested bundle paths (e.g. "my-skill" for "skills/my-skill/"),
+   * else the fallbackDirName argument.
+   */
   dirName: string
   /** File tree for preview */
   entries: FileEntry[]
@@ -182,7 +189,7 @@ export interface SkillZipEntryCore {
   commonRoot: string
 }
 
-export function deriveSkillZipEntryCore(
+export function buildSkillEntry(
   allPaths: string[],
   skillMdPath: string,
   fallbackDirName: string
@@ -239,9 +246,7 @@ export async function previewSkillZip(zipFile: File): Promise<ZipSkillPreview> {
 
   const fallbackDirName = zipFile.name.replace(/\.zip$/i, '')
 
-  const skills = skillMdPaths.map((mdPath) =>
-    deriveSkillZipEntryCore(allPaths, mdPath, fallbackDirName)
-  )
+  const skills = skillMdPaths.map((mdPath) => buildSkillEntry(allPaths, mdPath, fallbackDirName))
 
   for (const skill of skills) {
     if (!isValidSkillDirName(skill.dirName)) {

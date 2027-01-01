@@ -15,7 +15,7 @@ import { zipSync, strToU8 } from 'fflate'
 
 import {
   buildFileTreeFromPaths,
-  deriveSkillZipEntryCore,
+  buildSkillEntry,
   findAllSkillMdPaths,
 } from '@/skills/skill-folder-utils'
 import { previewUserSkillZip } from '@/skills/user-skills-scanner'
@@ -75,9 +75,9 @@ describe('buildFileTreeFromPaths', () => {
   })
 })
 
-describe('deriveSkillZipEntryCore', () => {
+describe('buildSkillEntry', () => {
   it('uses fallbackDirName for a root-level SKILL.md and collects every path', () => {
-    const core = deriveSkillZipEntryCore(['SKILL.md', 'helper.ts'], 'SKILL.md', 'my-skill')
+    const core = buildSkillEntry(['SKILL.md', 'helper.ts'], 'SKILL.md', 'my-skill')
     expect(core).toMatchObject({ dirName: 'my-skill', fileCount: 2, commonRoot: '' })
     expect(core.entries.map((e) => `${e.kind}:${e.name}`).sort()).toEqual([
       'file:SKILL.md',
@@ -86,7 +86,7 @@ describe('deriveSkillZipEntryCore', () => {
   })
 
   it('derives dirName from the top-level folder and scopes files to it', () => {
-    const core = deriveSkillZipEntryCore(
+    const core = buildSkillEntry(
       ['my-skill/SKILL.md', 'my-skill/a.ts', 'other/README.md'],
       'my-skill/SKILL.md',
       'fallback'
@@ -96,7 +96,7 @@ describe('deriveSkillZipEntryCore', () => {
   })
 
   it('takes the last segment for nested bundle layouts', () => {
-    const core = deriveSkillZipEntryCore(
+    const core = buildSkillEntry(
       ['skills/my-skill/SKILL.md', 'skills/my-skill/x.ts'],
       'skills/my-skill/SKILL.md',
       'fallback'
