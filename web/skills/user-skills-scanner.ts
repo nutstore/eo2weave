@@ -12,7 +12,7 @@
 
 import type { Skill, SkillResource } from './skill-types'
 import { parseSkillMd, slugify } from './skill-parser'
-import { copyDirectoryRecursive } from './skill-folder-utils'
+import { buildSkillEntry, copyDirectoryRecursive, findAllSkillMdPaths } from './skill-folder-utils'
 import { Unzip, UnzipInflate, UnzipPassThrough } from 'fflate'
 import { getResourceType, getMimeType, generateResourceId, isTextFile } from './skill-resources'
 import { RESOURCE_LIMITS } from './skill-types'
@@ -1298,54 +1298,6 @@ export interface ZipSkillPreview {
   _raw: Record<string, Uint8Array>
 }
 
-/** Find all SKILL.md paths in the unzipped data (case-insensitive). */
-function findAllSkillMdPaths(paths: string[]): string[] {
-  return paths.filter((p) => p.split('/').pop()?.toLowerCase() === 'skill.md')
-}
-
-/**
- * Build a single ZipSkillEntry from a SKILL.md path within the zip.
- * Derives dirName and collects all files under the same root.
- */
-function buildSkillEntry(
-  allPaths: string[],
-  skillMdPath: string,
-  _raw: Record<string, Uint8Array>,
-  fallbackDirName: string
-): ZipSkillEntry {
-  // Determine the common root prefix for this skill (everything before SKILL.md).
-  const segments = skillMdPath.split('/')
-  const commonRoot = segments.length > 1 ? segments.slice(0, -1).join('/') + '/' : ''
-
-  // Infer dirName: prefer the top-level folder name, otherwise use fallback.
-  let dirName: string
-  if (commonRoot) {
-    dirName = commonRoot.replace(/\/$/, '')
-    // For bundle mode, dirName might be nested (e.g. "skills/my-skill").
-    // Take only the last segment as the actual skill directory name.
-    if (dirName.includes('/')) {
-      dirName = dirName.split('/').pop()!
-    }
-  } else {
-    dirName = fallbackDirName
-  }
-
-  // Collect paths that belong to this skill (under commonRoot).
-  const skillPaths = commonRoot ? allPaths.filter((p) => p.startsWith(commonRoot)) : allPaths
-
-  // Strip common root for preview
-  const relativePaths = skillPaths.map((p) =>
-    commonRoot && p.startsWith(commonRoot) ? p.slice(commonRoot.length) : p
-  )
-
-  return {
-    dirName,
-    entries: buildFileTreeFromPaths(relativePaths),
-    fileCount: skillPaths.length,
-    _commonRoot: commonRoot,
-  }
-}
-
 /**
  * Inspect a zip file for skill import (stage 1 — validation + preview).
  *
@@ -1380,10 +1332,17 @@ export async function previewUserSkillZip(zipFile: File): Promise<ZipSkillPrevie
 
   const fallbackDirName = zipFile.name.replace(/\.zip$/i, '')
 
-  // Build skill entries for each SKILL.md found
-  const skills = skillMdPaths.map((mdPath) =>
-    buildSkillEntry(allPaths, mdPath, unzipped, fallbackDirName)
-  )
+  // Build skill entries for each SKILL.md found. The shared core derives
+  // dirName/commonRoot/tree; map it onto ZipSkillEntry's `_commonRoot` shape.
+  const skills = skillMdPaths.map((mdPath) => {
+    const core = buildSkillEntry(allPaths, mdPath, fallbackDirName)
+    return {
+      dirName: core.dirName,
+      entries: core.entries,
+      fileCount: core.fileCount,
+      _commonRoot: core.commonRoot,
+    }
+  })
 
   // Validate dirNames — they must be safe identifiers.
   for (const skill of skills) {
@@ -2097,49 +2056,6 @@ async function restoreUserSkillDir(
     await writable.close()
   }
   await skillDir.removeEntry(IMPORT_OWNER_FILE)
-}
-
-/**
- * Build a FileEntry tree from a flat list of slash-separated paths.
- * Used for zip preview (zip entries are flat, not hierarchical).
- */
-function buildFileTreeFromPaths(paths: string[]): import('./skill-folder-utils').FileEntry[] {
-  const root: import('./skill-folder-utils').FileEntry[] = []
-
-  for (const path of paths) {
-    const parts = path.split('/').filter(Boolean)
-    let level = root
-
-    for (let i = 0; i < parts.length; i++) {
-      const name = parts[i]
-      const isFile = i === parts.length - 1
-
-      if (isFile) {
-        level.push({ name, kind: 'file' })
-      } else {
-        let dir = level.find((e) => e.kind === 'directory' && e.name === name)
-        if (!dir) {
-          dir = { name, kind: 'directory', children: [] }
-          level.push(dir)
-        }
-        level = dir.children!
-      }
-    }
-  }
-
-  // Sort: directories first, then files, alphabetically
-  const sortEntries = (entries: import('./skill-folder-utils').FileEntry[]) => {
-    entries.sort((a, b) => {
-      if (a.kind !== b.kind) return a.kind === 'directory' ? -1 : 1
-      return a.name.localeCompare(b.name)
-    })
-    entries.forEach((e) => {
-      if (e.children) sortEntries(e.children)
-    })
-  }
-  sortEntries(root)
-
-  return root
 }
 
 /**

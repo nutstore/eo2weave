@@ -118,7 +118,7 @@ export interface ZipSkillPreview {
 }
 
 /** Find all SKILL.md paths in the unzipped data (case-insensitive). */
-function findAllSkillMdPaths(paths: string[]): string[] {
+export function findAllSkillMdPaths(paths: string[]): string[] {
   return paths.filter((p) => p.split('/').pop()?.toLowerCase() === 'skill.md')
 }
 
@@ -126,7 +126,7 @@ function findAllSkillMdPaths(paths: string[]): string[] {
  * Build a FileEntry tree from a flat list of slash-separated paths.
  * Used for zip preview (zip entries are flat, not hierarchical).
  */
-function buildFileTreeFromPaths(paths: string[]): FileEntry[] {
+export function buildFileTreeFromPaths(paths: string[]): FileEntry[] {
   const root: FileEntry[] = []
 
   for (const path of paths) {
@@ -166,14 +166,34 @@ function buildFileTreeFromPaths(paths: string[]): FileEntry[] {
 }
 
 /**
- * Build a single ZipSkillPreviewEntry from a SKILL.md path within the zip.
- * Derives dirName and collects all files under the same root.
+ * Shared zip-entry builder: derives dirName (the top-level folder for a
+ * single-skill zip, the LAST path segment of the common root for nested
+ * bundle paths, else the fallbackDirName), collects all paths under the
+ * SKILL.md's common root, and builds the preview tree. Both the
+ * skill-folder preview and the user-skill import pipelines map this onto
+ * their own entry types.
  */
-function buildSkillEntry(
+export interface SkillZipEntryCore {
+  /**
+   * Inferred skill directory name: the top-level folder for a single-skill
+   * zip (SKILL.md at the archive root), the LAST path segment of the common
+   * root for nested bundle paths (e.g. "my-skill" for "skills/my-skill/"),
+   * else the fallbackDirName argument.
+   */
+  dirName: string
+  /** File tree for preview */
+  entries: FileEntry[]
+  /** Number of files under the skill's common root */
+  fileCount: number
+  /** The common root prefix in the zip (e.g. "my-skill/" or "skills/my-skill/") */
+  commonRoot: string
+}
+
+export function buildSkillEntry(
   allPaths: string[],
   skillMdPath: string,
   fallbackDirName: string
-): ZipSkillPreviewEntry {
+): SkillZipEntryCore {
   const segments = skillMdPath.split('/')
   const commonRoot = segments.length > 1 ? segments.slice(0, -1).join('/') + '/' : ''
 
