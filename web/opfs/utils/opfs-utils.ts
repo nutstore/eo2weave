@@ -476,12 +476,11 @@ export function deepClone<T>(obj: T): T {
 }
 
 /**
- * Generate unique ID
+ * Generate unique ID (canonical shared helper, re-exported for existing
+ * importers)
  * @param prefix ID prefix
  */
-export function generateId(prefix: string = 'id'): string {
-  return `${prefix}-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`
-}
+export { generateId } from '@/lib/generate-id'
 
 /**
  * Safely parse JSON
