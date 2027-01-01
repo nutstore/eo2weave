@@ -4,7 +4,7 @@
  * editor highlights the same file the same way.
  */
 export function getMonacoLanguage(path: string): string {
-  const lower = path.toLowerCase()
+  const lower = path.toLowerCase().replace(/\\/g, '/')
   const basename = lower.split('/').pop() ?? lower
   if (basename === 'dockerfile' || basename.startsWith('dockerfile.')) return 'dockerfile'
   if (lower.endsWith('.dockerfile')) return 'dockerfile'

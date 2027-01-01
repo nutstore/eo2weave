@@ -42,6 +42,12 @@ describe('getMonacoLanguage', () => {
     expect(getMonacoLanguage('mydockerfile')).toBe('plaintext')
   })
 
+  it('recognizes conventional Dockerfile basenames in Windows-style paths', () => {
+    expect(getMonacoLanguage('C:\\repo\\Dockerfile')).toBe('dockerfile')
+    expect(getMonacoLanguage('C:\\repo\\Dockerfile.prod')).toBe('dockerfile')
+    expect(getMonacoLanguage('deploy\\prod.dockerfile')).toBe('dockerfile')
+  })
+
   it('maps C-family and other language extensions', () => {
     expect(getMonacoLanguage('a.c')).toBe('c')
     expect(getMonacoLanguage('a.h')).toBe('c')
