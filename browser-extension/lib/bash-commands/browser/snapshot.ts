@@ -5,12 +5,9 @@ import { serializeError } from "./errors"
 import {
     browserSelectorSynthesisSource,
     type SelectorLocator,
-    type SelectorLocatorKind,
 } from "./selector-synthesis"
 
 // ─── Types ───────────────────────────────────────────────────────────────────
-
-export type SemanticLocatorKind = SelectorLocatorKind
 
 export type SemanticLocator = SelectorLocator
 
