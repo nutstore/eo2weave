@@ -1275,7 +1275,7 @@ export function FilePreview({
           !error && (
             <Editor
               height="100%"
-              language={fileType === 'format' ? 'plaintext' : language}
+              language={language}
               value={
                 editMode ? editedContent : fileType === 'format' ? formatTextContent! : content!
               }
