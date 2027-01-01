@@ -13,6 +13,7 @@
 
 import type { FormatHandler, FormatReadResult } from '../../format-registry'
 import { detectDelimiter, parseCsvLine } from './parser'
+import { toMarkdownTable } from '../shared/markdown-table'
 
 // ── Constants ─────────────────────────────────────────────────────────────
 
@@ -101,24 +102,6 @@ function parseCsv(text: string): ParseResult {
     totalCols,
     delimiter,
   }
-}
-
-// ── Markdown Table Renderer ───────────────────────────────────────────────
-
-/** Sanitize a cell value for Markdown table display */
-function sanitizeCell(v: string): string {
-  if (!v) return ''
-  return v.replace(/\|/g, '│').replace(/\n/g, ' ').replace(/\r/g, '')
-}
-
-/** Convert headers + rows to Markdown table */
-function toMarkdownTable(headers: string[], rows: string[][]): string {
-  const headerLine = '| ' + headers.map(sanitizeCell).join(' | ') + ' |'
-  const separatorLine = '| ' + headers.map(() => '---').join(' | ') + ' |'
-  const dataLines = rows.map(
-    (row) => '| ' + headers.map((_, i) => sanitizeCell(row[i] ?? '')).join(' | ') + ' |'
-  )
-  return [headerLine, separatorLine, ...dataLines].join('\n')
 }
 
 // ── Handler ───────────────────────────────────────────────────────────────
