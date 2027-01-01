@@ -4,6 +4,8 @@ import type { WebmcpAvailabilityState } from '@/webmcp/availability'
  * Compatible with OpenAI chat completion format.
  */
 
+import { generateId } from '@/lib/generate-id'
+
 import type { ContextCommit } from '@/agent/context/journal'
 import type { AssetMeta } from '@/types/asset'
 import type { FlowInstance } from '@/agent/flow/types'
@@ -329,10 +331,8 @@ export interface Conversation {
   delegationDepth?: number
 }
 
-/** Generate a unique message ID */
-export function generateId(): string {
-  return `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
-}
+/** Generate a unique message ID (canonical shared helper; format unchanged). */
+export { generateId }
 
 export type MessageRecordType =
   | 'user_input'
@@ -449,7 +449,6 @@ export function createToolMessage(result: ToolResult): Message {
     timestamp: Date.now(),
   }
 }
-
 
 /** Create a new conversation */
 export function createConversation(

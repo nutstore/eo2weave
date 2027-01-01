@@ -7,17 +7,21 @@
  */
 
 import type { ExecuteResult, FileOutput } from './worker-types'
+import { generateId as generateUniqueId } from '@/lib/generate-id'
 
 //=============================================================================
 // ID Generation
 //=============================================================================
 
 /**
- * Generate a unique ID for tracking Python execution requests
+ * Generate a unique ID for tracking Python execution requests.
+ *
+ * Thin wrapper over the canonical shared helper; keeps the `python` prefix so
+ * execution ids stay recognizable in logs. Request-correlation only — never
+ * persisted, so the separator change vs the legacy `python_<ts>_<rand>`
+ * format is safe.
  */
-export function generateId(): string {
-  return `python_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`
-}
+export const generateId = (): string => generateUniqueId('python')
 
 //=============================================================================
 // Time Formatting
