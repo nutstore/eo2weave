@@ -20,6 +20,24 @@ describe('toMarkdownTable', () => {
       ['| A | B |', '| --- | --- |', '| only-a |  |'].join('\n')
     )
   })
+
+  it('renders every cell of a row wider than the header with Col N placeholder headers', () => {
+    expect(toMarkdownTable(['A', 'B'], [['a1', 'b1', 'c1', 'd1']])).toBe(
+      ['| A | B | Col 3 | Col 4 |', '| --- | --- | --- | --- |', '| a1 | b1 | c1 | d1 |'].join('\n')
+    )
+  })
+
+  it('pads short rows to the table width when another row is wider than the header', () => {
+    expect(toMarkdownTable(['A', 'B'], [['a1', 'b1', 'c1'], ['a2']])).toBe(
+      ['| A | B | Col 3 |', '| --- | --- | --- |', '| a1 | b1 | c1 |', '| a2 |  |  |'].join('\n')
+    )
+  })
+
+  it('keeps the header width when all rows fit the header', () => {
+    expect(toMarkdownTable(['A', 'B', 'C'], [['a1', 'b1']])).toBe(
+      ['| A | B | C |', '| --- | --- | --- |', '| a1 | b1 |  |'].join('\n')
+    )
+  })
 })
 
 describe('sanitizeCell', () => {
