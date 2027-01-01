@@ -8,6 +8,7 @@
 import type { FileContent, FileMetadata, StorageEstimate, StorageStatus } from '../types/opfs-types'
 import { STORAGE_THRESHOLDS } from '../types/opfs-types'
 import { formatBytes } from '@/lib/utils'
+import { generateId as generateCoreId } from '@/lib/generate-id'
 
 /** Re-export the canonical formatter so this module's public API is unchanged. */
 export { formatBytes }
@@ -478,9 +479,17 @@ export function deepClone<T>(obj: T): T {
 /**
  * Generate unique ID (canonical shared helper, re-exported for existing
  * importers)
+ *
+ * Thin wrapper that keeps the legacy OPFS default prefix `id`: the
+ * pre-consolidation implementation always prefixed ids, so a no-argument call
+ * through this boundary (publicly re-exported via `@/opfs`) must keep
+ * producing the `id-<ts>-<rand>` shape.
+ *
  * @param prefix ID prefix
  */
-export { generateId } from '@/lib/generate-id'
+export function generateId(prefix = 'id'): string {
+  return generateCoreId(prefix)
+}
 
 /**
  * Safely parse JSON

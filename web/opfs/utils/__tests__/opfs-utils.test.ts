@@ -384,9 +384,9 @@ describe('opfs-utils', () => {
       expect(id.startsWith('prefix-')).toBe(true)
     })
 
-    it('should produce the unprefixed <ts>-<rand> shape by default', () => {
+    it('should use default prefix', () => {
       const id = generateId()
-      expect(id).toMatch(/^\d+-[0-9a-z]+$/)
+      expect(id.startsWith('id-')).toBe(true)
     })
   })
 
