@@ -1,10 +1,24 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { generateId } from '../generate-id'
 
+afterEach(() => {
+  vi.useRealTimers()
+  vi.restoreAllMocks()
+})
+
 describe('generateId', () => {
-  it('generates unique ids', () => {
+  it('generates unique ids (deterministic clock + random source)', () => {
+    // Same millisecond on purpose: uniqueness must come from the random
+    // segment, not from wall-clock drift between the two calls (Sourcery
+    // flake finding on the previous wall-clock version).
+    vi.useFakeTimers()
+    vi.setSystemTime(1700000000000)
+    vi.spyOn(Math, 'random').mockReturnValueOnce(0.1).mockReturnValueOnce(0.2)
+
     const a = generateId()
     const b = generateId()
+
+    expect(a).toMatch(/^1700000000000-[0-9a-z]+$/)
     expect(a).not.toBe(b)
   })
 
