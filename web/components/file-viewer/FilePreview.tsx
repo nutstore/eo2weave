@@ -37,6 +37,7 @@ import { Editor, loader, type OnMount } from '@monaco-editor/react'
 import * as monaco from 'monaco-editor'
 import type { editor as MonacoEditor } from 'monaco-editor'
 import { formatBytes } from '@/lib/utils'
+import { getMonacoLanguage } from '@/lib/monaco-language'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { useT } from '@/i18n'
 import { useWorkspacePreferencesStore } from '@/store/workspace-preferences.store'
@@ -98,41 +99,6 @@ interface FilePreviewProps {
   onClose: () => void
   /** Pre-loaded Blob to display (e.g. from OPFS assets/). When provided, skips OPFS/disk read. */
   blob?: Blob | null
-}
-
-/** Get Monaco language ID from file path */
-function getMonacoLanguage(path: string): string {
-  const lower = path.toLowerCase()
-  if (lower.endsWith('.ts')) return 'typescript'
-  if (lower.endsWith('.tsx')) return 'typescript'
-  if (lower.endsWith('.js')) return 'javascript'
-  if (lower.endsWith('.jsx')) return 'javascript'
-  if (lower.endsWith('.json')) return 'json'
-  if (lower.endsWith('.html')) return 'html'
-  if (lower.endsWith('.css')) return 'css'
-  if (lower.endsWith('.scss')) return 'scss'
-  if (lower.endsWith('.md')) return 'markdown'
-  if (lower.endsWith('.py')) return 'python'
-  if (lower.endsWith('.go')) return 'go'
-  if (lower.endsWith('.rs')) return 'rust'
-  if (lower.endsWith('.java')) return 'java'
-  if (lower.endsWith('.yml') || lower.endsWith('.yaml')) return 'yaml'
-  if (lower.endsWith('.csv')) return 'plaintext'
-  if (lower.endsWith('.xml')) return 'xml'
-  if (lower.endsWith('.sql')) return 'sql'
-  if (lower.endsWith('.sh')) return 'shell'
-  if (lower.endsWith('.bash')) return 'shell'
-  if (lower.endsWith('.zsh')) return 'shell'
-  if (lower.endsWith('.dockerfile')) return 'dockerfile'
-  if (lower.endsWith('.vue')) return 'html'
-  if (lower.endsWith('.php')) return 'php'
-  if (lower.endsWith('.rb')) return 'ruby'
-  if (lower.endsWith('.swift')) return 'swift'
-  if (lower.endsWith('.kt')) return 'kotlin'
-  if (lower.endsWith('.c')) return 'c'
-  if (lower.endsWith('.cpp') || lower.endsWith('.hpp')) return 'cpp'
-  if (lower.endsWith('.h')) return 'c'
-  return 'plaintext'
 }
 
 /** Image extensions — handled by format registry (image/ directory).
@@ -1309,7 +1275,7 @@ export function FilePreview({
           !error && (
             <Editor
               height="100%"
-              language={fileType === 'format' ? 'plaintext' : language}
+              language={language}
               value={
                 editMode ? editedContent : fileType === 'format' ? formatTextContent! : content!
               }

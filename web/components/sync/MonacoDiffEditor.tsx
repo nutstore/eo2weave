@@ -2,6 +2,7 @@ import { DiffEditor, loader } from '@monaco-editor/react'
 import * as monaco from 'monaco-editor'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useT } from '@/i18n'
+import { getMonacoLanguage } from '@/lib/monaco-language'
 import { useWorkspacePreferencesStore } from '@/store/workspace-preferences.store'
 import '@/lib/monaco-setup'
 
@@ -11,25 +12,6 @@ function ensureMonacoLoaderConfigured(): void {
   if (loaderConfigured) return
   loader.config({ monaco })
   loaderConfigured = true
-}
-
-function languageFromPath(path: string): string {
-  const lower = path.toLowerCase()
-  if (lower.endsWith('.ts')) return 'typescript'
-  if (lower.endsWith('.tsx')) return 'typescript'
-  if (lower.endsWith('.js')) return 'javascript'
-  if (lower.endsWith('.jsx')) return 'javascript'
-  if (lower.endsWith('.json')) return 'json'
-  if (lower.endsWith('.html')) return 'html'
-  if (lower.endsWith('.css')) return 'css'
-  if (lower.endsWith('.scss')) return 'scss'
-  if (lower.endsWith('.md')) return 'markdown'
-  if (lower.endsWith('.py')) return 'python'
-  if (lower.endsWith('.go')) return 'go'
-  if (lower.endsWith('.rs')) return 'rust'
-  if (lower.endsWith('.java')) return 'java'
-  if (lower.endsWith('.yml') || lower.endsWith('.yaml')) return 'yaml'
-  return 'plaintext'
 }
 
 export type DiffCommentTarget = {
@@ -76,7 +58,7 @@ export default function MonacoDiffEditor({
   const display = useWorkspacePreferencesStore((s) => s.display)
   ensureMonacoLoaderConfigured()
 
-  const language = useMemo(() => languageFromPath(path), [path])
+  const language = useMemo(() => getMonacoLanguage(path), [path])
   const [isDark, setIsDark] = useState(
     typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
   )

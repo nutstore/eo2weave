@@ -40,30 +40,12 @@ import { cn } from '@/lib/utils'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { useT } from '@/i18n'
 import '@/lib/monaco-setup'
+import { getMonacoLanguage } from '@/lib/monaco-language'
 
 let _loaderConfigured = false
 if (!_loaderConfigured) {
   loader.config({ monaco })
   _loaderConfigured = true
-}
-
-function getMonacoLanguage(path: string): string {
-  const lower = path.toLowerCase()
-  if (lower.endsWith('.ts') || lower.endsWith('.tsx')) return 'typescript'
-  if (lower.endsWith('.js') || lower.endsWith('.jsx')) return 'javascript'
-  if (lower.endsWith('.json')) return 'json'
-  if (lower.endsWith('.html')) return 'html'
-  if (lower.endsWith('.css')) return 'css'
-  if (lower.endsWith('.scss')) return 'scss'
-  if (lower.endsWith('.md')) return 'markdown'
-  if (lower.endsWith('.py')) return 'python'
-  if (lower.endsWith('.go')) return 'go'
-  if (lower.endsWith('.rs')) return 'rust'
-  if (lower.endsWith('.yml') || lower.endsWith('.yaml')) return 'yaml'
-  if (lower.endsWith('.xml')) return 'xml'
-  if (lower.endsWith('.sh') || lower.endsWith('.bash')) return 'shell'
-  if (lower.endsWith('.sql')) return 'sql'
-  return 'plaintext'
 }
 
 interface SkillFileEditorProps {

@@ -33,4 +33,20 @@ describe('MonacoDiffEditor', () => {
 
     expect(await screen.findByText('vs-dark')).toBeDefined()
   })
+
+  it('derives the editor language from the shared mapping for extensions beyond the old local subset', () => {
+    render(<MonacoDiffEditor original="a" modified="b" path="app.rb" />)
+
+    const calls = diffEditorMock.mock.calls as Array<[{ path: string; language: string }]>
+    const last = calls[calls.length - 1][0]
+    expect(last.language).toBe('ruby')
+  })
+
+  it('highlights conventional bare Dockerfile basenames', () => {
+    render(<MonacoDiffEditor original="a" modified="b" path="docker/Dockerfile" />)
+
+    const calls = diffEditorMock.mock.calls as Array<[{ path: string; language: string }]>
+    const last = calls[calls.length - 1][0]
+    expect(last.language).toBe('dockerfile')
+  })
 })
