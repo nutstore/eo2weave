@@ -12,6 +12,7 @@
  */
 
 import type { FormatHandler, FormatReadResult } from '../../format-registry'
+import { toMarkdownTable } from '../shared/markdown-table'
 
 // ── Types ─────────────────────────────────────────────────────────────────
 
@@ -24,23 +25,6 @@ interface SheetInfo {
   totalCols: number
   headers: string[]
   rows: unknown[][]
-}
-
-// ── Helpers ───────────────────────────────────────────────────────────────
-
-/** Convert a 2D array of cells into a Markdown table string */
-function toMarkdownTable(headers: string[], rows: unknown[][]): string {
-  // Sanitize headers — replace pipes and newlines
-  const sanitize = (v: unknown): string => {
-    if (v === null || v === undefined) return ''
-    return String(v).replace(/\|/g, '│').replace(/\n/g, ' ')
-  }
-
-  const headerLine = '| ' + headers.map(sanitize).join(' | ') + ' |'
-  const separatorLine = '| ' + headers.map(() => '---').join(' | ') + ' |'
-  const dataLines = rows.map((row) => '| ' + row.map(sanitize).join(' | ') + ' |')
-
-  return [headerLine, separatorLine, ...dataLines].join('\n')
 }
 
 /** Extract all sheet data from a workbook */
