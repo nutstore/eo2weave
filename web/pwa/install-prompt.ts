@@ -223,8 +223,3 @@ export function getInstallPromptController(win?: Window): InstallPromptControlle
   }
   return defaultController
 }
-
-/** Exported for tests — drops the singleton so each test starts clean. */
-export function __resetDefaultInstallPromptControllerForTests(): void {
-  defaultController = null
-}

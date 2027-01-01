@@ -6,15 +6,7 @@
  */
 
 import type { WorkspaceFiles } from '@/opfs'
-import {
-  getActiveWorkspace,
-  useWorkspaceStore,
-  type WorkspaceState,
-  type WorkspaceWithStats,
-} from './workspace.store'
-
-export type ConversationContextState = WorkspaceState
-export type ConversationWithStats = WorkspaceWithStats
+import { getActiveWorkspace, useWorkspaceStore } from './workspace.store'
 
 /**
  * Compatibility alias for conversation-oriented callsites.
