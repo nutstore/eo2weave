@@ -6,7 +6,6 @@
 export function getMonacoLanguage(path: string): string {
   const lower = path.toLowerCase().replace(/\\/g, '/')
   const basename = lower.split('/').pop() ?? lower
-  if (basename === 'dockerfile' || basename.startsWith('dockerfile.')) return 'dockerfile'
   if (lower.endsWith('.dockerfile')) return 'dockerfile'
   if (lower.endsWith('.ts')) return 'typescript'
   if (lower.endsWith('.tsx')) return 'typescript'
@@ -37,5 +36,8 @@ export function getMonacoLanguage(path: string): string {
   if (lower.endsWith('.c')) return 'c'
   if (lower.endsWith('.cpp') || lower.endsWith('.hpp')) return 'cpp'
   if (lower.endsWith('.h')) return 'c'
+  // Conventional bare Dockerfile basenames, checked after real extensions so a
+  // file like Dockerfile.ts keeps its TypeScript highlighting.
+  if (basename === 'dockerfile' || basename.startsWith('dockerfile.')) return 'dockerfile'
   return 'plaintext'
 }

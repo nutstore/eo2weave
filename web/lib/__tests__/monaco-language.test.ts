@@ -48,6 +48,12 @@ describe('getMonacoLanguage', () => {
     expect(getMonacoLanguage('deploy\\prod.dockerfile')).toBe('dockerfile')
   })
 
+  it('lets real extensions win over the Dockerfile basename rule', () => {
+    expect(getMonacoLanguage('Dockerfile.ts')).toBe('typescript')
+    expect(getMonacoLanguage('Dockerfile.py')).toBe('python')
+    expect(getMonacoLanguage('docker/Dockerfile.dev')).toBe('dockerfile')
+  })
+
   it('maps C-family and other language extensions', () => {
     expect(getMonacoLanguage('a.c')).toBe('c')
     expect(getMonacoLanguage('a.h')).toBe('c')
