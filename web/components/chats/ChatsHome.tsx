@@ -4,18 +4,10 @@ import { memo } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, MessageCircle, Plus } from 'lucide-react'
 import { formatDistanceToNow } from 'date-fns'
-import { zhCN, enUS, ja, ko } from 'date-fns/locale'
-import type { Locale as DateFnsLocale } from 'date-fns'
 import { useT, useLocale } from '@/i18n'
+import { getDateFnsLocale } from '@/lib/date-locale'
 import { BrandButton } from '@creatorweave/ui'
 import { ChatActions } from './ChatActions'
-
-const LOCALE_MAP: Record<string, DateFnsLocale> = {
-  'zh-CN': zhCN,
-  'en-US': enUS,
-  'ja-JP': ja,
-  'ko-KR': ko,
-}
 
 export interface StandaloneChatListItem {
   id: string
@@ -49,7 +41,7 @@ const ChatRow = memo(function ChatRow({
   const activityLabel = chat.lastActivityAt
     ? formatDistanceToNow(new Date(chat.lastActivityAt), {
         addSuffix: true,
-        locale: LOCALE_MAP[locale] ?? enUS,
+        locale: getDateFnsLocale(locale),
       })
     : ''
   return (

@@ -1,17 +1,9 @@
 import { useMemo } from 'react'
 import { formatDistanceToNow } from 'date-fns'
-import { zhCN, enUS, ja, ko } from 'date-fns/locale'
-import type { Locale as DateFnsLocale } from 'date-fns'
 import { ArrowRight, FolderOpen } from 'lucide-react'
 import type { Project, ProjectStats } from '@/sqlite/repositories/project.repository'
+import { getDateFnsLocale } from '@/lib/date-locale'
 import { useT, useLocale } from '@/i18n'
-
-const LOCALE_MAP: Record<string, DateFnsLocale> = {
-  'zh-CN': zhCN,
-  'en-US': enUS,
-  'ja-JP': ja,
-  'ko-KR': ko,
-}
 
 export interface ContinueWorkCardProps {
   project: Project
@@ -40,7 +32,7 @@ export function ContinueWorkCard({
 }: ContinueWorkCardProps) {
   const t = useT()
   const [locale] = useLocale()
-  const dateFnsLocale = LOCALE_MAP[locale] ?? zhCN
+  const dateFnsLocale = getDateFnsLocale(locale)
 
   const activityAt = useMemo(() => {
     const workspaceActivityAt = stats?.lastWorkspaceAccessAt ?? 0
