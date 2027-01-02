@@ -1,7 +1,5 @@
 import { useCallback } from 'react'
 import { formatDistanceToNow } from 'date-fns'
-import { zhCN, enUS, ja, ko } from 'date-fns/locale'
-import type { Locale as DateFnsLocale } from 'date-fns'
 import {
   MoreHorizontal,
   Clock,
@@ -21,14 +19,8 @@ import {
   DropdownMenuTrigger,
 } from '@creatorweave/ui'
 import type { Project, ProjectStats } from '@/sqlite/repositories/project.repository'
+import { getDateFnsLocale } from '@/lib/date-locale'
 import { useT, useLocale } from '@/i18n'
-
-const LOCALE_MAP: Record<string, DateFnsLocale> = {
-  'zh-CN': zhCN,
-  'en-US': enUS,
-  'ja-JP': ja,
-  'ko-KR': ko,
-}
 
 export interface ProjectCardProps {
   project: Project
@@ -60,7 +52,7 @@ export function ProjectCard({
 }: ProjectCardProps) {
   const t = useT()
   const [locale] = useLocale()
-  const dateFnsLocale = LOCALE_MAP[locale] ?? zhCN
+  const dateFnsLocale = getDateFnsLocale(locale)
   const isArchived = project.status === 'archived'
   const workspaceCount = stats?.workspaceCount ?? 0
   const relativeTime = formatDistanceToNow(new Date(activityAt), {

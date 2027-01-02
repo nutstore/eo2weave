@@ -7,11 +7,10 @@
 
 import { useMemo } from 'react'
 import { formatDistanceToNow } from 'date-fns'
-import { zhCN, enUS, ja, ko } from 'date-fns/locale'
-import type { Locale as DateFnsLocale } from 'date-fns'
 import { ChevronDown, Plus, FolderOpen, Loader2, Circle } from 'lucide-react'
 import { toast } from 'sonner'
 import { useProjectStore } from '@/store/project.store'
+import { getDateFnsLocale } from '@/lib/date-locale'
 import { useLocale, useT } from '@/i18n'
 import {
   DropdownMenu,
@@ -21,13 +20,6 @@ import {
   DropdownMenuTrigger,
 } from '@creatorweave/ui'
 import { cn } from '@/lib/utils'
-
-const DATE_FNS_LOCALES: Record<string, DateFnsLocale> = {
-  'zh-CN': zhCN,
-  'en-US': enUS,
-  ja,
-  ko,
-}
 
 interface ProjectSwitcherProps {
   activeProjectName: string
@@ -52,7 +44,7 @@ export function ProjectSwitcher({
   const projectStats = useProjectStore((s) => s.projectStats)
   const activeProjectId = useProjectStore((s) => s.activeProjectId)
   const isLoading = useProjectStore((s) => s.isLoading)
-  const dateFnsLocale = DATE_FNS_LOCALES[locale] ?? enUS
+  const dateFnsLocale = getDateFnsLocale(locale)
 
   const sortedProjects = useMemo(() => {
     return [...projects]
