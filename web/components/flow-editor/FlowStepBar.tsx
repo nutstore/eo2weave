@@ -9,31 +9,11 @@
  */
 
 import { useMemo } from 'react'
-import {
-  FileInput,
-  Wrench,
-  Sparkles,
-  ShieldCheck,
-  CornerDownRight,
-  CheckCircle2,
-  XCircle,
-  Loader2,
-  Zap,
-  RotateCcw,
-  GitBranch,
-} from 'lucide-react'
+import { CheckCircle2, Loader2, RotateCcw, XCircle, Zap } from 'lucide-react'
 import { cn } from '@creatorweave/ui'
 import { useFlowStore } from '@/store/flow.store'
-import type { FlowNode, FlowNodeKind, FlowEdge } from '@/agent/flow/types'
-
-const KIND_ICONS: Record<FlowNodeKind, React.ComponentType<{ className?: string }>> = {
-  input: FileInput,
-  tool: Wrench,
-  llm: Sparkles,
-  review: ShieldCheck,
-  output: CornerDownRight,
-  router: GitBranch,
-}
+import { KIND_ICONS } from './constants'
+import type { FlowNode, FlowEdge } from '@/agent/flow/types'
 
 interface FlowStepBarProps {
   selectedId: string | null
