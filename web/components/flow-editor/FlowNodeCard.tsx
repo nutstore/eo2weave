@@ -5,30 +5,10 @@
 
 import { memo } from 'react'
 import { Handle, Position, type NodeProps, type Node } from '@xyflow/react'
-import {
-  FileInput,
-  Wrench,
-  Sparkles,
-  ShieldCheck,
-  CornerDownRight,
-  Loader2,
-  CheckCircle2,
-  XCircle,
-  GitBranch,
-} from 'lucide-react'
+import { Loader2, CheckCircle2, XCircle } from 'lucide-react'
 import { cn } from '@creatorweave/ui'
-import { NODE_KIND_CONFIG } from './constants'
-import type { FlowNodeKind } from '@/agent/flow/types'
+import { KIND_ICONS, NODE_KIND_CONFIG } from './constants'
 import type { FlowNodeData } from './flow-converter'
-
-const KIND_ICONS: Record<FlowNodeKind, React.ComponentType<{ className?: string }>> = {
-  input: FileInput,
-  tool: Wrench,
-  llm: Sparkles,
-  review: ShieldCheck,
-  output: CornerDownRight,
-  router: GitBranch,
-}
 
 function FlowNodeCardComponent({ data, selected }: NodeProps<Node<FlowNodeData>>) {
   const config = NODE_KIND_CONFIG[data.kind]

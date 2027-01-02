@@ -11,6 +11,8 @@
  * - Status uses semantic tokens (success/danger), not kind colors.
  */
 
+import type { ComponentType } from 'react'
+import { CornerDownRight, FileInput, GitBranch, ShieldCheck, Sparkles, Wrench } from 'lucide-react'
 import type { FlowNodeKind } from '@/agent/flow/types'
 
 // ---------------------------------------------------------------------------
@@ -65,4 +67,17 @@ export const NODE_KIND_CONFIG: Record<FlowNodeKind, NodeKindConfig> = {
     accentHex: '#a855f7',
     iconColor: 'text-purple-500',
   },
+}
+
+/**
+ * Lucide icon components per node kind — the single copy shared by
+ * FlowNodeCard, FlowStepBar, and NodePropertiesPanel.
+ */
+export const KIND_ICONS: Record<FlowNodeKind, ComponentType<{ className?: string }>> = {
+  input: FileInput,
+  tool: Wrench,
+  llm: Sparkles,
+  review: ShieldCheck,
+  output: CornerDownRight,
+  router: GitBranch,
 }

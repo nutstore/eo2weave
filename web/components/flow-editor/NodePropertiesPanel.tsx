@@ -4,19 +4,7 @@
  */
 
 import { useCallback } from 'react'
-import {
-  Trash2,
-  MousePointerClick,
-  FileInput,
-  Wrench,
-  Sparkles,
-  ShieldCheck,
-  CornerDownRight,
-  Activity,
-  GitBranch,
-  Plus,
-  X,
-} from 'lucide-react'
+import { Activity, MousePointerClick, Plus, Trash2, X } from 'lucide-react'
 import {
   cn,
   BrandButton,
@@ -28,18 +16,9 @@ import {
   BrandSelectTrigger,
   BrandSelectValue,
 } from '@creatorweave/ui'
-import { NODE_KIND_CONFIG } from './constants'
+import { KIND_ICONS, NODE_KIND_CONFIG } from './constants'
 import { TraceTimeline } from './FlowRunOverlay'
-import type { FlowNode, FlowNodeKind, FlowNodeRunResult } from '@/agent/flow/types'
-
-const KIND_ICONS: Record<FlowNodeKind, React.ComponentType<{ className?: string }>> = {
-  input: FileInput,
-  tool: Wrench,
-  llm: Sparkles,
-  review: ShieldCheck,
-  output: CornerDownRight,
-  router: GitBranch,
-}
+import type { FlowNode, FlowNodeRunResult } from '@/agent/flow/types'
 
 interface NodePropertiesPanelProps {
   selectedNode: FlowNode | null
