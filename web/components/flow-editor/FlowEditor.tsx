@@ -17,17 +17,7 @@ import {
   type Connection,
   type EdgeChange,
 } from '@xyflow/react'
-import {
-  Play,
-  Square,
-  FileInput,
-  Wrench,
-  Sparkles,
-  ShieldCheck,
-  CornerDownRight,
-  ListTree,
-  GitBranch,
-} from 'lucide-react'
+import { Play, Square, Sparkles, ListTree } from 'lucide-react'
 import { toast } from 'sonner'
 import { cn, BrandButton } from '@creatorweave/ui'
 import { FlowCanvas } from './FlowCanvas'
@@ -36,6 +26,7 @@ import { FlowRunResultPanel, useFlowRun } from './FlowRunOverlay'
 import { FlowTemplateManager } from './FlowTemplateManager'
 import { FlowStepBar } from './FlowStepBar'
 import { flowToReactFlow, type FlowFlowNode, type FlowFlowEdge } from './flow-converter'
+import { KIND_ICONS } from './constants'
 import { useFlowStore } from '@/store/flow.store'
 import { useSettingsStore } from '@/store/settings.store'
 import { useConversationStore } from '@/store/conversation.store'
@@ -56,12 +47,12 @@ const ADD_ITEMS: Array<{
   icon: React.ComponentType<{ className?: string }>
   color: string
 }> = [
-  { kind: 'input', label: '输入', icon: FileInput, color: 'text-blue-500' },
-  { kind: 'llm', label: 'AI', icon: Sparkles, color: 'text-violet-500' },
-  { kind: 'tool', label: '工具', icon: Wrench, color: 'text-cyan-500' },
-  { kind: 'review', label: '评审', icon: ShieldCheck, color: 'text-amber-500' },
-  { kind: 'router', label: '路由', icon: GitBranch, color: 'text-purple-500' },
-  { kind: 'output', label: '输出', icon: CornerDownRight, color: 'text-emerald-500' },
+  { kind: 'input', label: '输入', icon: KIND_ICONS.input, color: 'text-blue-500' },
+  { kind: 'llm', label: 'AI', icon: KIND_ICONS.llm, color: 'text-violet-500' },
+  { kind: 'tool', label: '工具', icon: KIND_ICONS.tool, color: 'text-cyan-500' },
+  { kind: 'review', label: '评审', icon: KIND_ICONS.review, color: 'text-amber-500' },
+  { kind: 'router', label: '路由', icon: KIND_ICONS.router, color: 'text-purple-500' },
+  { kind: 'output', label: '输出', icon: KIND_ICONS.output, color: 'text-emerald-500' },
 ]
 
 const DEFAULT_CONFIGS: Record<FlowNodeKind, FlowNode['config']> = {
