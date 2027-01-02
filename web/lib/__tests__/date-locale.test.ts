@@ -19,4 +19,12 @@ describe('getDateFnsLocale', () => {
       expect(getDateFnsLocale(locale)).toBeTruthy()
     }
   })
+
+  it('falls back to zhCN for a locale id missing from the map', () => {
+    // Persisted i18n state can carry an id outside the union (pre-rename
+    // localStorage). Cast through unknown: the public signature is Locale,
+    // the runtime guard must still hold.
+    const stale = 'zh-Hans-CN' as unknown as Parameters<typeof getDateFnsLocale>[0]
+    expect(getDateFnsLocale(stale)).toBe(zhCN)
+  })
 })

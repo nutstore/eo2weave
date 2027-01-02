@@ -17,6 +17,15 @@ const DATE_FNS_LOCALE_MAP: Record<Locale, DateFnsLocale> = {
   'ko-KR': ko,
 }
 
+/**
+ * Single fallback for locale ids outside the map. The parameter is typed as
+ * the `Locale` union so callers passing the app's i18n state can never miss,
+ * but persisted (zustand persist) state predating a locale id rename can
+ * still carry an unknown string at runtime — those get zh-CN, matching the
+ * old per-copy behavior where the majority fallback was `zhCN`.
+ */
+const FALLBACK_LOCALE: DateFnsLocale = zhCN
+
 export function getDateFnsLocale(locale: Locale): DateFnsLocale {
-  return DATE_FNS_LOCALE_MAP[locale]
+  return DATE_FNS_LOCALE_MAP[locale] ?? FALLBACK_LOCALE
 }
